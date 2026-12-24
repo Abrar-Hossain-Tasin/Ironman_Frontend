@@ -20,12 +20,13 @@ export function CookieConsentBanner() {
   if (!visible) return null
 
   return (
+    // At the end of the page and sticky, so it has room of its own and never hides the last button
     <section
-      className="fixed bottom-4 left-1/2 z-[80] w-[calc(100%-2rem)] max-w-3xl -translate-x-1/2 rounded-lg border border-ironman-navy-100 bg-white p-4 shadow-luxury"
+      className="sticky bottom-0 z-30 border-t border-ironman-navy-100 bg-white px-4 py-3 shadow-luxury"
       aria-label="Cookie consent"
     >
-      <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-        <p className="text-sm leading-6 text-gray-700">
+      <div className="mx-auto flex max-w-5xl items-center justify-between gap-4">
+        <p className="text-xs leading-5 text-gray-700 sm:text-sm">
           We use essential cookies for login, language choice, and order security. Optional analytics stay off unless configured.
           Read the <Link href="/legal/privacy" className="font-semibold text-ironman-red hover:underline">Privacy Policy</Link>.
         </p>
