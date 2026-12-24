@@ -31,6 +31,7 @@ export type Right =
   | 'CLAIMS'
   | 'STAFF_ACCOUNTS'
   | 'ADMIN_ACCOUNTS'
+  | 'ACCOUNT_HISTORY'
   | 'PRICES'
   | 'CHECK_PAYMENTS'
   | 'REFUNDS'
@@ -110,6 +111,25 @@ export type SessionResponse = {
   startedAt: string
   lastUsedAt: string
   thisOne: boolean
+}
+
+/** Of a staff account, the newest first. */
+export type AccountHistoryResponse = {
+  signIns: {
+    device: string | null
+    startedAt: string
+    lastUsedAt: string
+    endedAt: string | null
+    endReason: 'signed_out' | 'password_changed' | 'switched_off' | 'replaced' | null
+  }[]
+  changes: {
+    changedAt: string
+    changedBy: string
+    what: string
+    oldValue: string | null
+    newValue: string | null
+    reason: string
+  }[]
 }
 
 export type AuthResponse = {

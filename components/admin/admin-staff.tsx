@@ -1,8 +1,11 @@
 'use client'
 
 import { FormEvent, useEffect, useState, type ReactNode } from 'react'
-import { KeyRound, Pencil, Power, PowerOff, Star, X } from 'lucide-react'
+import { History, KeyRound, Pencil, Power, PowerOff, Star } from 'lucide-react'
 import { toast } from 'sonner'
+import { AccountHistory } from '@/components/admin/account-history'
+import { Modal } from '@/components/ui/modal'
+import { PasswordField } from '@/components/ui/password-field'
 import { Skeleton } from '@/components/ui/skeleton'
 import { StatusBadge } from '@/components/ui/status-badge'
 import { apiFetch, ApiError } from '@/lib/api'
@@ -15,6 +18,9 @@ const ADMIN_ROLES: UserRole[] = ['operations_admin', 'accounts_admin', 'owner']
 
 const inputStyle = 'tap-target mt-1 w-full rounded-lg border border-ironman-navy-100 bg-ironman-navy-50 px-3 py-2 focus-ring'
 const labelStyle = 'text-xs font-medium uppercase tracking-wide text-gray-500'
+const actionStyle = 'focus-ring inline-flex items-center gap-1 rounded-md px-2 py-1 text-xs font-semibold'
+
+const isAdmin = (role: UserRole) => ADMIN_ROLES.includes(role)
 
 type StaffDraft = {
   fullName: string
@@ -29,6 +35,7 @@ export function AdminStaff() {
   const token = useAuthStore((state) => state.accessToken)
   const myId = useAuthStore((state) => state.user?.id)
   const roles = useRight('ADMIN_ACCOUNTS') ? [...WORKER_ROLES, ...ADMIN_ROLES] : WORKER_ROLES
+  const seesHistory = useRight('ACCOUNT_HISTORY')
   const [staff, setStaff] = useState<UserSummary[]>([])
   const [message, setMessage] = useState<string | null>(null)
   const [error, setError] = useState<string | null>(null)
@@ -46,7 +53,9 @@ export function AdminStaff() {
   const [resetSaving, setResetSaving] = useState(false)
 
   const [switchTarget, setSwitchTarget] = useState<UserSummary | null>(null)
+  const [historyOf, setHistoryOf] = useState<UserSummary | null>(null)
   const [reason, setReason] = useState('')
+  const [ownPassword, setOwnPassword] = useState('') // the account of an admin needs it
   const [newRole, setNewRole] = useState<UserRole>('delivery_man')
 
   async function load() {
@@ -117,7 +126,8 @@ export function AdminStaff() {
           email: String(form.get('email') ?? ''),
           phone: String(form.get('phone') ?? ''),
           password: form.get('password') ? String(form.get('password')) : null,
-          role: newRole
+          role: newRole,
+          ownPassword: form.get('ownPassword')
         }
       })
       flashMessage('Staff account created')
@@ -138,6 +148,7 @@ export function AdminStaff() {
       active: person.active,
       reason: ''
     })
+    setOwnPassword('')
     setError(null)
   }
 
@@ -150,7 +161,7 @@ export function AdminStaff() {
       const updated = await apiFetch<UserSummary>(`/auth/admin/staff/${editing.id}`, {
         method: 'PUT',
         token,
-        body: draft
+        body: { ...draft, ownPassword }
       })
       setStaff((current) => current.map((row) => (row.id === updated.id ? updated : row)))
       setEditing(null)
@@ -172,7 +183,7 @@ export function AdminStaff() {
       const updated = await apiFetch<UserSummary>(`/auth/admin/staff/${id}/${active ? 'deactivate' : 'activate'}`, {
         method: 'PUT',
         token,
-        body: { reason }
+        body: { reason, ownPassword }
       })
       setStaff((current) => current.map((row) => (row.id === updated.id ? updated : row)))
       setSwitchTarget(null)
@@ -186,6 +197,7 @@ export function AdminStaff() {
     setResetTarget(person)
     setResetPassword('')
     setReason('')
+    setOwnPassword('')
     setError(null)
   }
 
@@ -202,7 +214,7 @@ export function AdminStaff() {
       await apiFetch(`/auth/admin/staff/${resetTarget.id}/reset-password`, {
         method: 'PUT',
         token,
-        body: { newPassword: resetPassword, reason }
+        body: { newPassword: resetPassword, reason, ownPassword }
       })
       flashMessage(`Password reset for ${resetTarget.fullName}. Share securely.`)
       setResetTarget(null)
@@ -218,6 +230,9 @@ export function AdminStaff() {
     <>
       <div className="grid grid-cols-1 gap-6 lg:grid-cols-[minmax(0,1fr)_360px]">
         <div className="space-y-4">
+          <a href="#create-staff" className="tap-target flex items-center justify-center rounded-lg bg-ironman-red px-4 py-2 font-semibold text-white lg:hidden">
+            Create staff
+          </a>
           <div className="grid gap-4 md:grid-cols-2">
             {staff.map((person) => (
               <article
@@ -232,6 +247,7 @@ export function AdminStaff() {
                     <p className="mt-1 text-sm text-gray-600">{statusLabel(person.role)}</p>
                     <p className="mt-1 text-sm text-gray-600">{localPhone(person.phone)}</p>
                     <p className="break-all text-xs text-gray-500">{person.email}</p>
+                    {person.role === 'washer' ? <p className="text-xs text-gray-500">No screen, so no password</p> : null}
                   </div>
                   <StatusBadge status={person.active ? 'active' : 'switched_off'} />
                 </div>
@@ -240,7 +256,7 @@ export function AdminStaff() {
                   <button
                     type="button"
                     onClick={() => openEdit(person)}
-                    className="focus-ring inline-flex items-center gap-1 rounded-md px-2 py-1 text-xs font-semibold text-ironman-navy hover:bg-ironman-navy-50"
+                    className={`${actionStyle} text-ironman-navy hover:bg-ironman-navy-50`}
                   >
                     <Pencil className="h-3.5 w-3.5" aria-hidden /> Edit
                   </button>
@@ -248,9 +264,18 @@ export function AdminStaff() {
                     <button
                       type="button"
                       onClick={() => openReset(person)}
-                      className="focus-ring inline-flex items-center gap-1 rounded-md px-2 py-1 text-xs font-semibold text-ironman-navy hover:bg-ironman-navy-50"
+                      className={`${actionStyle} text-ironman-navy hover:bg-ironman-navy-50`}
                     >
                       <KeyRound className="h-3.5 w-3.5" aria-hidden /> Reset password
+                    </button>
+                  ) : null}
+                  {seesHistory ? (
+                    <button
+                      type="button"
+                      onClick={() => setHistoryOf(person)}
+                      className={`${actionStyle} text-ironman-navy hover:bg-ironman-navy-50`}
+                    >
+                      <History className="h-3.5 w-3.5" aria-hidden /> History
                     </button>
                   ) : null}
                   {person.id !== myId ? (
@@ -259,8 +284,9 @@ export function AdminStaff() {
                       onClick={() => {
                         setSwitchTarget(person)
                         setReason('')
+                        setOwnPassword('')
                       }}
-                      className={`focus-ring inline-flex items-center gap-1 rounded-md px-2 py-1 text-xs font-semibold ${
+                      className={`${actionStyle} ${
                         person.active
                           ? 'text-ironman-red hover:bg-ironman-red-50'
                           : 'text-emerald-700 hover:bg-emerald-50'
@@ -281,7 +307,7 @@ export function AdminStaff() {
                     <button
                       type="button"
                       onClick={() => setSelected((current) => (current?.id === person.id ? null : person))}
-                      className="focus-ring inline-flex items-center gap-1 rounded-md px-2 py-1 text-xs font-semibold text-ironman-red hover:bg-ironman-red-50"
+                      className={`${actionStyle} text-ironman-red hover:bg-ironman-red-50`}
                     >
                       <Star className="h-3.5 w-3.5" aria-hidden />
                       {selected?.id === person.id ? 'Hide reviews' : 'Reviews'}
@@ -341,7 +367,7 @@ export function AdminStaff() {
           ) : null}
         </div>
 
-        <form className="h-fit rounded-lg border border-ironman-navy-100 bg-white p-5 shadow-soft" onSubmit={createStaff}>
+        <form id="create-staff" className="h-fit scroll-mt-4 rounded-lg border border-ironman-navy-100 bg-white p-5 shadow-soft" onSubmit={createStaff}>
           <h2 className="text-xl font-bold text-ironman-navy">Create staff</h2>
           <div className="mt-4 space-y-3">
             <Field label="Role">
@@ -361,10 +387,11 @@ export function AdminStaff() {
             {newRole === 'washer' ? (
               <p className="text-sm text-gray-600">A washer has no screen, so there is no password.</p>
             ) : (
-              <Field label="Password for the first sign-in">
-                <input name="password" className={inputStyle} type="password" autoComplete="new-password" minLength={8} required />
-              </Field>
+              <PasswordField label="Password for the first sign-in" name="password" className={inputStyle} autoComplete="new-password" minLength={8} required />
             )}
+            {isAdmin(newRole) ? (
+              <PasswordField label="Your own password, it is an admin’s account" name="ownPassword" className={inputStyle} autoComplete="current-password" required />
+            ) : null}
           </div>
           <button className="tap-target mt-4 w-full rounded-lg bg-ironman-red px-4 py-2 font-semibold text-white" type="submit">
             Create
@@ -390,7 +417,8 @@ export function AdminStaff() {
               </select>
             </Field>
           ) : null}
-          <ReasonField value={draft.reason} onChange={(next) => setDraft({ ...draft, reason: next })} />
+          <ReasonField value={draft.reason} onChange={(next) => setDraft({ ...draft, reason: next })} often={['New number', 'New work']} />
+          {isAdmin(editing.role) || isAdmin(draft.role) ? <OwnPassword value={ownPassword} onChange={setOwnPassword} /> : null}
         </Dialog>
       ) : null}
 
@@ -403,21 +431,20 @@ export function AdminStaff() {
           onClose={() => setResetTarget(null)}
         >
           <p className="text-sm text-gray-600">
-            Tell {resetTarget.fullName} the new password in person or by phone. It can be changed under “My account”. All phones that
-            are signed in with the old one are signed out.
+            This signs out every phone and computer of {resetTarget.fullName}, also a lost one. Tell {resetTarget.fullName} the new
+            password in person or by phone. It can be changed under “My account”.
           </p>
-          <Field label="New password">
-            <input
-              className={inputStyle}
-              type="password"
-              autoComplete="new-password"
-              minLength={8}
-              value={resetPassword}
-              onChange={(e) => setResetPassword(e.target.value)}
-              required
-            />
-          </Field>
-          <ReasonField value={reason} onChange={setReason} />
+          <PasswordField
+            label="New password"
+            className={inputStyle}
+            autoComplete="new-password"
+            minLength={8}
+            value={resetPassword}
+            onChange={(e) => setResetPassword(e.target.value)}
+            required
+          />
+          <ReasonField value={reason} onChange={setReason} often={['Forgot it', 'Phone lost or stolen']} />
+          {isAdmin(resetTarget.role) ? <OwnPassword value={ownPassword} onChange={setOwnPassword} /> : null}
         </Dialog>
       ) : null}
 
@@ -430,12 +457,15 @@ export function AdminStaff() {
         >
           <p className="text-sm text-gray-600">
             {switchTarget.active
-              ? 'The phone of this person stops at once. The work and the history stay.'
+              ? 'Every phone and computer of this person stops at once. The work and the history stay.'
               : 'This person can sign in again with the same password.'}
           </p>
-          <ReasonField value={reason} onChange={setReason} />
+          <ReasonField value={reason} onChange={setReason} often={switchTarget.active ? ['Left the shop', 'On leave'] : ['Is back']} />
+          {!switchTarget.active && isAdmin(switchTarget.role) ? <OwnPassword value={ownPassword} onChange={setOwnPassword} /> : null}
         </Dialog>
       ) : null}
+
+      {historyOf ? <AccountHistory person={historyOf} onClose={() => setHistoryOf(null)} /> : null}
     </>
   )
 }
@@ -457,11 +487,39 @@ function Field({ label, children }: { label: string; children: ReactNode }) {
   )
 }
 
-function ReasonField({ value, onChange }: { value: string; onChange: (reason: string) => void }) {
+/** @param often what people type most of the time, one tap is enough */
+function ReasonField({ value, onChange, often }: { value: string; onChange: (reason: string) => void; often: string[] }) {
   return (
-    <Field label="Reason, it stays in the history">
-      <input className={inputStyle} value={value} onChange={(e) => onChange(e.target.value)} required />
-    </Field>
+    <div>
+      <Field label="Reason, the owner reads it in the history">
+        <input className={inputStyle} value={value} onChange={(e) => onChange(e.target.value)} required />
+      </Field>
+      <div className="mt-2 flex flex-wrap gap-2">
+        {often.map((text) => (
+          <button
+            key={text}
+            type="button"
+            onClick={() => onChange(text)}
+            className="focus-ring rounded-full border border-ironman-navy-100 px-3 py-2 text-sm text-ironman-navy hover:bg-ironman-navy-50"
+          >
+            {text}
+          </button>
+        ))}
+      </div>
+    </div>
+  )
+}
+
+function OwnPassword({ value, onChange }: { value: string; onChange: (password: string) => void }) {
+  return (
+    <PasswordField
+      label="Your own password, it is an admin’s account"
+      className={inputStyle}
+      autoComplete="current-password"
+      value={value}
+      onChange={(e) => onChange(e.target.value)}
+      required
+    />
   )
 }
 
@@ -476,34 +534,26 @@ type DialogProps = {
 
 function Dialog({ title, save, busy = false, onSubmit, onClose, children }: DialogProps) {
   return (
-    <div className="fixed inset-0 z-50 flex items-end justify-center bg-black/40 p-3 sm:items-center" role="dialog" aria-modal="true" aria-label={title}>
-      <div className="w-full max-w-md overflow-hidden rounded-lg bg-white shadow-2xl">
-        <div className="flex items-center justify-between border-b border-ironman-navy-100 px-5 py-3">
-          <h3 className="text-lg font-bold text-ironman-navy">{title}</h3>
-          <button type="button" onClick={onClose} aria-label="Close" className="focus-ring rounded-full p-1 text-ironman-navy">
-            <X className="h-5 w-5" aria-hidden />
+    <Modal title={title} onClose={onClose}>
+      <form onSubmit={onSubmit} className="space-y-3">
+        {children}
+        <div className="flex items-center justify-end gap-2 border-t border-ironman-navy-100 pt-3">
+          <button
+            type="button"
+            onClick={onClose}
+            className="tap-target rounded-lg border border-ironman-navy-100 bg-white px-4 py-2 text-sm font-semibold text-ironman-navy"
+          >
+            Cancel
+          </button>
+          <button
+            type="submit"
+            disabled={busy}
+            className="tap-target rounded-lg bg-ironman-red px-4 py-2 text-sm font-semibold text-white disabled:opacity-60"
+          >
+            {save}
           </button>
         </div>
-        <form onSubmit={onSubmit} className="space-y-3 p-5">
-          {children}
-          <div className="flex items-center justify-end gap-2 border-t border-ironman-navy-100 pt-3">
-            <button
-              type="button"
-              onClick={onClose}
-              className="tap-target rounded-lg border border-ironman-navy-100 bg-white px-4 py-2 text-sm font-semibold text-ironman-navy"
-            >
-              Cancel
-            </button>
-            <button
-              type="submit"
-              disabled={busy}
-              className="tap-target rounded-lg bg-ironman-red px-4 py-2 text-sm font-semibold text-white disabled:opacity-60"
-            >
-              {save}
-            </button>
-          </div>
-        </form>
-      </div>
-    </div>
+      </form>
+    </Modal>
   )
 }

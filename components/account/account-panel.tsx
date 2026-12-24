@@ -4,6 +4,7 @@ import { FormEvent, useEffect, useState } from 'react'
 import Link from 'next/link'
 import { toast } from 'sonner'
 import { CodeField } from '@/components/auth/code-field'
+import { PasswordField } from '@/components/ui/password-field'
 import { apiFetch } from '@/lib/api'
 import { useAuthStore } from '@/lib/auth-store'
 import { dateAndTime, localPhone, phoneNumber } from '@/lib/utils'
@@ -141,17 +142,14 @@ function ProfileForm({ user }: { user: UserSummary }) {
         </>
       ) : null}
       {newPhone || newEmail ? (
-        <label className="block">
-          <span className={labelStyle}>Your password, because the phone number and the email address sign you in</span>
-          <input
-            type="password"
-            className={inputStyle}
-            autoComplete="current-password"
-            value={currentPassword}
-            onChange={(e) => setCurrentPassword(e.target.value)}
-            required
-          />
-        </label>
+        <PasswordField
+          label="Your password, because the phone number and the email address sign you in"
+          className={inputStyle}
+          autoComplete="current-password"
+          value={currentPassword}
+          onChange={(e) => setCurrentPassword(e.target.value)}
+          required
+        />
       ) : null}
       <button
         className="tap-target rounded-lg bg-ironman-red px-4 py-2 font-semibold text-white disabled:opacity-60"
@@ -188,29 +186,23 @@ function PasswordForm() {
     <>
       <h3 className="text-lg font-bold text-ironman-navy">Change password</h3>
       <form className="mt-3 space-y-3" onSubmit={submit}>
-        <label className="block">
-          <span className={labelStyle}>Current password</span>
-          <input
-            type="password"
-            value={currentPassword}
-            onChange={(e) => setCurrentPassword(e.target.value)}
-            className={inputStyle}
-            autoComplete="current-password"
-            required
-          />
-        </label>
-        <label className="block">
-          <span className={labelStyle}>New password</span>
-          <input
-            type="password"
-            value={newPassword}
-            onChange={(e) => setNewPassword(e.target.value)}
-            minLength={8}
-            className={inputStyle}
-            autoComplete="new-password"
-            required
-          />
-        </label>
+        <PasswordField
+          label="Current password"
+          className={inputStyle}
+          autoComplete="current-password"
+          value={currentPassword}
+          onChange={(e) => setCurrentPassword(e.target.value)}
+          required
+        />
+        <PasswordField
+          label="New password"
+          className={inputStyle}
+          autoComplete="new-password"
+          value={newPassword}
+          onChange={(e) => setNewPassword(e.target.value)}
+          minLength={8}
+          required
+        />
         <button
           type="submit"
           disabled={saving}

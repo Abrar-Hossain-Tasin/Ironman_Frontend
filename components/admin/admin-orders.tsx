@@ -6,7 +6,7 @@ import { toast } from 'sonner'
 import { OrderTable } from '@/components/orders/order-table'
 import { TableSkeleton } from '@/components/ui/skeleton'
 import { apiFetch } from '@/lib/api'
-import { useAuthStore } from '@/lib/auth-store'
+import { useAuthStore, useRight } from '@/lib/auth-store'
 import { orderToSummary } from '@/lib/mappers'
 import { formatBdt, localPhone, statusLabel } from '@/lib/utils'
 import type { OrderResponse, OrderStatus } from '@/types'
@@ -93,6 +93,8 @@ function downloadCsv(rows: OrderResponse[]) {
 
 export function AdminOrders() {
   const token = useAuthStore((state) => state.accessToken)
+  const seesMoney = useRight('CHECK_PAYMENTS')
+  const plansWork = useRight('PLAN_WORK')
   const [orders, setOrders] = useState<OrderResponse[]>([])
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState<string | null>(null)
@@ -194,9 +196,14 @@ export function AdminOrders() {
 
       <div className="mb-4 flex flex-wrap items-center justify-between gap-3 text-xs text-gray-600">
         <p>
-          {filtered.length} order{filtered.length === 1 ? '' : 's'} ·{' '}
-          <span className="font-semibold text-ironman-navy">{formatBdt(totalRevenue)}</span> total ·{' '}
-          <span className="font-semibold text-emerald-700">{formatBdt(totalPaid)}</span> collected
+          {filtered.length} order{filtered.length === 1 ? '' : 's'}
+          {seesMoney ? (
+            <>
+              {' '}
+              · <span className="font-semibold text-ironman-navy">{formatBdt(totalRevenue)}</span> total ·{' '}
+              <span className="font-semibold text-emerald-700">{formatBdt(totalPaid)}</span> collected
+            </>
+          ) : null}
         </p>
         <div className="flex gap-2">
           <button
@@ -219,12 +226,14 @@ export function AdminOrders() {
           >
             <Download className="h-3.5 w-3.5" aria-hidden /> Export CSV
           </button>
-          <a
-            href="/admin/assignments"
-            className="tap-target inline-flex items-center justify-center rounded-lg bg-ironman-red px-3 py-1.5 font-semibold text-white"
-          >
-            Assignment board
-          </a>
+          {plansWork ? (
+            <a
+              href="/admin/assignments"
+              className="tap-target inline-flex items-center justify-center rounded-lg bg-ironman-red px-3 py-1.5 font-semibold text-white"
+            >
+              Assignment board
+            </a>
+          ) : null}
         </div>
       </div>
 

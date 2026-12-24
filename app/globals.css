@@ -43,6 +43,11 @@ textarea {
     @apply min-h-11 min-w-11;
   }
 
+  /* Edge has an eye of its own, and ours is there already */
+  input::-ms-reveal {
+    display: none;
+  }
+
   .focus-ring {
     @apply focus:outline-none focus:ring-2 focus:ring-ironman-red focus:ring-offset-2;
   }
