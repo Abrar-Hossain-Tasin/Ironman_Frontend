@@ -6,7 +6,7 @@ import { RequireAuth } from '@/components/auth/require-auth'
 import { TableSkeleton } from '@/components/ui/skeleton'
 import { apiFetch } from '@/lib/api'
 import { useAuthStore } from '@/lib/auth-store'
-import { getSupabaseClient } from '@/lib/supabase'
+import { useRefresh } from '@/lib/use-refresh'
 import { cn } from '@/lib/utils'
 import type { NotificationResponse } from '@/types'
 
@@ -19,7 +19,6 @@ function formatDate(iso: string) {
 
 export function NotificationsView() {
   const token = useAuthStore((state) => state.accessToken)
-  const userId = useAuthStore((state) => state.user?.id)
   const [items, setItems] = useState<NotificationResponse[]>([])
   const [loading, setLoading] = useState(true)
   const [filter, setFilter] = useState<'all' | 'unread'>('all')
@@ -38,24 +37,7 @@ export function NotificationsView() {
     void load()
   }, [token])
 
-  useEffect(() => {
-    if (!token || !userId) return
-    const client = getSupabaseClient()
-    if (!client) return
-    const channel = client
-      .channel(`notifications-page-${userId}`)
-      .on(
-        'postgres_changes',
-        { event: '*', schema: 'public', table: 'notifications', filter: `user_id=eq.${userId}` },
-        () => {
-          void load()
-        }
-      )
-      .subscribe()
-    return () => {
-      void client.removeChannel(channel)
-    }
-  }, [token, userId])
+  useRefresh(load, 30, Boolean(token))
 
   async function markAll() {
     await apiFetch('/notifications/read-all', { method: 'PUT', token })

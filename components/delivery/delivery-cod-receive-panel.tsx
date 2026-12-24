@@ -1,11 +1,11 @@
 'use client'
 
-import { useEffect, useState } from 'react'
+import { useCallback, useEffect, useState } from 'react'
 import { CheckCircle2, HandCoins, Loader2 } from 'lucide-react'
 import { toast } from 'sonner'
 import { PanelSkeleton } from '@/components/ui/skeleton'
 import { apiFetch, ApiError } from '@/lib/api'
-import { getSupabaseClient } from '@/lib/supabase'
+import { useRefresh } from '@/lib/use-refresh'
 import type { Assignment, CodPaymentStatusResponse, PaymentMethod } from '@/types'
 
 type DeliveryCodReceivePanelProps = {
@@ -25,58 +25,22 @@ export function DeliveryCodReceivePanel({ assignment, token, onConfirmed }: Deli
 
   const isDeliveryHandover = assignment.assignmentType === 'delivery'
 
-  async function fetchStatus(signal?: { cancelled: boolean }) {
-    if (!token) return
+  const fetchStatus = useCallback(async () => {
     try {
-      const res = await apiFetch<CodPaymentStatusResponse>(`/orders/${assignment.orderId}/payment-status`, { token })
-      if (signal?.cancelled) return
-      setStatus(res)
+      setStatus(await apiFetch<CodPaymentStatusResponse>(`/orders/${assignment.orderId}/payment-status`, { token }))
     } catch (err) {
-      if (signal?.cancelled) return
       setError(err instanceof Error ? err.message : 'Could not read payment status')
     }
-  }
+  }, [assignment.orderId, token])
 
   useEffect(() => {
     if (!token || !isDeliveryHandover) return
-    const signal = { cancelled: false }
     setLoading(true)
-    void fetchStatus(signal).finally(() => {
-      if (!signal.cancelled) setLoading(false)
-    })
+    void fetchStatus().finally(() => setLoading(false))
+  }, [token, isDeliveryHandover, fetchStatus])
 
-    // Realtime: when the customer taps "I've paid" in their app, the orders
-    // row updates `cod_confirmation_status`. Re-fetch on any UPDATE for this
-    // order so the Confirm button enables without a manual refresh.
-    const client = getSupabaseClient()
-    type Channel = ReturnType<NonNullable<typeof client>['channel']>
-    let channel: Channel | null = null
-    if (client) {
-      channel = client
-        .channel(`cod-receive-${assignment.orderId}`)
-        .on(
-          'postgres_changes',
-          {
-            event: 'UPDATE',
-            schema: 'public',
-            table: 'orders',
-            filter: `id=eq.${assignment.orderId}`
-          },
-          () => {
-            void fetchStatus(signal)
-          }
-        )
-        .subscribe()
-    }
-
-    return () => {
-      signal.cancelled = true
-      if (channel && client) {
-        void client.removeChannel(channel)
-      }
-    }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [assignment.orderId, token, isDeliveryHandover])
+  // Soon after the customer taps "I've paid", the Confirm button works here, without loading the page again.
+  useRefresh(fetchStatus, 5, Boolean(token) && isDeliveryHandover && !status?.deliveryConfirmedAt)
 
   useEffect(() => {
     if (message) toast.success(message)

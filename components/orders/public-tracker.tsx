@@ -1,16 +1,17 @@
 'use client'
 
-import { useEffect, useState } from 'react'
+import { useState } from 'react'
 import { Search } from 'lucide-react'
 import { apiFetch, endpoints } from '@/lib/api'
-import { getSupabaseClient } from '@/lib/supabase'
+import { useRefresh } from '@/lib/use-refresh'
 import { TrackingTimeline } from '@/components/ui/tracking-timeline'
 import type { TrackingEvent } from '@/types'
 
 export function PublicTracker() {
   const [orderNumber, setOrderNumber] = useState('')
   const [events, setEvents] = useState<TrackingEvent[]>([])
-  const [orderId, setOrderId] = useState<string | null>(null)
+  // The number whose steps are on the page. It stays when somebody types a new one.
+  const [shownNumber, setShownNumber] = useState<string | null>(null)
   const [error, setError] = useState<string | null>(null)
   const [loading, setLoading] = useState(false)
 
@@ -25,53 +26,27 @@ export function PublicTracker() {
     try {
       const nextEvents = await apiFetch<TrackingEvent[]>(endpoints.tracking(trimmed))
       setEvents(nextEvents)
-      setOrderId(nextEvents[0]?.orderId ?? null)
+      setShownNumber(trimmed)
     } catch (err) {
       setEvents([])
-      setOrderId(null)
+      setShownNumber(null)
       setError(err instanceof Error ? err.message : 'Tracking not found')
     } finally {
       setLoading(false)
     }
   }
 
-  useEffect(() => {
-    const supabase = getSupabaseClient()
-    if (!supabase || !orderId) {
-      return
-    }
-
-    const channel = supabase
-      .channel(`order-tracking-${orderId}`)
-      .on(
-        'postgres_changes',
-        {
-          event: 'INSERT',
-          schema: 'public',
-          table: 'order_tracking',
-          filter: `order_id=eq.${orderId}`
-        },
-        (payload) => {
-          const next = payload.new as Record<string, string>
-          setEvents((current) => [
-            ...current,
-            {
-              id: next.id,
-              status: next.status as TrackingEvent['status'],
-              statusLabel: next.status_label,
-              description: next.description,
-              updatedByName: 'Live update',
-              timestamp: next.timestamp
-            }
-          ])
-        }
-      )
-      .subscribe()
-
-    return () => {
-      void supabase.removeChannel(channel)
-    }
-  }, [orderId])
+  useRefresh(
+    async () => {
+      try {
+        setEvents(await apiFetch<TrackingEvent[]>(endpoints.tracking(shownNumber ?? '')))
+      } catch {
+        // The steps on the page stay. The next try comes by itself.
+      }
+    },
+    30,
+    shownNumber !== null
+  )
 
   return (
     <div className="grid gap-6 lg:grid-cols-[360px_1fr]">

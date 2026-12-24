@@ -1,10 +1,10 @@
 'use client'
 
-import { useEffect, useState } from 'react'
+import { useCallback, useEffect, useState } from 'react'
 import { CheckCircle2, HandCoins, Loader2 } from 'lucide-react'
 import { toast } from 'sonner'
 import { apiFetch, ApiError } from '@/lib/api'
-import { getSupabaseClient } from '@/lib/supabase'
+import { useRefresh } from '@/lib/use-refresh'
 import type { CodPaymentStatusResponse, OrderResponse } from '@/types'
 
 type CodConfirmPanelProps = {
@@ -26,44 +26,20 @@ export function CodConfirmPanel({ order, token, onConfirmed }: CodConfirmPanelPr
   const isCashLike = cashMethods.has(order.paymentMethod)
   const shouldShow = isCashLike && relevantStatuses.has(order.status)
 
+  const fetchStatus = useCallback(async () => {
+    try {
+      setStatus(await apiFetch<CodPaymentStatusResponse>(`/orders/${order.id}/payment-status`, { token }))
+    } catch {
+      // Silent: handshake is optional UI; payment ledger covers truth.
+    }
+  }, [order.id, token])
+
   useEffect(() => {
-    if (!token || !shouldShow) return
-    const signal = { cancelled: false }
+    if (token && shouldShow) void fetchStatus()
+  }, [token, shouldShow, fetchStatus])
 
-    async function fetchStatus() {
-      try {
-        const res = await apiFetch<CodPaymentStatusResponse>(`/orders/${order.id}/payment-status`, { token })
-        if (!signal.cancelled) setStatus(res)
-      } catch {
-        // Silent: handshake is optional UI; payment ledger covers truth.
-      }
-    }
-
-    void fetchStatus()
-
-    // Realtime: re-fetch when the delivery agent confirms in their app so the
-    // customer sees the "Delivery man confirmed" tick without refreshing.
-    const client = getSupabaseClient()
-    type Channel = ReturnType<NonNullable<typeof client>['channel']>
-    let channel: Channel | null = null
-    if (client) {
-      channel = client
-        .channel(`cod-customer-${order.id}`)
-        .on(
-          'postgres_changes',
-          { event: 'UPDATE', schema: 'public', table: 'orders', filter: `id=eq.${order.id}` },
-          () => void fetchStatus()
-        )
-        .subscribe()
-    }
-
-    return () => {
-      signal.cancelled = true
-      if (channel && client) {
-        void client.removeChannel(channel)
-      }
-    }
-  }, [token, order.id, shouldShow])
+  // Both stand at the door, so the customer soon sees the "Delivery man confirmed" tick.
+  useRefresh(fetchStatus, 5, Boolean(token) && shouldShow && !(status?.customerConfirmedAt && status?.deliveryConfirmedAt))
 
   useEffect(() => {
     if (message) toast.success(message)

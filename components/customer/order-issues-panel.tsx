@@ -143,8 +143,6 @@ export function OrderIssuesPanel({ order, token }: OrderIssuesPanelProps) {
             photoUrls={photoUrls}
             onNotesChange={setDescription}
             onPhotoUrlsChange={setPhotoUrls}
-            orderId={order.id}
-            kind="issue"
             notesLabel="Describe what happened"
             placeholder="A small tear on the collar; missing 1 shirt; etc."
             disabled={submitting}

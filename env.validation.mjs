@@ -8,11 +8,9 @@ const PLACEHOLDER_PATTERNS = [
 
 const REQUIRED_PRODUCTION_ENV = [
   { key: 'NEXT_PUBLIC_API_URL', label: 'frontend API base URL', type: 'url', allowLocalhost: false },
-  { key: 'NEXT_PUBLIC_SUPABASE_URL', label: 'Supabase project URL', type: 'url', allowLocalhost: false },
-  { key: 'NEXT_PUBLIC_SUPABASE_ANON_KEY', label: 'Supabase anon key' },
   { key: 'NEXT_PUBLIC_BKASH_MERCHANT_NAME', label: 'bKash merchant name' },
   { key: 'NEXT_PUBLIC_BKASH_MERCHANT_NUMBER', label: 'bKash merchant number' },
-  { key: 'NEXT_PUBLIC_SENTRY_DSN', label: 'Sentry browser DSN', type: 'url', allowLocalhost: false }
+  { key: 'NEXT_PUBLIC_SENTRY_DSN', label: 'Sentry browser DSN', type: 'url', allowLocalhost: false, optional: true }
 ]
 
 export function validateFrontendEnv() {
@@ -21,6 +19,7 @@ export function validateFrontendEnv() {
   const errors = []
   for (const spec of REQUIRED_PRODUCTION_ENV) {
     const value = process.env[spec.key]?.trim() ?? ''
+    if (spec.optional && !value) continue
     if (isPlaceholder(value)) {
       errors.push(`${spec.key} is required for ${spec.label}.`)
       continue

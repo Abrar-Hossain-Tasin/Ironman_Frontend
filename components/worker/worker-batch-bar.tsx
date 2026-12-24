@@ -169,7 +169,7 @@ export function WorkerBatchBar({ selected, token, onClearSelection, onChanged }:
         <div className="mt-4 rounded-lg border border-ironman-navy-100 bg-ironman-navy-50 p-4">
           <p className="text-sm text-ironman-navy">
             Complete <strong>{completable.length}</strong> task{completable.length === 1 ? '' : 's'} in one server-side transaction.
-            The notes &amp; photos below are saved on every selected assignment for audit.
+            The notes below are saved on every selected assignment for audit.
           </p>
           <div className="mt-3">
             <PhotoEvidenceField
@@ -177,9 +177,6 @@ export function WorkerBatchBar({ selected, token, onClearSelection, onChanged }:
               photoUrls={photoUrls}
               onNotesChange={setNotes}
               onPhotoUrlsChange={setPhotoUrls}
-              orderId={evidenceAssignment.orderId}
-              assignmentId={evidenceAssignment.id}
-              kind={evidenceAssignment.assignmentType === 'pickup' || evidenceAssignment.assignmentType === 'delivery' ? 'other' : evidenceAssignment.assignmentType}
               notesLabel="Batch notes for audit"
               placeholder="e.g. wash cycle complete; one shirt set aside for re-wash"
               disabled={submitting}

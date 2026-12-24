@@ -145,8 +145,8 @@ export function WorkerDashboard() {
                           assignment={assignment}
                           token={token}
                           endpointBase="/worker"
-                          title="Complete with photo evidence"
-                          hint="Capture a photo at the station before passing the order to the next stage."
+                          title="Complete this step"
+                          hint="Write a note if the next station has to know something."
                           onCompleted={() => {
                             setMessage(`${assignment.orderNumber} marked complete`)
                             setExpandedId(null)

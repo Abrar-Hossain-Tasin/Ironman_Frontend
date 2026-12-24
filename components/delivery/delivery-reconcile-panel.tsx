@@ -205,9 +205,6 @@ export function DeliveryReconcilePanel({ assignment, token, onReconciled }: Deli
             photoUrls={photoUrls}
             onNotesChange={setNotes}
             onPhotoUrlsChange={setPhotoUrls}
-            orderId={assignment.orderId}
-            assignmentId={assignment.id}
-            kind="pickup"
             notesLabel={hasMismatch ? 'Mismatch reason (required when counts differ)' : 'Notes (optional)'}
             placeholder="e.g. 1 shirt left at home, customer adding next time"
             disabled={submitting}

@@ -1,12 +1,11 @@
 'use client'
 
-import { ChangeEvent, FormEvent, useEffect, useState } from 'react'
-import { Camera, Loader2, Pencil, Star, Trash2, X } from 'lucide-react'
+import { FormEvent, useEffect, useState } from 'react'
+import { Pencil, Star, Trash2, X } from 'lucide-react'
 import { toast } from 'sonner'
 import { RequireAuth } from '@/components/auth/require-auth'
 import { apiFetch, ApiError } from '@/lib/api'
 import { useAuthStore } from '@/lib/auth-store'
-import { StorageNotConfiguredError, uploadProfilePicture } from '@/lib/storage'
 import type { AddressResponse, UserSummary } from '@/types'
 
 type AddressDraft = {
@@ -48,7 +47,6 @@ export function CustomerProfile() {
   const [passwordSaving, setPasswordSaving] = useState(false)
   const [passwordMessage, setPasswordMessage] = useState<string | null>(null)
   const [passwordError, setPasswordError] = useState<string | null>(null)
-  const [avatarUploading, setAvatarUploading] = useState(false)
 
   useEffect(() => {
     if (!token) return
@@ -114,46 +112,6 @@ export function CustomerProfile() {
       flashMessage('Profile updated')
     } catch (err) {
       setError(err instanceof ApiError ? err.detail || err.message : err instanceof Error ? err.message : 'Could not save profile')
-    }
-  }
-
-  async function uploadAvatar(event: ChangeEvent<HTMLInputElement>) {
-    const file = event.target.files?.[0]
-    event.target.value = ''
-    if (!file || !token || !user) return
-    if (!file.type.startsWith('image/')) {
-      toast.error('Choose an image file for your profile picture.')
-      return
-    }
-    if (file.size > 2 * 1024 * 1024) {
-      toast.error('Profile picture must be 2 MB or smaller.')
-      return
-    }
-    setAvatarUploading(true)
-    try {
-      const profilePictureUrl = await uploadProfilePicture({ file, userId: user.id })
-      const updated = await apiFetch<UserSummary>('/users/me', {
-        method: 'PUT',
-        token,
-        body: {
-          fullName: user.fullName,
-          phone: user.phone,
-          profilePictureUrl
-        }
-      })
-      setUser(updated)
-      if (authUser) {
-        setAuthUser(updated)
-      }
-      toast.success('Profile picture updated')
-    } catch (err) {
-      if (err instanceof StorageNotConfiguredError) {
-        toast.error('Supabase avatar storage is not configured. Create an `avatars` bucket and set frontend Supabase env vars.')
-      } else {
-        toast.error(err instanceof Error ? err.message : 'Could not upload profile picture')
-      }
-    } finally {
-      setAvatarUploading(false)
     }
   }
 
@@ -309,11 +267,6 @@ export function CustomerProfile() {
             </div>
             <div>
               <h2 className="text-xl font-bold text-ironman-navy">Profile</h2>
-              <label className="tap-target focus-ring mt-2 inline-flex cursor-pointer items-center gap-2 rounded-lg border border-ironman-navy-100 px-3 py-2 text-sm font-semibold text-ironman-navy">
-                {avatarUploading ? <Loader2 className="h-4 w-4 animate-spin" aria-hidden /> : <Camera className="h-4 w-4" aria-hidden />}
-                {avatarUploading ? 'Uploading...' : 'Upload picture'}
-                <input type="file" accept="image/*" className="sr-only" onChange={uploadAvatar} disabled={avatarUploading} />
-              </label>
             </div>
           </div>
           <form key={user?.id ?? 'profile-form'} className="mt-4 space-y-3" onSubmit={updateProfile}>

@@ -19,7 +19,7 @@ import {
 import type { LucideIcon } from 'lucide-react'
 import { apiFetch } from '@/lib/api'
 import { useAuthStore } from '@/lib/auth-store'
-import { getSupabaseClient } from '@/lib/supabase'
+import { useRefresh } from '@/lib/use-refresh'
 import { cn } from '@/lib/utils'
 import { Skeleton } from '@/components/ui/skeleton'
 import type { NotificationResponse } from '@/types'
@@ -57,7 +57,6 @@ function timeAgo(iso: string) {
 
 export function NotificationBell() {
   const token = useAuthStore((state) => state.accessToken)
-  const userId = useAuthStore((state) => state.user?.id)
   const [items, setItems] = useState<NotificationResponse[]>([])
   const [open, setOpen] = useState(false)
   const [loading, setLoading] = useState(false)
@@ -83,35 +82,7 @@ export function NotificationBell() {
     void load()
   }, [token])
 
-  // Realtime: subscribe to inserts/updates on `notifications` filtered by user_id.
-  // Falls back to silent no-op when Supabase env vars are missing.
-  useEffect(() => {
-    if (!token || !userId) return
-    const client = getSupabaseClient()
-    if (!client) return
-
-    const channel = client
-      .channel(`notifications-${userId}`)
-      .on(
-        'postgres_changes',
-        { event: 'INSERT', schema: 'public', table: 'notifications', filter: `user_id=eq.${userId}` },
-        () => {
-          void load()
-        }
-      )
-      .on(
-        'postgres_changes',
-        { event: 'UPDATE', schema: 'public', table: 'notifications', filter: `user_id=eq.${userId}` },
-        () => {
-          void load()
-        }
-      )
-      .subscribe()
-
-    return () => {
-      void client.removeChannel(channel)
-    }
-  }, [token, userId])
+  useRefresh(load, 30, Boolean(token))
 
   // Close on outside click.
   useEffect(() => {

@@ -4,7 +4,7 @@ import { useState } from 'react'
 import { CheckCircle2, Loader2 } from 'lucide-react'
 import { apiFetch, ApiError } from '@/lib/api'
 import { PhotoEvidenceField } from '@/components/tasks/photo-evidence-field'
-import type { Assignment, AssignmentType } from '@/types'
+import type { Assignment } from '@/types'
 
 type CompleteAssignmentPanelProps = {
   assignment: Assignment
@@ -13,14 +13,6 @@ type CompleteAssignmentPanelProps = {
   onCompleted?: () => void
   title?: string
   hint?: string
-}
-
-const KIND_FOR_TYPE: Record<AssignmentType, 'pickup' | 'delivery' | 'wash' | 'iron' | 'dry_clean'> = {
-  pickup: 'pickup',
-  delivery: 'delivery',
-  wash: 'wash',
-  iron: 'iron',
-  dry_clean: 'dry_clean'
 }
 
 export function CompleteAssignmentPanel({
@@ -64,12 +56,12 @@ export function CompleteAssignmentPanel({
   }
 
   const resolvedTitle =
-    title ?? (endpointBase === '/delivery' ? 'Complete with proof' : 'Complete with photo evidence')
+    title ?? (endpointBase === '/delivery' ? 'Complete the hand-off' : 'Complete this step')
   const resolvedHint =
     hint ??
     (endpointBase === '/delivery'
-      ? 'Attach a photo and note before marking the hand-off complete.'
-      : 'Capture a photo at the station before passing the order to the next stage.')
+      ? 'Write a note if something was special.'
+      : 'Write a note if the next station has to know something.')
 
   return (
     <section className="rounded-lg border border-ironman-navy-100 bg-white p-5 shadow-soft">
@@ -85,13 +77,10 @@ export function CompleteAssignmentPanel({
           photoUrls={photoUrls}
           onNotesChange={setNotes}
           onPhotoUrlsChange={setPhotoUrls}
-          orderId={assignment.orderId}
-          assignmentId={assignment.id}
-          kind={KIND_FOR_TYPE[assignment.assignmentType]}
           notesLabel="Notes for the audit trail"
           placeholder={
             endpointBase === '/delivery'
-              ? 'e.g. handed to customer at the door; receipt photographed'
+              ? 'e.g. handed to the customer at the door'
               : 'e.g. 10 shirts moved to ironing; no damage'
           }
           disabled={submitting}
