@@ -1,10 +1,15 @@
 'use client'
 
 import { useCallback, useEffect, useState } from 'react'
-import { here, OrderHeading, ShopLines } from '@/components/shop/shop-order'
+import { PieceButtons } from '@/components/shop/piece-buttons'
+import { OrderHeading, ShopLines } from '@/components/shop/shop-order'
+import { SinglePieces } from '@/components/shop/single-pieces'
+import { plainButton } from '@/components/ui/form'
+import { Modal } from '@/components/ui/modal'
 import { TableSkeleton } from '@/components/ui/skeleton'
 import { apiFetch } from '@/lib/api'
 import { pieces } from '@/lib/orders'
+import { together } from '@/lib/pieces'
 import { useAction } from '@/lib/use-action'
 import { useRefresh } from '@/lib/use-refresh'
 import type { ShopOrder } from '@/types'
@@ -13,6 +18,7 @@ import type { ShopOrder } from '@/types'
 export function MyIroning() {
   const [orders, setOrders] = useState<ShopOrder[] | null>(null)
   const [error, setError] = useState<string | null>(null)
+  const [looking, setLooking] = useState<string | null>(null)
   const { busy, run } = useAction()
 
   const load = useCallback(async () => {
@@ -27,11 +33,12 @@ export function MyIroning() {
   useEffect(() => {
     void load()
   }, [load])
-  useRefresh(load, 20)
+  useRefresh(load, 20, !looking)
 
   if (!orders) return error ? <p className="font-semibold text-ironman-red">{error}</p> : <TableSkeleton rows={4} />
   const parts = orders.flatMap((order) => order.parts.filter((part) => part.step === 'ironing').map((part) => ({ order, part })))
-  const total = parts.reduce((sum, { part }) => sum + part.lines.flatMap(here).length, 0)
+  const total = parts.reduce((sum, { part }) => sum + part.lines.flatMap(together).length, 0)
+  const looked = parts.find(({ part }) => part.id === looking)
 
   function done(partId: string, number: string) {
     void run(async () => {
@@ -45,6 +52,7 @@ export function MyIroning() {
 
   return (
     <section aria-label="My ironing">
+      <SinglePieces only="ironing" title="First these single pieces" />
       <p className="mb-3 text-lg font-bold text-ironman-navy">{parts.length === 0 ? 'Nothing to iron now.' : `${pieces(total)} to iron`}</p>
       <ul className="space-y-4">
         {parts.map(({ order, part }) => (
@@ -61,11 +69,19 @@ export function MyIroning() {
               onClick={() => done(part.id, order.orderNumber)}
               className="focus-ring mt-4 min-h-16 w-full rounded-lg bg-ironman-red px-4 text-lg font-bold text-white disabled:opacity-60"
             >
-              Done, all {part.lines.flatMap(here).length}
+              Done, all {part.lines.flatMap(together).length}
+            </button>
+            <button type="button" className={`${plainButton} mt-2 w-full`} aria-label={`Something is wrong: ${order.orderNumber}`} onClick={() => setLooking(part.id)}>
+              I found a stain or a hole
             </button>
           </li>
         ))}
       </ul>
+      {looked ? (
+        <Modal title="Which piece is it?" onClose={() => setLooking(null)}>
+          <PieceButtons order={looked.order} part={looked.part} onChanged={() => void load()} />
+        </Modal>
+      ) : null}
     </section>
   )
 }

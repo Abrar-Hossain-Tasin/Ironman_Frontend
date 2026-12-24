@@ -1,8 +1,10 @@
 'use client'
 
 import { useCallback, useEffect, useState } from 'react'
+import { ChooseIroner } from '@/components/shop/choose-ironer'
 import { OpenBag } from '@/components/shop/open-bag'
-import { here, OrderHeading, ShopLines } from '@/components/shop/shop-order'
+import { PieceButtons } from '@/components/shop/piece-buttons'
+import { OrderHeading, ShopLines } from '@/components/shop/shop-order'
 import { mainButton, plainButton } from '@/components/ui/form'
 import { Modal } from '@/components/ui/modal'
 import { TableSkeleton } from '@/components/ui/skeleton'
@@ -10,10 +12,11 @@ import { PartBadge } from '@/components/ui/status-badge'
 import { apiFetch } from '@/lib/api'
 import { momentText } from '@/lib/days'
 import { partNames, partSteps, pieces } from '@/lib/orders'
+import { here, together } from '@/lib/pieces'
 import { useAction } from '@/lib/use-action'
 import { useRefresh } from '@/lib/use-refresh'
 import { cn } from '@/lib/utils'
-import type { BoardResponse, Ironer, PartStep, ShopOrder, ShopPart } from '@/types'
+import type { BoardResponse, PartStep, ShopOrder, ShopPart } from '@/types'
 
 const steps: PartStep[] = ['waiting', 'sorted', 'cleaning', 'ironing', 'final_check']
 const nextWords: Partial<Record<PartStep, string>> = { cleaning: 'To cleaning', ironing: 'To ironing', final_check: 'To the final check' }
@@ -27,6 +30,7 @@ export function Board() {
   const [only, setOnly] = useState<PartStep | 'late' | null>(null)
   const [opening, setOpening] = useState<ShopOrder | null>(null)
   const [choosing, setChoosing] = useState<Row | null>(null)
+  const [looking, setLooking] = useState<string | null>(null)
   const { busy, run } = useAction()
 
   const load = useCallback(async () => {
@@ -41,7 +45,7 @@ export function Board() {
   useEffect(() => {
     void load()
   }, [load])
-  useRefresh(load, 20, !opening && !choosing)
+  useRefresh(load, 20, !opening && !choosing && !looking)
 
   if (!board) return error ? <p className="font-semibold text-ironman-red">{error}</p> : <TableSkeleton rows={5} />
 
@@ -51,6 +55,7 @@ export function Board() {
   )
   const shown = rows.filter((row) => !only || (only === 'late' ? row.order.late : row.part.step === only))
   const late = rows.filter((row) => row.order.late).length
+  const looked = rows.find((row) => row.part.id === looking)
 
   function move(row: Row, way: 'next' | 'back', ironerId?: string) {
     void run(async () => {
@@ -85,14 +90,19 @@ export function Board() {
       <ul className="space-y-3">
         {shown.map((row) => (
           <li key={row.part.id}>
-            <PartCard row={row} busy={busy} onOpen={() => setOpening(row.order)} onNext={() => (row.part.next === 'ironing' ? setChoosing(row) : move(row, 'next'))} onBack={() => move(row, 'back')} onIroner={() => setChoosing(row)} />
+            <PartCard row={row} busy={busy} onOpen={() => setOpening(row.order)} onNext={() => (row.part.next === 'ironing' ? setChoosing(row) : move(row, 'next'))} onBack={() => move(row, 'back')} onIroner={() => setChoosing(row)} onPieces={() => setLooking(row.part.id)} />
           </li>
         ))}
       </ul>
 
       {opening ? <OpenBag order={opening} onOpened={() => void load()} onClose={() => setOpening(null)} /> : null}
       {choosing ? (
-        <ChooseIroner ironers={board.ironers} now={choosing.part.step === 'ironing' ? choosing.part.ironerId : null} busy={busy} onClose={() => setChoosing(null)} onChoose={(id) => (choosing.part.step === 'ironing' ? changeIroner(choosing, id) : move(choosing, 'next', id))} />
+        <ChooseIroner now={choosing.part.step === 'ironing' ? choosing.part.ironerId : null} busy={busy} onClose={() => setChoosing(null)} onChoose={(id) => (choosing.part.step === 'ironing' ? changeIroner(choosing, id) : move(choosing, 'next', id))} />
+      ) : null}
+      {looked ? (
+        <Modal title={`Pieces of ${looked.order.orderNumber.slice(-4)}`} onClose={() => setLooking(null)}>
+          <PieceButtons order={looked.order} part={looked.part} onChanged={() => void load()} />
+        </Modal>
       ) : null}
     </section>
   )
@@ -106,11 +116,12 @@ function Chip({ label, active, onClick }: { label: string; active: boolean; onCl
   )
 }
 
-type PartCardProps = { row: Row; busy: boolean; onOpen: () => void; onNext: () => void; onBack: () => void; onIroner: () => void }
+type PartCardProps = { row: Row; busy: boolean; onOpen: () => void; onNext: () => void; onBack: () => void; onIroner: () => void; onPieces: () => void }
 
-function PartCard({ row: { order, part }, busy, onOpen, onNext, onBack, onIroner }: PartCardProps) {
+function PartCard({ row: { order, part }, busy, onOpen, onNext, onBack, onIroner, onPieces }: PartCardProps) {
   const isClosed = part.step === 'waiting'
-  const all = part.lines.flatMap(here)
+  const all = part.lines.flatMap(together)
+  const withoutPhoto = part.step === 'sorted' ? part.lines.flatMap(here).filter((piece) => piece.needsPhoto).length : 0
   const name = `${order.orderNumber}${order.parts.length > 1 && !isClosed ? `, ${partNames[part.kind]}` : ''}`
   return (
     <article className={cn('rounded-lg border bg-white p-4 shadow-soft', order.late ? 'border-ironman-red' : 'border-ironman-navy-100')} aria-label={name}>
@@ -127,7 +138,8 @@ function PartCard({ row: { order, part }, busy, onOpen, onNext, onBack, onIroner
         {momentText(part.since)}
         {part.step === 'final_check' ? `. ${all.filter((piece) => piece.arrived).length} of ${pieces(all.length)} are at the packer` : ''}
       </p>
-      {part.waiting ? <p className="mt-2 font-semibold text-yellow-800">The office asks the customer about a piece that was too much. It goes on after that.</p> : null}
+      {part.waiting && !part.next && part.step !== 'final_check' ? <p className="mt-2 font-semibold text-yellow-800">Nothing to do until the customer has answered.</p> : null}
+      {withoutPhoto ? <p className="mt-2 font-semibold text-yellow-800">{pieces(withoutPhoto)} without a photo. After the work begins it is too late for one.</p> : null}
       <div className="mt-3 flex flex-wrap items-center gap-2">
         {isClosed ? (
           <button type="button" className={mainButton} aria-label={`Open bag ${order.bagNumber}`} onClick={onOpen}>
@@ -139,6 +151,11 @@ function PartCard({ row: { order, part }, busy, onOpen, onNext, onBack, onIroner
             {nextWords[part.next]}
           </button>
         ) : null}
+        {isClosed ? null : (
+          <button type="button" className={plainButton} aria-label={`Pieces: ${name}`} onClick={onPieces}>
+            Pieces
+          </button>
+        )}
         {part.step === 'ironing' ? (
           <button type="button" className={plainButton} disabled={busy} aria-label={`Another ironer: ${name}`} onClick={onIroner}>
             Another ironer
@@ -151,27 +168,5 @@ function PartCard({ row: { order, part }, busy, onOpen, onNext, onBack, onIroner
         ) : null}
       </div>
     </article>
-  )
-}
-
-type ChooseIronerProps = { ironers: Ironer[]; now: string | null; busy: boolean; onChoose: (id: string) => void; onClose: () => void }
-
-/** The one with the fewest pieces stands first. */
-function ChooseIroner({ ironers, now, busy, onChoose, onClose }: ChooseIronerProps) {
-  const others = ironers.filter((ironer) => ironer.id !== now).sort((one, other) => one.pieces - other.pieces)
-  return (
-    <Modal title="Who irons it?" onClose={onClose}>
-      {others.length === 0 ? <p className="text-gray-700">There is no {now ? 'other ' : ''}ironer with an account that is switched on.</p> : null}
-      <ul className="space-y-2">
-        {others.map((ironer) => (
-          <li key={ironer.id}>
-            <button type="button" disabled={busy} onClick={() => onChoose(ironer.id)} className="focus-ring flex min-h-14 w-full items-center justify-between rounded-lg border-2 border-ironman-navy-100 px-4 text-left text-lg font-bold text-ironman-navy disabled:opacity-60">
-              {ironer.name}
-              <span className="text-sm font-normal text-gray-600">{ironer.pieces ? `has ${pieces(ironer.pieces)}` : 'has nothing now'}</span>
-            </button>
-          </li>
-        ))}
-      </ul>
-    </Modal>
   )
 }

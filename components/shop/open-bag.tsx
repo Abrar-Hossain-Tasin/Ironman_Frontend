@@ -3,9 +3,11 @@
 import { useEffect, useState, type FormEvent } from 'react'
 import { Minus, Plus } from 'lucide-react'
 import { FinishPicture } from '@/components/orders/finish-picture'
-import { Dialog, Field, inputStyle, plainButton } from '@/components/ui/form'
+import { Dialog, Field, inputStyle, mainButton, plainButton } from '@/components/ui/form'
+import { Modal } from '@/components/ui/modal'
 import { apiFetch, endpoints } from '@/lib/api'
 import { pieces } from '@/lib/orders'
+import { here, tagText } from '@/lib/pieces'
 import { useAction } from '@/lib/use-action'
 import type { PricingCell, ShopOrder } from '@/types'
 
@@ -18,6 +20,7 @@ export function OpenBag({ order, onOpened, onClose }: OpenBagProps) {
   const [counted, setCounted] = useState<Record<string, number>>(() => Object.fromEntries(lines.map((line) => [line.itemId, line.pieces.length])))
   const [more, setMore] = useState<(PricingCell & { quantity: number })[]>([])
   const [offers, setOffers] = useState<PricingCell[]>([])
+  const [opened, setOpened] = useState<ShopOrder | null>(null)
   const { busy, run } = useAction()
   const count = Object.values(counted).reduce((sum, one) => sum + one, 0) + more.reduce((sum, one) => sum + one.quantity, 0)
   const isSame = more.length === 0 && lines.every((line) => counted[line.itemId] === line.pieces.length)
@@ -29,19 +32,19 @@ export function OpenBag({ order, onOpened, onClose }: OpenBagProps) {
   function save(event: FormEvent) {
     event.preventDefault()
     void run(async () => {
-      onOpened(
-        await apiFetch<ShopOrder>(`/shop/orders/${order.orderId}/pieces`, {
-          method: 'POST',
-          body: {
-            lines: Object.entries(counted).map(([itemId, quantity]) => ({ itemId, quantity })),
-            more: more.map(({ clothingTypeId, serviceCategoryId, quantity }) => ({ clothingTypeId, serviceCategoryId, quantity, finish: 'fold', notes: null }))
-          }
-        })
-      )
-      onClose()
+      const answer = await apiFetch<ShopOrder>(`/shop/orders/${order.orderId}/pieces`, {
+        method: 'POST',
+        body: {
+          lines: Object.entries(counted).map(([itemId, quantity]) => ({ itemId, quantity })),
+          more: more.map(({ clothingTypeId, serviceCategoryId, quantity }) => ({ clothingTypeId, serviceCategoryId, quantity, finish: 'fold', notes: null }))
+        }
+      })
+      setOpened(answer)
+      onOpened(answer)
     }, isSame ? undefined : 'Saved. The office knows about the difference.')
   }
 
+  if (opened) return <Tags order={opened} onClose={onClose} />
   return (
     <Dialog title={`Bag ${order.bagNumber}: count again`} save={busy ? 'Saving…' : isSame ? `All ${count} are there` : `Save: ${pieces(count)}`} busy={busy || count === 0} onSubmit={save} onClose={onClose}>
       {order.bagCount > 1 ? <p className="font-semibold text-ironman-navy">This order has {order.bagCount} bags.</p> : null}
@@ -97,6 +100,31 @@ export function OpenBag({ order, onOpened, onClose }: OpenBagProps) {
         </p>
       )}
     </Dialog>
+  )
+}
+
+/** The numbers for the reusable tags. A piece keeps its number until it is packed. */
+function Tags({ order, onClose }: { order: ShopOrder; onClose: () => void }) {
+  const lines = order.parts.flatMap((part) => part.lines).filter((line) => here(line).length)
+  return (
+    <Modal title={`${order.orderNumber.slice(-4)}: put on these tags`} onClose={onClose}>
+      <ul className="space-y-4">
+        {lines.map((line) => (
+          <li key={line.itemId}>
+            <p className="text-gray-700">
+              {here(line).length} × <strong className="text-ironman-navy">{line.clothing}</strong>, {line.service} <FinishPicture finish={line.finish} />
+              {line.notes ? <span className="block text-sm">“{line.notes}”</span> : null}
+            </p>
+            <p className="text-3xl font-bold text-ironman-navy">{tagText(here(line).map((piece) => piece.tag))}</p>
+            {here(line).some((piece) => piece.needsPhoto) ? <p className="font-semibold text-yellow-800">Needs a photo before the work</p> : null}
+          </li>
+        ))}
+      </ul>
+      <p className="mt-4 text-sm text-gray-700">Pieces of one line are the same, so it does not matter which one gets which number. The numbers also stand on the board.</p>
+      <button type="button" className={`${mainButton} mt-4 w-full`} onClick={onClose}>
+        All tags are on
+      </button>
+    </Modal>
   )
 }
 

@@ -13,6 +13,7 @@ import { ItemLines } from '@/components/orders/item-lines'
 import { MissedVisits } from '@/components/orders/missed-visits'
 import { MissingPieces } from '@/components/orders/missing-pieces'
 import { MoveVisits } from '@/components/orders/move-visits'
+import { PieceNotes } from '@/components/orders/piece-notes'
 import { PaymentPanel } from '@/components/orders/payment-panel'
 import { VisitCard } from '@/components/orders/visit-card'
 import { LiveLocationPanel } from '@/components/tracking/live-location-panel'
@@ -121,6 +122,7 @@ export function CustomerOrderDetail({ id }: { id: string }) {
           <ItemLines items={order.items} />
           <CountLine order={order} />
           <MissingPieces order={order} />
+          <PieceNotes order={order} onChanged={savedAt ? undefined : setOrder} />
           {order.waitingPieces > 0 ? (
             <p className="mt-2 rounded-lg bg-yellow-50 px-3 py-2 text-sm text-gray-700">
               In your bag {order.waitingPieces === 1 ? 'was 1 piece' : `were ${order.waitingPieces} pieces`} more than we counted at the door. We call you before we do anything with {order.waitingPieces === 1 ? 'it' : 'them'}.

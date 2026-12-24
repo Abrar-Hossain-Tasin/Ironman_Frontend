@@ -15,6 +15,7 @@ import { ItemLines } from '@/components/orders/item-lines'
 import { MissedVisits } from '@/components/orders/missed-visits'
 import { MissingPieces } from '@/components/orders/missing-pieces'
 import { MoveVisits } from '@/components/orders/move-visits'
+import { PieceNotes } from '@/components/orders/piece-notes'
 import { PaymentPanel } from '@/components/orders/payment-panel'
 import { VisitCard } from '@/components/orders/visit-card'
 import { LiveLocationPanel } from '@/components/tracking/live-location-panel'
@@ -151,6 +152,7 @@ export function AdminOrderDetail({ id }: { id: string }) {
           <ItemLines items={order.items} />
           <CountLine order={order} forOffice />
           <MissingPieces order={order} />
+          <PieceNotes order={order} forOffice onChanged={plansWork ? setOrder : undefined} />
           {plansWork && order.waitingPieces > 0 ? <ExtraPieces order={order} onAnswered={() => void load()} /> : null}
           {order.specialInstructions ? <p className="mt-2 rounded-lg bg-ironman-navy-50 px-3 py-2 text-sm text-gray-700">“{order.specialInstructions}”</p> : null}
           <div className="mt-4">

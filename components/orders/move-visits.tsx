@@ -47,7 +47,7 @@ export function MoveVisits({ order, forOffice = false, onMoved, onClose }: MoveV
   const count = order.pieces
   // After a missed visit there is one more, and it can be at any time from now on
   const pickupAgain = order.canMovePickup && isMissed(order.pickup)
-  const returnAgain = order.canMoveDelivery && isMissed(order.delivery)
+  const returnAgain = order.canMoveDelivery && (isMissed(order.delivery) || order.restNeedsTime)
   const pickup = chosenPickup ?? (pickupAgain && days ? firstVisit(days, today()) : null) ?? timeOf(order.pickup)
   const earliestReturn = order.canMovePickup ? addDays(pickup.day, order.serviceDays) : today()
   const back = chosenBack ?? returnFor(earliestReturn, timeOf(order.delivery), returnAgain)
@@ -67,7 +67,7 @@ export function MoveVisits({ order, forOffice = false, onMoved, onClose }: MoveV
 
   /** Only what is different. Null: nothing. */
   function change(visit: VisitTime, stop: StopResponse, addressId: string) {
-    if (isMissed(stop)) {
+    if (stop.kind === 'pickup' ? isMissed(stop) : returnAgain) {
       return { day: visit.day, windowId: visit.windowId, addressId: addressId || null, cost: stop.kind === 'pickup' ? order.nextPickupCost : order.nextDeliveryCost }
     }
     const sameTime = visit.day === stop.day && visit.windowId === stop.windowId

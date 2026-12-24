@@ -7,11 +7,14 @@ const costOf = (order: OrderResponse, kind: StopKind) => (kind === 'pickup' ? or
 
 /** Whoever asks "did somebody come?" reads the times, the two calls and, in the office, the place. */
 export function MissedVisits({ order, forOffice = false, children }: { order: OrderResponse; forOffice?: boolean; children?: React.ReactNode }) {
-  if (order.missedVisits.length === 0) return null
+  if (order.missedVisits.length === 0 && !order.restNeedsTime) return null
   const waiting = needsNewTime(order) ? [order.pickup, order.delivery].find(isMissed) : undefined
   const cost = waiting ? costOf(order, waiting.kind) : 0
   return (
     <section className="mt-4 rounded-lg bg-ironman-red-50 p-4 text-sm text-gray-700" aria-label="Missed visits">
+      {order.restNeedsTime ? (
+        <p className="mb-2 text-base font-bold text-ironman-navy">The rest of the order is ready. {forOffice ? 'The customer has to choose when it comes.' : 'Please choose when we bring it.'} It is free.</p>
+      ) : null}
       {waiting ? (
         <p className="mb-2 text-base font-bold text-ironman-navy">
           {forOffice
@@ -49,7 +52,7 @@ export function MissedVisits({ order, forOffice = false, children }: { order: Or
           </li>
         ))}
       </ul>
-      {waiting ? children : null}
+      {waiting || order.restNeedsTime ? children : null}
     </section>
   )
 }

@@ -1,6 +1,7 @@
 'use client'
 
 import { useCallback, useEffect, useState, type FormEvent } from 'react'
+import { SendBack } from '@/components/shop/send-back'
 import { Dialog, Field, inputStyle, mainButton, plainButton } from '@/components/ui/form'
 import { TableSkeleton } from '@/components/ui/skeleton'
 import { Badge } from '@/components/ui/status-badge'
@@ -9,13 +10,15 @@ import { pieces, visitText } from '@/lib/orders'
 import { useAction } from '@/lib/use-action'
 import { useRefresh } from '@/lib/use-refresh'
 import { formatBdt } from '@/lib/utils'
-import type { ParcelResponse } from '@/types'
+import type { ParcelResponse, ShopOrder } from '@/types'
 
 /** Packed parcels, by the delivery man who takes them. Both read the number and the amount before it changes hands. */
 export function Parcels() {
   const [parcels, setParcels] = useState<ParcelResponse[] | null>(null)
   const [error, setError] = useState<string | null>(null)
   const [chosen, setChosen] = useState<ParcelResponse | null>(null)
+  const [opened, setOpened] = useState<ShopOrder | null>(null)
+  const { run } = useAction()
 
   const load = useCallback(async () => {
     try {
@@ -29,10 +32,12 @@ export function Parcels() {
   useEffect(() => {
     void load()
   }, [load])
-  useRefresh(load, 20, !chosen)
+  useRefresh(load, 20, !chosen && !opened)
 
   if (!parcels) return error ? <p className="font-semibold text-ironman-red">{error}</p> : <TableSkeleton rows={4} />
 
+  // Somebody sees a crease in the packed parcel
+  const open = (parcel: ParcelResponse) => void run(async () => setOpened(await apiFetch<ShopOrder>(`/shop/orders/${parcel.orderId}`)))
   const canLeave = parcels.filter((parcel) => !parcel.out && !parcel.needsNewTime && parcel.deliveryMan)
   const waiting = parcels.filter((parcel) => !parcel.out && !canLeave.includes(parcel))
   const out = parcels.filter((parcel) => parcel.out)
@@ -41,12 +46,13 @@ export function Parcels() {
     <section aria-label="Parcels" className="space-y-6">
       {parcels.length === 0 ? <p className="rounded-lg bg-white p-5 font-semibold text-ironman-navy shadow-soft">No parcel is ready.</p> : null}
       {byMan(canLeave).map(([man, his]) => (
-        <Group key={man} title={`For ${man}, ${his.length} ${his.length === 1 ? 'parcel' : 'parcels'}`} parcels={his} button="Give" onChoose={setChosen} />
+        <Group key={man} title={`For ${man}, ${his.length} ${his.length === 1 ? 'parcel' : 'parcels'}`} parcels={his} button="Give" onChoose={setChosen} onBad={open} />
       ))}
       {byMan(out).map(([man, his]) => (
         <Group key={man} title={`With ${man}, ${his.length} ${his.length === 1 ? 'parcel' : 'parcels'}`} parcels={his} button="Is back" onChoose={setChosen} />
       ))}
-      {waiting.length ? <Group title="Stay here for now" parcels={waiting} /> : null}
+      {waiting.length ? <Group title="Stay here for now" parcels={waiting} onBad={open} /> : null}
+      {opened ? <SendBack order={opened} onDone={load} onClose={() => setOpened(null)} /> : null}
       {chosen ? <ChangeHands parcel={chosen} onDone={load} onClose={() => setChosen(null)} /> : null}
     </section>
   )
@@ -58,9 +64,9 @@ function byMan(parcels: ParcelResponse[]) {
   return [...groups]
 }
 
-type GroupProps = { title: string; parcels: ParcelResponse[]; button?: string; onChoose?: (parcel: ParcelResponse) => void }
+type GroupProps = { title: string; parcels: ParcelResponse[]; button?: string; onChoose?: (parcel: ParcelResponse) => void; onBad?: (parcel: ParcelResponse) => void }
 
-function Group({ title, parcels, button, onChoose }: GroupProps) {
+function Group({ title, parcels, button, onChoose, onBad }: GroupProps) {
   return (
     <section className="rounded-lg bg-white p-4 shadow-soft" aria-label={title}>
       <h2 className="text-lg font-bold text-ironman-navy">{title}</h2>
@@ -83,6 +89,11 @@ function Group({ title, parcels, button, onChoose }: GroupProps) {
                 <Badge label={parcel.needsNewTime ? 'The customer chooses a new time' : 'No delivery man yet'} tone="yellow" className="mt-1 whitespace-normal" />
               ) : null}
               {parcel.out && parcel.needsNewTime ? <Badge label="Has to come back" tone="red" className="mt-1" /> : null}
+              {onBad ? (
+                <button type="button" className="focus-ring tap-target rounded text-sm font-semibold text-gray-600" aria-label={`One is not good: ${parcel.orderNumber}`} onClick={() => onBad(parcel)}>
+                  One is not good
+                </button>
+              ) : null}
             </div>
             {button && onChoose ? (
               <button type="button" className={`${button === 'Give' ? mainButton : plainButton} shrink-0`} aria-label={`${button}: ${parcel.orderNumber}`} onClick={() => onChoose(parcel)}>

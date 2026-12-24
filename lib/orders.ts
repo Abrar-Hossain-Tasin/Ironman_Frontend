@@ -70,7 +70,7 @@ export function isMissed(stop: Pick<StopResponse, 'state'>) {
 
 /** Nothing goes on before the customer has chosen when somebody comes again. */
 export function needsNewTime(order: OrderResponse) {
-  return order.status !== 'cancelled' && [order.pickup, order.delivery].some(isMissed)
+  return order.status !== 'cancelled' && (order.restNeedsTime || [order.pickup, order.delivery].some(isMissed))
 }
 
 /** The transaction number in the message of bKash. */

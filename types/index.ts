@@ -42,6 +42,14 @@ export type Right =
   | 'COUPONS'
   | 'REPORTS'
   | 'NEWS'
+  | 'ANSWER_QUESTION'
+  | 'SEE_PHOTO'
+  | 'CONDITION'
+  | 'FINISH_PIECE'
+  | 'SEE_PLACES'
+  | 'SEE_IRONING'
+  | 'SEE_PAY'
+  | 'IRONING_RATES'
 
 /** Section 2 of docs/REQUIREMENTS.md. While the clothes are in the shop, it is the step of the slowest part. */
 export type OrderStatus =
@@ -392,6 +400,12 @@ export type OrderResponse = {
   waitingPieces: number
   /** Nobody finds them. The person who had them last is only for the office. */
   missingPieces: { clothing: string; service: string; since: string; lastPlace: string; lastPerson: string | null }[]
+  /** Photos, stains and questions, only of the pieces that have any. */
+  pieceNotes: PieceNote[]
+  /** The finished pieces can come first. */
+  canComeInTwo: boolean
+  /** The pieces that followed are packed, and nobody has chosen yet when they come. */
+  restNeedsTime: boolean
   promisedDay: string
   serviceDays: number
   specialInstructions: string | null
@@ -628,7 +642,110 @@ export type ShopLine = {
   service: string
   finish: Finish
   notes: string | null
-  pieces: { id: string; mark: PieceMark | null; extra: boolean; arrived: boolean; packed: boolean }[]
+  pieces: ShopPiece[]
+}
+
+export type ShopPiece = {
+  id: string
+  /** The number on the tag. Null before the bag is opened, and when it is packed. */
+  tag: number | null
+  mark: PieceMark | null
+  extra: boolean
+  /** Not in the count at the door. The office asks the customer about it. */
+  tooMuch: boolean
+  arrived: boolean
+  packed: boolean
+  /** It follows after the parcel. */
+  later: boolean
+  care: Care | null
+  marks: ConditionMark[]
+  notes: string[]
+  needsPhoto: boolean
+  photos: PhotoResponse[]
+  question: QuestionResponse | null
+  /** Why the packer sent it back, until it is good. */
+  sentBack: { reason: string; by: string; at: string } | null
+  /** Who ironed it, or shall do it. */
+  ironerId: string | null
+  ironer: string | null
+}
+
+export type ConditionMark = 'old_stain' | 'hole' | 'missing_button' | 'tear' | 'faded' | 'other'
+export type Care = 'low_heat' | 'no_iron' | 'normal'
+/** The picture itself comes from /photos/{id}. The name is only for the shop and the office. */
+export type PhotoResponse = { id: string; purpose: 'condition' | 'found' | 'claim'; takenAt: string; takenBy: string | null }
+/** Without an answer until `dueAt` the piece is cleaned gently. */
+export type QuestionResponse = { id: string; question: string; dueAt: string; answer: 'yes' | 'no' | 'no_answer' | null; answeredAt: string | null }
+
+/** A piece that goes its own way. */
+export type SinglePiece = {
+  order: Pick<ShopOrder, 'orderId' | 'orderNumber' | 'status' | 'dueDay' | 'dueTime' | 'late'>
+  itemId: string
+  clothing: string
+  service: string
+  finish: Finish
+  notes: string | null
+  piece: ShopPiece
+  chooseIroner: boolean
+}
+
+/** A piece of an order about which there is something to say. */
+export type PieceNote = {
+  id: string
+  tag: number | null
+  clothing: string
+  service: string
+  marks: ConditionMark[]
+  notes: string[]
+  /** Only for the office. */
+  foundInWork: string[]
+  care: Care | null
+  photos: PhotoResponse[]
+  question: QuestionResponse | null
+  /** Why nothing was done with it. */
+  refused: string | null
+  later: boolean
+}
+
+export type TaggedPieceResponse = { order: ShopOrder; pieceId: string; place: string; person: string | null }
+
+export type PlacesResponse = {
+  total: number
+  places: { place: string; personId: string | null; person: string | null; pieces: number; orders: { id: string; number: string; pieces: number; what: string }[] }[]
+}
+
+/** What one ironer has done. The amount is empty for people who may not see the pay. */
+export type IroningCount = {
+  ironerId: string
+  ironer: string
+  pieces: number
+  sentBack: number
+  amount: number | null
+  /** So many have no rate yet. */
+  withoutRate: number
+  days: { day: string; pieces: number; sentBack: number; amount: number | null }[]
+}
+
+/** One line of the notebook. Struck: why it does not count any more. */
+export type IroningCheck = {
+  id: number
+  at: string
+  orderNumber: string
+  tag: number | null
+  clothing: string
+  accepted: boolean
+  reason: string | null
+  atFault: boolean | null
+  checkedBy: string
+  struck: string | null
+}
+
+export type IroningRate = {
+  clothingTypeId: string
+  clothing: string
+  rate: number | null
+  since: string | null
+  before: { rate: number; from: string; until: string | null; setBy: string; reason: string }[]
 }
 
 /** Only a piece that is not where its order is has a mark. */
