@@ -128,7 +128,7 @@ export function AddressEditor({ address, first = false, onSaved, onClose }: Addr
           placeholder="Mina, the guard Karim"
           onChange={(e) => setPeople(e.target.value)}
         />
-        <span className="mt-1 block text-xs text-gray-600">Names, with a comma between them. The delivery man sees them at your door.</span>
+        <span className="mt-1 block text-xs text-gray-600">Names, with a comma between them. The delivery man sees them at your door. They can say yes to the count and pay for you.</span>
       </Field>
       <Field label="Postal code (optional)">
         <input className={inputStyle} value={draft.postalCode ?? ''} onChange={(e) => setDraft({ ...draft, postalCode: e.target.value })} />

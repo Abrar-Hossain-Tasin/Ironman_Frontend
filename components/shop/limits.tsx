@@ -15,7 +15,7 @@ import type { LimitsResponse } from '@/types'
 
 const card = 'rounded-lg border border-ironman-navy-100 bg-white p-4 shadow-soft'
 const weekdays: [string, string][] = [['none', 'Open every day'], ['5', 'Friday'], ['6', 'Saturday'], ['0', 'Sunday'], ['1', 'Monday'], ['2', 'Tuesday'], ['3', 'Wednesday'], ['4', 'Thursday']]
-const often = ['Ironers are away', 'Too much work', 'Holiday', 'As before']
+const often = ['Ironers are away', 'A machine is broken', 'Too much work', 'Holiday', 'Back to normal']
 
 type Day = LimitsResponse['days'][number]
 type Open = { day: Day | null } | { service: LimitsResponse['services'][number] } | 'usual'
@@ -50,7 +50,7 @@ export function Limits() {
     <div className="space-y-5">
       <section className={card} aria-label="Pieces for each day">
         <div className="flex flex-wrap items-center justify-between gap-2">
-          <h2 className="text-lg font-bold text-ironman-navy">Pieces that come back on a day</h2>
+          <h2 className="text-lg font-bold text-ironman-navy">Clothes that go back to customers, day by day</h2>
           <button type="button" className={plainButton} onClick={() => setOpen({ day: null })}>
             Another day
           </button>
@@ -133,7 +133,7 @@ function OneDay({ day, usual, onSaved, onClose }: DialogProps & { day: Day | nul
   return (
     <Dialog title={day ? dayText(day.day) : 'Another day'} save={busy ? 'Saving…' : 'Save'} busy={busy} onSubmit={save} onClose={onClose}>
       {day ? (
-        <p className="text-gray-700">{pieces(day.pieces)} are promised for this day already. They stay, also with a smaller number.</p>
+        <p className="text-gray-700">{pieces(day.pieces)} are promised for this day already. They stay, also with a smaller number. If that is too many, the office hears it.</p>
       ) : (
         <Field label="Day">
           <input type="date" required className={inputStyle} value={date} onChange={(event) => setDate(event.target.value)} />
@@ -193,7 +193,7 @@ function OneService({ service, onSaved, onClose }: DialogProps & { service: Limi
 
   return (
     <Dialog title={service.name} save={busy ? 'Saving…' : 'Save'} busy={busy} onSubmit={save} onClose={onClose}>
-      <p className="text-gray-700">From the pickup until the clothes can come back. In a mixed order the longest one counts. Orders that are booked keep their day.</p>
+      <p className="text-gray-700">From the pickup until the clothes can come back. In a mixed order the longest one counts. Orders that are booked keep their day. If it takes longer now, the office hears which ones these are.</p>
       <Field label="Days">
         <input type="number" inputMode="numeric" min={1} max={30} required className={`${inputStyle} text-xl font-bold`} value={days} onChange={(event) => setDays(event.target.value)} />
       </Field>

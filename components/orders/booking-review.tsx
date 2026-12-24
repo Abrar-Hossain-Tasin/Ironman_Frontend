@@ -119,10 +119,22 @@ function VisitBlock({ title, visit, onEdit }: { title: string; visit: Visit; onE
       <Heading title={title} onEdit={() => onEdit(3)} />
       <p className="font-semibold text-ironman-navy">{visit.day && window ? `${dayText(visit.day.day)}, ${timeText(window)}` : 'Not chosen yet'}</p>
       <p className="mt-1 text-sm text-gray-700">{visit.place ? addressText(visit.place) : 'Not chosen yet'}</p>
+      {visit.place ? <AtTheDoor place={visit.place} /> : null}
       <button type="button" onClick={() => onEdit(2)} className="focus-ring min-h-11 rounded text-sm font-semibold text-ironman-red">
         Another address
       </button>
     </div>
+  )
+}
+
+const doorWords = { message: 'We send a message when we are there', call: 'We call you when we are there', no_bell: 'We do not ring the bell, we send a message' }
+
+function AtTheDoor({ place }: { place: AddressResponse }) {
+  return (
+    <p className="mt-1 text-sm text-gray-700">
+      {doorWords[place.contactWay]}
+      {place.people.length ? `. Also there for you: ${place.people.join(', ')}` : ''}
+    </p>
   )
 }
 
