@@ -77,7 +77,7 @@ export function AdminReports() {
             <MetricCard label="Orders" value={String(data.orderCount)} icon="ListChecks" tone="red" />
             {seesMoney ? (
               <>
-                <MetricCard label="Gross revenue" value={formatBdt(Number(data.grossRevenue))} icon="WalletCards" tone="navy" />
+                <MetricCard label="Paid by customers" value={formatBdt(Number(data.grossRevenue))} icon="WalletCards" tone="navy" />
                 <MetricCard label="Refunded" value={formatBdt(Number(data.refundedAmount))} icon="WalletCards" />
                 <MetricCard label="Net revenue" value={formatBdt(Number(data.netRevenue))} icon="PackageCheck" tone="navy" />
               </>
@@ -100,6 +100,12 @@ export function AdminReports() {
             />
             <MetricCard label="Failed orders" value={String(data.failedCount)} icon="AlertOctagon" />
           </div>
+
+          {seesMoney && Number(data.notChecked) > 0 ? (
+            <p className="mt-4 rounded-lg bg-yellow-50 px-4 py-3 text-sm text-gray-700">
+              {formatBdt(Number(data.notChecked))} with bKash are not checked yet, so they are not in these sums.
+            </p>
+          ) : null}
 
           <Sparkline daily={data.daily} seesMoney={seesMoney} />
 

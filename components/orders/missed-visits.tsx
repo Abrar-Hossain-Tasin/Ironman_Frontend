@@ -14,7 +14,11 @@ export function MissedVisits({ order, forOffice = false, children }: { order: Or
     <section className="mt-4 rounded-lg bg-ironman-red-50 p-4 text-sm text-gray-700" aria-label="Missed visits">
       {waiting ? (
         <p className="mb-2 text-base font-bold text-ironman-navy">
-          {forOffice ? 'The customer has to choose a new time.' : 'We did not meet you. Please choose a new time.'} {cost > 0 ? `One more trip costs ${formatBdt(cost)}.` : 'It is free.'}
+          {forOffice
+            ? 'The customer has to choose a new time.'
+            : waiting.state === 'not_paid'
+              ? 'The parcel was not paid in full, so we took it back. Please choose a new time.'
+              : 'We did not meet you. Please choose a new time.'} {cost > 0 ? `One more trip costs ${formatBdt(cost)}.` : 'It is free.'}
         </p>
       ) : null}
       <ul className="space-y-2">

@@ -73,6 +73,9 @@ export function needsNewTime(order: OrderResponse) {
   return order.status !== 'cancelled' && [order.pickup, order.delivery].some(isMissed)
 }
 
+/** The transaction number in the message of bKash. */
+export const bkashNumber = /^[A-Za-z0-9]{6,20}$/
+
 export function pieces(count: number) {
   return `${count} ${count === 1 ? 'piece' : 'pieces'}`
 }

@@ -5,6 +5,7 @@ import { BagsIn } from '@/components/shop/bags-in'
 import { Board } from '@/components/shop/board'
 import { FinalCheck } from '@/components/shop/final-check'
 import { MyIroning } from '@/components/shop/my-ironing'
+import { Parcels } from '@/components/shop/parcels'
 import { ComesLater } from '@/components/ui/comes-later'
 import { mainButton, plainButton } from '@/components/ui/form'
 import { useRight } from '@/lib/auth-store'
@@ -19,7 +20,7 @@ export function ShopFloor() {
   const pages = [
     ...(leads ? [{ name: 'Board', page: <Board /> }, { name: 'Bags in', page: <BagsIn /> }] : []),
     ...(irons && !leads ? [{ name: 'My ironing', page: <MyIroning /> }] : []),
-    ...(packs ? [{ name: 'Final check', page: <FinalCheck /> }] : [])
+    ...(packs ? [{ name: 'Final check', page: <FinalCheck /> }, { name: 'Parcels', page: <Parcels /> }] : [])
   ]
   const shown = pages.find((one) => one.name === chosen) ?? pages[0]
 

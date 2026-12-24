@@ -1,6 +1,6 @@
 import { orderStatuses, partSteps, stopStates, type Tone } from '@/lib/orders'
 import { cn } from '@/lib/utils'
-import type { OrderStatus, PartStep, StopState } from '@/types'
+import type { OrderStatus, PartStep, PaymentResponse, StopState } from '@/types'
 
 const tones: Record<Tone, { box: string; dot: string }> = {
   gray: { box: 'border-gray-300 bg-gray-100 text-gray-600', dot: 'bg-gray-400' },
@@ -44,6 +44,17 @@ export function StatusBadge({ status, className }: { status: OrderStatus | 'acti
 
 export function StopBadge({ state }: { state: StopState }) {
   return <Badge {...stopStates[state]} pulse={moving.has(state)} />
+}
+
+const payments: Record<PaymentResponse['state'], { label: string; tone: Tone }> = {
+  received: { label: 'Received', tone: 'green' },
+  to_check: { label: 'Not checked yet', tone: 'yellow' },
+  not_found: { label: 'Not found', tone: 'red' },
+  struck_out: { label: 'Struck out', tone: 'gray' }
+}
+
+export function PaymentBadge({ state }: { state: PaymentResponse['state'] }) {
+  return <Badge {...payments[state]} />
 }
 
 export function PartBadge({ step }: { step: PartStep }) {

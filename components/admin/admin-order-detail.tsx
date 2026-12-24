@@ -4,6 +4,7 @@ import Link from 'next/link'
 import { useCallback, useEffect, useState } from 'react'
 import { toast } from 'sonner'
 import { GiveVisits } from '@/components/admin/give-visits'
+import { OfficePayment } from '@/components/admin/office-payment'
 import { OrderNotes } from '@/components/admin/order-notes'
 import { OrderCancelPanel } from '@/components/customer/order-cancel-panel'
 import { Bill } from '@/components/orders/bill'
@@ -13,6 +14,7 @@ import { ItemLines } from '@/components/orders/item-lines'
 import { MissedVisits } from '@/components/orders/missed-visits'
 import { MissingPieces } from '@/components/orders/missing-pieces'
 import { MoveVisits } from '@/components/orders/move-visits'
+import { PaymentPanel } from '@/components/orders/payment-panel'
 import { VisitCard } from '@/components/orders/visit-card'
 import { LiveLocationPanel } from '@/components/tracking/live-location-panel'
 import { plainButton } from '@/components/ui/form'
@@ -98,6 +100,7 @@ export function AdminOrderDetail({ id }: { id: string }) {
               <p className="mt-1 text-sm text-gray-700">
                 {pieces(order.pieces)}, promised for {dayText(order.promisedDay, false)}
                 {order.bagNumber ? `, bag ${order.bagNumber}` : ''}
+                {order.parcelWith ? `. The parcel is with ${order.parcelWith}` : ''}
               </p>
             </div>
             <StatusBadge status={order.status} />
@@ -162,6 +165,10 @@ export function AdminOrderDetail({ id }: { id: string }) {
           </div>
           <p className="mt-2 text-sm text-gray-600">The customer wants to pay {order.paymentMethod === 'cod' ? 'in cash' : 'with bKash'}.</p>
         </section>
+
+        <PaymentPanel order={order} forOffice>
+          <OfficePayment order={order} onChanged={setOrder} />
+        </PaymentPanel>
       </div>
 
       <div className="space-y-6">

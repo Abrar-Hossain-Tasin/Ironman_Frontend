@@ -3,6 +3,7 @@
 import Link from 'next/link'
 import { useCallback, useEffect, useState } from 'react'
 import { RefreshCw } from 'lucide-react'
+import { BkashForm } from '@/components/customer/bkash-form'
 import { OrderCancelPanel } from '@/components/customer/order-cancel-panel'
 import { OrderIssuesPanel } from '@/components/customer/order-issues-panel'
 import { OrderReviewPanel } from '@/components/customer/order-review-panel'
@@ -12,6 +13,7 @@ import { ItemLines } from '@/components/orders/item-lines'
 import { MissedVisits } from '@/components/orders/missed-visits'
 import { MissingPieces } from '@/components/orders/missing-pieces'
 import { MoveVisits } from '@/components/orders/move-visits'
+import { PaymentPanel } from '@/components/orders/payment-panel'
 import { VisitCard } from '@/components/orders/visit-card'
 import { LiveLocationPanel } from '@/components/tracking/live-location-panel'
 import { mainButton, plainButton } from '@/components/ui/form'
@@ -75,7 +77,7 @@ export function CustomerOrderDetail({ id }: { id: string }) {
           </div>
           {cancelled ? (
             <p className="mt-3 rounded-lg bg-ironman-red-50 px-3 py-2 text-sm font-semibold text-ironman-navy">
-              This order is cancelled. Nothing has to be paid.{order.cancelReason ? ` Reason: ${order.cancelReason}` : ''}
+              This order is cancelled. {order.money.paid > 0 ? 'You get your money back.' : 'Nothing has to be paid.'}{order.cancelReason ? ` Reason: ${order.cancelReason}` : ''}
             </p>
           ) : (
             <div className="mt-4 grid gap-3 sm:grid-cols-2">
@@ -124,8 +126,13 @@ export function CustomerOrderDetail({ id }: { id: string }) {
               total={order.totalAmount}
             />
           </div>
-          {cancelled ? null : <p className="mt-2 text-sm text-gray-600">You want to pay {order.paymentMethod === 'cod' ? 'in cash' : 'with bKash'}.</p>}
         </section>
+
+        {cancelled && order.money.paid === 0 ? null : (
+          <PaymentPanel order={order}>
+            <BkashForm order={order} onPaid={setOrder} />
+          </PaymentPanel>
+        )}
 
         {isBack ? <OrderReviewPanel order={order} token={null} /> : null}
         <OrderIssuesPanel order={order} token={null} />

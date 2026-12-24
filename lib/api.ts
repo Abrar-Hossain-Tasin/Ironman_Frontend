@@ -85,6 +85,30 @@ async function attemptRefresh(): Promise<AuthResponse | null> {
 }
 
 export async function apiFetch<T>(path: string, init?: ApiOptions): Promise<T> {
+  const response = await apiRequest(path, init)
+  if (response.status === 204) {
+    return undefined as T
+  }
+  const data = (await response.json()) as T
+  captureCsrfFromBody(data)
+  return data
+}
+
+/** Saves a file of the backend, for example a receipt. */
+export async function downloadFile(path: string, name: string) {
+  const response = await apiRequest(path, { headers: { Accept: '*/*' } })
+  saveFile(await response.blob(), name)
+}
+
+export function saveFile(content: Blob, name: string) {
+  const link = document.createElement('a')
+  link.href = URL.createObjectURL(content)
+  link.download = name
+  link.click()
+  window.setTimeout(() => URL.revokeObjectURL(link.href), 10000)
+}
+
+async function apiRequest(path: string, init?: ApiOptions): Promise<Response> {
   const method = (init?.method ?? 'GET').toUpperCase()
   const unsafeRequest = isUnsafeMethod(method)
   const headers = new Headers(init?.headers)
@@ -110,13 +134,13 @@ export async function apiFetch<T>(path: string, init?: ApiOptions): Promise<T> {
 
   if (response.status === 403 && unsafeRequest && !init?.skipCsrfRetry) {
     clearCsrfToken()
-    return apiFetch<T>(path, { ...init, skipCsrfRetry: true })
+    return apiRequest(path, { ...init, skipCsrfRetry: true })
   }
 
   if (response.status === 401 && !init?.skipRefresh && !isPublicAuthPath(path)) {
     const next = await attemptRefresh()
     if (next) {
-      return apiFetch<T>(path, { ...init, skipRefresh: true })
+      return apiRequest(path, { ...init, skipRefresh: true })
     }
   }
 
@@ -132,13 +156,7 @@ export async function apiFetch<T>(path: string, init?: ApiOptions): Promise<T> {
     throw new ApiError(detail, response.status, detail)
   }
 
-  if (response.status === 204) {
-    return undefined as T
-  }
-
-  const data = (await response.json()) as T
-  captureCsrfFromBody(data)
-  return data
+  return response
 }
 
 export const endpoints = {

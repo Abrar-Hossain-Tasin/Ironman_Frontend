@@ -38,6 +38,7 @@ export type Right =
   | 'PRICES'
   | 'CHECK_PAYMENTS'
   | 'REFUNDS'
+  | 'PAY_LATER'
   | 'COUPONS'
   | 'REPORTS'
   | 'NEWS'
@@ -75,6 +76,45 @@ export type AgreedHow = 'phone' | 'slip' | 'call'
 export type Finish = 'fold' | 'hanger'
 /** How the customer wants to pay. What was really paid stands in the payments. */
 export type PaymentMethod = 'cod' | 'bkash'
+export type PaidWith = 'cash' | 'bkash'
+
+/** What was paid for an order, and what is still due. */
+export type Money = {
+  /** With the bKash numbers that nobody has looked up yet. */
+  paid: number
+  notChecked: number
+  refunded: number
+  /** Less than zero: the customer gets something back. */
+  due: number
+  /** Without missing pieces. */
+  dueNow: number
+}
+
+export type PaymentResponse = {
+  id: string
+  orderId: string
+  orderNumber: string
+  customer: string
+  method: PaidWith
+  amount: number
+  state: 'received' | 'to_check' | 'not_found' | 'struck_out'
+  paidBy: string
+  collectedBy: string
+  transactionId: string | null
+  payerPhone: string | null
+  collectedAt: string
+  checkedBy: string | null
+  checkedAt: string | null
+  note: string | null
+}
+
+export type PaymentsResponse = {
+  /** All of them, whatever the days are. */
+  toCheck: PaymentResponse[]
+  payments: PaymentResponse[]
+  cash: number
+  bkash: number
+}
 
 export type DiscountType = 'percent' | 'fixed'
 export type IssueType = 'damage' | 'missing' | 'wrong_item' | 'late' | 'other'
@@ -363,6 +403,11 @@ export type OrderResponse = {
   couponCode: string | null
   creditAmount: number
   totalAmount: number
+  money: Money
+  /** Why the owner lets the customer pay later. Only for the office. */
+  payLater: string | null
+  /** Who has the parcel, while it is out. */
+  parcelWith: string | null
   items: OrderItemResponse[]
   /** Decided by the backend, so that no page offers what it would refuse. */
   canMovePickup: boolean
@@ -464,6 +509,11 @@ export type DoorStop = {
     discount: number
     coupon: Pick<CouponResponse, 'discountType' | 'discountValue' | 'minOrderAmount' | 'maxDiscountAmount'> | null
   }
+  paid: number
+  /** What he takes at the door. */
+  due: number
+  /** The owner allows the customer to pay later. */
+  payLater: boolean
 }
 
 export type MyDayResponse = {
@@ -471,9 +521,28 @@ export type MyDayResponse = {
   stops: DoorStop[]
   /** Collected, and not yet given to the shop. */
   bags: { orderId: string; orderNumber: string; bagNumber: string; bagCount: number; pieces: number }[]
+  /** Parcels that nobody took. */
+  back: { orderId: string; orderNumber: string; pieces: number }[]
 }
 
 // ── In the shop ──────────────────────────────────────────────────────────
+/** A packed order, in the shop or with a delivery man. */
+export type ParcelResponse = {
+  orderId: string
+  orderNumber: string
+  out: boolean
+  /** It did not work out at the door. The customer chooses again. */
+  needsNewTime: boolean
+  pieces: number
+  day: string
+  startsAt: string
+  endsAt: string
+  deliveryMan: string | null
+  due: number
+  payLater: boolean
+  bagCount: number | null
+}
+
 /** A bag that is on its way to the shop. */
 export type BagResponse = {
   orderId: string
@@ -641,6 +710,8 @@ export type ReportSummaryResponse = {
   grossRevenue: number | null
   refundedAmount: number | null
   netRevenue: number | null
+  /** bKash that nobody has looked up yet. It is not in the revenue. */
+  notChecked: number | null
   averageOrderValue: number | null
   topServices: { name: string; quantity: number }[]
   topCollectors: { name: string; total: number; count: number }[]

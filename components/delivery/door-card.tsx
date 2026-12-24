@@ -17,7 +17,7 @@ type DoorCardProps = {
   door: DoorStop
   sharing: 'off' | 'on' | 'blocked'
   onChanged: (door: DoorStop) => void
-  onStep: (step: 'count' | 'nobody') => void
+  onStep: (step: 'count' | 'handover' | 'nobody') => void
 }
 
 /** One visit: whom, where, what, and the one button that comes next, always at the same place. */
@@ -68,8 +68,9 @@ export function DoorCard({ door, sharing, onChanged, onStep }: DoorCardProps) {
             {door.bagNumber ? `Bag ${door.bagNumber}, ` : ''}
             {pieces(door.pieces)}
           </p>
-          <p>{formatBdt(door.total)}</p>
+          {toCollect ? <p>{formatBdt(door.total)}</p> : <p className={door.due > 0 ? 'text-3xl text-ironman-red' : 'text-3xl text-green-700'}>{door.due > 0 ? `Due ${formatBdt(door.due)}` : 'Paid'}</p>}
         </div>
+        {door.payLater ? <p className="rounded-lg bg-yellow-50 px-3 py-2 font-semibold">The owner allows this customer to pay later.</p> : null}
         <ul className="space-y-1 text-gray-700">
           {door.lines.map((line) => (
             <li key={line.itemId}>
@@ -86,7 +87,7 @@ export function DoorCard({ door, sharing, onChanged, onStep }: DoorCardProps) {
             “{note}”
           </p>
         ))}
-        {stop.tripNumber > 1 ? <p className="text-gray-700">This is trip {stop.tripNumber}. Nobody was home before.</p> : null}
+        {stop.tripNumber > 1 ? <p className="text-gray-700">This is trip {stop.tripNumber}. It did not work out before.</p> : null}
         <p className="text-sm text-gray-600">{door.orderNumber}</p>
       </div>
 
@@ -111,7 +112,11 @@ export function DoorCard({ door, sharing, onChanged, onStep }: DoorCardProps) {
               <button type="button" className={bigMain} onClick={() => onStep('count')}>
                 Count the clothes
               </button>
-            ) : null}
+            ) : (
+              <button type="button" className={bigMain} onClick={() => onStep('handover')}>
+                Hand over the parcel
+              </button>
+            )}
             <button type="button" className={bigPlain} onClick={() => onStep('nobody')}>
               Nobody opens
             </button>

@@ -3,6 +3,7 @@
 import { useEffect, useState } from 'react'
 import { Check, Minus, Phone, Plus } from 'lucide-react'
 import { bigMain, bigPlain } from '@/components/delivery/door-card'
+import { peopleAt, PersonChoice } from '@/components/delivery/person-choice'
 import { FinishPicture } from '@/components/orders/finish-picture'
 import { Field, inputStyle, plainButton } from '@/components/ui/form'
 import { apiFetch, endpoints } from '@/lib/api'
@@ -235,10 +236,8 @@ type AskProps = {
 
 /** The customer reads this on the delivery man's phone. */
 function AskForTheYes({ door, count, total, busy, onAgree, onBack, children }: AskProps) {
-  const { place } = door.stop
-  const names = [place?.contactName ?? '', ...(place?.people ?? [])].filter(Boolean)
-  const [name, setName] = useState(names[0] ?? '')
-  const [isOther, setOther] = useState(false)
+  const people = peopleAt(door.stop)
+  const [name, setName] = useState(people[0] ?? '')
   const [withSlip, setWithSlip] = useState(false)
   const [slip, setSlip] = useState('')
   const isDifferent = count !== door.pieces || total !== door.total
@@ -258,22 +257,7 @@ function AskForTheYes({ door, count, total, busy, onAgree, onBack, children }: A
       </div>
       {children}
 
-      <fieldset className="min-w-0">
-        <legend className="font-bold">Who says yes?</legend>
-        <div className="mt-2 flex flex-wrap gap-2">
-          {names.map((one) => (
-            <NameButton key={one} label={one} active={!isOther && one === name} onClick={() => (setName(one), setOther(false))} />
-          ))}
-          <NameButton label="Somebody else" active={isOther} onClick={() => (setName(''), setOther(true))} />
-        </div>
-        {isOther ? (
-          <div className="mt-3">
-            <Field label="Name">
-              <input className={inputStyle} value={name} maxLength={120} onChange={(event) => setName(event.target.value)} />
-            </Field>
-          </div>
-        ) : null}
-      </fieldset>
+      <PersonChoice question="Who says yes?" people={people} name={name} onName={setName} />
 
       {withSlip ? (
         <Field label="Number of the signed slip">
@@ -293,18 +277,5 @@ function AskForTheYes({ door, count, total, busy, onAgree, onBack, children }: A
         </button>
       </div>
     </section>
-  )
-}
-
-function NameButton({ label, active, onClick }: { label: string; active: boolean; onClick: () => void }) {
-  return (
-    <button
-      type="button"
-      aria-pressed={active}
-      onClick={onClick}
-      className={cn('tap-target focus-ring rounded-lg border-2 px-4 py-2 text-lg font-semibold', active ? 'border-ironman-red bg-ironman-red-50' : 'border-ironman-navy-100')}
-    >
-      {label}
-    </button>
   )
 }

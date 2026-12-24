@@ -4,6 +4,7 @@ import { useRouter, useSearchParams } from 'next/navigation'
 import { useCallback, useEffect, useState } from 'react'
 import { DoorCard } from '@/components/delivery/door-card'
 import { DoorCount } from '@/components/delivery/door-count'
+import { DoorHandover } from '@/components/delivery/door-handover'
 import { NobodyHome } from '@/components/delivery/nobody-home'
 import { mainButton, plainButton } from '@/components/ui/form'
 import { DetailSkeleton } from '@/components/ui/skeleton'
@@ -13,6 +14,7 @@ import { addDays, dayText, timeText, today } from '@/lib/days'
 import { doorVerbs, isOpenVisit, pieces } from '@/lib/orders'
 import { useRefresh } from '@/lib/use-refresh'
 import { useShareLocation } from '@/lib/use-share-location'
+import { formatBdt } from '@/lib/utils'
 import type { DoorStop, MyDayResponse } from '@/types'
 
 const HERE = '/delivery/dashboard'
@@ -59,6 +61,7 @@ export function DeliveryDay() {
   if (!list) return <DetailSkeleton />
 
   if (next && step === 'count') return <DoorCount door={next} onDone={(door) => (changed(door), router.replace(HERE))} onBack={() => router.back()} />
+  if (next && step === 'handover') return <DoorHandover door={next} onDone={(door) => (changed(door), router.replace(HERE))} onBack={() => router.back()} />
   if (next && step === 'nobody') return <NobodyHome door={next} onDone={(door) => (changed(door), router.replace(HERE))} onBack={() => router.back()} />
 
   return (
@@ -79,7 +82,7 @@ export function DeliveryDay() {
         </p>
       )}
 
-      {isToday && list.bags.length ? (
+      {isToday && (list.bags.length || list.back.length) ? (
         <section className="rounded-lg bg-white p-4 shadow-soft" aria-label="Bags for the shop">
           <h2 className="font-bold text-ironman-navy">Give to the shop</h2>
           <ul className="mt-2 flex flex-wrap gap-2">
@@ -88,6 +91,12 @@ export function DeliveryDay() {
                 <strong className="block text-xl text-ironman-navy">{bag.bagNumber}</strong>
                 {bag.bagCount > 1 ? `${bag.bagCount} bags, ` : ''}
                 {pieces(bag.pieces)}
+              </li>
+            ))}
+            {list.back.map((parcel) => (
+              <li key={parcel.orderId} className="rounded-lg border border-ironman-red px-3 py-2 text-sm text-gray-700">
+                <strong className="block text-xl text-ironman-navy">Parcel {parcel.orderNumber.slice(-4)}</strong>
+                goes back, {pieces(parcel.pieces)}
               </li>
             ))}
           </ul>
@@ -124,6 +133,7 @@ function OtherVisit({ door, withDay, onOpen }: { door: DoorStop; withDay: boolea
       <span className="mt-1 block text-gray-700">
         <strong>{doorVerbs[stop.kind]}</strong>, {stop.place?.contactName}, {stop.place?.addressLine1}, {stop.place?.area}
       </span>
+      {stop.kind === 'delivery' && isOpenVisit(stop) ? <span className="mt-1 block font-bold text-ironman-navy">{door.due > 0 ? `Due ${formatBdt(door.due)}` : 'Paid'}</span> : null}
       {stop.kind === 'delivery' && stop.state === 'planned' && !door.canBegin ? <span className="mt-1 block text-sm text-gray-600">The parcel is still in the shop.</span> : null}
     </>
   )
