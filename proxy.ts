@@ -3,7 +3,7 @@ import { NextResponse, type NextRequest } from 'next/server'
 const protectedPrefixes = ['/admin', '/customer', '/delivery', '/worker', '/washman', '/ironman-worker', '/notifications']
 const authCookieNames = ['ironman_access_token', 'IRONMAN_ACCESS_TOKEN', 'ironman_session']
 
-export function middleware(request: NextRequest) {
+export function proxy(request: NextRequest) {
   if (request.headers.has('x-middleware-subrequest')) {
     return new NextResponse('Bad request', { status: 400 })
   }
