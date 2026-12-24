@@ -27,7 +27,8 @@ export function dayText(day: string, withWords = true) {
     .replace(',', '')
 }
 
-function hourText(time: string) {
+/** "2 pm" */
+export function hourText(time: string) {
   const [hour, minute] = time.split(':').map(Number)
   const clock = `${hour % 12 || 12}${minute ? `:${String(minute).padStart(2, '0')}` : ''}`
   return `${clock} ${hour < 12 ? 'am' : 'pm'}`

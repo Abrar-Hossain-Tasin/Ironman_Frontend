@@ -10,6 +10,7 @@ import { Bill } from '@/components/orders/bill'
 import { CountLine } from '@/components/orders/count-line'
 import { ItemLines } from '@/components/orders/item-lines'
 import { MissedVisits } from '@/components/orders/missed-visits'
+import { MissingPieces } from '@/components/orders/missing-pieces'
 import { MoveVisits } from '@/components/orders/move-visits'
 import { VisitCard } from '@/components/orders/visit-card'
 import { LiveLocationPanel } from '@/components/tracking/live-location-panel'
@@ -105,6 +106,12 @@ export function CustomerOrderDetail({ id }: { id: string }) {
           <h2 className="font-bold text-ironman-navy">Clothes</h2>
           <ItemLines items={order.items} />
           <CountLine order={order} />
+          <MissingPieces order={order} />
+          {order.waitingPieces > 0 ? (
+            <p className="mt-2 rounded-lg bg-yellow-50 px-3 py-2 text-sm text-gray-700">
+              In your bag {order.waitingPieces === 1 ? 'was 1 piece' : `were ${order.waitingPieces} pieces`} more than we counted at the door. We call you before we do anything with {order.waitingPieces === 1 ? 'it' : 'them'}.
+            </p>
+          ) : null}
           {order.specialInstructions ? <p className="mt-2 rounded-lg bg-ironman-navy-50 px-3 py-2 text-sm text-gray-700">“{order.specialInstructions}”</p> : null}
           <div className="mt-4">
             <Bill

@@ -1,0 +1,71 @@
+'use client'
+
+import { useCallback, useEffect, useState } from 'react'
+import { here, OrderHeading, ShopLines } from '@/components/shop/shop-order'
+import { TableSkeleton } from '@/components/ui/skeleton'
+import { apiFetch } from '@/lib/api'
+import { pieces } from '@/lib/orders'
+import { useAction } from '@/lib/use-action'
+import { useRefresh } from '@/lib/use-refresh'
+import type { ShopOrder } from '@/types'
+
+/** The ironer's own list: how many, hanger or fold as a picture, the note, and one button for the whole order. */
+export function MyIroning() {
+  const [orders, setOrders] = useState<ShopOrder[] | null>(null)
+  const [error, setError] = useState<string | null>(null)
+  const { busy, run } = useAction()
+
+  const load = useCallback(async () => {
+    try {
+      setOrders(await apiFetch<ShopOrder[]>('/shop/my-work'))
+      setError(null)
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'The list could not be loaded.')
+    }
+  }, [])
+
+  useEffect(() => {
+    void load()
+  }, [load])
+  useRefresh(load, 20)
+
+  if (!orders) return error ? <p className="font-semibold text-ironman-red">{error}</p> : <TableSkeleton rows={4} />
+  const parts = orders.flatMap((order) => order.parts.filter((part) => part.step === 'ironing').map((part) => ({ order, part })))
+  const total = parts.reduce((sum, { part }) => sum + part.lines.flatMap(here).length, 0)
+
+  function done(partId: string, number: string) {
+    void run(async () => {
+      try {
+        await apiFetch(`/shop/parts/${partId}/ironed`, { method: 'POST' })
+      } finally {
+        await load()
+      }
+    }, `${number} is done`)
+  }
+
+  return (
+    <section aria-label="My ironing">
+      <p className="mb-3 text-lg font-bold text-ironman-navy">{parts.length === 0 ? 'Nothing to iron now.' : `${pieces(total)} to iron`}</p>
+      <ul className="space-y-4">
+        {parts.map(({ order, part }) => (
+          <li key={part.id} className="rounded-lg border border-ironman-navy-100 bg-white p-4 shadow-soft">
+            <OrderHeading order={order} />
+            <div className="mt-3">
+              <ShopLines lines={part.lines} big />
+            </div>
+            {order.specialInstructions ? <p className="mt-2 rounded-lg bg-yellow-50 px-3 py-2 text-gray-700">“{order.specialInstructions}”</p> : null}
+            <button
+              type="button"
+              disabled={busy}
+              aria-label={`Done: ${order.orderNumber}`}
+              onClick={() => done(part.id, order.orderNumber)}
+              className="focus-ring mt-4 min-h-16 w-full rounded-lg bg-ironman-red px-4 text-lg font-bold text-white disabled:opacity-60"
+            >
+              Done, all {part.lines.flatMap(here).length}
+            </button>
+          </li>
+        ))}
+      </ul>
+    </section>
+  )
+}

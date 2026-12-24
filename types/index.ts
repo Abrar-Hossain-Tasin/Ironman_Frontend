@@ -26,6 +26,8 @@ export type Right =
   | 'DELIVER'
   | 'SHOP_WORK'
   | 'LEAD_SHOP'
+  | 'IRON'
+  | 'PACK'
   | 'SEE_ALL_ORDERS'
   | 'PLAN_WORK'
   | 'CUSTOMERS'
@@ -280,6 +282,10 @@ export type OrderItemResponse = {
   notes: string | null
   /** At the door. Null before the pickup. */
   counted: number | null
+  /** When the bag was opened. Null before that. */
+  inShop: number | null
+  /** What there really is now, also what was found in the bag. Null before the pickup. */
+  pieces: number | null
 }
 
 /** One visit to the door. */
@@ -336,6 +342,12 @@ export type OrderResponse = {
   missedVisits: StopResponse[]
   /** What both sides agreed on at the door. Null before the pickup. */
   count: { countedBy: string; agreedName: string; agreedHow: AgreedHow; slipNumber: string | null; at: string } | null
+  /** When the bag was opened. */
+  shopCount: { countedBy: string; at: string } | null
+  /** More than at the door. The office asks the customer. */
+  waitingPieces: number
+  /** Nobody finds them. The person who had them last is only for the office. */
+  missingPieces: { clothing: string; service: string; since: string; lastPlace: string; lastPerson: string | null }[]
   promisedDay: string
   serviceDays: number
   specialInstructions: string | null
@@ -473,6 +485,53 @@ export type BagResponse = {
   deliveryMan: string
   collectedAt: string
 }
+
+/** An order as the shop floor sees it. No customer, no address and no price. */
+export type ShopOrder = {
+  orderId: string
+  orderNumber: string
+  status: OrderStatus
+  bagNumber: string
+  bagCount: number
+  /** It has to be packed by then. */
+  dueDay: string
+  dueTime: string
+  late: boolean
+  specialInstructions: string | null
+  parts: ShopPart[]
+}
+
+export type ShopPart = {
+  id: string
+  kind: PartKind
+  step: PartStep
+  since: string
+  /** Null at the end, and while somebody has to ask the customer. */
+  next: PartStep | null
+  before: PartStep | null
+  waiting: boolean
+  ironerId: string | null
+  ironer: string | null
+  lines: ShopLine[]
+}
+
+export type ShopLine = {
+  itemId: string
+  clothing: string
+  service: string
+  finish: Finish
+  notes: string | null
+  pieces: { id: string; mark: PieceMark | null; extra: boolean; arrived: boolean; packed: boolean }[]
+}
+
+/** Only a piece that is not where its order is has a mark. */
+export type PieceMark = 'waiting' | 'again_cleaning' | 'again_ironing' | 'refused' | 'missing' | 'lost' | 'not_handed_over' | 'typed_by_mistake'
+
+export type Ironer = { id: string; name: string; pieces: number }
+export type BoardResponse = { orders: ShopOrder[]; ironers: Ironer[] }
+
+/** What the office asks the customer about, and the bill if they say yes. */
+export type ExtraPiecesResponse = { lines: { clothing: string; service: string; quantity: number; unitPrice: number }[]; total: number }
 
 // ── Coupons ──────────────────────────────────────────────────────────────
 export type CouponResponse = {

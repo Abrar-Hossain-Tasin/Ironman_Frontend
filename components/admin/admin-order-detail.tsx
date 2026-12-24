@@ -7,9 +7,11 @@ import { GiveVisits } from '@/components/admin/give-visits'
 import { OrderNotes } from '@/components/admin/order-notes'
 import { OrderCancelPanel } from '@/components/customer/order-cancel-panel'
 import { Bill } from '@/components/orders/bill'
+import { ExtraPieces } from '@/components/admin/extra-pieces'
 import { CountLine } from '@/components/orders/count-line'
 import { ItemLines } from '@/components/orders/item-lines'
 import { MissedVisits } from '@/components/orders/missed-visits'
+import { MissingPieces } from '@/components/orders/missing-pieces'
 import { MoveVisits } from '@/components/orders/move-visits'
 import { VisitCard } from '@/components/orders/visit-card'
 import { LiveLocationPanel } from '@/components/tracking/live-location-panel'
@@ -143,7 +145,9 @@ export function AdminOrderDetail({ id }: { id: string }) {
         <section className={card}>
           <h2 className="font-bold text-ironman-navy">Clothes</h2>
           <ItemLines items={order.items} />
-          <CountLine order={order} />
+          <CountLine order={order} forOffice />
+          <MissingPieces order={order} />
+          {plansWork && order.waitingPieces > 0 ? <ExtraPieces order={order} onAnswered={() => void load()} /> : null}
           {order.specialInstructions ? <p className="mt-2 rounded-lg bg-ironman-navy-50 px-3 py-2 text-sm text-gray-700">“{order.specialInstructions}”</p> : null}
           <div className="mt-4">
             <Bill
