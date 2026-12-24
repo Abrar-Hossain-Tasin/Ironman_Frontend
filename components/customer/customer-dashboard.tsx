@@ -2,7 +2,7 @@
 
 import Link from 'next/link'
 import { OrderTable } from '@/components/orders/order-table'
-import { mainButton } from '@/components/ui/form'
+import { mainButton, plainButton } from '@/components/ui/form'
 import { MetricCard } from '@/components/ui/metric-card'
 import { SavedNote } from '@/components/ui/saved-note'
 import { TableSkeleton } from '@/components/ui/skeleton'
@@ -13,6 +13,7 @@ export function CustomerDashboard() {
   const recent = useOrderSearch({}, 10, true)
   const active = useOrderSearch({ status: activeStatuses }, 1)
   const back = useOrderSearch({ status: ['delivered', 'closed'] }, 1)
+  const last = recent.found?.content.find((order) => order.status !== 'cancelled')
   const book = (
     <Link href="/customer/orders/new" className={`${mainButton} inline-flex items-center justify-center`}>
       Book a pickup
@@ -28,7 +29,14 @@ export function CustomerDashboard() {
       </div>
       <div className="mt-6 flex flex-wrap items-center justify-between gap-3">
         <h2 className="text-xl font-bold text-ironman-navy">Last orders</h2>
-        {book}
+        <div className="flex flex-wrap gap-2">
+          {last ? (
+            <Link href={`/customer/orders/new?reorder=${last.id}`} className={`${plainButton} inline-flex items-center justify-center`}>
+              The same as last time
+            </Link>
+          ) : null}
+          {book}
+        </div>
       </div>
       <div className="mt-4">
         {recent.error ? <p className="font-semibold text-ironman-red">{recent.error}</p> : null}

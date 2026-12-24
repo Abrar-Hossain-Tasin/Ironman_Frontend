@@ -54,6 +54,8 @@ export type Right =
   | 'SEE_PHOTO'
   | 'CONDITION'
   | 'FINISH_PIECE'
+  | 'LIMITS'
+  | 'AREAS'
   | 'SEE_PLACES'
   | 'SEE_IRONING'
   | 'SEE_PAY'
@@ -281,8 +283,45 @@ export type ShopNumbersResponse = {
   deliveryCharge: number
   freeDeliveryFrom: number
   extraTripCharge: number
+  /** A lost piece is paid with at most so many times its price. */
+  lossFactor: number
   bkashNumber: string | null
   shopPhone: string | null
+}
+
+/** One change of what the shop decides about itself. about: a day, or the name of what was changed. */
+export type ChangeResponse = { at: string; by: string; subject: string; about: string | null; what: string; oldValue: string | null; newValue: string | null; reason: string }
+
+/** What the shop can finish. weeklyDayOff: 0 is Sunday, null means open every day. */
+export type LimitsResponse = {
+  days: { day: string; open: boolean; note: string | null; limit: number; pieces: number; visits: number }[]
+  services: { id: string; name: string; days: number }[]
+  usualLimit: number
+  weeklyDayOff: number | null
+  changes: ChangeResponse[]
+}
+
+export type ClothTypeResponse = { id: string; name: string; nameBn: string; alwaysPhoto: boolean; offered: boolean; displayOrder: number }
+
+export type AreasResponse = {
+  areas: { id: string; name: string; nameBn: string; usualManId: string | null; usualMan: string | null; served: boolean; displayOrder: number }[]
+  windows: { id: number; startsAt: string; endsAt: string; visits: number; offered: boolean }[]
+  men: { id: string; name: string }[]
+  changes: ChangeResponse[]
+}
+
+export type NumbersResponse = {
+  deliveryCharge: number
+  freeDeliveryFrom: number
+  extraTripCharge: number
+  changeAmount: number
+  creditLimit: number
+  creditDays: number
+  lossFactor: number
+  bkashNumber: string | null
+  shopPhone: string | null
+  shopEmail: string | null
+  changes: ChangeResponse[]
 }
 
 /** A day of the shop and the room that is left. */

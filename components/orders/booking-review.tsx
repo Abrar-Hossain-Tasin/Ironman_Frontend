@@ -13,7 +13,7 @@ import type { AddressResponse, CouponResponse, DayResponse, Finish, PaymentMetho
 type Visit = { place?: AddressResponse; day?: DayResponse; windowId?: number }
 
 type BookingReviewProps = {
-  items: { clothingTypeName: string; serviceCategoryName: string; quantity: number; finish: Finish; notes: string; subtotal: number }[]
+  items: { clothingTypeName: string; serviceCategoryName: string; quantity: number; finish: Finish; notes: string; unitPrice: number; subtotal: number }[]
   bill: BillNumbers
   /** The answer of the backend, with the credits of the customer. */
   quote: QuoteResponse | null
@@ -74,9 +74,29 @@ export function BookingReview(props: BookingReviewProps) {
       {quote?.credits.length ? <Credits quote={quote} used={props.useCredit} onUse={props.onUseCredit} /> : null}
 
       <Bill services={bill.services} delivery={bill.delivery} freeDeliveryFrom={numbers.freeDeliveryFrom} discount={bill.discount} couponCode={props.couponCode} credit={bill.credit} total={bill.total} />
+      <IfItIsLost items={items} factor={numbers.lossFactor} />
       <p className="text-sm text-gray-600">
         The total changes only if the delivery man counts another number of pieces at your door. You say yes to the new total first.
       </p>
+    </div>
+  )
+}
+
+/** The limit in taka stands here before the last button, so nobody finds it out later. */
+function IfItIsLost({ items, factor }: { items: BookingReviewProps['items']; factor: number }) {
+  const kinds = [...new Map(items.map((item) => [`${item.clothingTypeName}, ${item.serviceCategoryName}`, item.unitPrice]))].sort((one, two) => two[1] - one[1])
+  return (
+    <div className="rounded-lg border border-ironman-navy-100 px-3 py-3 text-sm text-gray-700" role="group" aria-label="If a piece is lost or ruined">
+      <p className="font-bold text-ironman-navy">If we lose or ruin a piece</p>
+      <p>We pay what it is worth today, at most {factor} times the price of the work, and you get that price back:</p>
+      <ul className="mt-1">
+        {kinds.map(([name, price]) => (
+          <li key={name}>
+            {name}: at most <strong className="text-ironman-navy">{formatBdt(price * factor)}</strong>, plus the {formatBdt(price)} back
+          </li>
+        ))}
+      </ul>
+      <p className="mt-1">Is a piece worth more than that? Then please do not send it with us. Tell us about a problem within 48 hours after the return.</p>
     </div>
   )
 }

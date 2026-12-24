@@ -41,10 +41,10 @@ function hasRoom(day: DayResponse, forPieces: number) {
   return day.open && day.piecesLeft >= forPieces && day.windows.some((window) => window.left > 0)
 }
 
-/** The first time that still has room. */
-export function firstVisit(days: DayResponse[], from: string, forPieces = 0): VisitTime | null {
+/** The first time that still has room. If the usual one is free on that day, it is that one. */
+export function firstVisit(days: DayResponse[], from: string, forPieces = 0, usual?: number): VisitTime | null {
   const day = days.find((one) => one.day >= from && hasRoom(one, forPieces))
-  const window = day?.windows.find((one) => one.left > 0)
+  const window = day?.windows.find((one) => one.left > 0 && one.id === usual) ?? day?.windows.find((one) => one.left > 0)
   return day && window ? { day: day.day, windowId: window.id } : null
 }
 

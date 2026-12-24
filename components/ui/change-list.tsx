@@ -1,0 +1,57 @@
+import { dayText, momentText } from '@/lib/days'
+import type { ChangeResponse } from '@/types'
+
+const names: Record<string, string> = {
+  piece_limit: 'Pieces a day',
+  open: 'Open',
+  weekly_day_off: 'Weekly day off',
+  service_days: 'Days for the work',
+  name: 'Name',
+  name_bn: 'Bangla name',
+  usual_delivery_man: 'Usual delivery man',
+  served: 'We come there',
+  visits: 'Visits',
+  offered: 'Offered',
+  always_photo: 'Always a photo',
+  delivery_charge: 'Delivery charge',
+  free_delivery_from: 'Free delivery from',
+  extra_trip_charge: 'Third trip',
+  change_amount: 'Change for a delivery man',
+  credit_limit: 'Credit by the operations admin, at most',
+  credit_days: 'Days a credit counts',
+  loss_factor: 'Lost piece, times the price',
+  bkash_number: 'bKash number',
+  shop_phone: 'Phone number of the shop',
+  shop_email: 'E-mail address of the shop'
+}
+const weekdays = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday']
+
+function valueText(what: string, value: string | null) {
+  if (value === null) return 'none'
+  if (what === 'weekly_day_off') return weekdays[Number(value)]
+  return value === 'true' ? 'yes' : value === 'false' ? 'no' : value
+}
+
+/** Who changed what, when and why. The newest first. */
+export function ChangeList({ changes }: { changes: ChangeResponse[] }) {
+  if (!changes.length) return null
+  return (
+    <section aria-label="Last changes">
+      <h2 className="font-bold text-ironman-navy">Last changes</h2>
+      <ul className="mt-2 divide-y divide-ironman-navy-100 rounded-lg border border-ironman-navy-100 bg-white text-sm text-gray-700">
+        {changes.map((change) => (
+          <li key={change.at + change.what + change.about} className="px-4 py-2">
+            <strong className="text-ironman-navy">
+              {change.about ? `${/^\d{4}-\d\d-\d\d$/.test(change.about) ? dayText(change.about, false) : change.about}: ` : ''}
+              {names[change.what] ?? change.what}
+            </strong>{' '}
+            {valueText(change.what, change.oldValue)} → {valueText(change.what, change.newValue)}
+            <span className="block">
+              “{change.reason}”, {change.by}, {momentText(change.at)}
+            </span>
+          </li>
+        ))}
+      </ul>
+    </section>
+  )
+}

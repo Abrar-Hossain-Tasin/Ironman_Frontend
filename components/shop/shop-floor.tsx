@@ -7,6 +7,7 @@ import { Board } from '@/components/shop/board'
 import { FinalCheck } from '@/components/shop/final-check'
 import { FindTag } from '@/components/shop/find-tag'
 import { IroningCounts } from '@/components/shop/ironing-counts'
+import { Limits } from '@/components/shop/limits'
 import { MyIroning } from '@/components/shop/my-ironing'
 import { Parcels } from '@/components/shop/parcels'
 import { SinglePieces } from '@/components/shop/single-pieces'
@@ -21,6 +22,7 @@ export function ShopFloor() {
   const packs = useRight('PACK')
   const looksAtStains = useRight('CONDITION')
   const seesPlaces = useRight('SEE_PLACES')
+  const setsLimits = useRight('LIMITS')
   const [chosen, setChosen] = useState<string | null>(null)
 
   const pages = [
@@ -29,7 +31,8 @@ export function ShopFloor() {
     ...(looksAtStains ? [{ name: 'Single pieces', page: <SinglePieces title="Single pieces" empty="No piece goes its own way now." /> }] : []),
     ...(irons && !leads ? [{ name: 'My ironing', page: <MyIroning /> }, { name: 'My count', page: <IroningCounts onlyMine /> }] : []),
     ...(packs ? [{ name: 'Final check', page: <FinalCheck /> }, { name: 'Parcels', page: <Parcels /> }, { name: 'Ironing count', page: <IroningCounts /> }] : []),
-    ...(seesPlaces ? [{ name: 'All pieces', page: <AllPlaces /> }] : [])
+    ...(seesPlaces ? [{ name: 'All pieces', page: <AllPlaces /> }] : []),
+    ...(setsLimits ? [{ name: 'Limits', page: <Limits /> }] : [])
   ]
   const shown = pages.find((one) => one.name === chosen) ?? pages[0]
 

@@ -29,7 +29,8 @@ import type {
   PricingCell,
   QuoteResponse,
   ServiceCategory,
-  ShopNumbersResponse
+  ShopNumbersResponse,
+  StopResponse
 } from '@/types'
 
 const steps = ['Clothes', 'Address', 'Time', 'Check'] as const
@@ -92,10 +93,15 @@ function linesOf(order: OrderResponse, pricing: PricingCell[]): CartLine[] {
       key: item.id,
       clothingTypeId: item.clothingTypeId,
       serviceCategoryId: item.serviceCategoryId,
-      quantity: item.quantity,
+      quantity: item.quantity || item.pieces || 1, // 0: it was only given at the door
       finish: item.finish,
       notes: item.notes ?? ''
     }))
+}
+
+/** The address of the last time, if it is still in the address book. */
+function sameAddress(addresses: AddressResponse[], visit?: StopResponse) {
+  return addresses.find((address) => address.addressLine1 === visit?.place?.addressLine1 && address.areaId === visit.place.areaId)?.id
 }
 
 type BookingProps = { userId: string; catalog: Catalog; again: OrderResponse | null; onCatalog: (catalog: Catalog) => void }
@@ -106,12 +112,15 @@ function Booking({ userId, catalog, again, onCatalog }: BookingProps) {
   const [draft] = useState(() => (again ? {} : readDraft(userId)))
   const known = (id?: string) => (addresses.some((address) => address.id === id) ? id! : '')
 
-  const [step, setStep] = useState(1)
   const [lines, setLines] = useState<CartLine[]>(() => (again ? linesOf(again, pricing) : (draft.lines ?? [])))
+  const lastPickup = sameAddress(addresses, again?.pickup)
+  const lastReturn = sameAddress(addresses, again?.delivery)
+  // The last order again needs two taps: everything is chosen, only the last button is left
+  const [step, setStep] = useState(again && lines.length && addresses.length ? CHECK : 1)
   const [pickupAddressId, setPickupAddressId] = useState(
-    () => known(draft.pickupAddressId) || (addresses.find((address) => address.defaultAddress) ?? addresses[0])?.id || ''
+    () => lastPickup || known(draft.pickupAddressId) || (addresses.find((address) => address.defaultAddress) ?? addresses[0])?.id || ''
   )
-  const [returnAddressId, setReturnAddressId] = useState(() => known(draft.returnAddressId))
+  const [returnAddressId, setReturnAddressId] = useState(() => (lastReturn && lastReturn !== lastPickup ? lastReturn : known(draft.returnAddressId)))
   const [pickup, setPickup] = useState<VisitTime | null>(draft.pickup ?? null)
   const [back, setBack] = useState<VisitTime | null>(draft.back ?? null)
   const [paymentMethod, setPaymentMethod] = useState<PaymentMethod>(again?.paymentMethod ?? draft.paymentMethod ?? 'cod')
@@ -124,8 +133,13 @@ function Booking({ userId, catalog, again, onCatalog }: BookingProps) {
   const top = useRef<HTMLDivElement>(null)
 
   useEffect(() => {
-    if (again) toast.success(`The clothes of ${again.orderNumber} are filled in. Please choose the time.`)
-  }, [again])
+    if (!again) return
+    const gone = again.items.length - linesOf(again, pricing).length
+    if (gone > 0) toast.warning(`${gone === 1 ? 'One line' : `${gone} lines`} of ${again.orderNumber} cannot be booked any more. Please look at the clothes.`)
+    else toast.success(`The same as ${again.orderNumber}, with the prices of today. Please look at the times.`)
+    // Only once, when the page opens
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [])
 
   useEffect(() => {
     keepDraft({ userId, lines, pickupAddressId, returnAddressId, pickup, back, paymentMethod, specialInstructions, couponCode })
@@ -154,9 +168,9 @@ function Booking({ userId, catalog, again, onCatalog }: BookingProps) {
 
   // ── When ───────────────────────────────────────────────────────────────────
   const serviceDays = Math.max(0, ...priced.map((line) => categories.find((category) => category.id === line.serviceCategoryId)?.serviceDays ?? 0))
-  const wantedPickup = days && isPossible(days, pickup, today()) ? pickup : days && firstVisit(days, today())
+  const wantedPickup = days && isPossible(days, pickup, today()) ? pickup : days && firstVisit(days, today(), 0, again?.pickup.windowId)
   const earliestReturn = wantedPickup ? addDays(wantedPickup.day, serviceDays) : today()
-  const wantedReturn = days && isPossible(days, back, earliestReturn, count) ? back : days && firstVisit(days, earliestReturn, count)
+  const wantedReturn = days && isPossible(days, back, earliestReturn, count) ? back : days && firstVisit(days, earliestReturn, count, again?.delivery.windowId)
 
   const missing: (string | null)[] = [
     count === 0 ? 'Please choose at least one piece.' : null,

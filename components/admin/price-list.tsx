@@ -1,0 +1,96 @@
+'use client'
+
+import Link from 'next/link'
+import { useEffect, useState } from 'react'
+import { mainButton, plainButton } from '@/components/ui/form'
+import { DetailSkeleton } from '@/components/ui/skeleton'
+import { apiFetch, endpoints } from '@/lib/api'
+import { today } from '@/lib/days'
+import { localPhone } from '@/lib/utils'
+import type { AreaResponse, ClothingType, PricingCell, ServiceCategory, ShopNumbersResponse } from '@/types'
+
+type All = { services: ServiceCategory[]; clothes: ClothingType[]; prices: PricingCell[]; numbers: ShopNumbersResponse; areas: AreaResponse[] }
+
+const digits = (text: string) => text.replace(/\d/g, (digit) => '০১২৩৪৫৬৭৮৯'[Number(digit)])
+const amount = (value: number) => digits(String(value))
+
+/** One page in Bangla for the wall and for customers who do not use a phone. The prices are the ones of today. */
+export function PriceList() {
+  const [all, setAll] = useState<All | null>(null)
+  const [error, setError] = useState<string | null>(null)
+
+  useEffect(() => {
+    Promise.all([
+      apiFetch<ServiceCategory[]>(endpoints.categories),
+      apiFetch<ClothingType[]>(endpoints.clothingTypes),
+      apiFetch<PricingCell[]>(endpoints.pricing),
+      apiFetch<ShopNumbersResponse>(endpoints.shopNumbers),
+      apiFetch<AreaResponse[]>(endpoints.areas)
+    ]).then(
+      ([services, clothes, prices, numbers, areas]) => setAll({ services, clothes, prices, numbers, areas }),
+      (err) => setError(err instanceof Error ? err.message : 'The prices could not be loaded.')
+    )
+  }, [])
+
+  if (!all) return <div className="p-6">{error ? <p className="font-semibold text-ironman-red">{error}</p> : <DetailSkeleton />}</div>
+  const { services, clothes, prices, numbers, areas } = all
+  const priceOf = (cloth: string, service: string) => prices.find((cell) => cell.clothingTypeId === cloth && cell.serviceCategoryId === service)?.price
+  const shownClothes = clothes.filter((cloth) => prices.some((cell) => cell.clothingTypeId === cloth.id))
+  const shownServices = services.filter((service) => prices.some((cell) => cell.serviceCategoryId === service.id))
+  const [year, month, day] = today().split('-')
+  return (
+    <main className="mx-auto max-w-3xl bg-white p-6 text-gray-900 print:max-w-none print:p-0">
+      <div className="mb-6 flex flex-wrap gap-2 print:hidden">
+        <button type="button" className={mainButton} onClick={() => window.print()}>
+          Print
+        </button>
+        <Link href="/admin/pricing" className={`${plainButton} inline-flex items-center`}>
+          Back to the prices
+        </Link>
+      </div>
+      <div lang="bn">
+        <h1 className="text-3xl font-bold">আয়রনম্যান লন্ড্রি</h1>
+        <p className="mt-1 text-xl font-semibold">মূল্য তালিকা, প্রতি পিস, টাকায়</p>
+        <table className="mt-4 w-full border-collapse text-lg">
+          <thead>
+            <tr>
+              <th className="border border-gray-400 px-3 py-2 text-left">কাপড়</th>
+              {shownServices.map((service) => (
+                <th key={service.id} className="border border-gray-400 px-3 py-2">
+                  {service.nameBn}
+                </th>
+              ))}
+            </tr>
+          </thead>
+          <tbody>
+            {shownClothes.map((cloth) => (
+              <tr key={cloth.id} className="break-inside-avoid">
+                <th className="border border-gray-400 px-3 py-2 text-left font-semibold">{cloth.nameBn}</th>
+                {shownServices.map((service) => (
+                  <td key={service.id} className="border border-gray-400 px-3 py-2 text-center">
+                    {priceOf(cloth.id, service.id) === undefined ? '–' : amount(priceOf(cloth.id, service.id)!)}
+                  </td>
+                ))}
+              </tr>
+            ))}
+          </tbody>
+        </table>
+        <ul className="mt-4 list-inside list-disc space-y-1 text-lg">
+          <li>
+            কাপড় নেওয়া ও পৌঁছে দেওয়া একসঙ্গে {amount(numbers.deliveryCharge)} টাকা। {amount(numbers.freeDeliveryFrom)} টাকা বা তার বেশি কাজ হলে ফ্রি।
+          </li>
+          <li>{shownServices.map((service) => `${service.nameBn}: ${digits(String(service.serviceDays))} দিন`).join(', ')}।</li>
+          <li>
+            কাপড় হারালে বা নষ্ট হলে আজকের দাম অনুযায়ী ক্ষতিপূরণ, সর্বোচ্চ সেই কাপড়ের কাজের দামের {digits(String(numbers.lossFactor))} গুণ, এবং কাজের দাম ফেরত।
+          </li>
+          {areas.length ? <li>আমরা যাই: {areas.map((area) => area.nameBn).join(', ')}।</li> : null}
+        </ul>
+        <p className="mt-6 text-lg">
+          {numbers.shopPhone ? `ফোন: ${digits(localPhone(numbers.shopPhone))}। ` : ''}
+          {numbers.bkashNumber ? `বিকাশ: ${digits(localPhone(numbers.bkashNumber))}। ` : ''}
+          তারিখ: {digits(`${day}/${month}/${year}`)}
+        </p>
+      </div>
+    </main>
+  )
+}
