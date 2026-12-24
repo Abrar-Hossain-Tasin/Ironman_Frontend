@@ -3,17 +3,17 @@
 import { useCallback, useEffect, useState, type FormEvent } from 'react'
 import { EnvelopeCard } from '@/components/money/envelope-card'
 import { Choice } from '@/components/ui/choice'
-import { Dialog, Field, inputStyle, mainButton } from '@/components/ui/form'
+import { Dialog, Field, inputStyle, mainButton, plainButton, ReasonField } from '@/components/ui/form'
 import { DetailSkeleton } from '@/components/ui/skeleton'
 import { apiFetch } from '@/lib/api'
 import { useAuthStore } from '@/lib/auth-store'
 import { clockText, dayOf, dayText, momentText, today } from '@/lib/days'
-import { amountInput } from '@/lib/money'
+import { amountInput, differenceText } from '@/lib/money'
 import { useTapList, waitingOf } from '@/lib/tap-list'
 import { useAction } from '@/lib/use-action'
 import { useRefresh } from '@/lib/use-refresh'
 import { formatBdt } from '@/lib/utils'
-import type { MyCashResponse } from '@/types/money'
+import type { EnvelopeResponse, MyCashResponse } from '@/types/money'
 
 /** What should be in the pocket now, order by order, and the envelope at the end of the shift. */
 export function MyCash() {
@@ -23,6 +23,7 @@ export function MyCash() {
   const [mine, setMine] = useState<MyCashResponse | null>(null)
   const [error, setError] = useState<string | null>(null)
   const [closing, setClosing] = useState(false)
+  const [saying, setSaying] = useState<EnvelopeResponse | null>(null)
 
   const load = useCallback(async () => {
     try {
@@ -36,12 +37,12 @@ export function MyCash() {
   useEffect(() => {
     void load()
   }, [load, waiting.length])
-  useRefresh(load, 30, !closing)
+  useRefresh(load, 30, !closing && !saying)
 
   const onThePhone = waiting.reduce((sum, tap) => sum + (tap.action === 'handover' ? Number(tap.body.cash ?? 0) : 0), 0)
   const waits = waiting.length ? (
     <p className="rounded-lg bg-yellow-50 px-3 py-2 font-semibold text-ironman-navy">
-      {waiting.length} {waiting.length === 1 ? 'step waits' : 'steps wait'} on this phone{onThePhone ? `, with ${formatBdt(onThePhone)} in cash` : ''}. {onThePhone ? 'This cash is not in the list yet, but it is in your pocket.' : ''}
+      {waiting.length} {waiting.length === 1 ? 'step waits' : 'steps wait'} on this phone{onThePhone ? `, with ${formatBdt(onThePhone)} in cash` : ''}. {onThePhone ? `The ${formatBdt(onThePhone)} are in the sum above already, and they go into the envelope too.` : ''}
     </p>
   ) : null
 
@@ -63,7 +64,9 @@ export function MyCash() {
         <p className="font-semibold text-ironman-navy">Should be in your pocket now</p>
         <p className="text-4xl font-bold text-ironman-navy">{formatBdt(pocket)}</p>
         <ul className="mt-3 space-y-1 text-gray-700">
-          {mine.change > 0 ? <Line text="Change you got from the shop" amount={mine.change} /> : null}
+          {mine.given.map((one) => (
+            <Line key={one.id} text={`Change from ${one.madeBy}, ${dayOf(one.at) === today() ? clockText(one.at) : momentText(one.at)}`} amount={one.amount} />
+          ))}
           {mine.before !== 0 ? <Line text={mine.before > 0 ? 'Still open from an earlier envelope' : 'Too much in an earlier envelope'} amount={mine.before} /> : null}
           {onThePhone ? <Line text="On this phone, not sent yet" amount={onThePhone} /> : null}
         </ul>
@@ -75,7 +78,7 @@ export function MyCash() {
         ) : null}
       </section>
       {waits}
-      {error ? <p className="font-semibold text-ironman-red">No internet. This is what the page knew before.</p> : null}
+      {error ? <p className="font-semibold text-ironman-red">No internet. This is what the page knew before. At the end of the shift: write the amount on the envelope and put it into the box. Close it here as soon as you have internet again.</p> : null}
 
       <section aria-label="Order by order">
         <h2 className="mb-2 font-bold text-ironman-navy">Taken at the door</h2>
@@ -100,12 +103,18 @@ export function MyCash() {
             {mine.envelopes.map((envelope) => (
               <EnvelopeCard key={envelope.id} envelope={envelope} title={dayText(envelope.day)}>
                 {envelope.red ? <p className="mt-2 font-semibold text-ironman-navy">Please count it together with {envelope.countedBy} at the start of your next shift.</p> : null}
+                {envelope.difference && !envelope.answer ? (
+                  <button type="button" className={`${plainButton} mt-2`} aria-label={`Say something about the envelope of ${dayText(envelope.day)}`} onClick={() => setSaying(envelope)}>
+                    What do you say about it?
+                  </button>
+                ) : null}
               </EnvelopeCard>
             ))}
           </ul>
         </section>
       ) : null}
       {closing ? <CloseEnvelope mine={mine} pocket={pocket} waiting={waiting.length} onRefused={load} onClose={() => (setClosing(false), void load())} /> : null}
+      {saying ? <OwnWords envelope={saying} onClose={() => (setSaying(null), void load())} /> : null}
     </div>
   )
 }
@@ -116,6 +125,24 @@ function Line({ text, amount }: { text: string; amount: number }) {
       <span>{text}</span>
       <strong className="whitespace-nowrap text-ironman-navy">{formatBdt(amount)}</strong>
     </li>
+  )
+}
+
+/** The words of the delivery man stand beside the count, and the owner reads them before deciding. */
+function OwnWords({ envelope, onClose }: { envelope: EnvelopeResponse; onClose: () => void }) {
+  const [words, setWords] = useState('')
+  const { busy, run } = useAction()
+
+  async function send(event: FormEvent) {
+    event.preventDefault()
+    if (await run(() => apiFetch(`/delivery/cash/envelopes/${envelope.id}/answer`, { method: 'PUT', body: { reason: words.trim() } }), 'It stands beside the count now')) onClose()
+  }
+
+  return (
+    <Dialog title={`${dayText(envelope.day)}: ${differenceText(envelope)}`} save={busy ? 'Sending…' : 'Send'} busy={busy || !words.trim()} onSubmit={(event) => void send(event)} onClose={onClose}>
+      <p className="text-gray-700">You wrote {formatBdt(envelope.amount)} on it, {envelope.countedBy} counted {formatBdt(envelope.counted ?? 0)}. The accounts admin and the owner read your words. You can say it once.</p>
+      <ReasonField label="Your words" value={words} onChange={setWords} often={[`I put ${formatBdt(envelope.amount)} into it`, 'I do not know why', 'I have found it, I bring it']} />
+    </Dialog>
   )
 }
 

@@ -24,6 +24,11 @@ export function EnvelopeCard({ envelope, title, children }: { envelope: Envelope
         {envelope.before > 0 ? ` ${formatBdt(envelope.before)} of it were open from before.` : envelope.before < 0 ? ` There were ${formatBdt(-envelope.before)} too much before.` : ''}
       </p>
       {envelope.note ? <p className="mt-1 text-sm text-gray-700">“{envelope.note}”</p> : null}
+      {envelope.answer ? (
+        <p className="mt-1 text-sm text-gray-700">
+          {envelope.man} says: “{envelope.answer}”
+        </p>
+      ) : null}
       {explanation ? (
         <p className="mt-1 text-sm font-semibold text-ironman-navy">
           Explained: “{explanation}” ({envelope.explainedBy})

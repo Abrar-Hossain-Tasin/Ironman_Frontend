@@ -27,12 +27,16 @@ export type EnvelopeResponse = {
   red: boolean
   explanation: string | null
   explainedBy: string | null
+  /** What the delivery man says about the difference. */
+  answer: string | null
 }
 
 export type MyCashResponse = {
   expected: number
   change: number
   before: number
+  /** Who gave the change, and when. */
+  given: TransferResponse[]
   lines: { orderId: string; orderNumber: string; paidBy: string; amount: number; at: string; toCheck: boolean }[]
   envelopes: EnvelopeResponse[]
 }
@@ -74,7 +78,8 @@ export type ExpenseResponse = {
 
 export type StaffName = { id: string; name: string }
 
-export type WagePaid = { from: string; until: string; amount: number; at: string; paidBy: string }
+/** receivedAt: "I got it". notReceived: "I did not get it", with the words. */
+export type WagePaid = { id: string; from: string; until: string; amount: number; at: string; paidBy: string; receivedAt: string | null; notReceived: string | null }
 
 export type WageResponse = {
   personId: string

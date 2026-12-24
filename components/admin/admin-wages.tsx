@@ -78,6 +78,7 @@ export function AdminWages() {
               {wage.paid.map((paid) => (
                 <p key={paid.at}>
                   Paid {formatBdt(paid.amount)} for {dayText(paid.from, false)} to {dayText(paid.until, false)}, {momentText(paid.at)}, by {paid.paidBy}
+                  {paid.receivedAt ? <span className="font-semibold text-green-700"> {wage.name} says: I got it, {momentText(paid.receivedAt)}</span> : paid.notReceived ? <span className="block font-semibold text-ironman-red">{wage.name} did not get it: “{paid.notReceived}”</span> : null}
                 </p>
               ))}
             </div>

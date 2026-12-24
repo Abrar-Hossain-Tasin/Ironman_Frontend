@@ -96,7 +96,7 @@ export function AdminCash() {
       <div className="space-y-6">
         <section className={card} aria-label="Where the money is">
           <h2 className="font-bold text-ironman-navy">Where the money is now</h2>
-          <Places places={office.places} />
+          <Places places={office.places} men={office.men} />
           <button type="button" className={`${plainButton} mt-3`} onClick={() => setOpen({ what: 'move' })}>
             Move money
           </button>
@@ -112,7 +112,7 @@ export function AdminCash() {
                 </p>
                 <p className="text-sm text-gray-700">
                   {man.change > 0 ? `${formatBdt(man.change)} of it is change. ` : ''}
-                  {man.before > 0 ? `${formatBdt(man.before)} are missing since an earlier envelope.` : man.before < 0 ? `${formatBdt(-man.before)} were too much in an earlier envelope.` : ''}
+                  {man.before > 0 ? `${formatBdt(man.before)} are missing since an earlier envelope. When the money is found, it goes into the next envelope.` : man.before < 0 ? `${formatBdt(-man.before)} were too much in an earlier envelope.` : ''}
                 </p>
                 <div className="mt-2 flex flex-wrap gap-2">
                   <button type="button" className={plainButton} aria-label={`Give change to ${man.name}`} onClick={() => setOpen({ what: 'change', man })}>

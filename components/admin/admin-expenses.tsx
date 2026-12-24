@@ -125,7 +125,7 @@ function NewExpense({ onDone, onClose }: { onDone: () => void; onClose: () => vo
           ))}
         </select>
       </Field>
-      <Field label="What for">
+      <Field label="What for, and the number of the slip">
         <input className={inputStyle} required maxLength={300} value={description} onChange={(event) => setDescription(event.target.value)} />
       </Field>
       <Field label="Amount in taka">

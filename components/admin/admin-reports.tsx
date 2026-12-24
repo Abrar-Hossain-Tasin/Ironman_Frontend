@@ -84,6 +84,14 @@ export function AdminReports() {
             ) : null}
           </div>
 
+          {seesMoney ? (
+            <div className="mt-4 grid gap-4 md:grid-cols-3">
+              <MetricCard label="Spent" value={formatBdt(Number(data.spent))} icon="WalletCards" />
+              <MetricCard label="Wages and overtime" value={formatBdt(Number(data.wages))} icon="WalletCards" />
+              <MetricCard label="Left, after all that" value={formatBdt(Number(data.netRevenue) - Number(data.spent) - Number(data.wages))} icon="WalletCards" tone="navy" />
+            </div>
+          ) : null}
+
           <div className="mt-4 grid gap-4 md:grid-cols-3">
             {seesMoney ? (
               <MetricCard

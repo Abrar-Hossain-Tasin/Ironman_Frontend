@@ -1,13 +1,14 @@
 'use client'
 
 import { useCallback, useEffect, useState, type FormEvent } from 'react'
+import { MyPay } from '@/components/money/my-pay'
 import { ChooseIroner } from '@/components/shop/choose-ironer'
 import { Choice } from '@/components/ui/choice'
 import { Dialog, Field, inputStyle, plainButton, ReasonField } from '@/components/ui/form'
 import { TableSkeleton } from '@/components/ui/skeleton'
 import { apiFetch } from '@/lib/api'
 import { useRight } from '@/lib/auth-store'
-import { clockText, dayText, momentText, today } from '@/lib/days'
+import { clockText, dayText, today } from '@/lib/days'
 import { pieces } from '@/lib/orders'
 import { useAction } from '@/lib/use-action'
 import { useRefresh } from '@/lib/use-refresh'
@@ -78,20 +79,9 @@ export function IroningCounts({ onlyMine = false }: { onlyMine?: boolean }) {
               </li>
             ))}
           </ul>
-          {count.paid.length ? (
-            <div className="mt-3 border-t border-ironman-navy-100 pt-3 text-sm text-gray-700">
-              <h3 className="font-bold text-ironman-navy">What you were paid</h3>
-              <ul>
-                {count.paid.map((one) => (
-                  <li key={one.at}>
-                    <strong className="text-ironman-navy">{formatBdt(one.amount)}</strong> for {dayText(one.from, false)} to {dayText(one.until, false)}, given {momentText(one.at)} by {one.paidBy}
-                  </li>
-                ))}
-              </ul>
-            </div>
-          ) : null}
         </article>
       ))}
+      {onlyMine ? <MyPay /> : null}
     </section>
   )
 }

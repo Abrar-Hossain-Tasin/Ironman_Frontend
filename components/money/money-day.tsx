@@ -59,7 +59,9 @@ export function MoneyDay() {
         <section aria-label="Differences">
           <ul className="space-y-3">
             {red.map((envelope) => (
-              <EnvelopeCard key={envelope.id} envelope={envelope} title={envelope.man} />
+              <EnvelopeCard key={envelope.id} envelope={envelope} title={envelope.man}>
+                {envelope.answer ? null : <p className="mt-1 text-sm text-gray-700">{envelope.man} has not written anything about it yet.</p>}
+              </EnvelopeCard>
             ))}
           </ul>
         </section>
@@ -79,7 +81,7 @@ export function MoneyDay() {
         <section className={card} aria-label="The day">
           <dl className="space-y-1">
             <Line label="Cash taken in" amount={money.cash} />
-            <Line label="bKash" amount={money.bkash} />
+            <Line label="bKash taken in" amount={money.bkash} />
             {money.notChecked > 0 ? <p className="text-sm text-yellow-800">{formatBdt(money.notChecked)} of the bKash is not checked yet.</p> : null}
             <Line label="Given back to customers" amount={-money.refunds} />
             <Line label="Spent" amount={-money.spent} />
@@ -88,7 +90,7 @@ export function MoneyDay() {
               <dd className="whitespace-nowrap">{formatBdt(money.left)}</dd>
             </div>
           </dl>
-          <p className="mt-1 text-sm text-gray-600">Before salaries, rent and electricity that are not written down yet. So this is not the profit.</p>
+          <p className="mt-1 text-sm text-gray-600">{money.wages > 0 ? `Wages of ${formatBdt(money.wages)} were paid on this day. They are not taken off here.` : 'Wages are not taken off here.'} Rent and electricity only count when they are written down. So this is not the profit.</p>
           {money.expenses.length ? (
             <ul className="mt-3 divide-y divide-ironman-navy-100 text-sm text-gray-700">
               {money.expenses.map((one) => (
@@ -103,7 +105,7 @@ export function MoneyDay() {
           ) : null}
           {money.refundList.filter((one) => !one.struck).map((one) => (
             <p key={one.id} className="mt-1 text-sm text-gray-700">
-              Back to {one.customer}, {one.orderNumber}: <strong className="text-ironman-navy">{formatBdt(one.amount)}</strong>, “{one.reason}”
+              Back to {one.customer}, {one.orderNumber}: <strong className="text-ironman-navy">{formatBdt(one.amount)}</strong>, “{one.reason}”, {one.paidBy}
             </p>
           ))}
           {money.credits.filter((one) => !one.struck).map((one) => (
@@ -114,8 +116,8 @@ export function MoneyDay() {
         </section>
 
         <section className={card} aria-label="Where the money is">
-          <h2 className="font-bold text-ironman-navy">Where the money is now</h2>
-          <Places places={money.places} />
+          <h2 className="font-bold text-ironman-navy">Where all money is now, from every day</h2>
+          <Places places={money.places} men={money.men} />
           <h2 className="mt-5 font-bold text-ironman-navy">Customers still owe {formatBdt(due)}</h2>
           <ul className="mt-2 divide-y divide-ironman-navy-100">
             {money.due.map((one) => (

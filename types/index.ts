@@ -18,6 +18,7 @@ export type UserRole =
 /** What a person may do. The backend decides it and checks every request again: com.ironman.config.Right. */
 export type Right =
   | 'OWN_ACCOUNT'
+  | 'OWN_PAY'
   | 'BOOK'
   | 'ASK_PRICE'
   | 'SEE_ORDER'
@@ -921,6 +922,8 @@ export type ReportSummaryResponse = {
   grossRevenue: number | null
   refundedAmount: number | null
   netRevenue: number | null
+  spent: number | null
+  wages: number | null
   /** bKash that nobody has looked up yet. It is not in the revenue. */
   notChecked: number | null
   averageOrderValue: number | null
