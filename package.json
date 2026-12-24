@@ -8,6 +8,7 @@
   "scripts": {
     "dev": "next dev",
     "build": "next build",
+    "build:app": "node scripts/build-app.mjs",
     "start": "next start",
     "lint": "eslint .",
     "types": "next typegen && tsc --noEmit",
@@ -23,6 +24,14 @@
     "deploy": "opennextjs-cloudflare build && opennextjs-cloudflare deploy"
   },
   "dependencies": {
+    "@aparajita/capacitor-secure-storage": "^9.0.0",
+    "@capacitor/android": "^9.2.1",
+    "@capacitor/app": "^9.0.3",
+    "@capacitor/core": "^9.2.1",
+    "@capacitor/filesystem": "^9.0.0",
+    "@capacitor/preferences": "^9.0.3",
+    "@capacitor/push-notifications": "^9.0.3",
+    "@capacitor/share": "^9.0.3",
     "@sentry/nextjs": "^10.53.1",
     "@vercel/analytics": "^2.0.1",
     "@vercel/speed-insights": "^2.0.0",
@@ -40,6 +49,7 @@
     "zustand": "^5.0.2"
   },
   "devDependencies": {
+    "@capacitor/cli": "^9.2.1",
     "@opennextjs/cloudflare": "^1.19.9",
     "@types/leaflet": "^1.9.21",
     "@types/node": "^20.17.12",

@@ -4,8 +4,9 @@ import { useEffect, useState } from 'react'
 import { Download, Mail } from 'lucide-react'
 import { plainButton } from '@/components/ui/form'
 import { PaymentBadge } from '@/components/ui/status-badge'
-import { apiFetch, downloadFile } from '@/lib/api'
+import { apiFetch, loadFile } from '@/lib/api'
 import { momentText } from '@/lib/days'
+import { saveFile } from '@/lib/phone'
 import { useAction } from '@/lib/use-action'
 import { cn, formatBdt } from '@/lib/utils'
 import type { OrderResponse, PaymentResponse } from '@/types'
@@ -68,7 +69,7 @@ export function PaymentPanel({ order, forOffice = false, children }: PaymentPane
 
       {hasReceipt ? (
         <div className="mt-4 flex flex-wrap gap-2">
-          <button type="button" disabled={busy} className={`${plainButton} inline-flex items-center gap-2`} onClick={() => void run(() => downloadFile(`/orders/${order.id}/receipt`, `Receipt ${order.orderNumber}.pdf`))}>
+          <button type="button" disabled={busy} className={`${plainButton} inline-flex items-center gap-2`} onClick={() => void run(async () => saveFile(await loadFile(`/orders/${order.id}/receipt`), `Receipt ${order.orderNumber}.pdf`))}>
             <Download className="h-4 w-4" aria-hidden />
             Receipt
           </button>

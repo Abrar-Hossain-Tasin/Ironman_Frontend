@@ -3,6 +3,7 @@
 import { useRouter } from 'next/navigation'
 import { Languages } from 'lucide-react'
 import { useLocale, useTranslations } from 'next-intl'
+import { chooseLanguage } from '@/lib/language'
 
 export function LanguageToggle({ compact = false }: { compact?: boolean }) {
   const locale = useLocale()
@@ -11,7 +12,7 @@ export function LanguageToggle({ compact = false }: { compact?: boolean }) {
   const nextLocale = locale === 'bn' ? 'en' : 'bn'
 
   function switchLanguage() {
-    document.cookie = `IRONMAN_LOCALE=${nextLocale}; path=/; max-age=31536000; SameSite=Lax`
+    chooseLanguage(nextLocale)
     router.refresh()
   }
 

@@ -173,6 +173,10 @@ export type AuthResponse = {
   tokenType?: 'Cookie'
   user: UserSummary
   csrfToken?: string | null
+  /** Only in the app: the short token, how many minutes it is good for, and the long one that renews it. */
+  accessToken?: string | null
+  refreshToken?: string | null
+  minutes?: number | null
 }
 
 // ── Addresses & catalog ──────────────────────────────────────────────────

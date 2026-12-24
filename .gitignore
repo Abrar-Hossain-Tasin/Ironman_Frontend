@@ -7,3 +7,6 @@ build/
 .env.*
 !.env.example
 *.log
+out-app/
+# Firebase: belongs to the account of the shop
+android/app/google-services.json

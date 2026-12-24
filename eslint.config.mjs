@@ -15,7 +15,7 @@ const rules = [
       '@typescript-eslint/no-explicit-any': 'warn'
     }
   },
-  { ignores: ['.next/**', '.open-next/**', 'next-env.d.ts'] }
+  { ignores: ['.next/**', 'out-app/**', 'android/**', '.open-next/**', 'next-env.d.ts'] }
 ]
 
 export default rules

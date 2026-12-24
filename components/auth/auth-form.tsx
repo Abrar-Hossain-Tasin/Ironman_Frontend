@@ -174,7 +174,7 @@ function SignInForm() {
     event.preventDefault()
     void send(async () => {
       const auth = await apiFetch<AuthResponse>('/auth/login', { method: 'POST', body: { login, password } })
-      setAuth(auth)
+      await setAuth(auth)
       toast.success(`Welcome back, ${auth.user.fullName}.`)
       router.push(homeOf(auth.user))
     })
@@ -238,7 +238,7 @@ function SignUpForm() {
       method: 'POST',
       body: { fullName, phone, code, password, email, language }
     })
-    setAuth(auth)
+    await setAuth(auth)
     toast.success(`Welcome, ${auth.user.fullName}.`)
     router.push(auth.user.email ? '/verify-email' : homeOf(auth.user))
   }

@@ -1,0 +1,8 @@
+{
+  "appId": "com.ironmanlaundry.app",
+  "appName": "IRONMAN Laundry",
+  "webDir": "out-app",
+  "loggingBehavior": "debug",
+  "zoomEnabled": false,
+  "server": { "androidScheme": "https", "hostname": "localhost" }
+}

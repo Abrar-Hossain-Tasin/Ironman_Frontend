@@ -1,0 +1,7 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+    <string name="app_name">IRONMAN Laundry</string>
+    <string name="title_activity_main">IRONMAN Laundry</string>
+    <string name="package_name">com.ironmanlaundry.app</string>
+    <string name="custom_url_scheme">com.ironmanlaundry.app</string>
+</resources>

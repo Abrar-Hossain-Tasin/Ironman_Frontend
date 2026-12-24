@@ -1,7 +1,7 @@
 'use client'
 
 import { useEffect, useMemo, useRef, useState } from 'react'
-import { useRouter } from 'next/navigation'
+import { useRouter, useSearchParams } from 'next/navigation'
 import { ArrowLeft, ArrowRight, Loader2 } from 'lucide-react'
 import { toast } from 'sonner'
 import { AddressEditor } from '@/components/customer/address-editor'
@@ -15,6 +15,7 @@ import { apiFetch, endpoints } from '@/lib/api'
 import { useAuthStore } from '@/lib/auth-store'
 import { dropDraft, keepDraft, readDraft } from '@/lib/cart'
 import { addDays, today } from '@/lib/days'
+import { orderPage } from '@/lib/menu'
 import { pieces } from '@/lib/orders'
 import { billOf, couponDiscount, servicesTotal } from '@/lib/price-rule'
 import { useAction } from '@/lib/use-action'
@@ -57,7 +58,8 @@ async function loadCatalog(): Promise<Catalog> {
 }
 
 /** A booking in four steps. The total stands on every one of them. */
-export function OrderWizard({ reorderOrderId }: { reorderOrderId?: string }) {
+export function OrderWizard() {
+  const reorderOrderId = useSearchParams().get('reorder')
   const user = useAuthStore((state) => state.user)
   const [catalog, setCatalog] = useState<Catalog | null>(null)
   const [again, setAgain] = useState<OrderResponse | null>(null)
@@ -188,7 +190,7 @@ function Booking({ userId, catalog, again, onCatalog }: BookingProps) {
         }
       })
       dropDraft()
-      router.push(`/customer/orders/${order.id}`)
+      router.push(orderPage(order.id))
     }, 'Booked. Thank you!')
     if (!booked) {
       // The room, the price or the coupon can have changed in the meantime

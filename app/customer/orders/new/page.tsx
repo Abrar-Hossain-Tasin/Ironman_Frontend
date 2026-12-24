@@ -1,16 +1,13 @@
+import { Suspense } from 'react'
 import { PortalShell } from '@/components/layout/portal-shell'
 import { OrderWizard } from '@/components/orders/order-wizard'
 
-export default async function NewOrderPage({
-  searchParams
-}: {
-  searchParams?: Promise<{ reorder?: string }>
-}) {
-  const resolvedSearchParams = await searchParams
-
+export default function NewOrderPage() {
   return (
     <PortalShell title="Place New Order" subtitle="Customer portal" right="BOOK">
-      <OrderWizard reorderOrderId={resolvedSearchParams?.reorder} />
+      <Suspense>
+        <OrderWizard />
+      </Suspense>
     </PortalShell>
   )
 }

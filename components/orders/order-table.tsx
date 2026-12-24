@@ -1,13 +1,13 @@
 import Link from 'next/link'
 import { StatusBadge } from '@/components/ui/status-badge'
+import { orderPage } from '@/lib/menu'
 import { pieces, visitText } from '@/lib/orders'
 import { formatBdt } from '@/lib/utils'
 import type { OrderResponse } from '@/types'
 
 type OrderTableProps = {
   orders: OrderResponse[]
-  baseHref?: string
-  /** The office wants to know whose order it is. */
+  /** The office wants to know whose order it is, and opens its own page. */
   withCustomer?: boolean
 }
 
@@ -18,13 +18,13 @@ function nextVisit(order: OrderResponse) {
 }
 
 /** A line for each order. The whole line opens it. */
-export function OrderTable({ orders, baseHref = '/customer/orders', withCustomer = false }: OrderTableProps) {
+export function OrderTable({ orders, withCustomer = false }: OrderTableProps) {
   return (
     <ul className="divide-y divide-ironman-navy-100 overflow-hidden rounded-lg border border-ironman-navy-100 bg-white shadow-soft">
       {orders.map((order) => (
         <li key={order.id}>
           <Link
-            href={`${baseHref}/${order.id}`}
+            href={withCustomer ? `/admin/orders/${order.id}` : orderPage(order.id)}
             className="focus-ring grid grid-cols-[1fr_auto] items-center gap-x-4 gap-y-1 px-4 py-3 hover:bg-ironman-navy-50 md:grid-cols-[1.3fr_1.6fr_auto_7rem]"
           >
             <span>

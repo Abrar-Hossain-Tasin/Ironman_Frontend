@@ -116,7 +116,7 @@ export function AdminOrders() {
         <p className="rounded-lg bg-white p-5 text-sm font-semibold text-ironman-navy shadow-soft">There is no order like this.</p>
       ) : (
         <>
-          <OrderTable orders={found.content} baseHref="/admin/orders" withCustomer />
+          <OrderTable orders={found.content} withCustomer />
           <Pager page={page} totalPages={found.totalPages} busy={busy} onPage={setPage}>
             , {found.totalElements} {found.totalElements === 1 ? 'order' : 'orders'}
           </Pager>

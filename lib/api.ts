@@ -1,8 +1,8 @@
+import { API_URL, ApiError } from '@/lib/api-base'
+import { addSignIn, credentials, isRunningOut, mayTryAgain, readAnswer, renewal, signInAddress } from '@/lib/session'
 import type { AuthResponse } from '@/types'
 
-const API_URL = process.env.NEXT_PUBLIC_API_URL ?? 'http://localhost:8090/api/v1'
-const CSRF_HEADER = 'X-CSRF-Token'
-const CSRF_STORAGE_KEY = 'ironman-csrf-token'
+export { ApiError }
 
 type ApiOptions = Omit<RequestInit, 'body'> & {
   /**
@@ -13,50 +13,20 @@ type ApiOptions = Omit<RequestInit, 'body'> & {
   body?: BodyInit | Record<string, unknown> | null
   /** When true, skip the silent-refresh retry on 401. Used internally to avoid loops. */
   skipRefresh?: boolean
-  /** Used internally after refreshing a stale CSRF token. */
-  skipCsrfRetry?: boolean
-}
-
-export class ApiError extends Error {
-  constructor(
-    message: string,
-    public status: number,
-    public detail?: string
-  ) {
-    super(message)
-  }
+  /** Used internally: this is already the second try. */
+  isSecondTry?: boolean
 }
 
 type RefreshContext = {
-  onRefreshed: (auth: AuthResponse) => void
+  onRefreshed: (auth: AuthResponse) => Promise<void>
   onAuthLost: () => void
 }
 
 let refreshCtx: RefreshContext | null = null
 let inFlightRefresh: Promise<AuthResponse | null> | null = null
-let csrfToken: string | null = null
-let inFlightCsrf: Promise<string | null> | null = null
 
 export function configureAuthRefresh(ctx: RefreshContext) {
   refreshCtx = ctx
-}
-
-export function setCsrfToken(token: string | null | undefined) {
-  csrfToken = token?.trim() || null
-  if (typeof window === 'undefined') return
-  try {
-    if (csrfToken) {
-      window.sessionStorage.setItem(CSRF_STORAGE_KEY, csrfToken)
-    } else {
-      window.sessionStorage.removeItem(CSRF_STORAGE_KEY)
-    }
-  } catch {
-    // Session storage can be unavailable in strict privacy modes.
-  }
-}
-
-export function clearCsrfToken() {
-  setCsrfToken(null)
 }
 
 async function attemptRefresh(): Promise<AuthResponse | null> {
@@ -67,14 +37,14 @@ async function attemptRefresh(): Promise<AuthResponse | null> {
     try {
       const next = await apiFetch<AuthResponse>('/auth/refresh', {
         method: 'POST',
-        body: null,
+        body: await renewal(),
         skipRefresh: true
       })
-      refreshCtx?.onRefreshed(next)
+      await refreshCtx?.onRefreshed(next)
       return next
     } catch (error) {
       // Only an answer of the server ends the sign-in. Without internet it is still good.
-      if (!(error instanceof ApiError) || error.status >= 500) throw error
+      if (!(error instanceof ApiError) || error.status !== 401) throw error
       refreshCtx?.onAuthLost()
       return null
     } finally {
@@ -89,55 +59,45 @@ export async function apiFetch<T>(path: string, init?: ApiOptions): Promise<T> {
   if (response.status === 204) {
     return undefined as T
   }
-  const data = (await response.json()) as T
-  captureCsrfFromBody(data)
-  return data
+  return (await response.json()) as T
 }
 
-/** Saves a file of the backend, for example a receipt. */
-export async function downloadFile(path: string, name: string) {
+/** A file of the backend, for example a receipt. */
+export async function loadFile(path: string): Promise<Blob> {
   const response = await apiRequest(path, { headers: { Accept: '*/*' } })
-  saveFile(await response.blob(), name)
+  return response.blob()
 }
 
-export function saveFile(content: Blob, name: string) {
-  const link = document.createElement('a')
-  link.href = URL.createObjectURL(content)
-  link.download = name
-  link.click()
-  window.setTimeout(() => URL.revokeObjectURL(link.href), 10000)
+/** An answer that comes in pieces, for as long as somebody listens. */
+export function openStream(path: string, signal: AbortSignal): Promise<Response> {
+  return apiRequest(path, { headers: { Accept: 'text/event-stream' }, signal })
 }
 
 async function apiRequest(path: string, init?: ApiOptions): Promise<Response> {
-  const method = (init?.method ?? 'GET').toUpperCase()
-  const unsafeRequest = isUnsafeMethod(method)
+  const changesSomething = isUnsafeMethod((init?.method ?? 'GET').toUpperCase())
+  const mayRenew = !init?.skipRefresh && !isPublicAuthPath(path)
+  if (mayRenew && (await isRunningOut())) await attemptRefresh()
+
   const headers = new Headers(init?.headers)
   headers.set('Accept', headers.get('Accept') ?? 'application/json')
-
-  if (unsafeRequest) {
-    const token = await ensureCsrfToken()
-    if (token) headers.set(CSRF_HEADER, token)
-  }
+  await addSignIn(headers, changesSomething)
 
   const body = normalizeBody(init?.body, headers)
 
-  const response = await fetch(`${API_URL}${path}`, {
+  const response = await fetch(`${API_URL}${signInAddress(path)}`, {
     ...init,
     headers,
     body,
     cache: 'no-store',
-    credentials: 'include'
+    credentials
   })
+  readAnswer(response)
 
-  const responseCsrf = response.headers.get(CSRF_HEADER)
-  if (responseCsrf) setCsrfToken(responseCsrf)
-
-  if (response.status === 403 && unsafeRequest && !init?.skipCsrfRetry) {
-    clearCsrfToken()
-    return apiRequest(path, { ...init, skipCsrfRetry: true })
+  if (response.status === 403 && changesSomething && !init?.isSecondTry && mayTryAgain()) {
+    return apiRequest(path, { ...init, isSecondTry: true })
   }
 
-  if (response.status === 401 && !init?.skipRefresh && !isPublicAuthPath(path)) {
+  if (response.status === 401 && mayRenew) {
     const next = await attemptRefresh()
     if (next) {
       return apiRequest(path, { ...init, skipRefresh: true })
@@ -173,10 +133,6 @@ export const endpoints = {
   adminEndPrice: (id: string) => `/admin/pricing/${id}/end`,
   tracking: (orderNumber: string, lastDigits: string) =>
     `/tracking/${encodeURIComponent(orderNumber)}?phone=${encodeURIComponent(lastDigits)}`
-}
-
-export function apiUrl(path: string) {
-  return `${API_URL}${path}`
 }
 
 function normalizeBody(
@@ -216,47 +172,4 @@ function isPublicAuthPath(path: string) {
     '/auth/forgot-password',
     '/auth/reset-password'
   ].includes(path)
-}
-
-async function ensureCsrfToken() {
-  const stored = readStoredCsrfToken()
-  if (stored) return stored
-  if (typeof window === 'undefined') return null
-  if (inFlightCsrf) return inFlightCsrf
-
-  inFlightCsrf = (async () => {
-    const response = await fetch(`${API_URL}/auth/csrf`, {
-      headers: { Accept: 'application/json' },
-      cache: 'no-store',
-      credentials: 'include'
-    })
-    if (!response.ok) {
-      throw new ApiError('Could not initialize the security token.', response.status)
-    }
-    const data = (await response.json()) as { csrfToken?: string | null }
-    const nextToken = data.csrfToken ?? response.headers.get(CSRF_HEADER)
-    setCsrfToken(nextToken)
-    return nextToken ?? null
-  })().finally(() => {
-    inFlightCsrf = null
-  })
-
-  return inFlightCsrf
-}
-
-function readStoredCsrfToken() {
-  if (csrfToken) return csrfToken
-  if (typeof window === 'undefined') return null
-  try {
-    csrfToken = window.sessionStorage.getItem(CSRF_STORAGE_KEY)
-  } catch {
-    csrfToken = null
-  }
-  return csrfToken
-}
-
-function captureCsrfFromBody(data: unknown) {
-  if (!data || typeof data !== 'object' || !('csrfToken' in data)) return
-  const nextToken = (data as { csrfToken?: unknown }).csrfToken
-  if (typeof nextToken === 'string') setCsrfToken(nextToken)
 }

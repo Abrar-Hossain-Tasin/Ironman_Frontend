@@ -1,8 +1,10 @@
 'use client'
 
 import { create } from 'zustand'
-import { persist } from 'zustand/middleware'
-import { ApiError, apiFetch, clearCsrfToken, configureAuthRefresh, setCsrfToken } from '@/lib/api'
+import { createJSONStorage, persist } from 'zustand/middleware'
+import { ApiError, apiFetch, configureAuthRefresh } from '@/lib/api'
+import { phoneStorage } from '@/lib/phone'
+import { forgetSignIn, keepSignIn } from '@/lib/session'
 import type { AuthResponse, Right, UserSummary } from '@/types'
 
 const COOKIE_SESSION_TOKEN = 'cookie-session'
@@ -12,7 +14,7 @@ type AuthState = {
   refreshToken: string | null
   user: UserSummary | null
   hasHydrated: boolean
-  setAuth: (auth: AuthResponse) => void
+  setAuth: (auth: AuthResponse) => Promise<void>
   setUser: (user: UserSummary) => void
   clearAuth: () => void
   bootstrapSession: () => Promise<void>
@@ -43,13 +45,13 @@ export const useAuthStore = create<AuthState>()(
       refreshToken: null,
       user: null,
       hasHydrated: false,
-      setAuth: (auth) => {
-        setCsrfToken(auth.csrfToken)
+      setAuth: async (auth) => {
+        await keepSignIn(auth)
         setSessionUser(set, auth.user)
       },
       setUser: (user) => setSessionUser(set, user),
       clearAuth: () => {
-        clearCsrfToken()
+        void forgetSignIn()
         writeSessionMarker(false)
         set({ accessToken: null, refreshToken: null, user: null, hasHydrated: true })
       },
@@ -70,6 +72,7 @@ export const useAuthStore = create<AuthState>()(
     }),
     {
       name: 'ironman-auth',
+      storage: createJSONStorage(() => phoneStorage),
       partialize: (state) => ({ user: state.user }),
       merge: (persisted, current) => ({
         ...current,

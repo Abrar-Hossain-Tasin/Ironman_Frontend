@@ -56,7 +56,7 @@ export function AdminDashboard() {
         {!recent.found ? (
           <TableSkeleton rows={6} />
         ) : recent.found.content.length ? (
-          <OrderTable orders={recent.found.content} baseHref="/admin/orders" withCustomer />
+          <OrderTable orders={recent.found.content} withCustomer />
         ) : (
           <p className="rounded-lg bg-white p-5 font-semibold text-ironman-navy shadow-soft">No orders yet.</p>
         )}

@@ -1,14 +1,39 @@
+import { readFileSync } from 'node:fs'
 import { withSentryConfig } from '@sentry/nextjs'
 import { validateFrontendEnv } from './env.validation.mjs'
+
+/**
+ * The same pages make the website and the Android app (npm run build:app). A page that only one of the two has ends in
+ * .web.tsx or .app.tsx. Other code imports "@/lib/phone": the app takes phone.app.ts, the website phone.ts.
+ */
+const isApp = process.env.BUILD_FOR === 'app'
+const { version } = JSON.parse(readFileSync(new URL('./package.json', import.meta.url), 'utf8'))
 
 validateFrontendEnv()
 
 /** @type {import('next').NextConfig} */
-const nextConfig = {
-  reactStrictMode: true
+const website = {
+  reactStrictMode: true,
+  pageExtensions: ['web.tsx', 'web.ts', 'tsx', 'ts'],
+  env: { NEXT_PUBLIC_BUILD_FOR: 'website', NEXT_PUBLIC_APP_VERSION: version }
 }
 
-export default withSentryConfig(nextConfig, {
+/** Plain files that lie inside the app, so a page opens without internet. The admin panel is not in it. */
+/** @type {import('next').NextConfig} */
+const app = {
+  reactStrictMode: true,
+  output: 'export',
+  distDir: 'out-app',
+  trailingSlash: true,
+  // The types are checked for website and app together, with `npm run types`
+  typescript: { ignoreBuildErrors: true },
+  images: { unoptimized: true },
+  pageExtensions: ['app.tsx', 'tsx', 'ts'],
+  turbopack: { resolveExtensions: ['.app.tsx', '.app.ts', '.tsx', '.ts', '.jsx', '.js', '.mjs', '.json'] },
+  env: { NEXT_PUBLIC_BUILD_FOR: 'app', NEXT_PUBLIC_APP_VERSION: version }
+}
+
+export default isApp ? app : withSentryConfig(website, {
   org: process.env.SENTRY_ORG,
   project: process.env.SENTRY_PROJECT,
   authToken: process.env.SENTRY_AUTH_TOKEN,

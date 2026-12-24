@@ -1,3 +1,4 @@
+import { isApp } from '@/lib/phone'
 import type { Right, UserSummary } from '@/types'
 
 type MenuItem = { href: string; label: string; icon: string; right?: Right }
@@ -33,11 +34,16 @@ const officeMenu: MenuItem[] = [
   account
 ]
 
-/** Only what the person may open. The first page is their home. */
+/** The page of one order of a customer. */
+export function orderPage(id: string) {
+  return isApp ? `/customer/orders/view?id=${id}` : `/customer/orders/${id}`
+}
+
+/** Only what the person may open. The first page is their home. The admin panel is not in the app. */
 export function menuOf(user: UserSummary | null): MenuItem[] {
   const rights = user?.rights ?? []
   if (rights.includes('BOOK')) return customerMenu
-  if (rights.includes('SEE_ALL_ORDERS')) return officeMenu.filter((item) => !item.right || rights.includes(item.right))
+  if (rights.includes('SEE_ALL_ORDERS')) return officeMenu.filter((item) => (!item.right || rights.includes(item.right)) && !(isApp && item.href.startsWith('/admin')))
   if (rights.includes('DELIVER')) return deliveryMenu
   if (rights.includes('SHOP_WORK')) return shopMenu
   return []

@@ -2,6 +2,8 @@ import { ImageResponse } from 'next/og'
 import fs from 'fs'
 import path from 'path'
 
+// Made once, while the pages are built
+export const dynamic = 'force-static'
 // Force Node.js runtime to allow file system access
 export const runtime = 'nodejs'
 

@@ -1,7 +1,7 @@
 'use client'
 
 import { useEffect, useState } from 'react'
-import { apiFetch, apiUrl } from '@/lib/api'
+import { apiFetch, openStream } from '@/lib/api'
 import type { DeliveryLocation } from '@/types'
 
 type LiveLocationState = 'idle' | 'connecting' | 'live' | 'polling' | 'waiting' | 'error'
@@ -65,16 +65,9 @@ export function useOrderLiveLocation(
       void readLatest('connecting')
 
       try {
-        const response = await fetch(apiUrl(`/location/orders/${orderId}/stream`), {
-          headers: {
-            Accept: 'text/event-stream'
-          },
-          cache: 'no-store',
-          credentials: 'include',
-          signal: controller.signal
-        })
+        const response = await openStream(`/location/orders/${orderId}/stream`, controller.signal)
 
-        if (!response.ok || !response.body) {
+        if (!response.body) {
           throw new Error(`Live stream unavailable (${response.status})`)
         }
 
