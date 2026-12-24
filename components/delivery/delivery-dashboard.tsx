@@ -2,7 +2,6 @@
 
 import { useEffect, useState } from 'react'
 import { useRouter } from 'next/navigation'
-import { RequireAuth } from '@/components/auth/require-auth'
 import { DeliveryEarningsCard } from '@/components/delivery/delivery-earnings-card'
 import { AssignmentCard } from '@/components/tasks/assignment-card'
 import { apiFetch } from '@/lib/api'
@@ -116,7 +115,7 @@ export function DeliveryDashboard() {
   const earningsRefreshKey = assignments.length + (message ? 1 : 0)
 
   return (
-    <RequireAuth roles={['delivery_man']}>
+    <>
       <div className="mb-4">
         <DeliveryEarningsCard token={token} refreshKey={earningsRefreshKey} />
       </div>
@@ -151,6 +150,6 @@ export function DeliveryDashboard() {
           />
         ))}
       </div>
-    </RequireAuth>
+    </>
   )
 }

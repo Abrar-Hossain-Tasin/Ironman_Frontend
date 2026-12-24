@@ -3,13 +3,12 @@
 import { useEffect, useMemo, useState } from 'react'
 import { ChevronLeft, ChevronRight, Download } from 'lucide-react'
 import { toast } from 'sonner'
-import { RequireAuth } from '@/components/auth/require-auth'
 import { OrderTable } from '@/components/orders/order-table'
 import { TableSkeleton } from '@/components/ui/skeleton'
 import { apiFetch } from '@/lib/api'
 import { useAuthStore } from '@/lib/auth-store'
 import { orderToSummary } from '@/lib/mappers'
-import { formatBdt, statusLabel } from '@/lib/utils'
+import { formatBdt, localPhone, statusLabel } from '@/lib/utils'
 import type { OrderResponse, OrderStatus } from '@/types'
 
 const STATUS_OPTIONS: OrderStatus[] = [
@@ -140,8 +139,8 @@ export function AdminOrders() {
       return (
         order.orderNumber.toLowerCase().includes(query) ||
         order.customer.fullName.toLowerCase().includes(query) ||
-        order.customer.phone.toLowerCase().includes(query) ||
-        order.customer.email.toLowerCase().includes(query)
+        localPhone(order.customer.phone).includes(query) ||
+        order.customer.email?.toLowerCase().includes(query)
       )
     })
   }, [orders, from, to, search])
@@ -155,7 +154,7 @@ export function AdminOrders() {
   const totalPaid = filtered.reduce((sum, order) => sum + Number(order.paidAmount), 0)
 
   return (
-    <RequireAuth roles={['admin']}>
+    <>
       <div className="mb-4 grid gap-3 md:grid-cols-4 lg:grid-cols-5">
         <input
           className="tap-target rounded-lg border border-ironman-navy-100 bg-white px-3 py-2 focus-ring lg:col-span-2"
@@ -263,6 +262,6 @@ export function AdminOrders() {
           </nav>
         </>
       )}
-    </RequireAuth>
+    </>
   )
 }

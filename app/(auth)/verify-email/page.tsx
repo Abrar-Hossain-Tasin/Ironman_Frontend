@@ -1,4 +1,3 @@
-import { Suspense } from 'react'
 import { VerifyEmailView } from '@/components/auth/verify-email-view'
 
 export const metadata = {
@@ -6,9 +5,5 @@ export const metadata = {
 }
 
 export default function VerifyEmailPage() {
-  return (
-    <Suspense fallback={<main className="min-h-screen bg-ironman-navy-50/40" />}>
-      <VerifyEmailView />
-    </Suspense>
-  )
+  return <VerifyEmailView />
 }

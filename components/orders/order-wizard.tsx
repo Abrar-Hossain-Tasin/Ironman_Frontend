@@ -20,7 +20,6 @@ import {
   ShoppingBag,
   X
 } from 'lucide-react'
-import { RequireAuth } from '@/components/auth/require-auth'
 import { AddressMapPicker, type AddressMapValue } from '@/components/customer/address-map-picker'
 import { apiFetch, endpoints, ApiError } from '@/lib/api'
 import { useAuthStore } from '@/lib/auth-store'
@@ -262,9 +261,9 @@ export function OrderWizard({ reorderOrderId }: { reorderOrderId?: string }) {
         })
         setQuantities(nextQuantities)
         setNotes(nextNotes)
-        setPickupAddressId(source.pickupAddress.id)
-        setDeliveryAddressId(source.deliveryAddress.id)
-        setSameAsPickup(source.pickupAddress.id === source.deliveryAddress.id)
+        setPickupAddressId(source.pickupAddress?.id ?? '')
+        setDeliveryAddressId(source.deliveryAddress?.id ?? '')
+        setSameAsPickup(source.pickupAddress?.id === source.deliveryAddress?.id)
         setPaymentMethod(source.paymentMethod)
         setSpecialInstructions(source.specialInstructions ?? '')
         setAppliedCoupon(null)
@@ -609,8 +608,8 @@ export function OrderWizard({ reorderOrderId }: { reorderOrderId?: string }) {
   }
 
   return (
-    <RequireAuth roles={['customer']}>
-      <div className="grid gap-6 lg:grid-cols-[1fr_340px]">
+    <>
+      <div className="grid grid-cols-1 gap-6 lg:grid-cols-[minmax(0,1fr)_340px]">
         <section className="rounded-lg border border-ironman-navy-100 bg-white p-5 shadow-soft">
           <div className="mb-6">
             <div className="flex items-center justify-between gap-3">
@@ -1014,7 +1013,7 @@ export function OrderWizard({ reorderOrderId }: { reorderOrderId?: string }) {
           submitting={savingAddress}
         />
       ) : null}
-    </RequireAuth>
+    </>
   )
 }
 

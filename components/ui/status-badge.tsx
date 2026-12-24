@@ -3,7 +3,7 @@ import type { AssignmentStatus, OrderStatus, PaymentStatus } from '@/types'
 import { cn, statusLabel } from '@/lib/utils'
 
 type StatusBadgeProps = {
-  status: OrderStatus | AssignmentStatus | PaymentStatus
+  status: OrderStatus | AssignmentStatus | PaymentStatus | 'active' | 'switched_off'
   className?: string
 }
 
@@ -147,6 +147,14 @@ const statusConfig: Record<string, {
     glowClass: 'badge-glow-red',
     pulse: true,
     dot: 'bg-ironman-red'
+  },
+  // An account. "Switched off" stays grey.
+  active: {
+    bg: 'rgba(21, 128, 61, 0.12)',
+    text: '#15803D',
+    border: 'rgba(21, 128, 61, 0.35)',
+    glowClass: '',
+    dot: 'bg-green-700'
   },
   completed: {
     bg: 'rgba(21, 128, 61, 0.12)',

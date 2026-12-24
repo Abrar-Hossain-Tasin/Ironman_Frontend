@@ -1,17 +1,20 @@
 'use client'
 
-import { FormEvent, useEffect, useState } from 'react'
+import { FormEvent, useEffect, useState, type ReactNode } from 'react'
 import { KeyRound, Pencil, Power, PowerOff, Star, X } from 'lucide-react'
 import { toast } from 'sonner'
-import { RequireAuth } from '@/components/auth/require-auth'
 import { Skeleton } from '@/components/ui/skeleton'
 import { StatusBadge } from '@/components/ui/status-badge'
 import { apiFetch, ApiError } from '@/lib/api'
-import { useAuthStore } from '@/lib/auth-store'
-import { statusLabel } from '@/lib/utils'
+import { useAuthStore, useRight } from '@/lib/auth-store'
+import { localPhone, statusLabel } from '@/lib/utils'
 import type { ReviewResponse, UserRole, UserSummary } from '@/types'
 
-const STAFF_ROLES: UserRole[] = ['delivery_man', 'wash_man', 'iron_man', 'dry_clean_man']
+const WORKER_ROLES: UserRole[] = ['delivery_man', 'shift_lead', 'stain_expert', 'ironer', 'packer', 'washer']
+const ADMIN_ROLES: UserRole[] = ['operations_admin', 'accounts_admin', 'owner']
+
+const inputStyle = 'tap-target mt-1 w-full rounded-lg border border-ironman-navy-100 bg-ironman-navy-50 px-3 py-2 focus-ring'
+const labelStyle = 'text-xs font-medium uppercase tracking-wide text-gray-500'
 
 type StaffDraft = {
   fullName: string
@@ -19,10 +22,13 @@ type StaffDraft = {
   phone: string
   role: UserRole
   active: boolean
+  reason: string
 }
 
 export function AdminStaff() {
   const token = useAuthStore((state) => state.accessToken)
+  const myId = useAuthStore((state) => state.user?.id)
+  const roles = useRight('ADMIN_ACCOUNTS') ? [...WORKER_ROLES, ...ADMIN_ROLES] : WORKER_ROLES
   const [staff, setStaff] = useState<UserSummary[]>([])
   const [message, setMessage] = useState<string | null>(null)
   const [error, setError] = useState<string | null>(null)
@@ -38,6 +44,10 @@ export function AdminStaff() {
   const [resetTarget, setResetTarget] = useState<UserSummary | null>(null)
   const [resetPassword, setResetPassword] = useState('')
   const [resetSaving, setResetSaving] = useState(false)
+
+  const [switchTarget, setSwitchTarget] = useState<UserSummary | null>(null)
+  const [reason, setReason] = useState('')
+  const [newRole, setNewRole] = useState<UserRole>('delivery_man')
 
   async function load() {
     if (!token) return
@@ -95,7 +105,9 @@ export function AdminStaff() {
   async function createStaff(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
     if (!token) return
-    const form = new FormData(event.currentTarget)
+    const formElement = event.currentTarget // gone after the first "await"
+    const form = new FormData(formElement)
+    setError(null)
     try {
       await apiFetch<UserSummary>('/auth/admin/create-staff', {
         method: 'POST',
@@ -104,12 +116,12 @@ export function AdminStaff() {
           fullName: String(form.get('fullName') ?? ''),
           email: String(form.get('email') ?? ''),
           phone: String(form.get('phone') ?? ''),
-          password: String(form.get('password') ?? ''),
-          role: String(form.get('role') ?? 'delivery_man') as UserRole
+          password: form.get('password') ? String(form.get('password')) : null,
+          role: newRole
         }
       })
       flashMessage('Staff account created')
-      event.currentTarget.reset()
+      formElement.reset()
       await load()
     } catch (err) {
       setError(err instanceof ApiError ? err.detail || err.message : err instanceof Error ? err.message : 'Could not create staff')
@@ -120,10 +132,11 @@ export function AdminStaff() {
     setEditing(person)
     setDraft({
       fullName: person.fullName,
-      email: person.email,
-      phone: person.phone,
+      email: person.email ?? '',
+      phone: localPhone(person.phone),
       role: person.role,
-      active: person.active
+      active: person.active,
+      reason: ''
     })
     setError(null)
   }
@@ -150,26 +163,29 @@ export function AdminStaff() {
     }
   }
 
-  async function toggleActive(person: UserSummary) {
-    if (!token) return
-    const goingInactive = person.active
-    if (goingInactive && !window.confirm(`Deactivate ${person.fullName}? They won't be able to log in.`)) {
-      return
-    }
+  async function switchAccount(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault()
+    if (!token || !switchTarget) return
+    const { id, fullName, active } = switchTarget
+    setError(null)
     try {
-      const updated = goingInactive
-        ? await apiFetch<UserSummary>(`/auth/admin/staff/${person.id}`, { method: 'DELETE', token })
-        : await apiFetch<UserSummary>(`/auth/admin/staff/${person.id}/activate`, { method: 'PUT', token })
+      const updated = await apiFetch<UserSummary>(`/auth/admin/staff/${id}/${active ? 'deactivate' : 'activate'}`, {
+        method: 'PUT',
+        token,
+        body: { reason }
+      })
       setStaff((current) => current.map((row) => (row.id === updated.id ? updated : row)))
-      flashMessage(`${person.fullName} ${goingInactive ? 'deactivated' : 'activated'}`)
+      setSwitchTarget(null)
+      flashMessage(active ? `${fullName} is switched off, and signed out everywhere` : `${fullName} can sign in again`)
     } catch (err) {
-      setError(err instanceof ApiError ? err.detail || err.message : err instanceof Error ? err.message : 'Could not toggle staff')
+      setError(err instanceof ApiError ? err.detail || err.message : err instanceof Error ? err.message : 'Could not change the account')
     }
   }
 
   function openReset(person: UserSummary) {
     setResetTarget(person)
     setResetPassword('')
+    setReason('')
     setError(null)
   }
 
@@ -186,7 +202,7 @@ export function AdminStaff() {
       await apiFetch(`/auth/admin/staff/${resetTarget.id}/reset-password`, {
         method: 'PUT',
         token,
-        body: { newPassword: resetPassword }
+        body: { newPassword: resetPassword, reason }
       })
       flashMessage(`Password reset for ${resetTarget.fullName}. Share securely.`)
       setResetTarget(null)
@@ -199,8 +215,8 @@ export function AdminStaff() {
   }
 
   return (
-    <RequireAuth roles={['admin']}>
-      <div className="grid gap-6 lg:grid-cols-[1fr_360px]">
+    <>
+      <div className="grid grid-cols-1 gap-6 lg:grid-cols-[minmax(0,1fr)_360px]">
         <div className="space-y-4">
           <div className="grid gap-4 md:grid-cols-2">
             {staff.map((person) => (
@@ -214,10 +230,10 @@ export function AdminStaff() {
                   <div>
                     <h2 className="text-lg font-bold text-ironman-navy">{person.fullName}</h2>
                     <p className="mt-1 text-sm text-gray-600">{statusLabel(person.role)}</p>
-                    <p className="mt-1 text-sm text-gray-600">{person.email}</p>
-                    <p className="text-xs text-gray-500">{person.phone}</p>
+                    <p className="mt-1 text-sm text-gray-600">{localPhone(person.phone)}</p>
+                    <p className="break-all text-xs text-gray-500">{person.email}</p>
                   </div>
-                  <StatusBadge status={person.active ? 'accepted' : 'rejected'} />
+                  <StatusBadge status={person.active ? 'active' : 'switched_off'} />
                 </div>
 
                 <div className="mt-3 flex flex-wrap gap-2">
@@ -228,32 +244,39 @@ export function AdminStaff() {
                   >
                     <Pencil className="h-3.5 w-3.5" aria-hidden /> Edit
                   </button>
-                  <button
-                    type="button"
-                    onClick={() => openReset(person)}
-                    className="focus-ring inline-flex items-center gap-1 rounded-md px-2 py-1 text-xs font-semibold text-ironman-navy hover:bg-ironman-navy-50"
-                  >
-                    <KeyRound className="h-3.5 w-3.5" aria-hidden /> Reset password
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => toggleActive(person)}
-                    className={`focus-ring inline-flex items-center gap-1 rounded-md px-2 py-1 text-xs font-semibold ${
-                      person.active
-                        ? 'text-ironman-red hover:bg-ironman-red-50'
-                        : 'text-emerald-700 hover:bg-emerald-50'
-                    }`}
-                  >
-                    {person.active ? (
-                      <>
-                        <PowerOff className="h-3.5 w-3.5" aria-hidden /> Deactivate
-                      </>
-                    ) : (
-                      <>
-                        <Power className="h-3.5 w-3.5" aria-hidden /> Activate
-                      </>
-                    )}
-                  </button>
+                  {person.role !== 'washer' ? (
+                    <button
+                      type="button"
+                      onClick={() => openReset(person)}
+                      className="focus-ring inline-flex items-center gap-1 rounded-md px-2 py-1 text-xs font-semibold text-ironman-navy hover:bg-ironman-navy-50"
+                    >
+                      <KeyRound className="h-3.5 w-3.5" aria-hidden /> Reset password
+                    </button>
+                  ) : null}
+                  {person.id !== myId ? (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setSwitchTarget(person)
+                        setReason('')
+                      }}
+                      className={`focus-ring inline-flex items-center gap-1 rounded-md px-2 py-1 text-xs font-semibold ${
+                        person.active
+                          ? 'text-ironman-red hover:bg-ironman-red-50'
+                          : 'text-emerald-700 hover:bg-emerald-50'
+                      }`}
+                    >
+                      {person.active ? (
+                        <>
+                          <PowerOff className="h-3.5 w-3.5" aria-hidden /> Switch off
+                        </>
+                      ) : (
+                        <>
+                          <Power className="h-3.5 w-3.5" aria-hidden /> Switch on
+                        </>
+                      )}
+                    </button>
+                  ) : null}
                   {person.role === 'delivery_man' ? (
                     <button
                       type="button"
@@ -321,44 +344,27 @@ export function AdminStaff() {
         <form className="h-fit rounded-lg border border-ironman-navy-100 bg-white p-5 shadow-soft" onSubmit={createStaff}>
           <h2 className="text-xl font-bold text-ironman-navy">Create staff</h2>
           <div className="mt-4 space-y-3">
-            <input
-              name="fullName"
-              className="tap-target w-full rounded-lg border border-ironman-navy-100 bg-ironman-navy-50 px-3 py-2 focus-ring"
-              placeholder="Full name"
-              required
-            />
-            <input
-              name="email"
-              className="tap-target w-full rounded-lg border border-ironman-navy-100 bg-ironman-navy-50 px-3 py-2 focus-ring"
-              placeholder="Email"
-              type="email"
-              required
-            />
-            <input
-              name="phone"
-              className="tap-target w-full rounded-lg border border-ironman-navy-100 bg-ironman-navy-50 px-3 py-2 focus-ring"
-              placeholder="Phone"
-              required
-            />
-            <input
-              name="password"
-              className="tap-target w-full rounded-lg border border-ironman-navy-100 bg-ironman-navy-50 px-3 py-2 focus-ring"
-              placeholder="Initial password"
-              type="password"
-              minLength={8}
-              required
-            />
-            <select
-              name="role"
-              className="tap-target w-full rounded-lg border border-ironman-navy-100 bg-ironman-navy-50 px-3 py-2 focus-ring"
-              defaultValue="delivery_man"
-            >
-              {STAFF_ROLES.map((role) => (
-                <option key={role} value={role}>
-                  {statusLabel(role)}
-                </option>
-              ))}
-            </select>
+            <Field label="Role">
+              <select className={inputStyle} value={newRole} onChange={(e) => setNewRole(e.target.value as UserRole)}>
+                <RoleOptions roles={roles} />
+              </select>
+            </Field>
+            <Field label="Full name">
+              <input name="fullName" className={inputStyle} required />
+            </Field>
+            <Field label={newRole === 'washer' ? 'Phone (optional)' : 'Phone, or an email below'}>
+              <input name="phone" className={inputStyle} inputMode="tel" />
+            </Field>
+            <Field label="Email (optional)">
+              <input name="email" className={inputStyle} type="email" />
+            </Field>
+            {newRole === 'washer' ? (
+              <p className="text-sm text-gray-600">A washer has no screen, so there is no password.</p>
+            ) : (
+              <Field label="Password for the first sign-in">
+                <input name="password" className={inputStyle} type="password" autoComplete="new-password" minLength={8} required />
+              </Field>
+            )}
           </div>
           <button className="tap-target mt-4 w-full rounded-lg bg-ironman-red px-4 py-2 font-semibold text-white" type="submit">
             Create
@@ -367,147 +373,137 @@ export function AdminStaff() {
       </div>
 
       {editing && draft ? (
-        <div className="fixed inset-0 z-50 flex items-end justify-center bg-black/40 p-3 sm:items-center" role="dialog" aria-modal="true">
-          <div className="w-full max-w-md overflow-hidden rounded-lg bg-white shadow-2xl">
-            <div className="flex items-center justify-between border-b border-ironman-navy-100 px-5 py-3">
-              <h3 className="text-lg font-bold text-ironman-navy">Edit {editing.fullName}</h3>
-              <button
-                type="button"
-                onClick={() => {
-                  setEditing(null)
-                  setDraft(null)
-                }}
-                aria-label="Close"
-                className="focus-ring rounded-full p-1 text-ironman-navy"
-              >
-                <X className="h-5 w-5" aria-hidden />
-              </button>
-            </div>
-            <form onSubmit={saveEdit} className="space-y-3 p-5">
-              <label className="block">
-                <span className="text-xs font-medium uppercase tracking-wide text-gray-500">Full name</span>
-                <input
-                  className="tap-target mt-1 w-full rounded-lg border border-ironman-navy-100 bg-ironman-navy-50 px-3 py-2 focus-ring"
-                  value={draft.fullName}
-                  onChange={(e) => setDraft({ ...draft, fullName: e.target.value })}
-                  required
-                />
-              </label>
-              <label className="block">
-                <span className="text-xs font-medium uppercase tracking-wide text-gray-500">Email</span>
-                <input
-                  type="email"
-                  className="tap-target mt-1 w-full rounded-lg border border-ironman-navy-100 bg-ironman-navy-50 px-3 py-2 focus-ring"
-                  value={draft.email}
-                  onChange={(e) => setDraft({ ...draft, email: e.target.value })}
-                  required
-                />
-              </label>
-              <label className="block">
-                <span className="text-xs font-medium uppercase tracking-wide text-gray-500">Phone</span>
-                <input
-                  className="tap-target mt-1 w-full rounded-lg border border-ironman-navy-100 bg-ironman-navy-50 px-3 py-2 focus-ring"
-                  value={draft.phone}
-                  onChange={(e) => setDraft({ ...draft, phone: e.target.value })}
-                  required
-                />
-              </label>
-              <label className="block">
-                <span className="text-xs font-medium uppercase tracking-wide text-gray-500">Role</span>
-                <select
-                  className="tap-target mt-1 w-full rounded-lg border border-ironman-navy-100 bg-ironman-navy-50 px-3 py-2 focus-ring"
-                  value={draft.role}
-                  onChange={(e) => setDraft({ ...draft, role: e.target.value as UserRole })}
-                >
-                  {STAFF_ROLES.map((role) => (
-                    <option key={role} value={role}>
-                      {statusLabel(role)}
-                    </option>
-                  ))}
-                </select>
-              </label>
-              <label className="flex items-center gap-2 text-sm text-ironman-navy">
-                <input
-                  type="checkbox"
-                  checked={draft.active}
-                  onChange={(e) => setDraft({ ...draft, active: e.target.checked })}
-                  className="h-4 w-4 accent-ironman-red"
-                />
-                Active (can log in)
-              </label>
-              <div className="flex items-center justify-end gap-2 border-t border-ironman-navy-100 pt-3">
-                <button
-                  type="button"
-                  onClick={() => {
-                    setEditing(null)
-                    setDraft(null)
-                  }}
-                  className="tap-target rounded-lg border border-ironman-navy-100 bg-white px-4 py-2 text-sm font-semibold text-ironman-navy"
-                >
-                  Cancel
-                </button>
-                <button
-                  type="submit"
-                  disabled={savingEdit}
-                  className="tap-target rounded-lg bg-ironman-red px-4 py-2 text-sm font-semibold text-white disabled:opacity-60"
-                >
-                  {savingEdit ? 'Saving…' : 'Save'}
-                </button>
-              </div>
-            </form>
-          </div>
-        </div>
+        <Dialog title={`Edit ${editing.fullName}`} save={savingEdit ? 'Saving…' : 'Save'} busy={savingEdit} onSubmit={saveEdit} onClose={() => setEditing(null)}>
+          <Field label="Full name">
+            <input className={inputStyle} value={draft.fullName} onChange={(e) => setDraft({ ...draft, fullName: e.target.value })} required />
+          </Field>
+          <Field label="Phone">
+            <input className={inputStyle} inputMode="tel" value={draft.phone} onChange={(e) => setDraft({ ...draft, phone: e.target.value })} />
+          </Field>
+          <Field label="Email">
+            <input className={inputStyle} type="email" value={draft.email} onChange={(e) => setDraft({ ...draft, email: e.target.value })} />
+          </Field>
+          {editing.id !== myId ? (
+            <Field label="Role">
+              <select className={inputStyle} value={draft.role} onChange={(e) => setDraft({ ...draft, role: e.target.value as UserRole })}>
+                <RoleOptions roles={roles} />
+              </select>
+            </Field>
+          ) : null}
+          <ReasonField value={draft.reason} onChange={(next) => setDraft({ ...draft, reason: next })} />
+        </Dialog>
       ) : null}
 
       {resetTarget ? (
-        <div className="fixed inset-0 z-50 flex items-end justify-center bg-black/40 p-3 sm:items-center" role="dialog" aria-modal="true">
-          <div className="w-full max-w-md overflow-hidden rounded-lg bg-white shadow-2xl">
-            <div className="flex items-center justify-between border-b border-ironman-navy-100 px-5 py-3">
-              <h3 className="text-lg font-bold text-ironman-navy">Reset password — {resetTarget.fullName}</h3>
-              <button
-                type="button"
-                onClick={() => setResetTarget(null)}
-                aria-label="Close"
-                className="focus-ring rounded-full p-1 text-ironman-navy"
-              >
-                <X className="h-5 w-5" aria-hidden />
-              </button>
-            </div>
-            <form onSubmit={submitReset} className="space-y-3 p-5">
-              <p className="text-sm text-gray-600">
-                Type a new password. Share it with the staff member through a secure channel — they should change it on next sign-in.
-              </p>
-              <label className="block">
-                <span className="text-xs font-medium uppercase tracking-wide text-gray-500">New password</span>
-                <input
-                  type="password"
-                  minLength={8}
-                  value={resetPassword}
-                  onChange={(e) => setResetPassword(e.target.value)}
-                  className="tap-target mt-1 w-full rounded-lg border border-ironman-navy-100 bg-ironman-navy-50 px-3 py-2 focus-ring"
-                  required
-                />
-              </label>
-              <div className="flex items-center justify-end gap-2 border-t border-ironman-navy-100 pt-3">
-                <button
-                  type="button"
-                  onClick={() => setResetTarget(null)}
-                  className="tap-target rounded-lg border border-ironman-navy-100 bg-white px-4 py-2 text-sm font-semibold text-ironman-navy"
-                >
-                  Cancel
-                </button>
-                <button
-                  type="submit"
-                  disabled={resetSaving}
-                  className="tap-target rounded-lg bg-ironman-red px-4 py-2 text-sm font-semibold text-white disabled:opacity-60"
-                >
-                  {resetSaving ? 'Resetting…' : 'Reset password'}
-                </button>
-              </div>
-            </form>
-          </div>
-        </div>
+        <Dialog
+          title={`New password for ${resetTarget.fullName}`}
+          save={resetSaving ? 'Saving…' : 'Set password'}
+          busy={resetSaving}
+          onSubmit={submitReset}
+          onClose={() => setResetTarget(null)}
+        >
+          <p className="text-sm text-gray-600">
+            Tell {resetTarget.fullName} the new password in person or by phone. It can be changed under “My account”. All phones that
+            are signed in with the old one are signed out.
+          </p>
+          <Field label="New password">
+            <input
+              className={inputStyle}
+              type="password"
+              autoComplete="new-password"
+              minLength={8}
+              value={resetPassword}
+              onChange={(e) => setResetPassword(e.target.value)}
+              required
+            />
+          </Field>
+          <ReasonField value={reason} onChange={setReason} />
+        </Dialog>
       ) : null}
-    </RequireAuth>
+
+      {switchTarget ? (
+        <Dialog
+          title={`Switch ${switchTarget.active ? 'off' : 'on'} ${switchTarget.fullName}`}
+          save={switchTarget.active ? 'Switch off' : 'Switch on'}
+          onSubmit={switchAccount}
+          onClose={() => setSwitchTarget(null)}
+        >
+          <p className="text-sm text-gray-600">
+            {switchTarget.active
+              ? 'The phone of this person stops at once. The work and the history stay.'
+              : 'This person can sign in again with the same password.'}
+          </p>
+          <ReasonField value={reason} onChange={setReason} />
+        </Dialog>
+      ) : null}
+    </>
+  )
+}
+
+function RoleOptions({ roles }: { roles: UserRole[] }) {
+  return roles.map((role) => (
+    <option key={role} value={role}>
+      {statusLabel(role)}
+    </option>
+  ))
+}
+
+function Field({ label, children }: { label: string; children: ReactNode }) {
+  return (
+    <label className="block">
+      <span className={labelStyle}>{label}</span>
+      {children}
+    </label>
+  )
+}
+
+function ReasonField({ value, onChange }: { value: string; onChange: (reason: string) => void }) {
+  return (
+    <Field label="Reason, it stays in the history">
+      <input className={inputStyle} value={value} onChange={(e) => onChange(e.target.value)} required />
+    </Field>
+  )
+}
+
+type DialogProps = {
+  title: string
+  save: string
+  busy?: boolean
+  onSubmit: (event: FormEvent<HTMLFormElement>) => void
+  onClose: () => void
+  children: ReactNode
+}
+
+function Dialog({ title, save, busy = false, onSubmit, onClose, children }: DialogProps) {
+  return (
+    <div className="fixed inset-0 z-50 flex items-end justify-center bg-black/40 p-3 sm:items-center" role="dialog" aria-modal="true" aria-label={title}>
+      <div className="w-full max-w-md overflow-hidden rounded-lg bg-white shadow-2xl">
+        <div className="flex items-center justify-between border-b border-ironman-navy-100 px-5 py-3">
+          <h3 className="text-lg font-bold text-ironman-navy">{title}</h3>
+          <button type="button" onClick={onClose} aria-label="Close" className="focus-ring rounded-full p-1 text-ironman-navy">
+            <X className="h-5 w-5" aria-hidden />
+          </button>
+        </div>
+        <form onSubmit={onSubmit} className="space-y-3 p-5">
+          {children}
+          <div className="flex items-center justify-end gap-2 border-t border-ironman-navy-100 pt-3">
+            <button
+              type="button"
+              onClick={onClose}
+              className="tap-target rounded-lg border border-ironman-navy-100 bg-white px-4 py-2 text-sm font-semibold text-ironman-navy"
+            >
+              Cancel
+            </button>
+            <button
+              type="submit"
+              disabled={busy}
+              className="tap-target rounded-lg bg-ironman-red px-4 py-2 text-sm font-semibold text-white disabled:opacity-60"
+            >
+              {save}
+            </button>
+          </div>
+        </form>
+      </div>
+    </div>
   )
 }

@@ -2,8 +2,8 @@
 
 import { create } from 'zustand'
 import { persist } from 'zustand/middleware'
-import { apiFetch, clearCsrfToken, configureAuthRefresh, setCsrfToken } from '@/lib/api'
-import type { AuthResponse, UserSummary } from '@/types'
+import { ApiError, apiFetch, clearCsrfToken, configureAuthRefresh, setCsrfToken } from '@/lib/api'
+import type { AuthResponse, Right, UserSummary } from '@/types'
 
 const COOKIE_SESSION_TOKEN = 'cookie-session'
 
@@ -38,7 +38,7 @@ function setSessionUser(set: (state: Partial<AuthState>) => void, user: UserSumm
 
 export const useAuthStore = create<AuthState>()(
   persist(
-    (set) => ({
+    (set, get) => ({
       accessToken: null,
       refreshToken: null,
       user: null,
@@ -57,10 +57,13 @@ export const useAuthStore = create<AuthState>()(
         try {
           const user = await apiFetch<UserSummary>('/users/me')
           setSessionUser(set, user)
-        } catch {
-          clearCsrfToken()
-          writeSessionMarker(false)
-          set({ accessToken: null, refreshToken: null, user: null, hasHydrated: true })
+        } catch (error) {
+          if (error instanceof ApiError && error.status === 401) {
+            get().clearAuth()
+          } else {
+            // No internet, or the server is just starting. Nobody is signed out because of that.
+            set((state) => ({ accessToken: state.user ? COOKIE_SESSION_TOKEN : null, hasHydrated: true }))
+          }
         }
       },
       setHasHydrated: (value) => set({ hasHydrated: value })
@@ -89,17 +92,11 @@ export const useAuthStore = create<AuthState>()(
 
 configureAuthRefresh({
   onRefreshed: (auth) => useAuthStore.getState().setAuth(auth),
-  onAuthLost: () => {
-    useAuthStore.getState().clearAuth()
-    if (typeof window !== 'undefined' && !window.location.pathname.startsWith('/login')) {
-      window.location.assign('/login')
-    }
-  }
+  // RequireAuth sends the person to the sign-in page. A public page stays open.
+  onAuthLost: () => useAuthStore.getState().clearAuth()
 })
 
-export function roleHome(role?: string) {
-  if (role === 'admin') return '/admin/dashboard'
-  if (role === 'delivery_man') return '/delivery/dashboard'
-  if (role === 'wash_man' || role === 'iron_man' || role === 'dry_clean_man') return '/worker/dashboard'
-  return '/customer/dashboard'
+/** For what a page shows. The backend checks the right again with every request. */
+export function useRight(right: Right) {
+  return useAuthStore((state) => Boolean(state.user?.rights?.includes(right)))
 }

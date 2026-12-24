@@ -1,0 +1,46 @@
+import type { Right, UserSummary } from '@/types'
+
+type MenuItem = { href: string; label: string; icon: string; right?: Right }
+
+const customerMenu: MenuItem[] = [
+  { href: '/customer/dashboard', label: 'Dashboard', icon: 'LayoutDashboard' },
+  { href: '/customer/orders/new', label: 'New Order', icon: 'PackageCheck' },
+  { href: '/customer/orders', label: 'Orders', icon: 'ListChecks' },
+  { href: '/customer/profile', label: 'Profile', icon: 'UserRound' }
+]
+
+const account: MenuItem = { href: '/account', label: 'My account', icon: 'UserRound' }
+
+const deliveryMenu: MenuItem[] = [{ href: '/delivery/dashboard', label: 'Dashboard', icon: 'LayoutDashboard' }, account]
+
+const shopMenu: MenuItem[] = [{ href: '/worker/dashboard', label: 'Dashboard', icon: 'LayoutDashboard' }, account]
+
+const officeMenu: MenuItem[] = [
+  { href: '/admin/dashboard', label: 'Dashboard', icon: 'LayoutDashboard' },
+  { href: '/admin/orders', label: 'Orders', icon: 'ListChecks' },
+  { href: '/admin/assignments', label: 'Assignments', icon: 'Truck', right: 'PLAN_WORK' },
+  { href: '/admin/customers', label: 'Customers', icon: 'UserRound', right: 'CUSTOMERS' },
+  { href: '/admin/staff', label: 'Staff', icon: 'UserRound', right: 'STAFF_ACCOUNTS' },
+  { href: '/admin/coupons', label: 'Coupons', icon: 'WalletCards', right: 'COUPONS' },
+  { href: '/admin/issues', label: 'Issues', icon: 'AlertOctagon', right: 'CLAIMS' },
+  { href: '/admin/refunds', label: 'Refunds', icon: 'WalletCards', right: 'REFUNDS' },
+  { href: '/admin/payments', label: 'Payments', icon: 'WalletCards', right: 'CHECK_PAYMENTS' },
+  { href: '/admin/pricing', label: 'Pricing', icon: 'WalletCards', right: 'PRICES' },
+  { href: '/admin/reports', label: 'Reports', icon: 'PackageCheck', right: 'REPORTS' },
+  { href: '/admin/broadcasts', label: 'Broadcasts', icon: 'Send', right: 'NEWS' },
+  account
+]
+
+/** Only what the person may open. The first page is their home. */
+export function menuOf(user: UserSummary | null): MenuItem[] {
+  const rights = user?.rights ?? []
+  if (rights.includes('BOOK')) return customerMenu
+  if (rights.includes('SEE_ALL_ORDERS')) return officeMenu.filter((item) => !item.right || rights.includes(item.right))
+  if (rights.includes('DELIVER')) return deliveryMenu
+  if (rights.includes('SHOP_WORK')) return shopMenu
+  return []
+}
+
+export function homeOf(user: UserSummary) {
+  return menuOf(user)[0]?.href ?? '/'
+}

@@ -2,12 +2,41 @@
 // When the backend evolves, mirror the change here in the same PR.
 
 export type UserRole =
-  | 'admin'
   | 'customer'
   | 'delivery_man'
-  | 'wash_man'
-  | 'iron_man'
-  | 'dry_clean_man'
+  | 'shift_lead'
+  | 'stain_expert'
+  | 'ironer'
+  | 'packer'
+  | 'washer'
+  | 'operations_admin'
+  | 'accounts_admin'
+  | 'owner'
+
+/** What a person may do. The backend decides it and checks every request again: com.ironman.config.Right. */
+export type Right =
+  | 'OWN_ACCOUNT'
+  | 'BOOK'
+  | 'ASK_PRICE'
+  | 'SEE_ORDER'
+  | 'SEE_PARCEL'
+  | 'SEE_ADDRESS'
+  | 'CHANGE_ORDER'
+  | 'FOLLOW_DELIVERY'
+  | 'DELIVER'
+  | 'SHOP_WORK'
+  | 'SEE_ALL_ORDERS'
+  | 'PLAN_WORK'
+  | 'CUSTOMERS'
+  | 'CLAIMS'
+  | 'STAFF_ACCOUNTS'
+  | 'ADMIN_ACCOUNTS'
+  | 'PRICES'
+  | 'CHECK_PAYMENTS'
+  | 'REFUNDS'
+  | 'COUPONS'
+  | 'REPORTS'
+  | 'NEWS'
 
 export type OrderStatus =
   | 'pending'
@@ -57,12 +86,30 @@ export type RefundStatus = 'pending' | 'processed' | 'failed'
 export type UserSummary = {
   id: string
   fullName: string
-  email: string
-  phone: string
+  email: string | null
+  phone: string | null
   role: UserRole
   profilePictureUrl?: string | null
   active: boolean
   emailVerified?: boolean
+  phoneVerified?: boolean
+  language?: 'bn' | 'en'
+  /** Only in the answer about oneself. */
+  rights?: Right[]
+}
+
+export type CodeSentResponse = {
+  message: string
+  /** The code itself, only on a computer for testing. */
+  testCode?: string
+}
+
+export type SessionResponse = {
+  id: string
+  device: string | null
+  startedAt: string
+  lastUsedAt: string
+  thisOne: boolean
 }
 
 export type AuthResponse = {
@@ -116,6 +163,13 @@ export type PricingCell = {
 }
 
 // ── Tracking & live location ─────────────────────────────────────────────
+/** What somebody without a sign-in sees of an order. */
+export type PublicTrackingEvent = {
+  status: OrderStatus
+  statusLabel: string
+  timestamp: string
+}
+
 export type TrackingEvent = {
   id: string
   orderId?: string
@@ -159,8 +213,9 @@ export type OrderResponse = {
   id: string
   orderNumber: string
   customer: UserSummary
-  pickupAddress: AddressResponse
-  deliveryAddress: AddressResponse
+  /** Null for those who may not see addresses. */
+  pickupAddress: AddressResponse | null
+  deliveryAddress: AddressResponse | null
   preferredPickupDate: string
   preferredPickupTimeSlot: string
   preferredDeliveryDate: string
@@ -415,8 +470,8 @@ export type NotificationResponse = {
 export type CustomerSummary = {
   id: string
   fullName: string
-  email: string
-  phone: string
+  email: string | null
+  phone: string | null
   active: boolean
   emailVerified: boolean
   createdAt: string
@@ -438,8 +493,8 @@ export type CustomerListResponse = {
 export type CustomerDetailResponse = {
   id: string
   fullName: string
-  email: string
-  phone: string
+  email: string | null
+  phone: string | null
   active: boolean
   emailVerified: boolean
   createdAt: string
@@ -462,13 +517,14 @@ export type ReportSummaryResponse = {
   deliveredCount: number
   failedCount: number
   deliverySuccessPct?: number | null
-  grossRevenue: number
-  refundedAmount: number
-  netRevenue: number
-  averageOrderValue: number
+  /** Money is null for those who may not see it. */
+  grossRevenue: number | null
+  refundedAmount: number | null
+  netRevenue: number | null
+  averageOrderValue: number | null
   topServices: { name: string; quantity: number }[]
   topCollectors: { name: string; total: number; count: number }[]
-  daily: { date: string; orders: number; revenue: number }[]
+  daily: { date: string; orders: number; revenue: number | null }[]
 }
 
 // ── Pickup / delivery slot capacity ──────────────────────────────────────

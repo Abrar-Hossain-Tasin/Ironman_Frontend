@@ -4,7 +4,6 @@ import { useEffect, useState } from 'react'
 import { useRouter } from 'next/navigation'
 import { RefreshCw } from 'lucide-react'
 import { toast } from 'sonner'
-import { RequireAuth } from '@/components/auth/require-auth'
 import { CodConfirmPanel } from '@/components/customer/cod-confirm-panel'
 import { OrderCancelPanel } from '@/components/customer/order-cancel-panel'
 import { OrderIssuesPanel } from '@/components/customer/order-issues-panel'
@@ -115,9 +114,9 @@ export function CustomerOrderDetail({ id }: CustomerOrderDetailProps) {
   const showCancel = !!order && CANCEL_STATUSES.has(order.status)
 
   return (
-    <RequireAuth roles={['customer']}>
+    <>
       {order ? (
-        <div className="grid gap-6 lg:grid-cols-[1fr_380px]">
+        <div className="grid grid-cols-1 gap-6 lg:grid-cols-[minmax(0,1fr)_380px]">
           <section className="space-y-6">
             <div className="rounded-lg border border-ironman-navy-100 bg-white p-5 shadow-soft">
               <div className="flex flex-wrap items-start justify-between gap-3">
@@ -217,6 +216,6 @@ export function CustomerOrderDetail({ id }: CustomerOrderDetailProps) {
       ) : (
         <DetailSkeleton />
       )}
-    </RequireAuth>
+    </>
   )
 }

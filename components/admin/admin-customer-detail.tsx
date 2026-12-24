@@ -4,13 +4,12 @@ import Link from 'next/link'
 import { useEffect, useState } from 'react'
 import { AlertOctagon, ArrowLeft, ListChecks, MapPin, WalletCards } from 'lucide-react'
 import { toast } from 'sonner'
-import { RequireAuth } from '@/components/auth/require-auth'
 import { MetricCard } from '@/components/ui/metric-card'
 import { DashboardSkeleton } from '@/components/ui/skeleton'
 import { StatusBadge } from '@/components/ui/status-badge'
 import { apiFetch, ApiError } from '@/lib/api'
 import { useAuthStore } from '@/lib/auth-store'
-import { formatBdt, statusLabel } from '@/lib/utils'
+import { formatBdt, localPhone, statusLabel } from '@/lib/utils'
 import type { CustomerDetailResponse } from '@/types'
 
 type Props = {
@@ -54,7 +53,7 @@ export function AdminCustomerDetail({ customerId }: Props) {
   }, [error])
 
   return (
-    <RequireAuth roles={['admin']}>
+    <>
       <div className="mb-4">
         <Link
           href="/admin/customers"
@@ -83,9 +82,9 @@ export function AdminCustomerDetail({ customerId }: Props) {
                   ) : null}
                 </h2>
                 <p className="mt-1 text-sm text-gray-600">
-                  {data.email} · {data.phone}
+                  {[localPhone(data.phone), data.email].filter(Boolean).join(' · ')}
                 </p>
-                {!data.emailVerified ? (
+                {data.email && !data.emailVerified ? (
                   <p className="mt-1 text-xs font-semibold text-amber-700">Email not verified</p>
                 ) : null}
                 <p className="mt-1 text-xs text-gray-500">
@@ -248,6 +247,6 @@ export function AdminCustomerDetail({ customerId }: Props) {
           </section>
         </div>
       )}
-    </RequireAuth>
+    </>
   )
 }

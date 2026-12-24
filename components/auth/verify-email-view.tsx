@@ -1,129 +1,107 @@
 'use client'
 
-import { FormEvent, useEffect, useState } from 'react'
+import { FormEvent, useState } from 'react'
 import Link from 'next/link'
-import { useRouter, useSearchParams } from 'next/navigation'
+import { useRouter } from 'next/navigation'
 import { MailCheck, ShieldCheck } from 'lucide-react'
 import { toast } from 'sonner'
-import { apiFetch, ApiError } from '@/lib/api'
-import { roleHome, useAuthStore } from '@/lib/auth-store'
+import { CodeField } from '@/components/auth/code-field'
+import { RequireAuth } from '@/components/auth/require-auth'
+import { apiFetch } from '@/lib/api'
+import { useAuthStore } from '@/lib/auth-store'
+import { homeOf } from '@/lib/menu'
+import type { CodeSentResponse } from '@/types'
 
-const RESEND_COOLDOWN_SECONDS = 30
+const buttonStyle =
+  'focus-ring inline-flex w-full items-center justify-center gap-2 rounded-xl bg-ironman-red px-4 py-3 text-sm font-bold text-white shadow-glow transition hover:bg-ironman-red-dark disabled:opacity-60'
 
+/** The own address, and nothing else. Nobody has to do it. */
 export function VerifyEmailView() {
-  const router = useRouter()
-  const searchParams = useSearchParams()
-  const storedEmail = useAuthStore((state) => state.user?.email)
-  const bootstrapSession = useAuthStore((state) => state.bootstrapSession)
+  return (
+    <main className="flex min-h-screen items-center justify-center bg-ironman-navy-50/40 px-4 py-12">
+      <div className="w-full max-w-md rounded-2xl border border-ironman-navy-100 bg-white p-8 shadow-luxury">
+        <RequireAuth>
+          <VerifyEmail />
+        </RequireAuth>
+      </div>
+    </main>
+  )
+}
 
-  const initialEmail = searchParams.get('email') ?? storedEmail ?? ''
-  const [email, setEmail] = useState(initialEmail)
+function VerifyEmail() {
+  const router = useRouter()
+  const user = useAuthStore((state) => state.user)
+  const setUser = useAuthStore((state) => state.setUser)
+  const [sent, setSent] = useState<CodeSentResponse | null>(null)
   const [code, setCode] = useState('')
   const [submitting, setSubmitting] = useState(false)
-  const [resendIn, setResendIn] = useState(0)
 
-  useEffect(() => {
-    if (resendIn <= 0) return
-    const id = window.setInterval(() => setResendIn((v) => Math.max(0, v - 1)), 1000)
-    return () => window.clearInterval(id)
-  }, [resendIn])
+  if (!user) return null
+  const home = homeOf(user)
+  const open = Boolean(user.email) && !user.emailVerified
+
+  async function sendCode() {
+    try {
+      setSent(await apiFetch<CodeSentResponse>('/auth/send-verification', { method: 'POST' }))
+      setCode('')
+    } catch (err) {
+      toast.error(err instanceof Error ? err.message : 'Could not send a code')
+    }
+  }
 
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
+    if (!user) return
     setSubmitting(true)
     try {
-      await apiFetch('/auth/verify-email', { method: 'POST', body: { email, code } })
+      await apiFetch('/auth/verify-email', { method: 'POST', body: { code } })
       toast.success('Email verified.')
-      // The code confirms the address. It does not sign anybody in.
-      if (useAuthStore.getState().accessToken) await bootstrapSession()
-      const user = useAuthStore.getState().user
-      router.push(user ? roleHome(user.role) : '/login')
+      setUser({ ...user, emailVerified: true })
+      router.push(home)
     } catch (err) {
-      toast.error(err instanceof ApiError ? err.detail || err.message : 'Verification failed')
+      toast.error(err instanceof Error ? err.message : 'Verification failed')
     } finally {
       setSubmitting(false)
     }
   }
 
-  async function resend() {
-    if (resendIn > 0) return
-    try {
-      await apiFetch('/auth/send-verification', { method: 'POST', body: { email } })
-      toast.success('A new verification code has been sent to your inbox.')
-      setResendIn(RESEND_COOLDOWN_SECONDS)
-    } catch (err) {
-      toast.error(err instanceof ApiError ? err.detail || err.message : 'Could not resend code')
-    }
-  }
-
   return (
-    <main className="flex min-h-screen items-center justify-center bg-ironman-navy-50/40 px-4 py-12">
-      <div className="w-full max-w-md rounded-2xl border border-ironman-navy-100 bg-white p-8 shadow-luxury">
-        <div className="mx-auto inline-flex h-12 w-12 items-center justify-center rounded-full bg-ironman-red-50 text-ironman-red">
-          <MailCheck className="h-6 w-6" aria-hidden />
-        </div>
-        <h1 className="mt-5 text-center text-2xl font-bold text-ironman-navy">Verify your email</h1>
-        <p className="mt-2 text-center text-sm text-gray-600">
-          We sent a 6-digit code to <span className="font-bold text-ironman-navy">{email || 'your inbox'}</span>.
-          Enter it below to confirm your account.
-        </p>
+    <>
+      <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-full bg-ironman-red-50 text-ironman-red">
+        <MailCheck className="h-6 w-6" aria-hidden />
+      </div>
+      <h1 className="mt-5 text-center text-2xl font-bold text-ironman-navy">Verify your email</h1>
+      <p className="mt-2 text-center text-sm text-gray-600">
+        {open ? (
+          <>
+            With a verified address you can choose a new password by email too. Yours is{' '}
+            <span className="break-all font-bold text-ironman-navy">{user.email}</span>.
+          </>
+        ) : (
+          'There is no email address to verify.'
+        )}
+      </p>
 
+      {open && !sent ? (
+        <button type="button" onClick={() => void sendCode()} className={`${buttonStyle} mt-6`}>
+          Send me a code
+        </button>
+      ) : null}
+      {open && sent ? (
         <form onSubmit={submit} className="mt-6 space-y-4">
-          <label className="block text-xs font-bold uppercase tracking-wide text-ironman-navy">
-            Email
-            <input
-              type="email"
-              required
-              value={email}
-              onChange={(e) => setEmail(e.target.value)}
-              className="mt-2 w-full rounded-xl border border-ironman-navy-100 bg-white px-4 py-3 text-sm text-ironman-navy outline-none focus:border-ironman-red"
-            />
-          </label>
-          <label className="block text-xs font-bold uppercase tracking-wide text-ironman-navy">
-            Verification code
-            <input
-              type="text"
-              inputMode="numeric"
-              autoComplete="one-time-code"
-              pattern="\d{6}"
-              maxLength={6}
-              required
-              value={code}
-              onChange={(e) => setCode(e.target.value.replace(/\D/g, ''))}
-              placeholder="123456"
-              className="mt-2 w-full rounded-xl border border-ironman-navy-100 bg-white px-4 py-3 text-center text-2xl font-bold tracking-[0.5em] text-ironman-navy outline-none focus:border-ironman-red"
-            />
-          </label>
-
-          <button
-            type="submit"
-            disabled={submitting || code.length !== 6}
-            className="focus-ring inline-flex w-full items-center justify-center gap-2 rounded-xl bg-ironman-red px-4 py-3 text-sm font-bold text-white shadow-glow transition hover:bg-ironman-red-dark disabled:opacity-60"
-          >
+          <CodeField value={code} onChange={setCode} testCode={sent.testCode} onSendAgain={sendCode} />
+          <button type="submit" disabled={submitting || code.length !== 6} className={buttonStyle}>
             <ShieldCheck className="h-4 w-4" aria-hidden />
             {submitting ? 'Verifying…' : 'Verify email'}
           </button>
         </form>
+      ) : null}
 
-        <div className="mt-6 text-center text-xs text-gray-500">
-          Didn’t get the code?{' '}
-          <button
-            type="button"
-            onClick={resend}
-            disabled={resendIn > 0}
-            className="font-bold text-ironman-red underline-offset-4 hover:underline disabled:opacity-50 disabled:no-underline"
-          >
-            {resendIn > 0 ? `Resend in ${resendIn}s` : 'Resend code'}
-          </button>
-        </div>
-
-        <p className="mt-6 text-center text-xs text-gray-500">
-          Wrong email?{' '}
-          <Link href="/login" className="font-bold text-ironman-navy hover:text-ironman-red">
-            Back to sign in
-          </Link>
-        </p>
-      </div>
-    </main>
+      <p className="mt-6 text-center text-xs">
+        <Link href={home} className="font-bold text-ironman-navy hover:text-ironman-red">
+          {open ? 'Later' : 'Back'}
+        </Link>
+      </p>
+    </>
   )
 }

@@ -72,7 +72,8 @@ export function ReceiptPanel({ order, token }: ReceiptPanelProps) {
         Receipt
       </h2>
       <p className="mt-1 text-sm text-gray-600">
-        Your invoice is ready. Download a PDF or have us email it to {order.customer.email}.
+        Your invoice is ready to download as a PDF.
+        {order.customer.email ? ` We can also email it to ${order.customer.email}.` : ''}
       </p>
 
       <div className="mt-3 flex flex-wrap gap-2">
@@ -85,15 +86,17 @@ export function ReceiptPanel({ order, token }: ReceiptPanelProps) {
           {downloading ? <Loader2 className="h-4 w-4 animate-spin" aria-hidden /> : <Download className="h-4 w-4" aria-hidden />}
           {downloading ? 'Generating…' : 'Download PDF'}
         </button>
-        <button
-          type="button"
-          onClick={email}
-          disabled={emailing}
-          className="tap-target focus-ring inline-flex items-center gap-2 rounded-lg border border-ironman-navy-100 bg-white px-4 py-2 text-sm font-semibold text-ironman-navy disabled:opacity-60"
-        >
-          {emailing ? <Loader2 className="h-4 w-4 animate-spin" aria-hidden /> : <Mail className="h-4 w-4" aria-hidden />}
-          {emailing ? 'Sending…' : 'Email receipt'}
-        </button>
+        {order.customer.email ? (
+          <button
+            type="button"
+            onClick={email}
+            disabled={emailing}
+            className="tap-target focus-ring inline-flex items-center gap-2 rounded-lg border border-ironman-navy-100 bg-white px-4 py-2 text-sm font-semibold text-ironman-navy disabled:opacity-60"
+          >
+            {emailing ? <Loader2 className="h-4 w-4 animate-spin" aria-hidden /> : <Mail className="h-4 w-4" aria-hidden />}
+            {emailing ? 'Sending…' : 'Email receipt'}
+          </button>
+        ) : null}
       </div>
 
       {message ? <p className="mt-3 rounded-lg bg-emerald-50 px-3 py-2 text-sm font-semibold text-emerald-700">{message}</p> : null}

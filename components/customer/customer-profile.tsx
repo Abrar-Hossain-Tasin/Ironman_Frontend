@@ -3,10 +3,10 @@
 import { FormEvent, useEffect, useState } from 'react'
 import { Pencil, Star, Trash2, X } from 'lucide-react'
 import { toast } from 'sonner'
-import { RequireAuth } from '@/components/auth/require-auth'
+import { AccountPanel } from '@/components/account/account-panel'
 import { apiFetch, ApiError } from '@/lib/api'
 import { useAuthStore } from '@/lib/auth-store'
-import type { AddressResponse, UserSummary } from '@/types'
+import type { AddressResponse } from '@/types'
 
 type AddressDraft = {
   id?: string
@@ -31,9 +31,6 @@ const emptyAddressDraft: AddressDraft = {
 
 export function CustomerProfile() {
   const token = useAuthStore((state) => state.accessToken)
-  const setAuthUser = useAuthStore((state) => state.setUser)
-  const authUser = useAuthStore((state) => state.user)
-  const [user, setUser] = useState<UserSummary | null>(null)
   const [addresses, setAddresses] = useState<AddressResponse[]>([])
   const [message, setMessage] = useState<string | null>(null)
   const [error, setError] = useState<string | null>(null)
@@ -42,26 +39,15 @@ export function CustomerProfile() {
   const [editorOpen, setEditorOpen] = useState(false)
   const [savingAddress, setSavingAddress] = useState(false)
 
-  const [currentPassword, setCurrentPassword] = useState('')
-  const [newPassword, setNewPassword] = useState('')
-  const [passwordSaving, setPasswordSaving] = useState(false)
-  const [passwordMessage, setPasswordMessage] = useState<string | null>(null)
-  const [passwordError, setPasswordError] = useState<string | null>(null)
-
   useEffect(() => {
     if (!token) return
     let cancelled = false
-    Promise.all([
-      apiFetch<UserSummary>('/users/me', { token }),
-      apiFetch<AddressResponse[]>('/users/me/addresses', { token })
-    ])
-      .then(([nextUser, nextAddresses]) => {
-        if (cancelled) return
-        setUser(nextUser)
-        setAddresses(nextAddresses)
+    apiFetch<AddressResponse[]>('/users/me/addresses', { token })
+      .then((nextAddresses) => {
+        if (!cancelled) setAddresses(nextAddresses)
       })
       .catch((err) => {
-        if (!cancelled) setError(err instanceof Error ? err.message : 'Could not load profile')
+        if (!cancelled) setError(err instanceof Error ? err.message : 'Could not load addresses')
       })
     return () => {
       cancelled = true
@@ -76,43 +62,10 @@ export function CustomerProfile() {
     if (error) toast.error(error)
   }, [error])
 
-  useEffect(() => {
-    if (passwordMessage) toast.success(passwordMessage)
-  }, [passwordMessage])
-
-  useEffect(() => {
-    if (passwordError) toast.error(passwordError)
-  }, [passwordError])
-
   function flashMessage(text: string) {
     setMessage(text)
     setError(null)
     window.setTimeout(() => setMessage((current) => (current === text ? null : current)), 3500)
-  }
-
-  async function updateProfile(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault()
-    if (!token) return
-    const form = new FormData(event.currentTarget)
-    try {
-      const updated = await apiFetch<UserSummary>('/users/me', {
-        method: 'PUT',
-        token,
-        body: {
-          fullName: String(form.get('fullName') ?? ''),
-          phone: String(form.get('phone') ?? ''),
-          profilePictureUrl: user?.profilePictureUrl ?? null
-        }
-      })
-      setUser(updated)
-      // Keep the auth-store copy fresh so the header / role gates see the new name.
-      if (authUser) {
-        setAuthUser(updated)
-      }
-      flashMessage('Profile updated')
-    } catch (err) {
-      setError(err instanceof ApiError ? err.detail || err.message : err instanceof Error ? err.message : 'Could not save profile')
-    }
   }
 
   function openCreateAddress() {
@@ -216,127 +169,10 @@ export function CustomerProfile() {
     }
   }
 
-  async function changePassword(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault()
-    if (!token) return
-    setPasswordMessage(null)
-    setPasswordError(null)
-    if (newPassword.length < 8) {
-      setPasswordError('New password must be at least 8 characters.')
-      return
-    }
-    setPasswordSaving(true)
-    try {
-      await apiFetch('/users/me/password', {
-        method: 'PUT',
-        token,
-        body: { currentPassword, newPassword }
-      })
-      setPasswordMessage('Password updated. Use the new password next time you sign in.')
-      setCurrentPassword('')
-      setNewPassword('')
-    } catch (err) {
-      // The endpoint may not yet exist on the backend. Surface the actual server
-      // error rather than swallowing it — admins can read this and wire up the
-      // route. (Listed in the audit as a P0 backend gap.)
-      setPasswordError(
-        err instanceof ApiError
-          ? err.detail || err.message
-          : err instanceof Error
-            ? err.message
-            : 'Could not change password'
-      )
-    } finally {
-      setPasswordSaving(false)
-    }
-  }
-
   return (
-    <RequireAuth roles={['customer']}>
+    <>
       <div className="grid gap-6 lg:grid-cols-2">
-        <section className="rounded-lg border border-ironman-navy-100 bg-white p-5 shadow-soft">
-          <div className="flex flex-wrap items-center gap-4">
-            <div className="relative h-20 w-20 overflow-hidden rounded-full bg-ironman-navy-50 ring-1 ring-ironman-navy-100">
-              {user?.profilePictureUrl ? (
-                <img src={user.profilePictureUrl} alt="" className="h-full w-full object-cover" />
-              ) : (
-                <div className="grid h-full w-full place-items-center text-2xl font-bold text-ironman-navy">
-                  {(user?.fullName ?? authUser?.fullName ?? 'I').slice(0, 1).toUpperCase()}
-                </div>
-              )}
-            </div>
-            <div>
-              <h2 className="text-xl font-bold text-ironman-navy">Profile</h2>
-            </div>
-          </div>
-          <form key={user?.id ?? 'profile-form'} className="mt-4 space-y-3" onSubmit={updateProfile}>
-            <label className="block">
-              <span className="text-xs font-medium uppercase tracking-wide text-gray-500">Full name</span>
-              <input
-                name="fullName"
-                className="tap-target mt-2 w-full rounded-lg border border-ironman-navy-100 bg-ironman-navy-50 px-3 py-2 focus-ring"
-                defaultValue={user?.fullName ?? ''}
-                required
-              />
-            </label>
-            <label className="block">
-              <span className="text-xs font-medium uppercase tracking-wide text-gray-500">Email</span>
-              <input
-                className="tap-target mt-2 w-full rounded-lg border border-ironman-navy-100 bg-ironman-navy-50 px-3 py-2 text-gray-500"
-                value={user?.email ?? ''}
-                readOnly
-              />
-            </label>
-            <label className="block">
-              <span className="text-xs font-medium uppercase tracking-wide text-gray-500">Phone</span>
-              <input
-                name="phone"
-                className="tap-target mt-2 w-full rounded-lg border border-ironman-navy-100 bg-ironman-navy-50 px-3 py-2 focus-ring"
-                defaultValue={user?.phone ?? ''}
-                required
-              />
-            </label>
-            <button className="tap-target rounded-lg bg-ironman-red px-4 py-2 font-semibold text-white" type="submit">
-              Save profile
-            </button>
-          </form>
-
-          <hr className="my-6 border-ironman-navy-100" />
-
-          <h3 className="text-lg font-bold text-ironman-navy">Change password</h3>
-          <form className="mt-3 space-y-3" onSubmit={changePassword}>
-            <label className="block">
-              <span className="text-xs font-medium uppercase tracking-wide text-gray-500">Current password</span>
-              <input
-                type="password"
-                value={currentPassword}
-                onChange={(e) => setCurrentPassword(e.target.value)}
-                className="tap-target mt-2 w-full rounded-lg border border-ironman-navy-100 bg-ironman-navy-50 px-3 py-2 focus-ring"
-                autoComplete="current-password"
-                required
-              />
-            </label>
-            <label className="block">
-              <span className="text-xs font-medium uppercase tracking-wide text-gray-500">New password</span>
-              <input
-                type="password"
-                value={newPassword}
-                onChange={(e) => setNewPassword(e.target.value)}
-                minLength={8}
-                className="tap-target mt-2 w-full rounded-lg border border-ironman-navy-100 bg-ironman-navy-50 px-3 py-2 focus-ring"
-                autoComplete="new-password"
-                required
-              />
-            </label>
-            <button
-              type="submit"
-              disabled={passwordSaving}
-              className="tap-target rounded-lg bg-ironman-navy px-4 py-2 font-semibold text-white disabled:opacity-60"
-            >
-              {passwordSaving ? 'Updating…' : 'Update password'}
-            </button>
-          </form>
-        </section>
+        <AccountPanel />
 
         <section className="rounded-lg border border-ironman-navy-100 bg-white p-5 shadow-soft">
           <div className="flex items-center justify-between">
@@ -506,6 +342,6 @@ export function CustomerProfile() {
           </div>
         </div>
       ) : null}
-    </RequireAuth>
+    </>
   )
 }

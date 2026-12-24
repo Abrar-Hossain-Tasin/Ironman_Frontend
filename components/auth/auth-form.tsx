@@ -3,15 +3,16 @@
 import { FormEvent, useState, useId } from 'react'
 import Link from 'next/link'
 import { useRouter } from 'next/navigation'
-import { motion, AnimatePresence } from 'framer-motion'
+import { motion } from 'framer-motion'
 import { Mail, Lock, User, Phone, Eye, EyeOff } from 'lucide-react'
+import { useLocale } from 'next-intl'
 import { toast } from 'sonner'
-import { apiFetch, ApiError } from '@/lib/api'
-import { roleHome, useAuthStore } from '@/lib/auth-store'
-import type { AuthResponse } from '@/types'
-
-// Dhaka phone: +8801XXXXXXXXX (13 chars) or 01XXXXXXXXX (11 digits).
-const PHONE_PATTERN = /^(\+?880)?1[3-9]\d{8}$/
+import { CodeField } from '@/components/auth/code-field'
+import { apiFetch } from '@/lib/api'
+import { useAuthStore } from '@/lib/auth-store'
+import { homeOf } from '@/lib/menu'
+import { phoneNumber } from '@/lib/utils'
+import type { AuthResponse, CodeSentResponse } from '@/types'
 
 function isStrongPassword(password: string) {
   // Min 8 chars and at least one letter + one digit. Keeps friction low while
@@ -94,82 +95,162 @@ function FloatingInput({
   )
 }
 
+function PasswordInput({ isNew, value, onChange, shake }: { isNew: boolean; value: string; onChange: (password: string) => void; shake: boolean }) {
+  const [shown, setShown] = useState(false)
+  return (
+    <FloatingInput
+      name="password"
+      label="Password"
+      inputType={shown ? 'text' : 'password'}
+      icon={Lock}
+      required
+      minLength={8}
+      delay={0.25}
+      shake={shake}
+      value={value}
+      onChange={(e: any) => onChange(e.target.value)}
+      autoComplete={isNew ? 'new-password' : 'current-password'}
+      trailing={
+        <button
+          type="button"
+          onClick={() => setShown((v) => !v)}
+          aria-label={shown ? 'Hide password' : 'Show password'}
+          className="rounded-full p-1.5 text-gray-400 hover:bg-ironman-navy-50 hover:text-ironman-navy"
+        >
+          {shown ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
+        </button>
+      }
+    />
+  )
+}
+
+function SubmitButton({ busy, children }: { busy: boolean; children: string }) {
+  return (
+    <motion.button
+      type="submit"
+      disabled={busy}
+      whileTap={{ scale: 0.96 }}
+      className="relative h-14 w-full overflow-hidden rounded-2xl bg-ironman-red font-body font-bold text-white shadow-glow transition-all hover:shadow-luxury disabled:opacity-70"
+    >
+      <span className="relative z-10">{busy ? 'Please wait...' : children}</span>
+      <div className="absolute inset-0 z-0 animate-shimmer-sweep bg-shimmer" style={{ backgroundSize: '200% 100%' }} />
+    </motion.button>
+  )
+}
+
+/** One request at a time. Says what went wrong. */
+function useSending() {
+  const [busy, setBusy] = useState(false)
+  const [failed, setFailed] = useState(false)
+
+  async function send(request: () => Promise<void>) {
+    setBusy(true)
+    setFailed(false)
+    try {
+      await request()
+    } catch (err) {
+      setFailed(true)
+      toast.error(err instanceof Error ? err.message : 'Something went wrong')
+    } finally {
+      setBusy(false)
+    }
+  }
+
+  return { busy, failed, send }
+}
+
 export function AuthForm({ mode }: { mode: 'login' | 'register' }) {
+  return mode === 'login' ? <SignInForm /> : <SignUpForm />
+}
+
+function SignInForm() {
   const router = useRouter()
   const setAuth = useAuthStore((state) => state.setAuth)
-  const [error, setError] = useState<string | null>(null)
-  const [loading, setLoading] = useState(false)
-  const [showPassword, setShowPassword] = useState(false)
+  const { busy, failed, send } = useSending()
+  const [login, setLogin] = useState('')
   const [password, setPassword] = useState('')
-  const [phone, setPhone] = useState('')
-  const [acceptedTerms, setAcceptedTerms] = useState(false)
-  const isLogin = mode === 'login'
 
+  function submit(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault()
+    void send(async () => {
+      const auth = await apiFetch<AuthResponse>('/auth/login', { method: 'POST', body: { login, password } })
+      setAuth(auth)
+      toast.success(`Welcome back, ${auth.user.fullName}.`)
+      router.push(homeOf(auth.user))
+    })
+  }
+
+  return (
+    <form className="mt-8 space-y-4" onSubmit={submit} noValidate>
+      <FloatingInput
+        name="login"
+        label="Phone Number or Email"
+        icon={User}
+        required
+        delay={0.2}
+        shake={failed}
+        autoComplete="username"
+        value={login}
+        onChange={(e: any) => setLogin(e.target.value)}
+      />
+      <PasswordInput isNew={false} value={password} onChange={setPassword} shake={failed} />
+      <div className="flex justify-end pt-1">
+        <Link href="/forgot-password" className="text-xs font-bold text-ironman-red underline-offset-4 hover:underline">
+          Forgot password?
+        </Link>
+      </div>
+      <SubmitButton busy={busy}>Sign In</SubmitButton>
+    </form>
+  )
+}
+
+/** First the code goes to the phone number, then the same form makes the account with it. */
+function SignUpForm() {
+  const router = useRouter()
+  const language = useLocale()
+  const setAuth = useAuthStore((state) => state.setAuth)
+  const { busy, failed, send } = useSending()
+  const [fullName, setFullName] = useState('')
+  const [phone, setPhone] = useState('')
+  const [email, setEmail] = useState('')
+  const [password, setPassword] = useState('')
+  const [acceptedTerms, setAcceptedTerms] = useState(false)
+  const [sent, setSent] = useState<CodeSentResponse | null>(null)
+  const [code, setCode] = useState('')
   const strength = passwordStrength(password)
 
-  async function submit(event: FormEvent<HTMLFormElement>) {
+  function whatIsWrong() {
+    if (!fullName.trim()) return 'Please type your name.'
+    if (!phoneNumber(phone)) return 'Enter a valid Bangladesh phone number (e.g. 01XXXXXXXXX).'
+    if (email.trim() && !/^\S+@\S+\.\S+$/.test(email.trim())) return 'This email address is not complete. You can also leave it empty.'
+    if (!isStrongPassword(password)) return 'Password must be at least 8 characters and include a letter and a digit.'
+    if (!acceptedTerms) return 'Please accept the Terms of Service and Privacy Policy to continue.'
+    return null
+  }
+
+  async function sendCode() {
+    setSent(await apiFetch<CodeSentResponse>('/auth/phone-code', { method: 'POST', body: { phone, language } }))
+    setCode('')
+  }
+
+  async function register() {
+    const auth = await apiFetch<AuthResponse>('/auth/register', {
+      method: 'POST',
+      body: { fullName, phone, code, password, email, language }
+    })
+    setAuth(auth)
+    toast.success(`Welcome, ${auth.user.fullName}.`)
+    router.push(auth.user.email ? '/verify-email' : homeOf(auth.user))
+  }
+
+  function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
-    setError(null)
-
-    if (!isLogin) {
-      if (!PHONE_PATTERN.test(phone.trim())) {
-        const msg = 'Enter a valid Bangladesh phone number (e.g. 01XXXXXXXXX).'
-        setError(msg)
-        toast.error(msg)
-        return
-      }
-      if (!isStrongPassword(password)) {
-        const msg = 'Password must be at least 8 characters and include a letter and a digit.'
-        setError(msg)
-        toast.error(msg)
-        return
-      }
-      if (!acceptedTerms) {
-        const msg = 'Please accept the Terms of Service and Privacy Policy to continue.'
-        setError(msg)
-        toast.error(msg)
-        return
-      }
+    const wrong = whatIsWrong()
+    if (wrong) {
+      toast.error(wrong)
+      return
     }
-
-    setLoading(true)
-    const form = new FormData(event.currentTarget)
-    const payload = isLogin
-      ? { email: String(form.get('email') ?? ''), password }
-      : {
-          fullName: String(form.get('fullName') ?? ''),
-          email: String(form.get('email') ?? ''),
-          phone: phone.trim(),
-          password
-        }
-
-    try {
-      const auth = await apiFetch<AuthResponse>(isLogin ? '/auth/login' : '/auth/register', {
-        method: 'POST',
-        body: payload
-      })
-      setAuth(auth)
-      const address = String(form.get('address') ?? '').trim()
-      if (mode === 'register' && address) {
-        await apiFetch('/users/me/addresses', {
-          method: 'POST',
-          body: { label: 'Home', addressLine1: address, area: 'Dhaka', city: 'Dhaka', defaultAddress: true }
-        })
-      }
-      if (mode === 'register') {
-        toast.success('Account created. Check your email for the verification code.')
-        router.push(`/verify-email?email=${encodeURIComponent(auth.user.email)}`)
-      } else {
-        toast.success(`Welcome back, ${auth.user.fullName}.`)
-        router.push(roleHome(auth.user.role))
-      }
-    } catch (err) {
-      const msg = err instanceof ApiError ? err.detail || err.message : err instanceof Error ? err.message : 'Authentication failed'
-      setError(msg)
-      toast.error(msg)
-    } finally {
-      setLoading(false)
-    }
+    void send(sent ? register : sendCode)
   }
 
   const meterColor =
@@ -177,62 +258,46 @@ export function AuthForm({ mode }: { mode: 'login' | 'register' }) {
 
   return (
     <form className="mt-8 space-y-4" onSubmit={submit} noValidate>
-      <AnimatePresence mode="popLayout">
-        {!isLogin && (
-          <div className="space-y-4">
-            <FloatingInput name="fullName" label="Full Name" icon={User} required delay={0.1} shake={!!error} autoComplete="name" />
-            <FloatingInput
-              name="phone"
-              label="Phone Number (01XXXXXXXXX)"
-              icon={Phone}
-              required
-              delay={0.15}
-              shake={!!error}
-              autoComplete="tel"
-              inputMode="tel"
-              value={phone}
-              onChange={(e: any) => setPhone(e.target.value)}
-            />
-          </div>
-        )}
-      </AnimatePresence>
-
+      <FloatingInput
+        name="fullName"
+        label="Full Name"
+        icon={User}
+        required
+        delay={0.1}
+        shake={failed}
+        autoComplete="name"
+        value={fullName}
+        onChange={(e: any) => setFullName(e.target.value)}
+      />
+      <FloatingInput
+        name="phone"
+        label="Phone Number (01XXXXXXXXX)"
+        icon={Phone}
+        required
+        delay={0.15}
+        shake={failed}
+        autoComplete="tel"
+        inputMode="tel"
+        value={phone}
+        onChange={(e: any) => {
+          setPhone(e.target.value)
+          setSent(null) // the code belongs to the number before
+        }}
+      />
       <FloatingInput
         name="email"
-        label="Email Address"
+        label="Email Address (optional)"
         type="email"
         icon={Mail}
-        required
         delay={0.2}
-        shake={!!error}
+        shake={failed}
         autoComplete="email"
+        value={email}
+        onChange={(e: any) => setEmail(e.target.value)}
       />
+      <PasswordInput isNew value={password} onChange={setPassword} shake={failed} />
 
-      <FloatingInput
-        name="password"
-        label="Password"
-        inputType={showPassword ? 'text' : 'password'}
-        icon={Lock}
-        required
-        minLength={8}
-        delay={0.25}
-        shake={!!error}
-        value={password}
-        onChange={(e: any) => setPassword(e.target.value)}
-        autoComplete={isLogin ? 'current-password' : 'new-password'}
-        trailing={
-          <button
-            type="button"
-            onClick={() => setShowPassword((v) => !v)}
-            aria-label={showPassword ? 'Hide password' : 'Show password'}
-            className="rounded-full p-1.5 text-gray-400 hover:bg-ironman-navy-50 hover:text-ironman-navy"
-          >
-            {showPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
-          </button>
-        }
-      />
-
-      {!isLogin && password ? (
+      {password ? (
         <div className="px-2">
           <div className="flex h-1.5 w-full overflow-hidden rounded-full bg-gray-100">
             <div
@@ -244,45 +309,36 @@ export function AuthForm({ mode }: { mode: 'login' | 'register' }) {
         </div>
       ) : null}
 
-      {isLogin && (
-        <div className="flex justify-end pt-1">
-          <Link href="/forgot-password" className="text-xs font-bold text-ironman-red underline-offset-4 hover:underline">
-            Forgot password?
+      <label className="flex items-start gap-2 px-2 text-xs text-gray-600">
+        <input
+          type="checkbox"
+          checked={acceptedTerms}
+          onChange={(e) => setAcceptedTerms(e.target.checked)}
+          className="mt-0.5 h-4 w-4 accent-ironman-red"
+        />
+        <span>
+          I agree to the{' '}
+          <Link href="/legal/terms" className="font-semibold text-ironman-red hover:underline">
+            Terms of Service
+          </Link>{' '}
+          and{' '}
+          <Link href="/legal/privacy" className="font-semibold text-ironman-red hover:underline">
+            Privacy Policy
           </Link>
+          .
+        </span>
+      </label>
+
+      {sent ? (
+        <div className="rounded-2xl border border-ironman-navy-100 bg-white p-4">
+          <p className="mb-3 text-sm text-gray-600">
+            {sent.message} It went to <strong className="text-ironman-navy">{phone}</strong>.
+          </p>
+          <CodeField value={code} onChange={setCode} testCode={sent.testCode} onSendAgain={() => send(sendCode)} />
         </div>
-      )}
+      ) : null}
 
-      {!isLogin && (
-        <label className="flex items-start gap-2 px-2 text-xs text-gray-600">
-          <input
-            type="checkbox"
-            checked={acceptedTerms}
-            onChange={(e) => setAcceptedTerms(e.target.checked)}
-            className="mt-0.5 h-4 w-4 accent-ironman-red"
-          />
-          <span>
-            I agree to the{' '}
-            <Link href="/legal/terms" className="font-semibold text-ironman-red hover:underline">
-              Terms of Service
-            </Link>{' '}
-            and{' '}
-            <Link href="/legal/privacy" className="font-semibold text-ironman-red hover:underline">
-              Privacy Policy
-            </Link>
-            .
-          </span>
-        </label>
-      )}
-
-      <motion.button
-        type="submit"
-        disabled={loading}
-        whileTap={{ scale: 0.96 }}
-        className="relative h-14 w-full overflow-hidden rounded-2xl bg-ironman-red font-body font-bold text-white shadow-glow transition-all hover:shadow-luxury disabled:opacity-70"
-      >
-        <span className="relative z-10">{loading ? 'Please wait...' : isLogin ? 'Sign In' : 'Create Account'}</span>
-        <div className="absolute inset-0 z-0 animate-shimmer-sweep bg-shimmer" style={{ backgroundSize: '200% 100%' }} />
-      </motion.button>
+      <SubmitButton busy={busy}>{sent ? 'Create Account' : 'Send Me a Code'}</SubmitButton>
     </form>
   )
 }

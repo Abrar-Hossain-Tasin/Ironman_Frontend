@@ -2,14 +2,13 @@
 
 import { FormEvent, useEffect, useMemo, useState } from 'react'
 import { toast } from 'sonner'
-import { RequireAuth } from '@/components/auth/require-auth'
 import { PaymentLedger } from '@/components/payments/payment-ledger'
 import { LiveLocationPanel } from '@/components/tracking/live-location-panel'
 import { DetailSkeleton } from '@/components/ui/skeleton'
 import { StatusBadge } from '@/components/ui/status-badge'
 import { TrackingTimeline } from '@/components/ui/tracking-timeline'
 import { apiFetch, ApiError } from '@/lib/api'
-import { useAuthStore } from '@/lib/auth-store'
+import { useAuthStore, useRight } from '@/lib/auth-store'
 import { useOrderLiveLocation } from '@/lib/use-live-location'
 import { formatBdt, statusLabel } from '@/lib/utils'
 import type {
@@ -70,15 +69,18 @@ const REASON_REQUIRED: Set<OrderStatus> = new Set([
 const TYPE_TO_ROLES: Record<AssignmentType, UserRole[]> = {
   pickup: ['delivery_man'],
   delivery: ['delivery_man'],
-  wash: ['wash_man'],
-  iron: ['iron_man'],
-  dry_clean: ['dry_clean_man']
+  // Washers have no screen. The shift lead marks their work.
+  wash: ['shift_lead'],
+  iron: ['ironer', 'shift_lead'],
+  dry_clean: ['stain_expert', 'shift_lead']
 }
 
 const ASSIGNMENT_TYPES: AssignmentType[] = ['pickup', 'delivery', 'wash', 'iron', 'dry_clean']
 
 export function AdminOrderDetail({ id }: AdminOrderDetailProps) {
   const token = useAuthStore((state) => state.accessToken)
+  const plansWork = useRight('PLAN_WORK')
+  const checksPayments = useRight('CHECK_PAYMENTS')
   const [order, setOrder] = useState<OrderResponse | null>(null)
   const [tracking, setTracking] = useState<TrackingEvent[]>([])
   const [payments, setPayments] = useState<PaymentLedgerRow[]>([])
@@ -94,7 +96,7 @@ export function AdminOrderDetail({ id }: AdminOrderDetailProps) {
   const liveLocation = useOrderLiveLocation(
     order?.id,
     token,
-    Boolean(order && LIVE_LOCATION_STATUSES.has(order.status))
+    Boolean(plansWork && order && LIVE_LOCATION_STATUSES.has(order.status))
   )
 
   async function load() {
@@ -102,8 +104,8 @@ export function AdminOrderDetail({ id }: AdminOrderDetailProps) {
     const [nextOrder, nextTracking, nextPayments, nextStaff] = await Promise.all([
       apiFetch<OrderResponse>(`/orders/${id}`, { token }),
       apiFetch<TrackingEvent[]>(`/orders/${id}/tracking`, { token }),
-      apiFetch<PaymentLedgerRow[]>(`/payments/orders/${id}`, { token }),
-      apiFetch<UserSummary[]>('/admin/staff', { token })
+      apiFetch<PaymentLedgerRow[]>(`/orders/${id}/payments`, { token }),
+      plansWork ? apiFetch<UserSummary[]>('/admin/staff', { token }) : []
     ])
     setOrder(nextOrder)
     setTracking(nextTracking)
@@ -131,7 +133,7 @@ export function AdminOrderDetail({ id }: AdminOrderDetailProps) {
   }
 
   // Staff list filtered by the currently selected assignment type so admin
-  // can't accidentally tell a wash_man to do a pickup.
+  // can't accidentally tell an ironer to do a pickup.
   const eligibleStaff = useMemo(() => {
     if (!assignmentType) return [] as UserSummary[]
     const allowed = new Set<UserRole>(TYPE_TO_ROLES[assignmentType])
@@ -227,9 +229,9 @@ export function AdminOrderDetail({ id }: AdminOrderDetailProps) {
   }
 
   return (
-    <RequireAuth roles={['admin']}>
+    <>
       {order ? (
-        <div className="grid gap-6 xl:grid-cols-[1fr_360px]">
+        <div className="grid grid-cols-1 gap-6 xl:grid-cols-[minmax(0,1fr)_360px]">
           <section className="space-y-6">
             <div className="rounded-lg border border-ironman-navy-100 bg-white p-5 shadow-soft">
               <div className="flex flex-wrap items-center justify-between gap-3">
@@ -244,7 +246,7 @@ export function AdminOrderDetail({ id }: AdminOrderDetailProps) {
               </div>
             </div>
 
-            {order.status === 'pending' && (
+            {plansWork && order.status === 'pending' && (
               <button
                 onClick={confirmOrder}
                 className="w-full rounded-xl bg-emerald-600 py-4 font-bold text-white shadow-lg transition-all hover:bg-emerald-700 active:scale-95"
@@ -253,131 +255,135 @@ export function AdminOrderDetail({ id }: AdminOrderDetailProps) {
               </button>
             )}
 
-            <div className="grid gap-4 md:grid-cols-2">
-              <form
-                className={`rounded-lg border border-ironman-navy-100 bg-white p-4 shadow-soft ${order.status === 'pending' ? 'opacity-50 pointer-events-none' : ''}`}
-                onSubmit={assign}
-              >
-                <h3 className="text-lg font-bold text-ironman-navy">Assign staff</h3>
-                <p className="text-xs text-gray-500">
-                  Pick a job type first — the staff dropdown is filtered to the right role.
-                </p>
-
-                <label className="mt-3 block text-xs font-semibold uppercase tracking-wide text-gray-500">
-                  Assignment type
-                  <select
-                    value={assignmentType}
-                    onChange={(event) => setAssignmentType(event.target.value as AssignmentType | '')}
-                    className="tap-target mt-1 w-full rounded-lg border border-ironman-navy-100 bg-ironman-navy-50 px-3 py-2 focus-ring"
-                    required
-                  >
-                    <option value="">Select type</option>
-                    {ASSIGNMENT_TYPES.map((type) => (
-                      <option key={type} value={type}>
-                        {statusLabel(type)}
-                      </option>
-                    ))}
-                  </select>
-                </label>
-
-                <label className="mt-3 block text-xs font-semibold uppercase tracking-wide text-gray-500">
-                  Staff member
-                  <select
-                    value={assignedTo}
-                    onChange={(event) => setAssignedTo(event.target.value)}
-                    className="tap-target mt-1 w-full rounded-lg border border-ironman-navy-100 bg-ironman-navy-50 px-3 py-2 focus-ring disabled:opacity-60"
-                    required
-                    disabled={!assignmentType}
-                  >
-                    <option value="">
-                      {assignmentType
-                        ? eligibleStaff.length === 0
-                          ? 'No staff for this role'
-                          : 'Select staff'
-                        : 'Pick a type first'}
-                    </option>
-                    {eligibleStaff.map((person) => (
-                      <option key={person.id} value={person.id}>
-                        {person.fullName} · {statusLabel(person.role)}
-                      </option>
-                    ))}
-                  </select>
-                </label>
-
-                <input
-                  value={assignmentNotes}
-                  onChange={(event) => setAssignmentNotes(event.target.value)}
-                  className="tap-target mt-3 w-full rounded-lg border border-ironman-navy-100 bg-ironman-navy-50 px-3 py-2 focus-ring"
-                  placeholder="Notes (optional)"
-                />
-
-                <button
-                  className="tap-target mt-3 w-full rounded-lg bg-ironman-red px-4 py-2 font-semibold text-white disabled:opacity-60"
-                  type="submit"
-                  disabled={!assignmentType || !assignedTo}
+            {plansWork ? (
+              <div className="grid gap-4 md:grid-cols-2">
+                <form
+                  className={`rounded-lg border border-ironman-navy-100 bg-white p-4 shadow-soft ${order.status === 'pending' ? 'opacity-50 pointer-events-none' : ''}`}
+                  onSubmit={assign}
                 >
-                  Assign
-                </button>
-              </form>
+                  <h3 className="text-lg font-bold text-ironman-navy">Assign staff</h3>
+                  <p className="text-xs text-gray-500">
+                    Pick a job type first — the staff dropdown is filtered to the right role.
+                  </p>
 
-              <form className="rounded-lg border border-ironman-navy-100 bg-white p-4 shadow-soft" onSubmit={updateStatus}>
-                <h3 className="text-lg font-bold text-ironman-navy">Update status</h3>
-                <p className="text-xs text-gray-500">
-                  Only valid next steps from <strong>{statusLabel(order.status)}</strong> are shown.
-                </p>
+                  <label className="mt-3 block text-xs font-semibold uppercase tracking-wide text-gray-500">
+                    Assignment type
+                    <select
+                      value={assignmentType}
+                      onChange={(event) => setAssignmentType(event.target.value as AssignmentType | '')}
+                      className="tap-target mt-1 w-full rounded-lg border border-ironman-navy-100 bg-ironman-navy-50 px-3 py-2 focus-ring"
+                      required
+                    >
+                      <option value="">Select type</option>
+                      {ASSIGNMENT_TYPES.map((type) => (
+                        <option key={type} value={type}>
+                          {statusLabel(type)}
+                        </option>
+                      ))}
+                    </select>
+                  </label>
 
-                <label className="mt-3 block text-xs font-semibold uppercase tracking-wide text-gray-500">
-                  New status
-                  <select
-                    value={overrideStatus}
-                    onChange={(event) => setOverrideStatus(event.target.value as OrderStatus | '')}
-                    className="tap-target mt-1 w-full rounded-lg border border-ironman-navy-100 bg-ironman-navy-50 px-3 py-2 focus-ring"
-                    required
-                    disabled={allowedNextStatuses.length === 0}
-                  >
-                    <option value="">
-                      {allowedNextStatuses.length === 0 ? 'No further transitions available' : 'Select new status'}
-                    </option>
-                    {allowedNextStatuses.map((s) => (
-                      <option key={s} value={s}>
-                        {statusLabel(s)}
+                  <label className="mt-3 block text-xs font-semibold uppercase tracking-wide text-gray-500">
+                    Staff member
+                    <select
+                      value={assignedTo}
+                      onChange={(event) => setAssignedTo(event.target.value)}
+                      className="tap-target mt-1 w-full rounded-lg border border-ironman-navy-100 bg-ironman-navy-50 px-3 py-2 focus-ring disabled:opacity-60"
+                      required
+                      disabled={!assignmentType}
+                    >
+                      <option value="">
+                        {assignmentType
+                          ? eligibleStaff.length === 0
+                            ? 'No staff for this role'
+                            : 'Select staff'
+                          : 'Pick a type first'}
                       </option>
-                    ))}
-                  </select>
-                </label>
+                      {eligibleStaff.map((person) => (
+                        <option key={person.id} value={person.id}>
+                          {person.fullName} · {statusLabel(person.role)}
+                        </option>
+                      ))}
+                    </select>
+                  </label>
 
-                <label className="mt-3 block text-xs font-semibold uppercase tracking-wide text-gray-500">
-                  Reason{overrideStatus && REASON_REQUIRED.has(overrideStatus) ? ' (required)' : ' (optional)'}
-                  <textarea
-                    value={overrideReason}
-                    onChange={(event) => setOverrideReason(event.target.value)}
-                    className="mt-1 w-full rounded-lg border border-ironman-navy-100 bg-ironman-navy-50 px-3 py-2 text-sm focus-ring"
-                    rows={2}
-                    placeholder="e.g. customer requested cancellation"
+                  <input
+                    value={assignmentNotes}
+                    onChange={(event) => setAssignmentNotes(event.target.value)}
+                    className="tap-target mt-3 w-full rounded-lg border border-ironman-navy-100 bg-ironman-navy-50 px-3 py-2 focus-ring"
+                    placeholder="Notes (optional)"
                   />
-                </label>
 
-                <button
-                  className="tap-target mt-3 w-full rounded-lg bg-ironman-navy px-4 py-2 font-semibold text-white disabled:opacity-60"
-                  type="submit"
-                  disabled={!overrideStatus}
-                >
-                  Update
-                </button>
-              </form>
-            </div>
+                  <button
+                    className="tap-target mt-3 w-full rounded-lg bg-ironman-red px-4 py-2 font-semibold text-white disabled:opacity-60"
+                    type="submit"
+                    disabled={!assignmentType || !assignedTo}
+                  >
+                    Assign
+                  </button>
+                </form>
 
-            <PaymentLedger payments={payments} onVerify={verifyPayment} />
+                <form className="rounded-lg border border-ironman-navy-100 bg-white p-4 shadow-soft" onSubmit={updateStatus}>
+                  <h3 className="text-lg font-bold text-ironman-navy">Update status</h3>
+                  <p className="text-xs text-gray-500">
+                    Only valid next steps from <strong>{statusLabel(order.status)}</strong> are shown.
+                  </p>
+
+                  <label className="mt-3 block text-xs font-semibold uppercase tracking-wide text-gray-500">
+                    New status
+                    <select
+                      value={overrideStatus}
+                      onChange={(event) => setOverrideStatus(event.target.value as OrderStatus | '')}
+                      className="tap-target mt-1 w-full rounded-lg border border-ironman-navy-100 bg-ironman-navy-50 px-3 py-2 focus-ring"
+                      required
+                      disabled={allowedNextStatuses.length === 0}
+                    >
+                      <option value="">
+                        {allowedNextStatuses.length === 0 ? 'No further transitions available' : 'Select new status'}
+                      </option>
+                      {allowedNextStatuses.map((s) => (
+                        <option key={s} value={s}>
+                          {statusLabel(s)}
+                        </option>
+                      ))}
+                    </select>
+                  </label>
+
+                  <label className="mt-3 block text-xs font-semibold uppercase tracking-wide text-gray-500">
+                    Reason{overrideStatus && REASON_REQUIRED.has(overrideStatus) ? ' (required)' : ' (optional)'}
+                    <textarea
+                      value={overrideReason}
+                      onChange={(event) => setOverrideReason(event.target.value)}
+                      className="mt-1 w-full rounded-lg border border-ironman-navy-100 bg-ironman-navy-50 px-3 py-2 text-sm focus-ring"
+                      rows={2}
+                      placeholder="e.g. customer requested cancellation"
+                    />
+                  </label>
+
+                  <button
+                    className="tap-target mt-3 w-full rounded-lg bg-ironman-navy px-4 py-2 font-semibold text-white disabled:opacity-60"
+                    type="submit"
+                    disabled={!overrideStatus}
+                  >
+                    Update
+                  </button>
+                </form>
+              </div>
+            ) : null}
+
+            <PaymentLedger payments={payments} onVerify={checksPayments ? verifyPayment : undefined} />
           </section>
 
           <section className="space-y-6">
-            <LiveLocationPanel
-              title="Delivery location"
-              location={liveLocation.location}
-              path={liveLocation.path}
-              state={liveLocation.state}
-              error={liveLocation.error}
-            />
+            {plansWork ? (
+              <LiveLocationPanel
+                title="Delivery location"
+                location={liveLocation.location}
+                path={liveLocation.path}
+                state={liveLocation.state}
+                error={liveLocation.error}
+              />
+            ) : null}
             <div className="rounded-lg border border-ironman-navy-100 bg-white p-5 shadow-soft">
               <TrackingTimeline events={tracking} />
             </div>
@@ -386,6 +392,6 @@ export function AdminOrderDetail({ id }: AdminOrderDetailProps) {
       ) : (
         <DetailSkeleton />
       )}
-    </RequireAuth>
+    </>
   )
 }

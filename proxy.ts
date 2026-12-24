@@ -1,6 +1,6 @@
 import { NextResponse, type NextRequest } from 'next/server'
 
-const protectedPrefixes = ['/admin', '/customer', '/delivery', '/worker', '/washman', '/ironman-worker', '/notifications']
+const protectedPrefixes = ['/admin', '/customer', '/delivery', '/worker', '/washman', '/ironman-worker', '/notifications', '/account']
 const authCookieNames = ['ironman_access_token', 'IRONMAN_ACCESS_TOKEN', 'ironman_session']
 
 export function proxy(request: NextRequest) {
@@ -31,6 +31,7 @@ export const config = {
     '/worker/:path*',
     '/washman/:path*',
     '/ironman-worker/:path*',
-    '/notifications/:path*'
+    '/notifications/:path*',
+    '/account'
   ]
 }

@@ -3,7 +3,6 @@
 import { useEffect, useMemo, useState } from 'react'
 import { ChevronLeft, ChevronRight } from 'lucide-react'
 import { toast } from 'sonner'
-import { RequireAuth } from '@/components/auth/require-auth'
 import { OrderTable } from '@/components/orders/order-table'
 import { TableSkeleton } from '@/components/ui/skeleton'
 import { apiFetch } from '@/lib/api'
@@ -92,7 +91,7 @@ export function CustomerOrders() {
   const summaries = useMemo(() => orders.map(orderToSummary), [orders])
 
   return (
-    <RequireAuth roles={['customer']}>
+    <>
       <div className="mb-4 grid gap-3 md:grid-cols-4">
         <label className="block">
           <span className="text-xs font-medium uppercase tracking-wide text-gray-500">Status</span>
@@ -179,6 +178,6 @@ export function CustomerOrders() {
           </nav>
         </>
       )}
-    </RequireAuth>
+    </>
   )
 }

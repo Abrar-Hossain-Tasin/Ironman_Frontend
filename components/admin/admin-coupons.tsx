@@ -3,7 +3,6 @@
 import { FormEvent, useEffect, useState } from 'react'
 import { Loader2, Plus, Trash2 } from 'lucide-react'
 import { toast } from 'sonner'
-import { RequireAuth } from '@/components/auth/require-auth'
 import { TableSkeleton } from '@/components/ui/skeleton'
 import { apiFetch, ApiError } from '@/lib/api'
 import { useAuthStore } from '@/lib/auth-store'
@@ -145,8 +144,8 @@ export function AdminCoupons() {
   }
 
   return (
-    <RequireAuth roles={['admin']}>
-      <div className="grid gap-6 lg:grid-cols-[1fr_360px]">
+    <>
+      <div className="grid grid-cols-1 gap-6 lg:grid-cols-[minmax(0,1fr)_360px]">
         <section>
           <header className="mb-3 flex items-center justify-between">
             <h2 className="text-lg font-bold text-ironman-navy">Coupons ({coupons.length})</h2>
@@ -379,6 +378,6 @@ export function AdminCoupons() {
           </form>
         </aside>
       </div>
-    </RequireAuth>
+    </>
   )
 }

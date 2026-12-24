@@ -3,7 +3,6 @@
 import { FormEvent, useEffect, useMemo, useState } from 'react'
 import { Loader2, WalletCards } from 'lucide-react'
 import { toast } from 'sonner'
-import { RequireAuth } from '@/components/auth/require-auth'
 import { TableSkeleton } from '@/components/ui/skeleton'
 import { apiFetch, ApiError } from '@/lib/api'
 import { useAuthStore } from '@/lib/auth-store'
@@ -122,8 +121,8 @@ export function AdminRefunds() {
   }
 
   return (
-    <RequireAuth roles={['admin']}>
-      <div className="grid gap-6 lg:grid-cols-[1fr_360px]">
+    <>
+      <div className="grid grid-cols-1 gap-6 lg:grid-cols-[minmax(0,1fr)_360px]">
         <section>
           <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
             <div className="inline-flex flex-wrap rounded-lg border border-ironman-navy-100 bg-white p-1 text-sm shadow-soft">
@@ -277,6 +276,6 @@ export function AdminRefunds() {
           </form>
         </aside>
       </div>
-    </RequireAuth>
+    </>
   )
 }

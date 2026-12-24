@@ -2,11 +2,10 @@
 
 import { useEffect, useMemo, useState } from 'react'
 import { toast } from 'sonner'
-import { RequireAuth } from '@/components/auth/require-auth'
 import { MetricCard } from '@/components/ui/metric-card'
 import { DashboardSkeleton } from '@/components/ui/skeleton'
 import { apiFetch } from '@/lib/api'
-import { useAuthStore } from '@/lib/auth-store'
+import { useAuthStore, useRight } from '@/lib/auth-store'
 import { formatBdt } from '@/lib/utils'
 import type { ReportSummaryResponse } from '@/types'
 
@@ -19,6 +18,7 @@ const WINDOW_OPTIONS: { key: string; days: number; label: string }[] = [
 
 export function AdminReports() {
   const token = useAuthStore((state) => state.accessToken)
+  const seesMoney = useRight('CHECK_PAYMENTS')
   const [windowKey, setWindowKey] = useState('30')
   const [data, setData] = useState<ReportSummaryResponse | null>(null)
   const [loading, setLoading] = useState(false)
@@ -54,7 +54,7 @@ export function AdminReports() {
   }, [token, days])
 
   return (
-    <RequireAuth roles={['admin']}>
+    <>
       <div className="mb-4 inline-flex flex-wrap rounded-lg border border-ironman-navy-100 bg-white p-1 text-sm shadow-soft">
         {WINDOW_OPTIONS.map((opt) => (
           <button
@@ -75,17 +75,23 @@ export function AdminReports() {
         <>
           <div className="grid gap-4 md:grid-cols-4">
             <MetricCard label="Orders" value={String(data.orderCount)} icon="ListChecks" tone="red" />
-            <MetricCard label="Gross revenue" value={formatBdt(Number(data.grossRevenue))} icon="WalletCards" tone="navy" />
-            <MetricCard label="Refunded" value={formatBdt(Number(data.refundedAmount))} icon="WalletCards" />
-            <MetricCard label="Net revenue" value={formatBdt(Number(data.netRevenue))} icon="PackageCheck" tone="navy" />
+            {seesMoney ? (
+              <>
+                <MetricCard label="Gross revenue" value={formatBdt(Number(data.grossRevenue))} icon="WalletCards" tone="navy" />
+                <MetricCard label="Refunded" value={formatBdt(Number(data.refundedAmount))} icon="WalletCards" />
+                <MetricCard label="Net revenue" value={formatBdt(Number(data.netRevenue))} icon="PackageCheck" tone="navy" />
+              </>
+            ) : null}
           </div>
 
           <div className="mt-4 grid gap-4 md:grid-cols-3">
-            <MetricCard
-              label="Average order value"
-              value={formatBdt(Math.round(Number(data.averageOrderValue)))}
-              icon="WalletCards"
-            />
+            {seesMoney ? (
+              <MetricCard
+                label="Average order value"
+                value={formatBdt(Math.round(Number(data.averageOrderValue)))}
+                icon="WalletCards"
+              />
+            ) : null}
             <MetricCard
               label="Delivery success rate"
               value={data.deliverySuccessPct == null ? '—' : `${data.deliverySuccessPct.toFixed(1)}%`}
@@ -95,7 +101,7 @@ export function AdminReports() {
             <MetricCard label="Failed orders" value={String(data.failedCount)} icon="AlertOctagon" />
           </div>
 
-          <Sparkline daily={data.daily} />
+          <Sparkline daily={data.daily} seesMoney={seesMoney} />
 
           <div className="mt-6 grid gap-4 md:grid-cols-2">
             <section className="rounded-lg border border-ironman-navy-100 bg-white p-5 shadow-soft">
@@ -118,29 +124,31 @@ export function AdminReports() {
               )}
             </section>
 
-            <section className="rounded-lg border border-ironman-navy-100 bg-white p-5 shadow-soft">
-              <h3 className="text-lg font-bold text-ironman-navy">Cash collectors</h3>
-              {data.topCollectors.length === 0 ? (
-                <p className="mt-3 text-sm text-gray-500">No collections in window.</p>
-              ) : (
-                <ol className="mt-3 space-y-2 text-sm">
-                  {data.topCollectors.map((row, index) => (
-                    <li key={row.name + index} className="flex items-center justify-between gap-3">
-                      <span className="font-semibold text-ironman-navy">
-                        {index + 1}. {row.name}
-                      </span>
-                      <span className="text-gray-600">
-                        {formatBdt(Number(row.total))} · {row.count} tx
-                      </span>
-                    </li>
-                  ))}
-                </ol>
-              )}
-            </section>
+            {seesMoney ? (
+              <section className="rounded-lg border border-ironman-navy-100 bg-white p-5 shadow-soft">
+                <h3 className="text-lg font-bold text-ironman-navy">Cash collectors</h3>
+                {data.topCollectors.length === 0 ? (
+                  <p className="mt-3 text-sm text-gray-500">No collections in window.</p>
+                ) : (
+                  <ol className="mt-3 space-y-2 text-sm">
+                    {data.topCollectors.map((row, index) => (
+                      <li key={row.name + index} className="flex items-center justify-between gap-3">
+                        <span className="font-semibold text-ironman-navy">
+                          {index + 1}. {row.name}
+                        </span>
+                        <span className="text-gray-600">
+                          {formatBdt(Number(row.total))} · {row.count} tx
+                        </span>
+                      </li>
+                    ))}
+                  </ol>
+                )}
+              </section>
+            ) : null}
           </div>
         </>
       ) : null}
-    </RequireAuth>
+    </>
   )
 }
 
@@ -149,7 +157,7 @@ export function AdminReports() {
  * instead of pulling in Recharts — keeps the bundle lean and gives precise
  * control over the small "two-axis on one chart" presentation we want here.
  */
-function Sparkline({ daily }: { daily: ReportSummaryResponse['daily'] }) {
+function Sparkline({ daily, seesMoney }: { daily: ReportSummaryResponse['daily']; seesMoney: boolean }) {
   if (daily.length === 0) return null
   const width = 800
   const height = 160
@@ -177,10 +185,12 @@ function Sparkline({ daily }: { daily: ReportSummaryResponse['daily'] }) {
       <div className="flex flex-wrap items-center justify-between gap-3">
         <h3 className="text-lg font-bold text-ironman-navy">Daily trend</h3>
         <div className="flex items-center gap-4 text-xs">
-          <span className="inline-flex items-center gap-1.5">
-            <span className="inline-block h-2 w-4 rounded-full bg-ironman-red" />
-            Revenue
-          </span>
+          {seesMoney ? (
+            <span className="inline-flex items-center gap-1.5">
+              <span className="inline-block h-2 w-4 rounded-full bg-ironman-red" />
+              Revenue
+            </span>
+          ) : null}
           <span className="inline-flex items-center gap-1.5">
             <span className="inline-block h-2 w-4 rounded-full bg-ironman-navy/30" />
             Orders
@@ -204,8 +214,8 @@ function Sparkline({ daily }: { daily: ReportSummaryResponse['daily'] }) {
             </rect>
           )
         })}
-        <path d={revenuePath} fill="none" stroke="#D81B2A" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round" />
-        {daily.map((d, index) => {
+        {seesMoney ? <path d={revenuePath} fill="none" stroke="#D81B2A" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round" /> : null}
+        {(seesMoney ? daily : []).map((d, index) => {
           const x = padX + index * stepX
           const y = padY + innerH - (Number(d.revenue) / maxRevenue) * innerH
           return (
@@ -216,7 +226,8 @@ function Sparkline({ daily }: { daily: ReportSummaryResponse['daily'] }) {
         })}
       </svg>
       <p className="mt-2 text-xs text-gray-500">
-        {daily[0].date} → {daily[daily.length - 1].date} · peak {formatBdt(Math.round(maxRevenue))} / day
+        {daily[0].date} → {daily[daily.length - 1].date}
+        {seesMoney ? ` · peak ${formatBdt(Math.round(maxRevenue))} / day` : ''}
       </p>
     </section>
   )

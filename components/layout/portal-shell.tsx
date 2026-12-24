@@ -4,15 +4,20 @@ import Link from 'next/link'
 import { usePathname } from 'next/navigation'
 import type { ReactNode } from 'react'
 import { LogoutButton } from '@/components/auth/logout-button'
+import { RequireAuth } from '@/components/auth/require-auth'
 import { LanguageToggle } from '@/components/language-toggle'
 import { Icon } from '@/components/ui/icon'
 import { NotificationBell } from '@/components/ui/notification-bell'
-import { cn } from '@/lib/utils'
+import { useAuthStore } from '@/lib/auth-store'
+import { menuOf } from '@/lib/menu'
+import { cn, statusLabel } from '@/lib/utils'
+import type { Right } from '@/types'
 
 type PortalShellProps = {
   title: string
   subtitle: string
-  nav: Array<{ href: string; label: string; icon: string }>
+  /** What somebody needs to open this page. Nothing of it is loaded before. */
+  right: Right
   children: ReactNode
 }
 
@@ -23,8 +28,10 @@ function isActive(href: string, pathname: string | null) {
   return pathname.startsWith(href + '/')
 }
 
-export function PortalShell({ title, subtitle, nav, children }: PortalShellProps) {
+export function PortalShell({ title, subtitle, right, children }: PortalShellProps) {
   const pathname = usePathname()
+  const user = useAuthStore((state) => state.user)
+  const nav = menuOf(user)
   return (
     <div className="min-h-screen bg-ironman-navy-50">
       <aside className="fixed inset-y-0 left-0 hidden w-64 bg-ironman-navy text-white lg:block">
@@ -57,13 +64,40 @@ export function PortalShell({ title, subtitle, nav, children }: PortalShellProps
               <h1 className="text-2xl font-bold text-ironman-navy">{title}</h1>
             </div>
             <div className="flex items-center gap-3">
+              {user ? (
+                <p className="text-right text-sm font-semibold text-ironman-navy">
+                  {user.fullName}
+                  <span className="block text-xs font-normal text-gray-500">{statusLabel(user.role)}</span>
+                </p>
+              ) : null}
               <LanguageToggle compact />
               <NotificationBell />
               <LogoutButton />
             </div>
           </div>
+          <nav className="container-page flex gap-2 overflow-x-auto pb-3 lg:hidden" aria-label="Menu">
+            {nav.map((item) => {
+              const active = isActive(item.href, pathname)
+              return (
+                <Link
+                  key={item.href}
+                  href={item.href}
+                  aria-current={active ? 'page' : undefined}
+                  className={cn(
+                    'tap-target inline-flex shrink-0 items-center gap-2 rounded-lg px-3 py-2 text-sm font-semibold text-ironman-navy',
+                    active ? 'bg-ironman-navy text-white' : 'bg-ironman-navy-50'
+                  )}
+                >
+                  <Icon name={item.icon} className="h-4 w-4" aria-hidden />
+                  {item.label}
+                </Link>
+              )
+            })}
+          </nav>
         </header>
-        <main className="container-page py-6">{children}</main>
+        <main className="container-page py-6">
+          <RequireAuth right={right}>{children}</RequireAuth>
+        </main>
       </div>
     </div>
   )

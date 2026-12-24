@@ -2,7 +2,6 @@
 
 import { useEffect, useMemo, useState } from 'react'
 import { toast } from 'sonner'
-import { RequireAuth } from '@/components/auth/require-auth'
 import { AssignmentCard } from '@/components/tasks/assignment-card'
 import { CompleteAssignmentPanel } from '@/components/tasks/complete-assignment-panel'
 import { WorkerBatchBar } from '@/components/worker/worker-batch-bar'
@@ -92,7 +91,7 @@ export function WorkerDashboard() {
   }
 
   return (
-    <RequireAuth roles={['wash_man', 'iron_man', 'dry_clean_man']}>
+    <>
       {groups.length === 0 ? (
         <p className="rounded-lg bg-white p-5 text-sm font-semibold text-ironman-navy shadow-soft">
           No active tasks. New work will appear here as soon as an order is assigned to you.
@@ -171,6 +170,6 @@ export function WorkerDashboard() {
           void load()
         }}
       />
-    </RequireAuth>
+    </>
   )
 }

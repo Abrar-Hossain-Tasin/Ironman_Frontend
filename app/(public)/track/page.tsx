@@ -1,5 +1,6 @@
 'use client'
 
+import { Suspense } from 'react'
 import { SiteFooter } from '@/components/layout/site-footer'
 import { SiteHeader } from '@/components/layout/site-header'
 import { PublicTracker } from '@/components/orders/public-tracker'
@@ -31,7 +32,9 @@ export default function TrackPage() {
               <div className="mt-4 h-1 w-12 bg-ironman-red rounded-full" />
             </div>
 
-            <PublicTracker />
+            <Suspense>
+              <PublicTracker />
+            </Suspense>
           </motion.div>
         </section>
       </main>

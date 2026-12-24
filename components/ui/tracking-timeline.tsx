@@ -1,10 +1,10 @@
 import { Check } from 'lucide-react'
-import type { OrderStatus, TrackingEvent } from '@/types'
+import type { OrderStatus, PublicTrackingEvent, TrackingEvent } from '@/types'
 import { lifecycle } from '@/lib/statuses'
 import { cn, statusLabel } from '@/lib/utils'
 
 type TrackingTimelineProps = {
-  events: TrackingEvent[]
+  events: (PublicTrackingEvent & Partial<TrackingEvent>)[]
 }
 
 export function TrackingTimeline({ events }: TrackingTimelineProps) {
@@ -39,7 +39,7 @@ export function TrackingTimeline({ events }: TrackingTimelineProps) {
                 {event?.statusLabel ?? statusLabel(status as OrderStatus)}
               </p>
               <p className="mt-1 text-sm text-gray-600">
-                {event?.description ?? (isActive ? 'In progress' : 'Waiting')}
+                {event?.description ?? (isActive ? 'In progress' : event ? 'Done' : 'Waiting')}
               </p>
               {event ? (
                 <p className="mt-2 text-xs font-medium uppercase tracking-wide text-gray-500">
@@ -47,8 +47,8 @@ export function TrackingTimeline({ events }: TrackingTimelineProps) {
                     dateStyle: 'medium',
                     timeStyle: 'short',
                     timeZone: 'Asia/Dhaka'
-                  }).format(new Date(event.timestamp))}{' '}
-                  by {event.updatedByName}
+                  }).format(new Date(event.timestamp))}
+                  {event.updatedByName ? ` by ${event.updatedByName}` : ''}
                 </p>
               ) : null}
             </div>

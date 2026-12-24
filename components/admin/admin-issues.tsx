@@ -3,7 +3,6 @@
 import { useEffect, useState } from 'react'
 import { AlertOctagon, Loader2 } from 'lucide-react'
 import { toast } from 'sonner'
-import { RequireAuth } from '@/components/auth/require-auth'
 import { TableSkeleton } from '@/components/ui/skeleton'
 import { apiFetch, ApiError } from '@/lib/api'
 import { useAuthStore } from '@/lib/auth-store'
@@ -93,7 +92,7 @@ export function AdminIssues() {
   }
 
   return (
-    <RequireAuth roles={['admin']}>
+    <>
       <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
         <div className="inline-flex flex-wrap rounded-lg border border-ironman-navy-100 bg-white p-1 text-sm shadow-soft">
           {STATUS_TABS.map((entry) => (
@@ -248,6 +247,6 @@ export function AdminIssues() {
           </div>
         </div>
       ) : null}
-    </RequireAuth>
+    </>
   )
 }

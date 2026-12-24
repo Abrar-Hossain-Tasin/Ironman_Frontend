@@ -3,7 +3,6 @@
 import Link from 'next/link'
 import { useEffect, useMemo, useState } from 'react'
 import { toast } from 'sonner'
-import { RequireAuth } from '@/components/auth/require-auth'
 import { MetricCard } from '@/components/ui/metric-card'
 import { OrderTable } from '@/components/orders/order-table'
 import { TableSkeleton } from '@/components/ui/skeleton'
@@ -67,7 +66,7 @@ export function CustomerDashboard() {
   const summaries = useMemo(() => recent.map(orderToSummary), [recent])
 
   return (
-    <RequireAuth roles={['customer']}>
+    <>
       <div className="grid gap-4 md:grid-cols-3">
         <MetricCard label="Active orders" value={String(totals.active)} icon="PackageCheck" tone="red" />
         <MetricCard label="Awaiting payment" value={formatBdt(totals.due)} icon="WalletCards" />
@@ -97,6 +96,6 @@ export function CustomerDashboard() {
           <OrderTable orders={summaries} />
         )}
       </div>
-    </RequireAuth>
+    </>
   )
 }

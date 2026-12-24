@@ -4,18 +4,21 @@ import { useEffect, type ReactNode } from 'react'
 import { useRouter } from 'next/navigation'
 import { PanelSkeleton } from '@/components/ui/skeleton'
 import { useAuthStore } from '@/lib/auth-store'
-import type { UserRole } from '@/types'
+import { homeOf } from '@/lib/menu'
+import type { Right } from '@/types'
 
 type RequireAuthProps = {
-  roles?: UserRole[]
+  /** Left out for pages of everybody who is signed in. */
+  right?: Right
   children: ReactNode
 }
 
-export function RequireAuth({ roles, children }: RequireAuthProps) {
+export function RequireAuth({ right, children }: RequireAuthProps) {
   const router = useRouter()
   const accessToken = useAuthStore((state) => state.accessToken)
   const user = useAuthStore((state) => state.user)
   const hasHydrated = useAuthStore((state) => state.hasHydrated)
+  const allowed = !right || Boolean(user?.rights?.includes(right))
 
   useEffect(() => {
     if (!hasHydrated) return
@@ -23,10 +26,10 @@ export function RequireAuth({ roles, children }: RequireAuthProps) {
       router.replace('/login')
       return
     }
-    if (roles && user && !roles.includes(user.role)) {
-      router.replace('/')
+    if (!allowed && user) {
+      router.replace(homeOf(user))
     }
-  }, [accessToken, hasHydrated, roles, router, user])
+  }, [accessToken, allowed, hasHydrated, router, user])
 
   if (!hasHydrated) {
     return <PanelSkeleton rows={3} />
@@ -36,7 +39,7 @@ export function RequireAuth({ roles, children }: RequireAuthProps) {
     return <p className="rounded-lg bg-white p-5 text-sm font-semibold text-ironman-navy shadow-soft">Redirecting to login...</p>
   }
 
-  if (roles && user && !roles.includes(user.role)) {
+  if (!allowed) {
     return <p className="rounded-lg bg-white p-5 text-sm font-semibold text-ironman-navy shadow-soft">Redirecting...</p>
   }
 

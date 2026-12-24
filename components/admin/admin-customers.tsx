@@ -4,11 +4,10 @@ import Link from 'next/link'
 import { useEffect, useState } from 'react'
 import { AlertOctagon, ChevronLeft, ChevronRight, Search } from 'lucide-react'
 import { toast } from 'sonner'
-import { RequireAuth } from '@/components/auth/require-auth'
 import { TableSkeleton } from '@/components/ui/skeleton'
 import { apiFetch } from '@/lib/api'
 import { useAuthStore } from '@/lib/auth-store'
-import { formatBdt } from '@/lib/utils'
+import { formatBdt, localPhone } from '@/lib/utils'
 import type { CustomerListResponse } from '@/types'
 
 const PAGE_SIZE = 25
@@ -64,7 +63,7 @@ export function AdminCustomers() {
   const totalElements = data?.totalElements ?? 0
 
   return (
-    <RequireAuth roles={['admin']}>
+    <>
       <div className="mb-4 grid gap-3 md:grid-cols-3">
         <label className="relative md:col-span-2 block">
           <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-gray-400" aria-hidden />
@@ -115,9 +114,9 @@ export function AdminCustomers() {
                       ) : null}
                     </td>
                     <td className="px-3 py-2 text-xs text-gray-600">
-                      {row.email}
+                      {localPhone(row.phone)}
                       <br />
-                      {row.phone}
+                      {row.email}
                     </td>
                     <td className="px-3 py-2 text-right">{row.orderCount}</td>
                     <td className="px-3 py-2 text-right font-semibold">{formatBdt(Number(row.totalSpent))}</td>
@@ -166,6 +165,6 @@ export function AdminCustomers() {
           </nav>
         </>
       )}
-    </RequireAuth>
+    </>
   )
 }

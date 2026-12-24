@@ -3,7 +3,6 @@
 import { FormEvent, useState } from 'react'
 import { Loader2, Send } from 'lucide-react'
 import { toast } from 'sonner'
-import { RequireAuth } from '@/components/auth/require-auth'
 import { apiFetch, ApiError } from '@/lib/api'
 import { useAuthStore } from '@/lib/auth-store'
 import type { UserRole } from '@/types'
@@ -11,10 +10,11 @@ import type { UserRole } from '@/types'
 const AUDIENCES: { value: 'all' | UserRole; label: string; description: string }[] = [
   { value: 'all', label: 'Everyone', description: 'All active users — customers and staff' },
   { value: 'customer', label: 'Customers', description: 'Only customers' },
-  { value: 'delivery_man', label: 'Delivery agents', description: 'Pickup & delivery staff' },
-  { value: 'wash_man', label: 'Wash team', description: 'Wash station only' },
-  { value: 'iron_man', label: 'Iron team', description: 'Iron station only' },
-  { value: 'dry_clean_man', label: 'Dry clean team', description: 'Dry clean station only' }
+  { value: 'delivery_man', label: 'Delivery men', description: 'Pickup & delivery staff' },
+  { value: 'shift_lead', label: 'Shift leads', description: 'They tell the washers' },
+  { value: 'stain_expert', label: 'Stain experts', description: 'Stains, delicate fabrics, dry cleaning' },
+  { value: 'ironer', label: 'Ironers', description: 'Iron station only' },
+  { value: 'packer', label: 'Packers', description: 'Final check and packing' }
 ]
 
 export function AdminBroadcasts() {
@@ -56,15 +56,15 @@ export function AdminBroadcasts() {
   }
 
   return (
-    <RequireAuth roles={['admin']}>
-      <div className="grid gap-6 lg:grid-cols-[1fr_360px]">
+    <>
+      <div className="grid grid-cols-1 gap-6 lg:grid-cols-[minmax(0,1fr)_360px]">
         <form className="rounded-lg border border-ironman-navy-100 bg-white p-5 shadow-soft" onSubmit={submit}>
           <h2 className="flex items-center gap-2 text-lg font-bold text-ironman-navy">
             <Send className="h-5 w-5 text-ironman-red" aria-hidden />
             Send broadcast
           </h2>
           <p className="mt-1 text-sm text-gray-600">
-            Broadcasts hit every recipient's in-app inbox and any wired SMS / push channels.
+            Every recipient sees it at the bell, and gets an email if there is an address. No SMS is sent.
           </p>
 
           <fieldset className="mt-4">
@@ -129,10 +129,9 @@ export function AdminBroadcasts() {
             <li>· Use Customers audience for promotional notices — avoid notifying staff for marketing.</li>
             <li>· Use station audiences for shift changes or process updates.</li>
             <li>· There is no recall — double-check before sending. Each broadcast writes one notification row per recipient.</li>
-            <li>· Heavy out-of-band channels (SMS, push) honour whichever provider is wired in <code>application.yaml</code>; in-app delivery is always best-effort.</li>
           </ul>
         </aside>
       </div>
-    </RequireAuth>
+    </>
   )
 }

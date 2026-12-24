@@ -3,7 +3,6 @@
 import { FormEvent, useEffect, useState } from 'react'
 import { MapPin, WalletCards } from 'lucide-react'
 import { toast } from 'sonner'
-import { RequireAuth } from '@/components/auth/require-auth'
 import { DetailSkeleton } from '@/components/ui/skeleton'
 import { AssignmentCard } from '@/components/tasks/assignment-card'
 import { CompleteAssignmentPanel } from '@/components/tasks/complete-assignment-panel'
@@ -24,6 +23,7 @@ export function DeliveryAssignmentDetail({ id }: DeliveryAssignmentDetailProps) 
   const [assignment, setAssignment] = useState<Assignment | null>(null)
   const [message, setMessage] = useState<string | null>(null)
   const [error, setError] = useState<string | null>(null)
+  const [saving, setSaving] = useState(false)
 
   async function load() {
     if (!token) return
@@ -46,23 +46,33 @@ export function DeliveryAssignmentDetail({ id }: DeliveryAssignmentDetailProps) 
 
   async function recordCash(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
-    if (!token || !assignment) return
-    const form = new FormData(event.currentTarget)
-    await apiFetch('/delivery/payments', {
-      method: 'POST',
-      token,
-      body: {
-        orderId: assignment.orderId,
-        amount: Number(form.get('amount') ?? 0),
-        paymentType: assignment.assignmentType === 'pickup' ? 'cod_pickup' : 'cod_delivery',
-        payerPhone: String(form.get('payerPhone') ?? ''),
-        paymentReference: String(form.get('paymentReference') ?? ''),
-        notes: String(form.get('notes') ?? '')
-      }
-    })
-    setMessage('Cash received and order paid amount updated')
-    event.currentTarget.reset()
-    await load()
+    if (!token || !assignment || saving) return
+    const formElement = event.currentTarget // gone after the first "await"
+    const form = new FormData(formElement)
+    setSaving(true)
+    setError(null)
+    setMessage(null)
+    try {
+      await apiFetch('/delivery/payments', {
+        method: 'POST',
+        token,
+        body: {
+          orderId: assignment.orderId,
+          amount: Number(form.get('amount') ?? 0),
+          paymentType: assignment.assignmentType === 'pickup' ? 'cod_pickup' : 'cod_delivery',
+          payerPhone: String(form.get('payerPhone') ?? ''),
+          paymentReference: String(form.get('paymentReference') ?? ''),
+          notes: String(form.get('notes') ?? '')
+        }
+      })
+      setMessage('Cash received and order paid amount updated')
+      formElement.reset()
+      await load()
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Could not save the cash')
+    } finally {
+      setSaving(false)
+    }
   }
 
   async function action(nextAssignment: Assignment, path: 'accept' | 'start') {
@@ -84,9 +94,9 @@ export function DeliveryAssignmentDetail({ id }: DeliveryAssignmentDetailProps) 
   }
 
   return (
-    <RequireAuth roles={['delivery_man']}>
+    <>
       {assignment ? (
-        <div className="grid gap-6 lg:grid-cols-[1fr_360px]">
+        <div className="grid grid-cols-1 gap-6 lg:grid-cols-[minmax(0,1fr)_360px]">
           <div className="space-y-4">
             <AssignmentCard
               assignment={assignment}
@@ -173,10 +183,11 @@ export function DeliveryAssignmentDetail({ id }: DeliveryAssignmentDetailProps) 
                   placeholder="Notes"
                 />
                 <button
-                  className="tap-target focus-ring mt-3 w-full rounded-lg bg-ironman-red px-4 py-3 font-semibold text-white"
+                  className="tap-target focus-ring mt-3 w-full rounded-lg bg-ironman-red px-4 py-3 font-semibold text-white disabled:opacity-60"
                   type="submit"
+                  disabled={saving}
                 >
-                  Record cash received
+                  {saving ? 'Saving…' : 'Record cash received'}
                 </button>
                 <p className="mt-2 text-xs text-gray-500">
                   Use this for any cash you took in hand. The two-step handshake above is a separate confirmation that
@@ -189,6 +200,6 @@ export function DeliveryAssignmentDetail({ id }: DeliveryAssignmentDetailProps) 
       ) : (
         <DetailSkeleton />
       )}
-    </RequireAuth>
+    </>
   )
 }

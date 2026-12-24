@@ -72,7 +72,9 @@ async function attemptRefresh(): Promise<AuthResponse | null> {
       })
       refreshCtx?.onRefreshed(next)
       return next
-    } catch {
+    } catch (error) {
+      // Only an answer of the server ends the sign-in. Without internet it is still good.
+      if (!(error instanceof ApiError) || error.status >= 500) throw error
       refreshCtx?.onAuthLost()
       return null
     } finally {
@@ -146,7 +148,8 @@ export const endpoints = {
   adminPricing: '/admin/pricing',
   adminPricingHistory: '/admin/pricing/history',
   adminDeactivatePricing: (id: string) => `/admin/pricing/${id}`,
-  tracking: (orderNumber: string) => `/tracking/${orderNumber}`
+  tracking: (orderNumber: string, lastDigits: string) =>
+    `/tracking/${encodeURIComponent(orderNumber)}?phone=${encodeURIComponent(lastDigits)}`
 }
 
 export function apiUrl(path: string) {
@@ -185,9 +188,8 @@ function isPublicAuthPath(path: string) {
   return [
     '/auth/csrf',
     '/auth/login',
+    '/auth/phone-code',
     '/auth/register',
-    '/auth/send-verification',
-    '/auth/verify-email',
     '/auth/forgot-password',
     '/auth/reset-password'
   ].includes(path)

@@ -6,7 +6,6 @@
 import { FormEvent, useEffect, useMemo, useState } from 'react'
 import { Trash2, History, LayoutGrid, Zap } from 'lucide-react'
 import { toast } from 'sonner'
-import { RequireAuth } from '@/components/auth/require-auth'
 import { PricingTable } from '@/components/ui/pricing-table'
 import { apiFetch, endpoints } from '@/lib/api'
 import { useAuthStore } from '@/lib/auth-store'
@@ -95,8 +94,8 @@ export function AdminPricing() {
   const decoratedClothingTypes = useMemo(() => decorateClothingTypes(clothingTypes), [clothingTypes])
 
   return (
-    <RequireAuth roles={['admin']}>
-      <div className="grid gap-6 xl:grid-cols-[1fr_360px]">
+    <>
+      <div className="grid grid-cols-1 gap-6 xl:grid-cols-[minmax(0,1fr)_360px]">
         <section className="space-y-4">
           {/* View Toggle */}
           <div className="flex gap-2 rounded-xl bg-ironman-navy-50 p-1 w-fit">
@@ -210,6 +209,6 @@ export function AdminPricing() {
           </form>
         </aside>
       </div>
-    </RequireAuth>
+    </>
   )
 }

@@ -3,7 +3,6 @@
 import { useEffect, useMemo, useState } from 'react'
 import { Download, RefreshCw, Search } from 'lucide-react'
 import { toast } from 'sonner'
-import { RequireAuth } from '@/components/auth/require-auth'
 import { MetricCard } from '@/components/ui/metric-card'
 import { TableSkeleton } from '@/components/ui/skeleton'
 import { PaymentLedger } from '@/components/payments/payment-ledger'
@@ -174,7 +173,7 @@ export function AdminPayments() {
   const heldTotal = filtered.filter((row) => !row.appliedToBalance).reduce((sum, row) => sum + Number(row.amount), 0)
 
   return (
-    <RequireAuth roles={['admin']}>
+    <>
       <div className="mb-4 grid gap-4 md:grid-cols-4">
         <MetricCard label="Collected (filtered)" value={formatBdt(total)} icon="WalletCards" tone="navy" />
         <MetricCard label="Verified" value={formatBdt(verifiedTotal)} icon="Check" tone="red" />
@@ -277,7 +276,7 @@ export function AdminPayments() {
       ) : (
         <PaymentLedger payments={filtered} onVerify={verify} />
       )}
-    </RequireAuth>
+    </>
   )
 }
 
@@ -318,7 +317,7 @@ function ReliabilityDashboard({ reconciliation, onRetryWebhook }: ReliabilityDas
         />
       </div>
 
-      <div className="grid gap-4 xl:grid-cols-[minmax(0,1fr)_minmax(420px,0.9fr)]">
+      <div className="grid grid-cols-1 gap-4 xl:grid-cols-[minmax(0,1fr)_minmax(420px,0.9fr)]">
         <div className="rounded-lg border border-ironman-navy-100 bg-white p-4 shadow-soft">
           <div className="flex items-center justify-between gap-3">
             <div>

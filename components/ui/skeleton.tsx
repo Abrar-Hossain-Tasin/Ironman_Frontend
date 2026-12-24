@@ -65,7 +65,7 @@ export function PanelSkeleton({ rows = 3, className }: { rows?: number; classNam
 
 export function DetailSkeleton() {
   return (
-    <div className="grid gap-6 lg:grid-cols-[1fr_380px]">
+    <div className="grid grid-cols-1 gap-6 lg:grid-cols-[minmax(0,1fr)_380px]">
       <section className="space-y-6">
         <PanelSkeleton rows={5} />
         <PanelSkeleton rows={4} />
