@@ -21,6 +21,19 @@ export async function askForMessages(user: UserSummary, open: (page: string) => 
     open(order && user.rights?.includes('BOOK') ? orderPage(order) : homeOf(user))
   })
   await PushNotifications.createChannel({ id: 'messages', name: 'Messages', description: 'Pickup, return, payments and questions', importance: 4 })
+  await switchOnMessages()
+}
+
+/** Null: there is nothing to switch, because the shop has no Firebase project yet. */
+export async function messagesOnPhone(): Promise<'on' | 'off' | null> {
+  if (!isReady) return null
+  return (await PushNotifications.checkPermissions()).receive === 'granted' ? 'on' : 'off'
+}
+
+/** Android asks only until somebody has said no. */
+export async function switchOnMessages(): Promise<boolean> {
   const answer = await PushNotifications.requestPermissions()
-  if (answer.receive === 'granted') await PushNotifications.register()
+  if (answer.receive !== 'granted') return false
+  await PushNotifications.register()
+  return true
 }

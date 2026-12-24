@@ -2,6 +2,7 @@
 
 import { useRouter, useSearchParams } from 'next/navigation'
 import { useState } from 'react'
+import { Check } from 'lucide-react'
 import { DoorCard } from '@/components/delivery/door-card'
 import { DoorCount } from '@/components/delivery/door-count'
 import { DoorHandover } from '@/components/delivery/door-handover'
@@ -11,6 +12,7 @@ import { DetailSkeleton } from '@/components/ui/skeleton'
 import { StopBadge } from '@/components/ui/status-badge'
 import { addDays, clockText, dayText, timeText, today } from '@/lib/days'
 import { doorVerbs, isOpenVisit, pieces } from '@/lib/orders'
+import { useTapList } from '@/lib/tap-list'
 import { useMyDay } from '@/lib/use-my-day'
 import { useRefresh } from '@/lib/use-refresh'
 import { useShareLocation } from '@/lib/use-share-location'
@@ -28,6 +30,7 @@ export function DeliveryDay() {
   const [day, setDay] = useState(today())
   const { list, savedAt, error, load } = useMyDay(day)
   const isToday = day === today()
+  const waiting = useTapList((state) => state.taps.filter((tap) => tap.state === 'waiting').length)
   useRefresh(load, 30, !step)
 
   const stops = list?.stops ?? []
@@ -58,7 +61,7 @@ export function DeliveryDay() {
         ))}
       </div>
 
-      {savedAt ? <p className="rounded-lg bg-yellow-50 px-3 py-2 font-semibold text-ironman-navy">No internet. This list is from {clockText(savedAt)}.</p> : null}
+      {savedAt ? <p className="rounded-lg bg-yellow-50 px-3 py-2 font-semibold text-ironman-navy">No internet. This list is from {clockText(savedAt)}. What the office changed later is not in it.</p> : null}
 
       {isToday && next ? (
         <DoorCard key={next.stop.id} door={next} sharing={sharing} onChanged={changed} onStep={(name) => router.push(`${HERE}?stop=${next.stop.id}&step=${name}`)} />
@@ -87,6 +90,13 @@ export function DeliveryDay() {
             ))}
           </ul>
         </section>
+      ) : null}
+
+      {isToday && !savedAt && waiting === 0 && stops.some((door) => door.stop.finishedAt) ? (
+        <p className="flex items-center gap-2 font-semibold text-green-700">
+          <Check className="h-5 w-5" aria-hidden />
+          Everything is sent. The shop has it.
+        </p>
       ) : null}
 
       {others.length ? (

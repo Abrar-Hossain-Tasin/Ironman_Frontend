@@ -4,12 +4,13 @@ import Link from 'next/link'
 import { OrderTable } from '@/components/orders/order-table'
 import { mainButton } from '@/components/ui/form'
 import { MetricCard } from '@/components/ui/metric-card'
+import { SavedNote } from '@/components/ui/saved-note'
 import { TableSkeleton } from '@/components/ui/skeleton'
 import { activeStatuses } from '@/lib/orders'
 import { useOrderSearch } from '@/lib/use-order-search'
 
 export function CustomerDashboard() {
-  const recent = useOrderSearch({}, 10)
+  const recent = useOrderSearch({}, 10, true)
   const active = useOrderSearch({ status: activeStatuses }, 1)
   const back = useOrderSearch({ status: ['delivered', 'closed'] }, 1)
   const book = (
@@ -20,6 +21,7 @@ export function CustomerDashboard() {
 
   return (
     <>
+      <SavedNote savedAt={recent.savedAt} />
       <div className="grid grid-cols-2 gap-4">
         <MetricCard label="On the way or with us" value={String(active.found?.totalElements ?? '–')} icon="PackageCheck" tone="red" />
         <MetricCard label="Delivered" value={String(back.found?.totalElements ?? '–')} icon="Check" tone="navy" />

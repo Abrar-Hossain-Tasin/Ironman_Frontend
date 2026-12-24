@@ -17,11 +17,14 @@ import { PaymentPanel } from '@/components/orders/payment-panel'
 import { VisitCard } from '@/components/orders/visit-card'
 import { LiveLocationPanel } from '@/components/tracking/live-location-panel'
 import { mainButton, plainButton } from '@/components/ui/form'
+import { SavedNote } from '@/components/ui/saved-note'
 import { DetailSkeleton } from '@/components/ui/skeleton'
 import { StatusBadge } from '@/components/ui/status-badge'
 import { TrackingTimeline } from '@/components/ui/tracking-timeline'
 import { apiFetch } from '@/lib/api'
 import { dayText } from '@/lib/days'
+import { keptOrder } from '@/lib/my-orders'
+import { useAuthStore } from '@/lib/auth-store'
 import { isOnTheRoad, needsNewTime, pieces } from '@/lib/orders'
 import { useOrderLiveLocation } from '@/lib/use-live-location'
 import { useRefresh } from '@/lib/use-refresh'
@@ -32,6 +35,8 @@ const card = 'rounded-lg border border-ironman-navy-100 bg-white p-5 shadow-soft
 export function CustomerOrderDetail({ id }: { id: string }) {
   const [order, setOrder] = useState<OrderResponse | null>(null)
   const [tracking, setTracking] = useState<TrackingEvent[]>([])
+  const [savedAt, setSavedAt] = useState<string | null>(null)
+  const userId = useAuthStore((state) => state.user?.id)
   const [error, setError] = useState<string | null>(null)
   const [moving, setMoving] = useState(false)
   const onTheRoad = Boolean(order && isOnTheRoad(order))
@@ -45,11 +50,17 @@ export function CustomerOrderDetail({ id }: { id: string }) {
       ])
       setOrder(nextOrder)
       setTracking(nextTracking)
+      setSavedAt(null)
       setError(null)
     } catch (err) {
+      const kept = await keptOrder(userId, id, err)
+      if (kept) {
+        setOrder((now) => now ?? kept.order)
+        setSavedAt((now) => now ?? kept.savedAt)
+      }
       setError(err instanceof Error ? err.message : 'The order could not be loaded.')
     }
-  }, [id])
+  }, [id, userId])
 
   useEffect(() => {
     void load()
@@ -64,6 +75,7 @@ export function CustomerOrderDetail({ id }: { id: string }) {
   return (
     <div className="grid grid-cols-1 gap-6 lg:grid-cols-[minmax(0,1fr)_360px]">
       <div className="space-y-6">
+        <SavedNote savedAt={savedAt} />
         <section className={card}>
           <div className="flex flex-wrap items-start justify-between gap-3">
             <div>

@@ -5,6 +5,7 @@ import Link from 'next/link'
 import { toast } from 'sonner'
 import { CodeField } from '@/components/auth/code-field'
 import { PasswordField } from '@/components/ui/password-field'
+import { MessagesOnPhone } from '@/components/account/messages-on-phone'
 import { apiFetch } from '@/lib/api'
 import { useAuthStore } from '@/lib/auth-store'
 import { dateAndTime, localPhone, phoneNumber } from '@/lib/utils'
@@ -234,6 +235,7 @@ function SignIns() {
 
   return (
     <>
+      <MessagesOnPhone />
       <h3 className="text-lg font-bold text-ironman-navy">Where you are signed in</h3>
       <ul className="mt-3 space-y-2">
         {sessions.map((session) => (

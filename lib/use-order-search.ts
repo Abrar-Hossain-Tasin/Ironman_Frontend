@@ -2,6 +2,8 @@
 
 import { useEffect, useState } from 'react'
 import { apiFetch } from '@/lib/api'
+import { useAuthStore } from '@/lib/auth-store'
+import { keepOrders, keptOrders } from '@/lib/my-orders'
 import type { OrderSearchResponse, OrderStatus } from '@/types'
 
 export type OrderFilter = { words?: string; status?: OrderStatus[]; from?: string; to?: string }
@@ -15,12 +17,18 @@ export function orderSearch(filter: OrderFilter, page: number, size: number) {
   return apiFetch<OrderSearchResponse>(`/orders/search?${params.toString()}`)
 }
 
-/** One page of orders, the newest first. Another filter begins at the first page again. */
-export function useOrderSearch(filter: OrderFilter, size: number) {
+/**
+ * One page of orders, the newest first. Another filter begins at the first page again.
+ *
+ * @param stays this list also stays on the phone, for the time without internet
+ */
+export function useOrderSearch(filter: OrderFilter, size: number, stays = false) {
+  const userId = useAuthStore((state) => state.user?.id)
   const key = JSON.stringify(filter)
   const [place, setPlace] = useState({ key, page: 0 })
   const page = place.key === key ? place.page : 0
   const [found, setFound] = useState<OrderSearchResponse | null>(null)
+  const [savedAt, setSavedAt] = useState<string | null>(null)
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<string | null>(null)
 
@@ -33,16 +41,25 @@ export function useOrderSearch(filter: OrderFilter, size: number) {
         .then((next) => {
           if (old) return
           setFound(next)
+          setSavedAt(null)
           setError(null)
+          if (stays && userId) void keepOrders(userId, next)
         })
-        .catch((err) => !old && setError(err instanceof Error ? err.message : 'The orders could not be loaded.'))
+        .catch(async (err) => {
+          const copy = stays ? await keptOrders(userId, err) : null
+          if (old) return
+          if (copy) {
+            setFound(copy.value)
+            setSavedAt(copy.savedAt)
+          } else setError(err instanceof Error ? err.message : 'The orders could not be loaded.')
+        })
         .finally(() => !old && setBusy(false))
     }, 200)
     return () => {
       old = true
       window.clearTimeout(timer)
     }
-  }, [key, page, size])
+  }, [key, page, size, stays, userId])
 
-  return { found, busy, error, page, setPage: (next: number) => setPlace({ key, page: next }) }
+  return { found, savedAt, busy, error, page, setPage: (next: number) => setPlace({ key, page: next }) }
 }

@@ -22,6 +22,13 @@ const words: Record<TapAction, string> = {
   'not-paid': 'Not paid, parcel back'
 }
 
+/** What he does with the things in his hands. */
+const nowDo: Partial<Record<TapAction, string>> = {
+  count: 'Keep the clothes with this bag number and bring them to the shop.',
+  handover: 'If you took cash, it is written on your name. Bring it to the shop as always.',
+  'not-paid': 'Bring the parcel back to the shop.'
+}
+
 /** Everything that the shop does not know yet, and what did not fit when it came there. */
 export function WaitingTaps() {
   const userId = useAuthStore((state) => state.user?.id)
@@ -55,6 +62,7 @@ export function WaitingTaps() {
               <li key={tap.id} className="space-y-2 rounded-lg border border-ironman-navy-100 p-3">
                 <Tap tap={tap} />
                 <p className="font-semibold text-ironman-navy">{tap.reason}</p>
+                {nowDo[tap.action] ? <p className="text-gray-700">{nowDo[tap.action]}</p> : null}
                 <p className="text-gray-700">{tap.isKept ? 'The office has it on its list and calls you.' : 'The office does not know it. Please call the shop now.'}</p>
                 <button type="button" className={plainButton} onClick={() => void forgetRefused(tap.id)}>
                   {tap.isKept ? 'I have read it' : 'I have told the shop'}
@@ -75,7 +83,7 @@ export function WaitingTaps() {
         <h2 className="text-lg font-bold text-ironman-navy">{waiting.length ? `${waiting.length} ${waiting.length === 1 ? 'step waits' : 'steps wait'} on this phone` : 'Everything is sent'}</h2>
         {waiting.length ? (
           <>
-            <p className="text-gray-700">You can go on with your visits. The steps are sent by themselves when there is internet and the app is open.</p>
+            <p className="text-gray-700">You can go on with your visits. The steps stay on this phone, also when it is switched off. They are sent by themselves as soon as there is internet and this app is open.</p>
             <ul className="space-y-3">
               {waiting.map((tap) => (
                 <li key={tap.id} className="rounded-lg border border-ironman-navy-100 p-3">

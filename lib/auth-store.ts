@@ -4,6 +4,7 @@ import { create } from 'zustand'
 import { createJSONStorage, persist } from 'zustand/middleware'
 import { ApiError, apiFetch, configureAuthRefresh } from '@/lib/api'
 import { forgetDays } from '@/lib/my-day'
+import { forgetOrders } from '@/lib/my-orders'
 import { isApp, phoneStorage } from '@/lib/phone'
 import { forgetSignIn, keepSignIn } from '@/lib/session'
 import type { AuthResponse, Right, UserSummary } from '@/types'
@@ -54,6 +55,7 @@ export const useAuthStore = create<AuthState>()(
       clearAuth: () => {
         void forgetSignIn()
         void forgetDays()
+        void forgetOrders()
         writeSessionMarker(false)
         set({ accessToken: null, refreshToken: null, user: null, hasHydrated: true })
       },
