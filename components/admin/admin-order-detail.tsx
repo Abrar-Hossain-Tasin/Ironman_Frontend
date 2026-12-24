@@ -169,7 +169,7 @@ export function AdminOrderDetail({ id }: { id: string }) {
           {order.money.due > 0 ? <p className="mt-2 text-sm text-gray-600">The customer wants to pay {order.paymentMethod === 'cod' ? 'in cash' : 'with bKash'}.</p> : null}
         </section>
 
-        <PaymentPanel order={order} forOffice>
+        <PaymentPanel order={order} forOffice onChanged={setOrder}>
           <OfficePayment order={order} onChanged={setOrder} />
         </PaymentPanel>
       </div>

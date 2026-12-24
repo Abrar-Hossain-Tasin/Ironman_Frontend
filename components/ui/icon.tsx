@@ -1,5 +1,6 @@
 import {
   AlertOctagon,
+  Banknote,
   BriefcaseBusiness,
   Check,
   Circle,
@@ -30,6 +31,7 @@ import type { LucideIcon } from 'lucide-react'
 
 const icons: Record<string, LucideIcon> = {
   AlertOctagon,
+  Banknote,
   BriefcaseBusiness,
   Check,
   Circle,

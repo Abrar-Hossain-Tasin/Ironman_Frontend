@@ -86,6 +86,7 @@ export function AdminPayments() {
                 <p>
                   <OrderLink payment={payment} />, {payment.customer}. {momentText(payment.collectedAt)}, from {payment.paidBy}, taken by {payment.collectedBy}
                   {payment.checkedBy ? `, checked by ${payment.checkedBy}` : ''}
+                  {payment.cashIsWith ? `. Now ${payment.cashIsWith}` : ''}
                 </p>
                 {payment.note ? <p>“{payment.note}”</p> : null}
               </div>

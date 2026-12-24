@@ -8,13 +8,17 @@ import { Field, inputStyle, labelStyle, plainButton } from '@/components/ui/form
 import { dayText, timeText } from '@/lib/days'
 import type { Bill as BillNumbers } from '@/lib/price-rule'
 import { cn, formatBdt, localPhone } from '@/lib/utils'
-import type { AddressResponse, CouponResponse, DayResponse, Finish, PaymentMethod, ShopNumbersResponse } from '@/types'
+import type { AddressResponse, CouponResponse, DayResponse, Finish, PaymentMethod, QuoteResponse, ShopNumbersResponse } from '@/types'
 
 type Visit = { place?: AddressResponse; day?: DayResponse; windowId?: number }
 
 type BookingReviewProps = {
   items: { clothingTypeName: string; serviceCategoryName: string; quantity: number; finish: Finish; notes: string; subtotal: number }[]
   bill: BillNumbers
+  /** The answer of the backend, with the credits of the customer. */
+  quote: QuoteResponse | null
+  useCredit: boolean
+  onUseCredit: (use: boolean) => void
   numbers: ShopNumbersResponse
   pickup: Visit
   back: Visit
@@ -30,7 +34,7 @@ type BookingReviewProps = {
 
 /** Everything once more, before the last button. */
 export function BookingReview(props: BookingReviewProps) {
-  const { items, bill, numbers, pickup, back, paymentMethod, onPaymentMethod, onEdit } = props
+  const { items, bill, quote, numbers, pickup, back, paymentMethod, onPaymentMethod, onEdit } = props
   return (
     <div className="space-y-6">
       <div>
@@ -67,7 +71,9 @@ export function BookingReview(props: BookingReviewProps) {
 
       <Coupon coupons={props.coupons} code={props.couponCode} onCoupon={props.onCoupon} />
 
-      <Bill services={bill.services} delivery={bill.delivery} freeDeliveryFrom={numbers.freeDeliveryFrom} discount={bill.discount} couponCode={props.couponCode} total={bill.total} />
+      {quote?.credits.length ? <Credits quote={quote} used={props.useCredit} onUse={props.onUseCredit} /> : null}
+
+      <Bill services={bill.services} delivery={bill.delivery} freeDeliveryFrom={numbers.freeDeliveryFrom} discount={bill.discount} couponCode={props.couponCode} credit={bill.credit} total={bill.total} />
       <p className="text-sm text-gray-600">
         The total changes only if the delivery man counts another number of pieces at your door. You say yes to the new total first.
       </p>
@@ -111,6 +117,29 @@ function PayBy({ active, title, text, onChoose }: { active: boolean; title: stri
       <span className="block font-bold text-ironman-navy">{title}</span>
       <span className="mt-1 block text-sm text-gray-700">{text}</span>
     </button>
+  )
+}
+
+/** Used by itself. The customer can keep it, for example if a big credit would be lost on a small order. */
+function Credits({ quote, used, onUse }: { quote: QuoteResponse; used: boolean; onUse: (use: boolean) => void }) {
+  const all = quote.credits.reduce((sum, credit) => sum + credit.amount, 0)
+  return (
+    <div className="rounded-lg bg-ironman-navy-50 px-3 py-3 text-sm text-gray-700" role="group" aria-label="Your credit">
+      <label className="flex min-h-11 items-center gap-3 font-semibold text-ironman-navy">
+        <input type="checkbox" className="h-5 w-5 focus-ring" checked={used} onChange={(event) => onUse(event.target.checked)} />
+        Use your credit of {formatBdt(all)}
+      </label>
+      <ul>
+        {quote.credits.map((credit) => (
+          <li key={credit.id}>
+            {formatBdt(credit.amount)}: “{credit.reason}”, until {dayText(credit.expiresOn, false)}
+          </li>
+        ))}
+      </ul>
+      {used && quote.creditLost > 0 ? (
+        <p className="mt-1 font-semibold text-yellow-800">A credit is good for one order. {formatBdt(quote.creditLost)} of it would be lost here. You can keep it for a bigger order.</p>
+      ) : null}
+    </div>
   )
 }
 

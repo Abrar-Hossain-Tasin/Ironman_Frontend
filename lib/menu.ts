@@ -12,12 +12,13 @@ const customerMenu: MenuItem[] = [
 
 const account: MenuItem = { href: '/account', label: 'My account', icon: 'UserRound' }
 
-const deliveryMenu: MenuItem[] = [{ href: '/delivery/dashboard', label: 'Dashboard', icon: 'LayoutDashboard' }, account]
+const deliveryMenu: MenuItem[] = [{ href: '/delivery/dashboard', label: 'Dashboard', icon: 'LayoutDashboard' }, { href: '/delivery/cash', label: 'My cash', icon: 'Banknote' }, account]
 
 const shopMenu: MenuItem[] = [{ href: '/worker/dashboard', label: 'Dashboard', icon: 'LayoutDashboard' }, account]
 
 const officeMenu: MenuItem[] = [
   { href: '/admin/dashboard', label: 'Dashboard', icon: 'LayoutDashboard' },
+  { href: '/money', label: 'Money', icon: 'Banknote', right: 'SEE_MONEY' },
   { href: '/admin/orders', label: 'Orders', icon: 'ListChecks' },
   { href: '/admin/assignments', label: 'Plan visits', icon: 'Truck', right: 'PLAN_WORK' },
   { href: '/admin/phones', label: 'Phones', icon: 'Smartphone', right: 'PLAN_WORK' },
@@ -27,8 +28,11 @@ const officeMenu: MenuItem[] = [
   { href: '/admin/staff', label: 'Staff', icon: 'UserRound', right: 'STAFF_ACCOUNTS' },
   { href: '/admin/coupons', label: 'Coupons', icon: 'WalletCards', right: 'COUPONS' },
   { href: '/admin/issues', label: 'Issues', icon: 'AlertOctagon', right: 'CLAIMS' },
-  { href: '/admin/refunds', label: 'Refunds', icon: 'WalletCards', right: 'REFUNDS' },
   { href: '/admin/payments', label: 'Payments', icon: 'WalletCards', right: 'CHECK_PAYMENTS' },
+  { href: '/admin/cash', label: 'Cash', icon: 'Banknote', right: 'CASH' },
+  { href: '/admin/expenses', label: 'Expenses', icon: 'WalletCards', right: 'EXPENSES' },
+  { href: '/admin/wages', label: 'Wages', icon: 'WalletCards', right: 'SEE_PAY' },
+  { href: '/admin/refunds', label: 'Refunds', icon: 'WalletCards', right: 'REFUNDS' },
   { href: '/admin/pricing', label: 'Pricing', icon: 'WalletCards', right: 'PRICES' },
   { href: '/admin/ironing', label: 'Ironing', icon: 'Shirt', right: 'SEE_PAY' },
   { href: '/admin/reports', label: 'Reports', icon: 'PackageCheck', right: 'REPORTS' },

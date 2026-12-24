@@ -7,7 +7,7 @@ import { Dialog, Field, inputStyle, plainButton, ReasonField } from '@/component
 import { TableSkeleton } from '@/components/ui/skeleton'
 import { apiFetch } from '@/lib/api'
 import { useRight } from '@/lib/auth-store'
-import { clockText, dayText, today } from '@/lib/days'
+import { clockText, dayText, momentText, today } from '@/lib/days'
 import { pieces } from '@/lib/orders'
 import { useAction } from '@/lib/use-action'
 import { useRefresh } from '@/lib/use-refresh'
@@ -59,7 +59,7 @@ export function IroningCounts({ onlyMine = false }: { onlyMine?: boolean }) {
             {count.amount !== null ? <span className="ml-3 text-xl">{formatBdt(count.amount)}</span> : null}
           </p>
           <p className="text-sm text-gray-700">
-            Good, and paid. {count.sentBack ? `${count.sentBack} came back by the ironer's own fault, so they are not in this number.` : 'Nothing came back by the ironer’s own fault.'}
+            Good, and they count for the pay. {count.sentBack ? `${count.sentBack} came back by the ironer's own fault, so they are not in this number.` : 'Nothing came back by the ironer’s own fault.'}
           </p>
           {count.withoutRate && count.amount !== null ? <p className="mt-1 text-sm font-semibold text-yellow-800">No rate yet for {pieces(count.withoutRate)}, so the money is not complete. The owner sets the rates.</p> : null}
           {count.atThePacker ? <p className="mt-1 text-sm font-semibold text-ironman-navy">{pieces(count.atThePacker)} at the packer now, not checked yet and not in this number.</p> : null}
@@ -78,6 +78,18 @@ export function IroningCounts({ onlyMine = false }: { onlyMine?: boolean }) {
               </li>
             ))}
           </ul>
+          {count.paid.length ? (
+            <div className="mt-3 border-t border-ironman-navy-100 pt-3 text-sm text-gray-700">
+              <h3 className="font-bold text-ironman-navy">What you were paid</h3>
+              <ul>
+                {count.paid.map((one) => (
+                  <li key={one.at}>
+                    <strong className="text-ironman-navy">{formatBdt(one.amount)}</strong> for {dayText(one.from, false)} to {dayText(one.until, false)}, given {momentText(one.at)} by {one.paidBy}
+                  </li>
+                ))}
+              </ul>
+            </div>
+          ) : null}
         </article>
       ))}
     </section>

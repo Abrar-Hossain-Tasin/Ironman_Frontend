@@ -1,6 +1,8 @@
 // Auto-aligned with backend DTOs in com.ironman.dto.*.
 // When the backend evolves, mirror the change here in the same PR.
 
+import type { CreditResponse, WagePaid } from '@/types/money'
+
 export type UserRole =
   | 'customer'
   | 'delivery_man'
@@ -38,6 +40,11 @@ export type Right =
   | 'PRICES'
   | 'CHECK_PAYMENTS'
   | 'REFUNDS'
+  | 'CREDITS'
+  | 'CASH'
+  | 'FORGIVE_SHORTAGE'
+  | 'EXPENSES'
+  | 'SEE_MONEY'
   | 'PAY_LATER'
   | 'COUPONS'
   | 'REPORTS'
@@ -113,6 +120,8 @@ export type PaymentResponse = {
   collectedAt: string
   checkedBy: string | null
   checkedAt: string | null
+  /** Who has the cash now, or where it is. Only for cash. */
+  cashIsWith: string | null
   note: string | null
 }
 
@@ -473,6 +482,12 @@ export type QuoteResponse = {
   freeDeliveryFrom: number
   discountAmount: number
   couponCode: string | null
+  /** What the credits take off. */
+  creditAmount: number
+  /** A credit is good for one order, so this rest of it would be gone. */
+  creditLost: number
+  /** Everything the customer can use today. */
+  credits: CreditResponse[]
   total: number
   serviceDays: number
   /** Null, if no pickup day was sent. */
@@ -726,6 +741,8 @@ export type IroningCount = {
   /** Ironed, and not checked yet. */
   atThePacker: number
   days: { day: string; pieces: number; sentBack: number; amount: number | null }[]
+  /** The last wages, only in the own count. */
+  paid: WagePaid[]
 }
 
 /** One line of the notebook. Struck: why it does not count any more. */

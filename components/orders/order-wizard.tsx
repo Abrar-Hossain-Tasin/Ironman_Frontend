@@ -117,6 +117,7 @@ function Booking({ userId, catalog, again, onCatalog }: BookingProps) {
   const [paymentMethod, setPaymentMethod] = useState<PaymentMethod>(again?.paymentMethod ?? draft.paymentMethod ?? 'cod')
   const [specialInstructions, setSpecialInstructions] = useState(again?.specialInstructions ?? draft.specialInstructions ?? '')
   const [couponCode, setCouponCode] = useState<string | null>(draft.couponCode ?? null)
+  const [useCredit, setUseCredit] = useState(true)
   const [newAddressFor, setNewAddressFor] = useState<'pickup' | 'return' | null>(null)
   const { days, error: daysError, later, reload: reloadDays } = useDays()
   const { busy, run } = useAction()
@@ -143,12 +144,12 @@ function Booking({ userId, catalog, again, onCatalog }: BookingProps) {
   const services = servicesTotal(priced)
   const offer = coupons.find((coupon) => coupon.code === couponCode)
   const ownBill = billOf(services, numbers, 0, offer ? couponDiscount(services, offer) : 0)
-  const { quote, checking, forget } = useQuote(priced, couponCode, (message) => {
+  const { quote, last, checking, forget } = useQuote(priced, couponCode, useCredit, (message) => {
     toast.error(message)
     setCouponCode(null)
   })
   const bill = quote
-    ? { ...ownBill, services: quote.servicesTotal, delivery: quote.deliveryCharge, discount: quote.discountAmount, total: quote.total }
+    ? { ...ownBill, services: quote.servicesTotal, delivery: quote.deliveryCharge, discount: quote.discountAmount, credit: quote.creditAmount, total: quote.total }
     : ownBill
 
   // ── When ───────────────────────────────────────────────────────────────────
@@ -185,6 +186,7 @@ function Booking({ userId, catalog, again, onCatalog }: BookingProps) {
           specialInstructions: specialInstructions.trim() || null,
           paymentMethod,
           couponCode,
+          useCredit,
           items: requestOf(priced),
           total: quote.total
         }
@@ -287,6 +289,9 @@ function Booking({ userId, catalog, again, onCatalog }: BookingProps) {
             onPaymentMethod={setPaymentMethod}
             coupons={coupons}
             couponCode={couponCode}
+            quote={last}
+            useCredit={useCredit}
+            onUseCredit={setUseCredit}
             onCoupon={setCouponCode}
             specialInstructions={specialInstructions}
             onSpecialInstructions={setSpecialInstructions}
@@ -347,8 +352,8 @@ function requestOf(lines: CartLine[]) {
 }
 
 /** The price of the backend, a moment after the last tap. Null, while it does not fit to what is chosen. */
-function useQuote(lines: CartLine[], couponCode: string | null, onRefused: (message: string) => void) {
-  const asked = lines.length ? JSON.stringify({ items: requestOf(lines).map((line) => ({ ...line, notes: null })), couponCode }) : null
+function useQuote(lines: CartLine[], couponCode: string | null, useCredit: boolean, onRefused: (message: string) => void) {
+  const asked = lines.length ? JSON.stringify({ items: requestOf(lines).map((line) => ({ ...line, notes: null })), couponCode, useCredit }) : null
   const [answer, setAnswer] = useState<{ asked: string; quote: QuoteResponse } | null>(null)
   const refused = useRef(onRefused)
   useEffect(() => {
@@ -371,5 +376,6 @@ function useQuote(lines: CartLine[], couponCode: string | null, onRefused: (mess
     }
   }, [wanted])
 
-  return { quote, checking: Boolean(wanted), forget: () => setAnswer(null) }
+  // The box of the credits stays on the screen while the price is asked again
+  return { quote, last: answer?.quote ?? null, checking: Boolean(wanted), forget: () => setAnswer(null) }
 }

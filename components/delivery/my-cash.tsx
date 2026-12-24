@@ -1,0 +1,157 @@
+'use client'
+
+import { useCallback, useEffect, useState, type FormEvent } from 'react'
+import { EnvelopeCard } from '@/components/money/envelope-card'
+import { Choice } from '@/components/ui/choice'
+import { Dialog, Field, inputStyle, mainButton } from '@/components/ui/form'
+import { DetailSkeleton } from '@/components/ui/skeleton'
+import { apiFetch } from '@/lib/api'
+import { useAuthStore } from '@/lib/auth-store'
+import { clockText, dayOf, dayText, momentText, today } from '@/lib/days'
+import { amountInput } from '@/lib/money'
+import { useTapList, waitingOf } from '@/lib/tap-list'
+import { useAction } from '@/lib/use-action'
+import { useRefresh } from '@/lib/use-refresh'
+import { formatBdt } from '@/lib/utils'
+import type { MyCashResponse } from '@/types/money'
+
+/** What should be in the pocket now, order by order, and the envelope at the end of the shift. */
+export function MyCash() {
+  const userId = useAuthStore((state) => state.user?.id)
+  const taps = useTapList((state) => state.taps)
+  const waiting = waitingOf(taps, userId)
+  const [mine, setMine] = useState<MyCashResponse | null>(null)
+  const [error, setError] = useState<string | null>(null)
+  const [closing, setClosing] = useState(false)
+
+  const load = useCallback(async () => {
+    try {
+      setMine(await apiFetch<MyCashResponse>('/delivery/cash'))
+      setError(null)
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Your cash could not be loaded.')
+    }
+  }, [])
+  // What waits on this phone changes the list as soon as it is sent
+  useEffect(() => {
+    void load()
+  }, [load, waiting.length])
+  useRefresh(load, 30, !closing)
+
+  const onThePhone = waiting.reduce((sum, tap) => sum + (tap.action === 'handover' ? Number(tap.body.cash ?? 0) : 0), 0)
+  const waits = waiting.length ? (
+    <p className="rounded-lg bg-yellow-50 px-3 py-2 font-semibold text-ironman-navy">
+      {waiting.length} {waiting.length === 1 ? 'step waits' : 'steps wait'} on this phone{onThePhone ? `, with ${formatBdt(onThePhone)} in cash` : ''}. {onThePhone ? 'This cash is not in the list yet, but it is in your pocket.' : ''}
+    </p>
+  ) : null
+
+  if (!mine) {
+    return error ? (
+      <div className="mx-auto max-w-xl space-y-4">
+        {waits}
+        <p className="rounded-lg bg-white p-5 font-semibold text-ironman-red shadow-soft">{error}</p>
+      </div>
+    ) : (
+      <DetailSkeleton />
+    )
+  }
+
+  const pocket = mine.expected + onThePhone
+  return (
+    <div className="mx-auto max-w-xl space-y-5">
+      <section className="rounded-lg bg-white p-5 shadow-soft" aria-label="In your pocket">
+        <p className="font-semibold text-ironman-navy">Should be in your pocket now</p>
+        <p className="text-4xl font-bold text-ironman-navy">{formatBdt(pocket)}</p>
+        <ul className="mt-3 space-y-1 text-gray-700">
+          {mine.change > 0 ? <Line text="Change you got from the shop" amount={mine.change} /> : null}
+          {mine.before !== 0 ? <Line text={mine.before > 0 ? 'Still open from an earlier envelope' : 'Too much in an earlier envelope'} amount={mine.before} /> : null}
+          {onThePhone ? <Line text="On this phone, not sent yet" amount={onThePhone} /> : null}
+        </ul>
+        {mine.before > 0 ? <p className="mt-2 text-sm text-gray-600">What is still open: count it together with the accounts admin. Nobody takes it from your pay.</p> : null}
+        {mine.expected !== 0 ? (
+          <button type="button" className={`${mainButton} mt-4 w-full text-base`} onClick={() => setClosing(true)}>
+            Close the envelope
+          </button>
+        ) : null}
+      </section>
+      {waits}
+      {error ? <p className="font-semibold text-ironman-red">No internet. This is what the page knew before.</p> : null}
+
+      <section aria-label="Order by order">
+        <h2 className="mb-2 font-bold text-ironman-navy">Taken at the door</h2>
+        {mine.lines.length === 0 ? <p className="rounded-lg bg-white p-4 text-gray-700 shadow-soft">No cash since your last envelope.</p> : null}
+        <ul className="space-y-2">
+          {mine.lines.map((line) => (
+            <li key={line.orderId + line.at} className="flex items-center justify-between gap-3 rounded-lg border border-ironman-navy-100 bg-white p-3">
+              <span className="text-gray-700">
+                <strong className="text-lg text-ironman-navy">{line.orderNumber.slice(-4)}</strong>, {line.paidBy}, {dayOf(line.at) === today() ? clockText(line.at) : momentText(line.at)}
+                {line.toCheck ? <span className="block text-sm text-yellow-800">The office asks you about this one.</span> : null}
+              </span>
+              <strong className="whitespace-nowrap text-ironman-navy">{formatBdt(line.amount)}</strong>
+            </li>
+          ))}
+        </ul>
+      </section>
+
+      {mine.envelopes.length ? (
+        <section aria-label="My envelopes">
+          <h2 className="mb-2 font-bold text-ironman-navy">My envelopes</h2>
+          <ul className="space-y-3">
+            {mine.envelopes.map((envelope) => (
+              <EnvelopeCard key={envelope.id} envelope={envelope} title={dayText(envelope.day)}>
+                {envelope.red ? <p className="mt-2 font-semibold text-ironman-navy">Please count it together with {envelope.countedBy} at the start of your next shift.</p> : null}
+              </EnvelopeCard>
+            ))}
+          </ul>
+        </section>
+      ) : null}
+      {closing ? <CloseEnvelope mine={mine} pocket={pocket} waiting={waiting.length} onRefused={load} onClose={() => (setClosing(false), void load())} /> : null}
+    </div>
+  )
+}
+
+function Line({ text, amount }: { text: string; amount: number }) {
+  return (
+    <li className="flex justify-between gap-3">
+      <span>{text}</span>
+      <strong className="whitespace-nowrap text-ironman-navy">{formatBdt(amount)}</strong>
+    </li>
+  )
+}
+
+/** The amount is typed, not taken over, so that everybody really counts. */
+function CloseEnvelope({ mine, pocket, waiting, onRefused, onClose }: { mine: MyCashResponse; pocket: number; waiting: number; onRefused: () => Promise<void>; onClose: () => void }) {
+  const [amount, setAmount] = useState('')
+  const [handedTo, setHandedTo] = useState<'box' | 'accounts'>('box')
+  const [note, setNote] = useState('')
+  const { busy, run } = useAction()
+  const difference = amount === '' ? 0 : Math.round((Number(amount) - pocket) * 100) / 100
+
+  async function save(event: FormEvent) {
+    event.preventDefault()
+    const worked = await run(() => apiFetch('/delivery/cash/envelopes', { method: 'POST', body: { expected: mine.expected, amount: Number(amount), handedTo, note: note.trim() || null, waiting } }), 'The envelope is closed')
+    // Refused: the list can have changed meanwhile, so the page shows the new one and the typed amount stays
+    await (worked ? onClose() : onRefused())
+  }
+
+  return (
+    <Dialog title="Close the envelope" save={busy ? 'Saving…' : 'It is closed'} busy={busy} onSubmit={(event) => void save(event)} onClose={onClose}>
+      <p className="text-gray-700">
+        Put everything into it, also the change: <strong className="text-ironman-navy">{formatBdt(pocket)}</strong>. Write your name, the date and the amount on it.
+      </p>
+      <Field label="Count it. How much is in it?">
+        <input {...amountInput} min={0.01} autoFocus className={`${inputStyle} text-xl font-bold`} value={amount} onChange={(event) => setAmount(event.target.value)} />
+      </Field>
+      {difference !== 0 ? (
+        <p className="rounded-lg bg-yellow-50 px-3 py-2 font-semibold text-ironman-navy" role="status">
+          That is {formatBdt(Math.abs(difference))} {difference < 0 ? 'less' : 'more'}. Please count once more. If it stays like that, close it anyway and write what you know.
+        </p>
+      ) : null}
+      <Choice label="Where does it go?" options={[['box', 'Into the box with the slot'], ['accounts', 'To the accounts admin']]} chosen={[handedTo]} onChoose={setHandedTo} />
+      <Field label={difference !== 0 ? 'What do you know about it?' : 'Note (optional)'}>
+        <input className={inputStyle} maxLength={200} value={note} onChange={(event) => setNote(event.target.value)} />
+      </Field>
+      {waiting ? <p className="text-sm text-gray-700">{waiting} {waiting === 1 ? 'step still waits' : 'steps still wait'} on this phone. The office sees that, and the cash of it joins this envelope later by itself.</p> : null}
+    </Dialog>
+  )
+}

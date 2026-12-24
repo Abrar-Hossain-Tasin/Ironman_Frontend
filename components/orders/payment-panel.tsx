@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from 'react'
 import { Download, Mail } from 'lucide-react'
+import { MoneyBack } from '@/components/orders/money-back'
 import { plainButton } from '@/components/ui/form'
 import { PaymentBadge } from '@/components/ui/status-badge'
 import { apiFetch, loadFile } from '@/lib/api'
@@ -15,11 +16,12 @@ type PaymentPanelProps = {
   order: OrderResponse
   /** The office sees who took the money, and what was struck out. */
   forOffice?: boolean
+  onChanged?: (order: OrderResponse) => void
   children?: React.ReactNode
 }
 
 /** What is paid, what is due, and the receipt. */
-export function PaymentPanel({ order, forOffice = false, children }: PaymentPanelProps) {
+export function PaymentPanel({ order, forOffice = false, onChanged, children }: PaymentPanelProps) {
   const { money } = order
   const [payments, setPayments] = useState<PaymentResponse[]>([])
   const { busy, run } = useAction()
@@ -56,6 +58,7 @@ export function PaymentPanel({ order, forOffice = false, children }: PaymentPane
                   {momentText(payment.collectedAt)}, from {payment.paidBy}
                   {payment.collectedBy !== payment.paidBy ? `, taken by ${payment.collectedBy}` : ''}
                   {forOffice && payment.checkedBy ? `, checked by ${payment.checkedBy}` : ''}
+                  {forOffice && payment.cashIsWith ? `. Now ${payment.cashIsWith}` : ''}
                 </p>
                 {forOffice && payment.note ? <p>“{payment.note}”</p> : null}
               </div>
@@ -66,6 +69,7 @@ export function PaymentPanel({ order, forOffice = false, children }: PaymentPane
       ) : null}
 
       {children}
+      <MoneyBack order={order} onChanged={onChanged} />
 
       {hasReceipt ? (
         <div className="mt-4 flex flex-wrap gap-2">

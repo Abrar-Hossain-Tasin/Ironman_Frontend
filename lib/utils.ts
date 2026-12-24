@@ -5,7 +5,8 @@ export function cn(...inputs: ClassValue[]) {
 }
 
 export function formatBdt(amount: number) {
-  return `BDT ${amount.toLocaleString('en-BD', { minimumFractionDigits: Number.isInteger(amount) ? 0 : 2 })}`
+  // "+ 0" makes a plain zero of minus zero
+  return `BDT ${(amount + 0).toLocaleString('en-BD', { minimumFractionDigits: Number.isInteger(amount) ? 0 : 2 })}`
 }
 
 export function statusLabel(status: string) {

@@ -2,11 +2,12 @@
 
 import { useCallback, useEffect, useState, type FormEvent } from 'react'
 import { IroningCounts } from '@/components/shop/ironing-counts'
+import { Choice } from '@/components/ui/choice'
 import { Dialog, Field, inputStyle, plainButton, ReasonField } from '@/components/ui/form'
 import { TableSkeleton } from '@/components/ui/skeleton'
 import { apiFetch } from '@/lib/api'
 import { useRight } from '@/lib/auth-store'
-import { dayOf, dayText, today } from '@/lib/days'
+import { dayOf, dayText, momentText, today } from '@/lib/days'
 import { useAction } from '@/lib/use-action'
 import { formatBdt } from '@/lib/utils'
 import type { IroningRate } from '@/types'
@@ -77,6 +78,9 @@ export function AdminIroning() {
 
 function ChangeRate({ rate, onSaved, onClose }: { rate: IroningRate; onSaved: (rates: IroningRate[]) => void; onClose: () => void }) {
   const isFirst = rate.rate === null
+  const begins = rate.before.at(-1)?.from
+  const [when, setWhen] = useState<'now' | 'gap'>('now')
+  const isPast = isFirst || when === 'gap'
   const [amount, setAmount] = useState('')
   const [from, setFrom] = useState(() => `${today().slice(0, 8)}01`)
   const [reason, setReason] = useState('')
@@ -85,20 +89,21 @@ function ChangeRate({ rate, onSaved, onClose }: { rate: IroningRate; onSaved: (r
   function save(event: FormEvent) {
     event.preventDefault()
     void run(async () => {
-      onSaved(await apiFetch<IroningRate[]>(`/admin/ironing-rates/${rate.clothingTypeId}`, { method: 'PUT', body: { rate: Number(amount), from: isFirst ? from : null, reason: reason.trim() } }))
+      onSaved(await apiFetch<IroningRate[]>(`/admin/ironing-rates/${rate.clothingTypeId}`, { method: 'PUT', body: { rate: Number(amount), from: isPast ? from : null, reason: reason.trim() } }))
       onClose()
     }, 'Saved')
   }
 
   return (
     <Dialog title={`${rate.clothing}: pay for one piece`} save={busy ? 'Saving…' : 'Save'} busy={busy || !amount || !reason.trim()} onSubmit={save} onClose={onClose}>
-      <p className="text-sm text-gray-700">{isFirst ? 'There is no rate yet. The first one can also count for days that are over.' : `Today: ${formatBdt(rate.rate ?? 0)}. The new rate counts from now on.`}</p>
+      <p className="text-sm text-gray-700">{isFirst ? 'There is no rate yet. The first one can also count for days that are over.' : `Today: ${formatBdt(rate.rate ?? 0)}. What was ironed under it keeps it.`}</p>
       <Field label="Taka for one piece">
         <input className={inputStyle} type="number" inputMode="decimal" min="0.5" step="any" value={amount} onChange={(event) => setAmount(event.target.value)} autoFocus required />
       </Field>
-      {isFirst ? (
+      {!isFirst && begins ? <Choice label="For which work?" options={[['now', 'From now on'], ['gap', `Before ${momentText(begins)}, that has no rate`]]} chosen={[when]} onChoose={setWhen} /> : null}
+      {isPast ? (
         <Field label="Counts from">
-          <input className={inputStyle} type="date" max={today()} value={from} onChange={(event) => setFrom(event.target.value)} required />
+          <input className={inputStyle} type="date" max={when === 'gap' && begins ? dayOf(begins) : today()} value={from} onChange={(event) => setFrom(event.target.value)} required />
         </Field>
       ) : null}
       <ReasonField value={reason} onChange={setReason} often={isFirst ? ['First rate'] : ['New rate agreed', 'Typed by mistake']} />

@@ -18,7 +18,7 @@ type Line = {
 }
 
 /** Every count that said something else. */
-function Differences({ quantity, counted, inShop, pieces }: Line) {
+function Differences({ item: { quantity, counted, inShop, pieces } }: { item: Line }) {
   if (pieces == null) return null
   const others = [quantity === 0 ? 'not booked' : quantity !== pieces ? `${quantity} booked` : '', counted != null && counted !== pieces ? `${counted} at the door` : '', inShop != null && inShop !== pieces ? `${inShop} in the shop` : ''].filter(Boolean)
   return others.length ? <span className="font-normal text-gray-600"> ({others.join(', ')})</span> : null
@@ -33,7 +33,7 @@ export function ItemLines({ items }: { items: Line[] }) {
           <div>
             <p className="font-semibold text-ironman-navy">
               {item.pieces ?? item.quantity} × {item.clothingTypeName}, {item.serviceCategoryName}
-              <Differences {...item} />
+              <Differences item={item} />
             </p>
             <FinishPicture finish={item.finish} />
             {item.notes ? <p className="mt-0.5 text-gray-700">“{item.notes}”</p> : null}
