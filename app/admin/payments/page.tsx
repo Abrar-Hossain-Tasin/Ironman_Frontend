@@ -1,10 +1,10 @@
-import { AdminPayments } from '@/components/admin/admin-payments'
 import { PortalShell } from '@/components/layout/portal-shell'
+import { ComesLater } from '@/components/ui/comes-later'
 
 export default function AdminPaymentsPage() {
   return (
-    <PortalShell title="Payment Ledger" subtitle="Management panel" right="CHECK_PAYMENTS">
-      <AdminPayments />
+    <PortalShell title="Payments" subtitle="Office" right="CHECK_PAYMENTS">
+      <ComesLater what="Cash and bKash numbers of all orders" step="step 1.5" />
     </PortalShell>
   )
 }

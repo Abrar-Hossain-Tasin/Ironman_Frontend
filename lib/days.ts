@@ -1,0 +1,50 @@
+// Days are plain texts, "2026-12-25", the same as in the backend. A Date would turn them into another day
+// in some time zones. The clock of the shop counts, not the one of the phone.
+
+const inDhaka = new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Dhaka' })
+
+export function today() {
+  return inDhaka.format(new Date())
+}
+
+export function dayOf(moment: string) {
+  return inDhaka.format(new Date(moment))
+}
+
+export function addDays(day: string, count: number) {
+  const date = new Date(`${day}T00:00:00Z`)
+  date.setUTCDate(date.getUTCDate() + count)
+  return date.toISOString().slice(0, 10)
+}
+
+/** "Sat 26 Dec", or "Today" and "Tomorrow". */
+export function dayText(day: string, withWords = true) {
+  const now = today()
+  if (withWords && day === now) return 'Today'
+  if (withWords && day === addDays(now, 1)) return 'Tomorrow'
+  return new Date(`${day}T00:00:00Z`)
+    .toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'short', timeZone: 'UTC' })
+    .replace(',', '')
+}
+
+function hourText(time: string) {
+  const [hour, minute] = time.split(':').map(Number)
+  const clock = `${hour % 12 || 12}${minute ? `:${String(minute).padStart(2, '0')}` : ''}`
+  return `${clock} ${hour < 12 ? 'am' : 'pm'}`
+}
+
+/** "2 pm – 4 pm" */
+export function timeText(window: { startsAt: string; endsAt: string }) {
+  return `${hourText(window.startsAt)} – ${hourText(window.endsAt)}`
+}
+
+/** A moment as the shop's clock shows it: "26 Dec, 14:05". */
+export function momentText(moment: string) {
+  return new Date(moment).toLocaleString('en-GB', {
+    day: 'numeric',
+    month: 'short',
+    hour: '2-digit',
+    minute: '2-digit',
+    timeZone: 'Asia/Dhaka'
+  })
+}

@@ -21,24 +21,24 @@ type PortalShellProps = {
   children: ReactNode
 }
 
-function isActive(href: string, pathname: string | null) {
-  if (!pathname) return false
-  if (pathname === href) return true
-  // Treat child routes as active too (e.g. /admin/orders/[id] highlights /admin/orders).
-  return pathname.startsWith(href + '/')
+/** The page itself, or the nearest one above it: a single order lights up "Orders", a new order only "New Order". */
+function activeHref(hrefs: string[], pathname: string | null) {
+  const above = hrefs.filter((href) => pathname === href || pathname?.startsWith(href + '/'))
+  return above.sort((a, b) => b.length - a.length)[0]
 }
 
 export function PortalShell({ title, subtitle, right, children }: PortalShellProps) {
   const pathname = usePathname()
   const user = useAuthStore((state) => state.user)
   const nav = menuOf(user)
+  const current = activeHref(nav.map((item) => item.href), pathname)
   return (
     <div className="min-h-screen bg-ironman-navy-50">
       <aside className="fixed inset-y-0 left-0 hidden w-64 bg-ironman-navy text-white lg:block">
         <div className="flex h-16 items-center border-b border-white/10 px-6 text-xl font-bold">IRONMAN</div>
         <nav className="space-y-1 px-3 py-5">
           {nav.map((item) => {
-            const active = isActive(item.href, pathname)
+            const active = item.href === current
             return (
               <Link
                 key={item.href}
@@ -77,7 +77,7 @@ export function PortalShell({ title, subtitle, right, children }: PortalShellPro
           </div>
           <nav className="container-page flex gap-2 overflow-x-auto pb-3 lg:hidden" aria-label="Menu">
             {nav.map((item) => {
-              const active = isActive(item.href, pathname)
+              const active = item.href === current
               return (
                 <Link
                   key={item.href}

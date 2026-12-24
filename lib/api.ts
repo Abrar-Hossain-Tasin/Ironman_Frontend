@@ -146,6 +146,10 @@ export const endpoints = {
   clothingTypes: '/services/clothing-types',
   pricing: '/services/pricing',
   areas: '/services/areas',
+  /** What the delivery costs, and how to reach and to pay the shop. */
+  shopNumbers: '/services/numbers',
+  /** The next days with their times and the room that is left. */
+  days: (from?: string, count = 14) => `/services/slots?days=${count}${from ? `&from=${from}` : ''}`,
   adminPricing: '/admin/pricing',
   adminPricingHistory: '/admin/pricing/history',
   adminEndPrice: (id: string) => `/admin/pricing/${id}/end`,

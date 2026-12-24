@@ -2,13 +2,15 @@
 
 import Link from 'next/link'
 import { useEffect, useState } from 'react'
-import { AlertOctagon, ArrowLeft, ListChecks, MapPin, WalletCards } from 'lucide-react'
+import { AlertOctagon, ArrowLeft, ListChecks, MapPin } from 'lucide-react'
 import { toast } from 'sonner'
 import { MetricCard } from '@/components/ui/metric-card'
 import { DashboardSkeleton } from '@/components/ui/skeleton'
 import { StatusBadge } from '@/components/ui/status-badge'
 import { apiFetch, ApiError } from '@/lib/api'
 import { useAuthStore } from '@/lib/auth-store'
+import { momentText } from '@/lib/days'
+import { pieceCount, pieces } from '@/lib/orders'
 import { formatBdt, localPhone, statusLabel } from '@/lib/utils'
 import type { CustomerDetailResponse } from '@/types'
 
@@ -94,10 +96,9 @@ export function AdminCustomerDetail({ customerId }: Props) {
             </div>
           </header>
 
-          <div className="grid gap-4 md:grid-cols-4">
+          <div className="grid gap-4 md:grid-cols-3">
             <MetricCard label="Orders" value={String(data.orderCount)} icon="ListChecks" tone="red" />
-            <MetricCard label="Total spent" value={formatBdt(Number(data.totalSpent))} icon="WalletCards" tone="navy" />
-            <MetricCard label="Total paid" value={formatBdt(Number(data.totalPaid))} icon="PackageCheck" />
+            <MetricCard label="Ordered for" value={formatBdt(Number(data.totalSpent))} icon="WalletCards" tone="navy" />
             <MetricCard
               label="Open issues"
               value={String(data.openIssues)}
@@ -105,12 +106,6 @@ export function AdminCustomerDetail({ customerId }: Props) {
               tone={data.openIssues > 0 ? 'red' : 'navy'}
             />
           </div>
-
-          {Number(data.totalRefunded) > 0 ? (
-            <p className="rounded-lg bg-amber-50 px-3 py-2 text-sm font-semibold text-amber-800">
-              Lifetime refunded: {formatBdt(Number(data.totalRefunded))}
-            </p>
-          ) : null}
 
           {data.addresses.length > 0 ? (
             <section className="rounded-lg border border-ironman-navy-100 bg-white p-5 shadow-soft">
@@ -156,8 +151,7 @@ export function AdminCustomerDetail({ customerId }: Props) {
                         {order.orderNumber}
                       </Link>
                       <p className="text-xs text-gray-600">
-                        {new Date(order.createdAt).toLocaleDateString()} · {order.items.length} item
-                        {order.items.length === 1 ? '' : 's'}
+                        {momentText(order.createdAt)}, {pieces(pieceCount(order))}
                       </p>
                     </div>
                     <div className="flex items-center gap-3">
@@ -168,49 +162,6 @@ export function AdminCustomerDetail({ customerId }: Props) {
                 ))}
               </ul>
             )}
-          </section>
-
-          <section className="rounded-lg border border-ironman-navy-100 bg-white p-5 shadow-soft">
-            <h3 className="flex items-center gap-2 text-lg font-bold text-ironman-navy">
-              <WalletCards className="h-5 w-5 text-ironman-red" aria-hidden />
-              Payments &amp; refunds
-            </h3>
-            <div className="mt-3 grid gap-4 md:grid-cols-2">
-              <div>
-                <p className="text-xs font-medium uppercase tracking-wide text-gray-500">Payments</p>
-                {data.payments.length === 0 ? (
-                  <p className="mt-1 text-sm text-gray-500">No payments recorded.</p>
-                ) : (
-                  <ul className="mt-1 space-y-1 text-sm">
-                    {data.payments.map((row) => (
-                      <li key={row.id} className="flex items-center justify-between">
-                        <span>
-                          {statusLabel(row.paymentType)} · {new Date(row.collectedAt).toLocaleDateString()}
-                        </span>
-                        <span className="font-semibold">{formatBdt(Number(row.amount))}</span>
-                      </li>
-                    ))}
-                  </ul>
-                )}
-              </div>
-              <div>
-                <p className="text-xs font-medium uppercase tracking-wide text-gray-500">Refunds</p>
-                {data.refunds.length === 0 ? (
-                  <p className="mt-1 text-sm text-gray-500">No refunds.</p>
-                ) : (
-                  <ul className="mt-1 space-y-1 text-sm">
-                    {data.refunds.map((row) => (
-                      <li key={row.id} className="flex items-center justify-between">
-                        <span>
-                          {statusLabel(row.status)} · {new Date(row.requestedAt).toLocaleDateString()}
-                        </span>
-                        <span className="font-semibold">{formatBdt(Number(row.amount))}</span>
-                      </li>
-                    ))}
-                  </ul>
-                )}
-              </div>
-            </div>
           </section>
 
           <section className="rounded-lg border border-ironman-navy-100 bg-white p-5 shadow-soft">

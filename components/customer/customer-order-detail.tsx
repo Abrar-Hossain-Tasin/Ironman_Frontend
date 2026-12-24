@@ -1,221 +1,129 @@
 'use client'
 
-import { useEffect, useState } from 'react'
-import { useRouter } from 'next/navigation'
+import Link from 'next/link'
+import { useCallback, useEffect, useState } from 'react'
 import { RefreshCw } from 'lucide-react'
-import { toast } from 'sonner'
-import { CodConfirmPanel } from '@/components/customer/cod-confirm-panel'
 import { OrderCancelPanel } from '@/components/customer/order-cancel-panel'
 import { OrderIssuesPanel } from '@/components/customer/order-issues-panel'
-import { OrderRefundsPanel } from '@/components/customer/order-refunds-panel'
-import { OrderReschedulePanel } from '@/components/customer/order-reschedule-panel'
 import { OrderReviewPanel } from '@/components/customer/order-review-panel'
-import { ReceiptPanel } from '@/components/customer/receipt-panel'
-import { OrderPaymentPanel } from '@/components/payments/order-payment-panel'
-import { PaymentLedger } from '@/components/payments/payment-ledger'
+import { Bill } from '@/components/orders/bill'
+import { ItemLines } from '@/components/orders/item-lines'
+import { MoveVisits } from '@/components/orders/move-visits'
+import { VisitCard } from '@/components/orders/visit-card'
 import { LiveLocationPanel } from '@/components/tracking/live-location-panel'
+import { plainButton } from '@/components/ui/form'
 import { DetailSkeleton } from '@/components/ui/skeleton'
 import { StatusBadge } from '@/components/ui/status-badge'
 import { TrackingTimeline } from '@/components/ui/tracking-timeline'
 import { apiFetch } from '@/lib/api'
-import { useAuthStore } from '@/lib/auth-store'
+import { dayText } from '@/lib/days'
+import { isOnTheRoad, pieceCount, pieces } from '@/lib/orders'
 import { useOrderLiveLocation } from '@/lib/use-live-location'
-import { formatBdt } from '@/lib/utils'
-import type { OrderResponse, OrderStatus, PaymentLedgerRow, TrackingEvent } from '@/types'
+import { useRefresh } from '@/lib/use-refresh'
+import type { OrderResponse, TrackingEvent } from '@/types'
 
-const LIVE_LOCATION_STATUSES = new Set<OrderStatus>([
-  'pickup_assigned',
-  'delivery_assigned',
-  'out_for_delivery'
-])
+const card = 'rounded-lg border border-ironman-navy-100 bg-white p-5 shadow-soft'
 
-// Closed states never allow reschedule, cancel, or COD handshake.
-const CLOSED_STATUSES = new Set<OrderStatus>(['delivered', 'cancelled', 'returned', 'disputed'])
-
-// Reschedule is meaningful until pickup; after that pickup slot is locked,
-// and the panel's own guardrails handle the delivery side.
-const RESCHEDULE_STATUSES = new Set<OrderStatus>([
-  'pending',
-  'confirmed',
-  'pickup_assigned',
-  'picked_up',
-  'in_wash',
-  'wash_complete',
-  'in_dry_clean',
-  'dry_clean_complete',
-  'waiting_for_iron',
-  'in_iron',
-  'iron_complete',
-  'ready',
-  'delivery_assigned',
-  'out_for_delivery'
-])
-
-// Cancel is only allowed while the order hasn't been picked up yet.
-const CANCEL_STATUSES = new Set<OrderStatus>(['pending', 'confirmed', 'pickup_assigned'])
-
-type CustomerOrderDetailProps = {
-  id: string
-}
-
-export function CustomerOrderDetail({ id }: CustomerOrderDetailProps) {
-  const router = useRouter()
-  const token = useAuthStore((state) => state.accessToken)
+export function CustomerOrderDetail({ id }: { id: string }) {
   const [order, setOrder] = useState<OrderResponse | null>(null)
   const [tracking, setTracking] = useState<TrackingEvent[]>([])
-  const [payments, setPayments] = useState<PaymentLedgerRow[]>([])
   const [error, setError] = useState<string | null>(null)
-  const liveLocation = useOrderLiveLocation(
-    order?.id,
-    token,
-    Boolean(order && LIVE_LOCATION_STATUSES.has(order.status))
-  )
+  const [moving, setMoving] = useState(false)
+  const onTheRoad = Boolean(order && isOnTheRoad(order))
+  const live = useOrderLiveLocation(order?.id, null, onTheRoad)
 
-  async function load() {
-    if (!token) return
-    const [nextOrder, nextTracking, nextPayments] = await Promise.all([
-      apiFetch<OrderResponse>(`/orders/${id}`, { token }),
-      apiFetch<TrackingEvent[]>(`/orders/${id}/tracking`, { token }),
-      apiFetch<PaymentLedgerRow[]>(`/orders/${id}/payments`, { token })
-    ])
-    setOrder(nextOrder)
-    setTracking(nextTracking)
-    setPayments(nextPayments)
-  }
-
-  useEffect(() => {
-    load().catch((err) => setError(err instanceof Error ? err.message : 'Could not load order'))
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [id, token])
+  const load = useCallback(async () => {
+    try {
+      const [nextOrder, nextTracking] = await Promise.all([
+        apiFetch<OrderResponse>(`/orders/${id}`),
+        apiFetch<TrackingEvent[]>(`/orders/${id}/tracking`)
+      ])
+      setOrder(nextOrder)
+      setTracking(nextTracking)
+      setError(null)
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'The order could not be loaded.')
+    }
+  }, [id])
 
   useEffect(() => {
-    if (error) toast.error(error)
-  }, [error])
+    void load()
+  }, [load])
+  useRefresh(load, 30, !moving)
 
-  function placeAgain() {
-    if (!order) return
-    router.push(`/customer/orders/new?reorder=${order.id}`)
-  }
+  if (!order) return error ? <p className={`${card} font-semibold text-ironman-red`}>{error}</p> : <DetailSkeleton />
 
-  const discount = order ? Number(order.discountAmount ?? 0) : 0
-  const subtotalFromItems = order
-    ? order.items.reduce((sum, item) => sum + Number(item.subtotal), 0)
-    : 0
-
-  const showReschedule = !!order && RESCHEDULE_STATUSES.has(order.status)
-  const showCod = !!order && order.paymentMethod === 'cod' && !CLOSED_STATUSES.has(order.status)
-  const balanceDue = order ? Math.max(0, Number(order.totalAmount) - Number(order.paidAmount)) : 0
-  const showPayment = !!order && balanceDue > 0 && !CLOSED_STATUSES.has(order.status)
-  const showReceipt =
-    !!order && (Number(order.paidAmount) > 0 || order.status === 'delivered' || order.codConfirmationStatus === 'delivery_confirmed')
-  const showReview = !!order && order.status === 'delivered'
-  const showIssues = !!order && (order.status === 'delivered' || order.status === 'disputed' || order.status === 'returned')
-  const showRefunds = !!order && (Number(order.paidAmount) > 0 || order.status === 'returned' || order.status === 'disputed')
-  const showCancel = !!order && CANCEL_STATUSES.has(order.status)
+  const cancelled = order.status === 'cancelled'
+  const isBack = order.status === 'delivered' || order.status === 'closed'
 
   return (
-    <>
-      {order ? (
-        <div className="grid grid-cols-1 gap-6 lg:grid-cols-[minmax(0,1fr)_380px]">
-          <section className="space-y-6">
-            <div className="rounded-lg border border-ironman-navy-100 bg-white p-5 shadow-soft">
-              <div className="flex flex-wrap items-start justify-between gap-3">
-                <div>
-                  <p className="text-xs font-medium uppercase tracking-wide text-gray-500">Order</p>
-                  <h2 className="text-xl font-bold text-ironman-navy">{order.orderNumber}</h2>
-                </div>
-                <div className="flex flex-wrap items-center gap-2">
-                  <button
-                    type="button"
-                    onClick={placeAgain}
-                    className="tap-target focus-ring inline-flex items-center gap-2 rounded-lg border border-ironman-navy-100 px-3 py-2 text-sm font-semibold text-ironman-navy hover:bg-ironman-navy-50"
-                  >
-                    <RefreshCw className="h-4 w-4" aria-hidden />
-                    Place again
-                  </button>
-                  <StatusBadge status={order.status} />
-                </div>
-              </div>
-              <dl className="mt-4 grid gap-4 sm:grid-cols-3">
-                <div>
-                  <dt className="text-xs uppercase tracking-wide text-gray-500">Items</dt>
-                  <dd className="mt-1 font-bold text-ironman-navy">
-                    {order.items.reduce((sum, item) => sum + item.quantity, 0)}
-                  </dd>
-                </div>
-                <div>
-                  <dt className="text-xs uppercase tracking-wide text-gray-500">Total</dt>
-                  <dd className="mt-1 font-bold text-ironman-navy">{formatBdt(Number(order.totalAmount))}</dd>
-                </div>
-                <div>
-                  <dt className="text-xs uppercase tracking-wide text-gray-500">Paid</dt>
-                  <dd className="mt-1 font-bold text-ironman-navy">{formatBdt(Number(order.paidAmount))}</dd>
-                </div>
-              </dl>
-              {discount > 0 ? (
-                <p className="mt-3 inline-flex items-center gap-2 rounded-full bg-emerald-50 px-3 py-1 text-xs font-semibold text-emerald-700">
-                  Coupon {order.couponCode ?? ''} · −{formatBdt(discount)} off (subtotal {formatBdt(subtotalFromItems)})
-                </p>
-              ) : null}
+    <div className="grid grid-cols-1 gap-6 lg:grid-cols-[minmax(0,1fr)_360px]">
+      <div className="space-y-6">
+        <section className={card}>
+          <div className="flex flex-wrap items-start justify-between gap-3">
+            <div>
+              <h2 className="text-xl font-bold text-ironman-navy">{order.orderNumber}</h2>
+              <p className="mt-1 text-gray-700">
+                {pieces(pieceCount(order))}
+                {cancelled || isBack ? '' : `, back on ${dayText(order.promisedDay, false)}`}
+              </p>
             </div>
-
-            {showReschedule ? (
-              <OrderReschedulePanel order={order} token={token} onRescheduled={(next) => setOrder(next)} />
+            <StatusBadge status={order.status} />
+          </div>
+          {cancelled ? (
+            <p className="mt-3 rounded-lg bg-ironman-red-50 px-3 py-2 text-sm font-semibold text-ironman-navy">
+              This order is cancelled. Nothing has to be paid.{order.cancelReason ? ` Reason: ${order.cancelReason}` : ''}
+            </p>
+          ) : (
+            <div className="mt-4 grid gap-3 sm:grid-cols-2">
+              <VisitCard visit={order.pickup} />
+              <VisitCard visit={order.delivery} />
+            </div>
+          )}
+          <div className="mt-4 flex flex-wrap gap-2">
+            {order.canMovePickup || order.canMoveDelivery ? (
+              <button type="button" onClick={() => setMoving(true)} className={plainButton}>
+                Change time or address
+              </button>
             ) : null}
+            <OrderCancelPanel order={order} onCancelled={() => void load()} />
+            <Link href={`/customer/orders/new?reorder=${order.id}`} className={`${plainButton} inline-flex items-center gap-2`}>
+              <RefreshCw className="h-4 w-4" aria-hidden />
+              Book again
+            </Link>
+          </div>
+        </section>
 
-            {showCod ? (
-              <CodConfirmPanel
-                order={order}
-                token={token}
-                onConfirmed={() => {
-                  void load()
-                }}
-              />
-            ) : null}
-
-            {showPayment ? (
-              <OrderPaymentPanel
-                order={order}
-                token={token}
-                onPaymentRecorded={() => {
-                  void load()
-                }}
-              />
-            ) : null}
-            {payments.length > 0 ? <PaymentLedger payments={payments} /> : null}
-
-            {showReceipt ? <ReceiptPanel order={order} token={token} /> : null}
-            {showReview ? <OrderReviewPanel order={order} token={token} /> : null}
-            {showIssues ? <OrderIssuesPanel order={order} token={token} /> : null}
-            {showRefunds ? <OrderRefundsPanel orderId={order.id} token={token} /> : null}
-            {showCancel ? (
-              <OrderCancelPanel
-                order={order}
-                token={token}
-                onCancelled={() => {
-                  void load()
-                }}
-              />
-            ) : null}
-          </section>
-
-          <section className="space-y-6">
-            <LiveLocationPanel
-              title="Delivery location"
-              location={liveLocation.location}
-              path={liveLocation.path}
-              state={liveLocation.state}
-              error={liveLocation.error}
+        <section className={card}>
+          <h2 className="font-bold text-ironman-navy">Clothes</h2>
+          <ItemLines items={order.items} />
+          {order.specialInstructions ? <p className="mt-2 rounded-lg bg-ironman-navy-50 px-3 py-2 text-sm text-gray-700">“{order.specialInstructions}”</p> : null}
+          <div className="mt-4">
+            <Bill
+              services={order.servicesTotal}
+              delivery={order.deliveryCharge}
+              extraTrips={order.extraTripCharge}
+              discount={order.discountAmount}
+              couponCode={order.couponCode}
+              credit={order.creditAmount}
+              total={order.totalAmount}
             />
+          </div>
+          {cancelled ? null : <p className="mt-2 text-sm text-gray-600">You want to pay {order.paymentMethod === 'cod' ? 'in cash' : 'with bKash'}.</p>}
+        </section>
 
-            <div className="rounded-lg border border-ironman-navy-100 bg-white p-5 shadow-soft">
-              <TrackingTimeline events={tracking} />
-            </div>
-          </section>
-        </div>
-      ) : (
-        <DetailSkeleton />
-      )}
-    </>
+        {isBack ? <OrderReviewPanel order={order} token={null} /> : null}
+        <OrderIssuesPanel order={order} token={null} />
+      </div>
+
+      <div className="space-y-6">
+        {onTheRoad ? <LiveLocationPanel title="Where the delivery man is" location={live.location} path={live.path} state={live.state} error={live.error} /> : null}
+        <section className={card}>
+          <TrackingTimeline events={tracking} />
+        </section>
+      </div>
+
+      {moving ? <MoveVisits order={order} onMoved={() => void load()} onClose={() => setMoving(false)} /> : null}
+    </div>
   )
 }

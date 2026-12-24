@@ -1,274 +1,125 @@
 'use client'
 
-import { useEffect, useMemo, useState } from 'react'
-import { ChevronLeft, ChevronRight, Download } from 'lucide-react'
-import { toast } from 'sonner'
+import Link from 'next/link'
+import { useState } from 'react'
+import { Download } from 'lucide-react'
 import { OrderTable } from '@/components/orders/order-table'
+import { inputStyle, plainButton } from '@/components/ui/form'
+import { Pager } from '@/components/ui/pager'
 import { TableSkeleton } from '@/components/ui/skeleton'
-import { apiFetch } from '@/lib/api'
-import { useAuthStore, useRight } from '@/lib/auth-store'
-import { orderToSummary } from '@/lib/mappers'
-import { formatBdt, localPhone, statusLabel } from '@/lib/utils'
+import { useRight } from '@/lib/auth-store'
+import { today } from '@/lib/days'
+import { activeStatuses, allStatuses, orderStatuses } from '@/lib/orders'
+import { useAction } from '@/lib/use-action'
+import { orderSearch, useOrderSearch, type OrderFilter } from '@/lib/use-order-search'
 import type { OrderResponse, OrderStatus } from '@/types'
 
-const STATUS_OPTIONS: OrderStatus[] = [
-  'pending',
-  'confirmed',
-  'pickup_assigned',
-  'picked_up',
-  'in_wash',
-  'wash_complete',
-  'in_dry_clean',
-  'dry_clean_complete',
-  'waiting_for_iron',
-  'in_iron',
-  'iron_complete',
-  'ready',
-  'delivery_assigned',
-  'out_for_delivery',
-  'delivered',
-  'delivery_failed',
-  'returned',
-  'disputed',
-  'cancelled'
-]
+/** What fits into one answer of the backend. */
+const LARGEST_PAGE = 100
+const nothing = { words: '', status: '' as OrderStatus | 'active' | '', from: '', to: '' }
 
-const PAGE_SIZE = 25
-
-function within(order: OrderResponse, from: string, to: string) {
-  if (!from && !to) return true
-  const created = order.createdAt.slice(0, 10)
-  if (from && created < from) return false
-  if (to && created > to) return false
-  return true
+function cell(value: string | number | null | undefined) {
+  let text = value == null ? '' : String(value)
+  // A spreadsheet would run a name that begins like a formula
+  if (/^[=+\-@\t]/.test(text) && typeof value === 'string') text = `'${text}`
+  return /[",\n]/.test(text) ? `"${text.replace(/"/g, '""')}"` : text
 }
 
-function csvEscape(value: string | number | null | undefined) {
-  const s = value == null ? '' : String(value)
-  if (s.includes(',') || s.includes('"') || s.includes('\n')) {
-    return `"${s.replace(/"/g, '""')}"`
-  }
-  return s
-}
-
-function downloadCsv(rows: OrderResponse[]) {
-  const header = [
-    'orderNumber',
-    'customer',
-    'phone',
-    'status',
-    'paymentMethod',
-    'paymentStatus',
-    'totalAmount',
-    'paidAmount',
-    'createdAt'
-  ].join(',')
-  const body = rows
-    .map((order) =>
-      [
-        order.orderNumber,
-        order.customer.fullName,
-        order.customer.phone,
-        order.status,
-        order.paymentMethod,
-        order.paymentStatus,
-        order.totalAmount,
-        order.paidAmount,
-        order.createdAt
-      ]
-        .map(csvEscape)
-        .join(',')
-    )
-    .join('\n')
-  const blob = new Blob([`${header}\n${body}`], { type: 'text/csv;charset=utf-8' })
-  const url = URL.createObjectURL(blob)
-  const a = document.createElement('a')
-  a.href = url
-  a.download = `ironman-orders-${new Date().toISOString().slice(0, 10)}.csv`
-  document.body.appendChild(a)
-  a.click()
-  a.remove()
+function download(orders: OrderResponse[]) {
+  const lines = orders.map((order) =>
+    [
+      order.orderNumber,
+      order.customer.fullName,
+      order.customer.phone?.replace(/^\+88/, ''),
+      orderStatuses[order.status].label,
+      order.pickup.day,
+      order.delivery.day,
+      order.paymentMethod,
+      order.servicesTotal,
+      order.deliveryCharge,
+      order.discountAmount,
+      order.totalAmount,
+      order.createdAt
+    ].map(cell).join(',')
+  )
+  const head = 'order,customer,phone,status,pickup day,return day,pays with,work,delivery charge,discount,total,booked at'
+  // The mark at the beginning tells a spreadsheet that Bangla names are in it
+  const url = URL.createObjectURL(new Blob([`\uFEFF${head}\n${lines.join('\n')}`], { type: 'text/csv;charset=utf-8' }))
+  const link = document.createElement('a')
+  link.href = url
+  link.download = `ironman-orders-${today()}.csv`
+  link.click()
   URL.revokeObjectURL(url)
 }
 
 export function AdminOrders() {
-  const token = useAuthStore((state) => state.accessToken)
-  const seesMoney = useRight('CHECK_PAYMENTS')
   const plansWork = useRight('PLAN_WORK')
-  const [orders, setOrders] = useState<OrderResponse[]>([])
-  const [loading, setLoading] = useState(false)
-  const [error, setError] = useState<string | null>(null)
-  const [status, setStatus] = useState<OrderStatus | ''>('')
-  const [from, setFrom] = useState('')
-  const [to, setTo] = useState('')
-  const [search, setSearch] = useState('')
-  const [page, setPage] = useState(0)
+  const [filter, setFilter] = useState(nothing)
+  const wanted: OrderFilter = { ...filter, status: filter.status === 'active' ? activeStatuses : filter.status ? [filter.status] : [] }
+  const { found, busy, error, page, setPage } = useOrderSearch(wanted, 25)
+  const { busy: exporting, run } = useAction()
 
-  useEffect(() => {
-    if (!token) return
-    let cancelled = false
-    setLoading(true)
-    setError(null)
-    const path = status ? `/admin/orders?status=${status}` : '/admin/orders'
-    apiFetch<OrderResponse[]>(path, { token })
-      .then((rows) => {
-        if (!cancelled) setOrders(rows)
-      })
-      .catch((err) => {
-        if (!cancelled) setError(err instanceof Error ? err.message : 'Could not load orders')
-      })
-      .finally(() => {
-        if (!cancelled) setLoading(false)
-      })
-    return () => {
-      cancelled = true
-    }
-  }, [status, token])
-
-  useEffect(() => {
-    setPage(0)
-  }, [status, from, to, search])
-
-  useEffect(() => {
-    if (error) toast.error(error)
-  }, [error])
-
-  const filtered = useMemo(() => {
-    const query = search.trim().toLowerCase()
-    return orders.filter((order) => {
-      if (!within(order, from, to)) return false
-      if (!query) return true
-      return (
-        order.orderNumber.toLowerCase().includes(query) ||
-        order.customer.fullName.toLowerCase().includes(query) ||
-        localPhone(order.customer.phone).includes(query) ||
-        order.customer.email?.toLowerCase().includes(query)
-      )
+  function exportAll() {
+    void run(async () => {
+      const orders: OrderResponse[] = []
+      for (let next = 0, pages = 1; next < pages; next++) {
+        const answer = await orderSearch(wanted, next, LARGEST_PAGE)
+        orders.push(...answer.content)
+        pages = answer.totalPages
+      }
+      download(orders)
     })
-  }, [orders, from, to, search])
-
-  const totalPages = Math.max(1, Math.ceil(filtered.length / PAGE_SIZE))
-  const safePage = Math.min(page, totalPages - 1)
-  const visible = filtered.slice(safePage * PAGE_SIZE, safePage * PAGE_SIZE + PAGE_SIZE)
-  const summaries = visible.map(orderToSummary)
-
-  const totalRevenue = filtered.reduce((sum, order) => sum + Number(order.totalAmount), 0)
-  const totalPaid = filtered.reduce((sum, order) => sum + Number(order.paidAmount), 0)
+  }
 
   return (
     <>
-      <div className="mb-4 grid gap-3 md:grid-cols-4 lg:grid-cols-5">
+      <div className="mb-4 grid gap-3 md:grid-cols-5">
         <input
-          className="tap-target rounded-lg border border-ironman-navy-100 bg-white px-3 py-2 focus-ring lg:col-span-2"
-          placeholder="Search by order #, customer name, phone, or email"
-          value={search}
-          onChange={(event) => setSearch(event.target.value)}
+          type="search"
+          className={`${inputStyle} mt-0 bg-white md:col-span-2`}
+          placeholder="Order number, name or phone number"
+          aria-label="Search"
+          value={filter.words}
+          onChange={(event) => setFilter({ ...filter, words: event.target.value })}
         />
-        <select
-          className="tap-target rounded-lg border border-ironman-navy-100 bg-white px-3 py-2 focus-ring"
-          value={status}
-          onChange={(event) => setStatus(event.target.value as OrderStatus | '')}
-        >
-          <option value="">All statuses</option>
-          {STATUS_OPTIONS.map((item) => (
-            <option key={item} value={item}>
-              {statusLabel(item)}
+        <select aria-label="Status" className={`${inputStyle} mt-0 bg-white`} value={filter.status} onChange={(event) => setFilter({ ...filter, status: event.target.value as typeof filter.status })}>
+          <option value="">All</option>
+          <option value="active">Not finished yet</option>
+          {allStatuses.map((status) => (
+            <option key={status} value={status}>
+              {orderStatuses[status].label}
             </option>
           ))}
         </select>
-        <input
-          className="tap-target rounded-lg border border-ironman-navy-100 bg-white px-3 py-2 focus-ring"
-          type="date"
-          value={from}
-          max={to || undefined}
-          onChange={(event) => setFrom(event.target.value)}
-          aria-label="From date"
-        />
-        <input
-          className="tap-target rounded-lg border border-ironman-navy-100 bg-white px-3 py-2 focus-ring"
-          type="date"
-          value={to}
-          min={from || undefined}
-          onChange={(event) => setTo(event.target.value)}
-          aria-label="To date"
-        />
+        <input type="date" aria-label="Booked from" className={`${inputStyle} mt-0 bg-white`} value={filter.from} max={filter.to || undefined} onChange={(event) => setFilter({ ...filter, from: event.target.value })} />
+        <input type="date" aria-label="Booked until" className={`${inputStyle} mt-0 bg-white`} value={filter.to} min={filter.from || undefined} onChange={(event) => setFilter({ ...filter, to: event.target.value })} />
       </div>
 
-      <div className="mb-4 flex flex-wrap items-center justify-between gap-3 text-xs text-gray-600">
-        <p>
-          {filtered.length} order{filtered.length === 1 ? '' : 's'}
-          {seesMoney ? (
-            <>
-              {' '}
-              · <span className="font-semibold text-ironman-navy">{formatBdt(totalRevenue)}</span> total ·{' '}
-              <span className="font-semibold text-emerald-700">{formatBdt(totalPaid)}</span> collected
-            </>
-          ) : null}
-        </p>
-        <div className="flex gap-2">
-          <button
-            type="button"
-            onClick={() => {
-              setStatus('')
-              setFrom('')
-              setTo('')
-              setSearch('')
-            }}
-            className="tap-target rounded-lg border border-ironman-navy-100 bg-white px-3 py-1.5 font-semibold text-ironman-navy hover:bg-ironman-navy-50"
-          >
-            Reset
-          </button>
-          <button
-            type="button"
-            onClick={() => downloadCsv(filtered)}
-            disabled={filtered.length === 0}
-            className="tap-target inline-flex items-center gap-1 rounded-lg bg-ironman-navy px-3 py-1.5 font-semibold text-white disabled:opacity-50"
-          >
-            <Download className="h-3.5 w-3.5" aria-hidden /> Export CSV
-          </button>
-          {plansWork ? (
-            <a
-              href="/admin/assignments"
-              className="tap-target inline-flex items-center justify-center rounded-lg bg-ironman-red px-3 py-1.5 font-semibold text-white"
-            >
-              Assignment board
-            </a>
-          ) : null}
-        </div>
+      <div className="mb-4 flex flex-wrap items-center gap-2">
+        <button type="button" onClick={() => setFilter(nothing)} className={plainButton}>
+          Show all
+        </button>
+        <button type="button" onClick={exportAll} disabled={exporting || !found?.totalElements} className={`${plainButton} inline-flex items-center gap-2`}>
+          <Download className="h-4 w-4" aria-hidden /> {exporting ? 'Loading…' : 'Download as CSV'}
+        </button>
+        {plansWork ? (
+          <Link href="/admin/assignments" className={`${plainButton} inline-flex items-center`}>
+            Plan the visits
+          </Link>
+        ) : null}
       </div>
 
-      {loading && orders.length === 0 ? (
+      {error ? <p className="font-semibold text-ironman-red">{error}</p> : null}
+      {!found ? (
         <TableSkeleton rows={8} />
-      ) : visible.length === 0 ? (
-        <p className="rounded-lg bg-white p-5 text-sm font-semibold text-ironman-navy shadow-soft">
-          No orders match the current filters.
-        </p>
+      ) : found.content.length === 0 ? (
+        <p className="rounded-lg bg-white p-5 text-sm font-semibold text-ironman-navy shadow-soft">There is no order like this.</p>
       ) : (
         <>
-          <OrderTable orders={summaries} baseHref="/admin/orders" />
-          <nav className="mt-4 flex flex-wrap items-center justify-between gap-3 text-sm" aria-label="Pagination">
-            <p className="text-gray-500">
-              Page {safePage + 1} of {totalPages}
-            </p>
-            <div className="flex items-center gap-2">
-              <button
-                type="button"
-                disabled={safePage === 0}
-                onClick={() => setPage((p) => Math.max(0, p - 1))}
-                className="focus-ring inline-flex items-center gap-1 rounded-lg border border-ironman-navy-100 bg-white px-3 py-1.5 font-semibold text-ironman-navy disabled:opacity-50"
-              >
-                <ChevronLeft className="h-4 w-4" aria-hidden /> Prev
-              </button>
-              <button
-                type="button"
-                disabled={safePage + 1 >= totalPages}
-                onClick={() => setPage((p) => p + 1)}
-                className="focus-ring inline-flex items-center gap-1 rounded-lg border border-ironman-navy-100 bg-white px-3 py-1.5 font-semibold text-ironman-navy disabled:opacity-50"
-              >
-                Next <ChevronRight className="h-4 w-4" aria-hidden />
-              </button>
-            </div>
-          </nav>
+          <OrderTable orders={found.content} baseHref="/admin/orders" withCustomer />
+          <Pager page={page} totalPages={found.totalPages} busy={busy} onPage={setPage}>
+            , {found.totalElements} {found.totalElements === 1 ? 'order' : 'orders'}
+          </Pager>
         </>
       )}
     </>

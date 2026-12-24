@@ -1,60 +1,72 @@
 import { Check } from 'lucide-react'
-import type { OrderStatus, PublicTrackingEvent, TrackingEvent } from '@/types'
-import { lifecycle } from '@/lib/statuses'
+import { momentText } from '@/lib/days'
+import { orderStatuses, partNames, partSteps } from '@/lib/orders'
 import { cn, statusLabel } from '@/lib/utils'
+import type { OrderStatus, PartStep, PublicTrackingEvent, TrackingEvent } from '@/types'
 
 type TrackingTimelineProps = {
   events: (PublicTrackingEvent & Partial<TrackingEvent>)[]
 }
 
+/** What every order still has before it, whatever it is. Which steps it needs in the shop depends on the services. */
+const milestones: OrderStatus[] = ['picked_up', 'in_shop', 'ready', 'out_for_delivery', 'delivered']
+const order = Object.keys(orderStatuses)
+
+function wordsOf(event: PublicTrackingEvent) {
+  if (event.part) return `${partNames[event.part]}: ${partSteps[event.status as PartStep]?.label ?? statusLabel(event.status)}`
+  return orderStatuses[event.status as OrderStatus]?.label ?? statusLabel(event.status)
+}
+
+/** What has happened, then in grey what comes. */
 export function TrackingTimeline({ events }: TrackingTimelineProps) {
-  const completed = new Set(events.map((event) => event.status))
-  const activeStatus = events.at(-1)?.status ?? 'pending'
+  const now = events.findLast((event) => !event.part)?.status ?? 'booked'
+  const over = ['delivered', 'closed', 'cancelled'].includes(now)
+  const toCome = over ? [] : milestones.filter((status) => order.indexOf(status) > order.indexOf(now))
+  const last = events.length - 1
 
   return (
-    <div className="space-y-0">
-      {lifecycle.map((status, index) => {
-        const event = events.find((item) => item.status === status)
-        const isComplete = completed.has(status) && status !== activeStatus
-        const isActive = status === activeStatus
-        const isPending = !event && !isActive
-
+    <ol>
+      {events.map((event, index) => {
+        const isNow = index === last && !over
         return (
-          <div key={status} className="grid grid-cols-[34px_1fr] gap-4">
-            <div className="flex flex-col items-center">
-              <div
-                className={cn(
-                  'mt-1 flex h-8 w-8 items-center justify-center rounded-full border-2',
-                  isComplete && 'border-ironman-navy bg-ironman-navy text-white',
-                  isActive && 'animate-pulse border-ironman-red bg-ironman-red text-white',
-                  isPending && 'border-gray-300 bg-white text-gray-400'
-                )}
-              >
-                {isComplete ? <Check className="h-4 w-4" aria-hidden /> : <span className="h-2 w-2 rounded-full bg-current" />}
-              </div>
-              {index < lifecycle.length - 1 ? <div className="min-h-12 w-px bg-ironman-navy-100" /> : null}
-            </div>
-            <div className="pb-6">
-              <p className={cn('font-semibold', isActive ? 'text-ironman-red' : isPending ? 'text-gray-400' : 'text-ironman-navy')}>
-                {event?.statusLabel ?? statusLabel(status as OrderStatus)}
-              </p>
-              <p className="mt-1 text-sm text-gray-600">
-                {event?.description ?? (isActive ? 'In progress' : event ? 'Done' : 'Waiting')}
-              </p>
-              {event ? (
-                <p className="mt-2 text-xs font-medium uppercase tracking-wide text-gray-500">
-                  {new Intl.DateTimeFormat('en-BD', {
-                    dateStyle: 'medium',
-                    timeStyle: 'short',
-                    timeZone: 'Asia/Dhaka'
-                  }).format(new Date(event.timestamp))}
-                  {event.updatedByName ? ` by ${event.updatedByName}` : ''}
-                </p>
-              ) : null}
-            </div>
-          </div>
+          <Step key={event.id ?? index} tone={isNow ? 'now' : 'done'} line={index < last || toCome.length > 0} label={wordsOf(event)}>
+            {event.description ? <p className="mt-1 whitespace-pre-line text-sm text-gray-600">{event.description}</p> : null}
+            <p className="mt-1 text-xs text-gray-500">
+              {momentText(event.timestamp)}
+              {event.updatedBy ? `, ${event.updatedBy}` : ''}
+            </p>
+          </Step>
         )
       })}
-    </div>
+      {toCome.map((status, index) => (
+        <Step key={status} tone="to-come" line={index < toCome.length - 1} label={orderStatuses[status].label} />
+      ))}
+    </ol>
+  )
+}
+
+type StepProps = { tone: 'done' | 'now' | 'to-come'; line: boolean; label: string; children?: React.ReactNode }
+
+function Step({ tone, line, label, children }: StepProps) {
+  return (
+    <li className="grid grid-cols-[28px_1fr] gap-3" aria-current={tone === 'now' ? 'step' : undefined}>
+      <div className="flex flex-col items-center">
+        <div
+          className={cn(
+            'mt-0.5 flex h-7 w-7 items-center justify-center rounded-full border-2',
+            tone === 'done' && 'border-ironman-navy bg-ironman-navy text-white',
+            tone === 'now' && 'border-ironman-red bg-ironman-red text-white',
+            tone === 'to-come' && 'border-gray-300 bg-white text-gray-400'
+          )}
+        >
+          {tone === 'done' ? <Check className="h-4 w-4" aria-hidden /> : <span className="h-2 w-2 rounded-full bg-current" />}
+        </div>
+        {line ? <div className="min-h-5 w-px flex-1 bg-ironman-navy-100" /> : null}
+      </div>
+      <div className="pb-4">
+        <p className={cn('font-semibold', tone === 'now' ? 'text-ironman-red' : tone === 'done' ? 'text-ironman-navy' : 'text-gray-500')}>{label}</p>
+        {children}
+      </div>
+    </li>
   )
 }

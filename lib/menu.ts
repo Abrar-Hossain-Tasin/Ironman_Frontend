@@ -18,7 +18,7 @@ const shopMenu: MenuItem[] = [{ href: '/worker/dashboard', label: 'Dashboard', i
 const officeMenu: MenuItem[] = [
   { href: '/admin/dashboard', label: 'Dashboard', icon: 'LayoutDashboard' },
   { href: '/admin/orders', label: 'Orders', icon: 'ListChecks' },
-  { href: '/admin/assignments', label: 'Assignments', icon: 'Truck', right: 'PLAN_WORK' },
+  { href: '/admin/assignments', label: 'Plan visits', icon: 'Truck', right: 'PLAN_WORK' },
   { href: '/admin/customers', label: 'Customers', icon: 'UserRound', right: 'CUSTOMERS' },
   { href: '/admin/staff', label: 'Staff', icon: 'UserRound', right: 'STAFF_ACCOUNTS' },
   { href: '/admin/coupons', label: 'Coupons', icon: 'WalletCards', right: 'COUPONS' },

@@ -1,53 +1,65 @@
 'use client'
 
 import Link from 'next/link'
-import { useEffect, useMemo, useState } from 'react'
-import { MetricCard } from '@/components/ui/metric-card'
+import { useCallback, useEffect, useState } from 'react'
 import { OrderTable } from '@/components/orders/order-table'
+import { MetricCard } from '@/components/ui/metric-card'
+import { TableSkeleton } from '@/components/ui/skeleton'
 import { apiFetch } from '@/lib/api'
-import { useAuthStore, useRight } from '@/lib/auth-store'
-import { orderToSummary } from '@/lib/mappers'
-import { formatBdt } from '@/lib/utils'
-import type { OrderResponse, PaymentLedgerRow } from '@/types'
+import { useRight } from '@/lib/auth-store'
+import { activeStatuses } from '@/lib/orders'
+import { useOrderSearch } from '@/lib/use-order-search'
+import { useRefresh } from '@/lib/use-refresh'
+import type { PlanResponse } from '@/types'
 
 export function AdminDashboard() {
-  const token = useAuthStore((state) => state.accessToken)
-  const seesPayments = useRight('CHECK_PAYMENTS')
-  const [orders, setOrders] = useState<OrderResponse[]>([])
-  const [payments, setPayments] = useState<PaymentLedgerRow[]>([])
+  const plansWork = useRight('PLAN_WORK')
+  const [plan, setPlan] = useState<PlanResponse | null>(null)
+  const recent = useOrderSearch({}, 10)
+  const active = useOrderSearch({ status: activeStatuses }, 1)
 
+  const load = useCallback(async () => {
+    if (plansWork) await apiFetch<PlanResponse>('/admin/stops').then(setPlan, () => {})
+  }, [plansWork])
   useEffect(() => {
-    if (!token) return
-    Promise.all([
-      apiFetch<OrderResponse[]>('/admin/orders', { token }),
-      seesPayments ? apiFetch<PaymentLedgerRow[]>('/payments', { token }) : []
-    ]).then(([nextOrders, nextPayments]) => {
-      setOrders(nextOrders)
-      setPayments(nextPayments)
-    })
-  }, [seesPayments, token])
+    void load()
+  }, [load])
+  useRefresh(load, 30, plansWork)
 
-  const summaries = useMemo(() => orders.map(orderToSummary), [orders])
-  const pendingAssignments = orders.filter((order) => ['confirmed', 'ready'].includes(order.status)).length
-  const activeDeliveries = orders.filter((order) => ['pickup_assigned', 'delivery_assigned', 'out_for_delivery'].includes(order.status)).length
-  const revenue = payments.reduce((sum, payment) => sum + Number(payment.amount), 0)
+  const count = (states: string[]) => String(plan?.stops.filter((row) => states.includes(row.stop.state)).length ?? '–')
 
   return (
     <>
-      <div className="grid gap-4 md:grid-cols-4">
-        <MetricCard label="Total orders" value={String(orders.length)} icon="PackageCheck" tone="red" />
-        <MetricCard label="Pending assignments" value={String(pendingAssignments)} icon="Truck" />
-        {seesPayments ? (
-          <MetricCard label="Revenue logged" value={formatBdt(revenue)} icon="WalletCards" tone="navy" />
+      <div className="grid grid-cols-2 gap-4 md:grid-cols-4">
+        <MetricCard label="Orders not finished" value={String(active.found?.totalElements ?? '–')} icon="PackageCheck" tone="red" />
+        {plansWork ? (
+          <>
+            <MetricCard label="Visits today" value={String(plan?.stops.length ?? '–')} icon="Truck" tone="navy" />
+            <MetricCard label="Today without a delivery man" value={count(['open'])} icon="AlertOctagon" />
+            <MetricCard label="On the way now" value={count(['on_the_way', 'arrived'])} icon="Clock3" />
+          </>
         ) : null}
-        <MetricCard label="Active deliveries" value={String(activeDeliveries)} icon="Clock3" />
       </div>
+      {plan?.leftOver.length ? (
+        <Link href="/admin/assignments" className="mt-4 block rounded-lg border border-ironman-red bg-ironman-red-50 px-4 py-3 font-semibold text-ironman-red">
+          {plan.leftOver.length === 1 ? 'One visit was' : `${plan.leftOver.length} visits were`} not done on the planned day. Look at them now.
+        </Link>
+      ) : null}
       <div className="mt-6 flex flex-wrap items-center justify-between gap-3">
-        <h2 className="text-xl font-bold text-ironman-navy">Live order feed</h2>
-        <Link href="/admin/orders" className="font-semibold text-ironman-red">Manage orders</Link>
+        <h2 className="text-xl font-bold text-ironman-navy">Newest orders</h2>
+        <Link href="/admin/orders" className="tap-target inline-flex items-center font-semibold text-ironman-red">
+          All orders
+        </Link>
       </div>
       <div className="mt-4">
-        <OrderTable orders={summaries} baseHref="/admin/orders" />
+        {recent.error ? <p className="font-semibold text-ironman-red">{recent.error}</p> : null}
+        {!recent.found ? (
+          <TableSkeleton rows={6} />
+        ) : recent.found.content.length ? (
+          <OrderTable orders={recent.found.content} baseHref="/admin/orders" withCustomer />
+        ) : (
+          <p className="rounded-lg bg-white p-5 font-semibold text-ironman-navy shadow-soft">No orders yet.</p>
+        )}
       </div>
     </>
   )

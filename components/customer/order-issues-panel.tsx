@@ -7,7 +7,7 @@ import { Skeleton } from '@/components/ui/skeleton'
 import { apiFetch, ApiError } from '@/lib/api'
 import { PhotoEvidenceField } from '@/components/tasks/photo-evidence-field'
 import { statusLabel } from '@/lib/utils'
-import type { IssueResponse, IssueType, OrderResponse, OrderStatus } from '@/types'
+import type { IssueResponse, IssueType, OrderResponse } from '@/types'
 
 const issueTypes: { value: IssueType; label: string; help: string }[] = [
   { value: 'damage', label: 'Damaged item', help: 'Hole, stain, color bleed, or torn fabric' },
@@ -15,12 +15,6 @@ const issueTypes: { value: IssueType; label: string; help: string }[] = [
   { value: 'wrong_item', label: 'Wrong item', help: 'You received something that isn’t yours' },
   { value: 'late', label: 'Late delivery', help: 'Order arrived outside the agreed window' },
   { value: 'other', label: 'Other issue', help: 'Anything else we should look at' }
-]
-
-const eligibleStatuses: OrderStatus[] = [
-  'picked_up', 'in_wash', 'wash_complete', 'in_dry_clean', 'dry_clean_complete',
-  'waiting_for_iron', 'in_iron', 'iron_complete', 'ready',
-  'delivery_assigned', 'out_for_delivery', 'delivered', 'delivery_failed', 'returned', 'disputed'
 ]
 
 type OrderIssuesPanelProps = {
@@ -38,7 +32,7 @@ export function OrderIssuesPanel({ order, token }: OrderIssuesPanelProps) {
   const [submitting, setSubmitting] = useState(false)
   const [error, setError] = useState<string | null>(null)
 
-  const reportable = eligibleStatuses.includes(order.status)
+  const reportable = order.status === 'delivered' || order.status === 'closed'
 
   async function load() {
     if (!token) return

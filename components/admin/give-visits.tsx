@@ -1,0 +1,68 @@
+'use client'
+
+import { useState, type FormEvent } from 'react'
+import { Dialog, Field, inputStyle, ReasonField } from '@/components/ui/form'
+import { apiFetch } from '@/lib/api'
+import { useAction } from '@/lib/use-action'
+import type { PlanResponse, StopResponse } from '@/types'
+
+type GiveVisitsProps = {
+  visits: StopResponse[]
+  deliveryMen: PlanResponse['deliveryMen']
+  onGiven: (message: string) => void
+  onClose: () => void
+}
+
+const visitCount = (count: number) => `${count} ${count === 1 ? 'visit' : 'visits'}`
+
+/** One visit, or all of somebody who is ill. */
+export function GiveVisits({ visits, deliveryMen, onGiven, onClose }: GiveVisitsProps) {
+  const [manId, setManId] = useState('')
+  const [reason, setReason] = useState('')
+  const { busy, run } = useAction()
+  const before = [...new Set(visits.map((visit) => visit.deliveryMan).filter(Boolean))]
+  const isFirstTime = before.length === 0
+
+  function give(event: FormEvent) {
+    event.preventDefault()
+    void run(async () => {
+      await apiFetch('/admin/stops/delivery-man', {
+        method: 'PUT',
+        body: { stopIds: visits.map((visit) => visit.id), deliveryManId: manId, reason: reason.trim() }
+      })
+      const man = deliveryMen.find((one) => one.id === manId)?.name
+      const lost = before.filter((name) => name !== man)
+      onGiven(
+        `${man} has ${visits.length === 1 ? 'this visit' : visitCount(visits.length)} now.` +
+          (lost.length ? ` ${lost.join(' and ')} ${lost.length === 1 ? 'does' : 'do'} not have ${visits.length === 1 ? 'it' : 'them'} any more.` : '')
+      )
+      onClose()
+    })
+  }
+
+  return (
+    <Dialog title={`Who does ${visits.length === 1 ? 'this visit' : `these ${visitCount(visits.length)}`}?`} save={busy ? 'Saving…' : 'Give'} busy={busy} onSubmit={give} onClose={onClose}>
+      {isFirstTime ? null : (
+        <p className="text-sm text-gray-700">
+          Now with {before.join(' and ')}. The visit goes from one list to the other at once.
+        </p>
+      )}
+      <Field label="Delivery man">
+        <select className={inputStyle} value={manId} onChange={(event) => setManId(event.target.value)} required>
+          <option value="">Choose</option>
+          {deliveryMen.map((man) => (
+            <option key={man.id} value={man.id}>
+              {man.name}
+            </option>
+          ))}
+        </select>
+      </Field>
+      <ReasonField
+        value={reason}
+        onChange={setReason}
+        often={isFirstTime ? ['No usual delivery man here'] : ['Ill today', 'Too many visits', 'Closer to this area', 'Motorbike is broken']}
+        label="Reason, it stays in the history"
+      />
+    </Dialog>
+  )
+}

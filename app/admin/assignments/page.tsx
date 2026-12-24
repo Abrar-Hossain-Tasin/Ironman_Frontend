@@ -1,10 +1,10 @@
-import { AdminAssignments } from '@/components/admin/admin-assignments'
+import { AdminPlanning } from '@/components/admin/admin-planning'
 import { PortalShell } from '@/components/layout/portal-shell'
 
-export default function AdminAssignmentsPage() {
+export default function AdminPlanningPage() {
   return (
-    <PortalShell title="Assignment Board" subtitle="Management panel" right="PLAN_WORK">
-      <AdminAssignments />
+    <PortalShell title="Plan the visits" subtitle="Office" right="PLAN_WORK">
+      <AdminPlanning />
     </PortalShell>
   )
 }

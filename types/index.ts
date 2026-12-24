@@ -39,49 +39,40 @@ export type Right =
   | 'REPORTS'
   | 'NEWS'
 
+/** Section 2 of docs/REQUIREMENTS.md. While the clothes are in the shop, it is the step of the slowest part. */
 export type OrderStatus =
-  | 'pending'
-  | 'confirmed'
-  | 'pickup_assigned'
+  | 'booked'
+  | 'pickup_planned'
+  | 'on_the_way_to_pickup'
   | 'picked_up'
-  | 'in_wash'
-  | 'wash_complete'
-  | 'in_dry_clean'
-  | 'dry_clean_complete'
-  | 'waiting_for_iron'
-  | 'in_iron'
-  | 'iron_complete'
+  | 'in_shop'
+  | 'sorted'
+  | 'cleaning'
+  | 'ironing'
+  | 'final_check'
   | 'ready'
-  | 'delivery_assigned'
+  | 'delivery_planned'
   | 'out_for_delivery'
   | 'delivered'
-  | 'delivery_failed'
-  | 'returned'
-  | 'disputed'
+  | 'closed'
   | 'cancelled'
 
-export type AssignmentStatus = 'pending' | 'accepted' | 'in_progress' | 'completed' | 'rejected'
-export type AssignmentType = 'pickup' | 'delivery' | 'wash' | 'iron' | 'dry_clean'
+/** Washing and ironing, and dry cleaning, move through the shop on their own. */
+export type PartKind = 'laundry' | 'dry_cleaning'
+export type PartStep = 'waiting' | 'sorted' | 'cleaning' | 'ironing' | 'final_check' | 'ready'
 
-export type PaymentStatus = 'pending' | 'paid' | 'partial'
-export type PaymentType =
-  | 'cod_pickup'
-  | 'cod_delivery'
-  | 'bkash_merchant'
-  | 'nagad_merchant'
-  | 'rocket_merchant'
-  | 'card'
-  | 'advance'
-  | 'partial'
-export type PaymentMethod = 'cod' | 'online' | 'bkash' | 'nagad' | 'rocket' | 'card'
-export type PaymentWebhookStatus = 'received' | 'processed' | 'duplicate' | 'retry_scheduled' | 'failed'
+/** A visit to the customer's door. */
+export type StopKind = 'pickup' | 'delivery'
+export type StopState = 'open' | 'planned' | 'on_the_way' | 'arrived' | 'done' | 'nobody_home' | 'not_paid' | 'cancelled'
 
-export type CodConfirmationStatus = 'pending' | 'customer_confirmed' | 'delivery_confirmed'
+/** How the clothes come back. */
+export type Finish = 'fold' | 'hanger'
+/** How the customer wants to pay. What was really paid stands in the payments. */
+export type PaymentMethod = 'cod' | 'bkash'
 
 export type DiscountType = 'percent' | 'fixed'
 export type IssueType = 'damage' | 'missing' | 'wrong_item' | 'late' | 'other'
 export type IssueStatus = 'open' | 'in_review' | 'resolved' | 'rejected'
-export type RefundStatus = 'pending' | 'processed' | 'failed'
 
 // ── Auth ─────────────────────────────────────────────────────────────────
 export type UserSummary = {
@@ -173,6 +164,10 @@ export type ServiceCategory = {
   name: string
   nameBn: string
   description?: string | null
+  part: PartKind
+  needsIroning: boolean
+  /** So many days lie between pickup and return at least. */
+  serviceDays: number
   iconUrl?: string | null
   icon?: string
   startingPrice?: number
@@ -213,26 +208,45 @@ export type PriceHistoryResponse = {
   reason: string
 }
 
+/** What the delivery costs, and how to reach and to pay the shop. */
+export type ShopNumbersResponse = {
+  deliveryCharge: number
+  freeDeliveryFrom: number
+  extraTripCharge: number
+  bkashNumber: string | null
+  shopPhone: string | null
+}
+
+/** A day of the shop and the room that is left. */
+export type DayResponse = {
+  day: string
+  open: boolean
+  /** Why it is closed. */
+  note: string | null
+  /** So many pieces can still be promised for this return day. */
+  piecesLeft: number
+  /** Empty on a closed day. Today only the ones that have not begun. */
+  windows: { id: number; startsAt: string; endsAt: string; left: number }[]
+}
+
 // ── Tracking & live location ─────────────────────────────────────────────
 /** What somebody without a sign-in sees of an order. */
 export type PublicTrackingEvent = {
-  status: OrderStatus
-  statusLabel: string
+  /** Null: the whole order. */
+  part: PartKind | null
+  status: OrderStatus | PartStep
   timestamp: string
 }
 
-export type TrackingEvent = {
+export type TrackingEvent = PublicTrackingEvent & {
   id: string
-  orderId?: string
-  status: OrderStatus
-  statusLabel: string
-  description: string
-  updatedBy?: string | null
-  updatedByName?: string | null
-  actorRole?: UserRole | null
-  locationLat?: number | null
-  locationLng?: number | null
-  timestamp: string
+  orderId: string
+  orderNumber: string
+  /** A reason or a remark, if there is one. */
+  description: string | null
+  /** Null: the system, or somebody whose name is not for this reader. */
+  updatedBy: string | null
+  actorRole: UserRole | null
 }
 
 export type DeliveryLocation = {
@@ -249,53 +263,82 @@ export type DeliveryLocation = {
 // ── Orders ───────────────────────────────────────────────────────────────
 export type OrderItemResponse = {
   id: string
+  lineNumber: number
+  part: PartKind
   clothingTypeId: string
   clothingTypeName: string
   serviceCategoryId: string
   serviceCategoryName: string
   quantity: number
-  actualQuantity?: number | null
   unitPrice: number
   subtotal: number
-  notes?: string | null
+  finish: Finish
+  notes: string | null
+}
+
+/** One visit to the door. */
+export type StopResponse = {
+  id: string
+  kind: StopKind
+  tripNumber: number
+  day: string
+  windowId: number
+  startsAt: string
+  endsAt: string
+  state: StopState
+  deliveryManId: string | null
+  deliveryMan: string | null
+  charge: number
+  /** Null for those who may not see addresses. */
+  place: {
+    contactName: string
+    contactPhone: string
+    addressLine1: string
+    addressLine2: string | null
+    areaId: string
+    area: string
+    city: string
+    postalCode: string | null
+    latitude: number | null
+    longitude: number | null
+    contactWay: ContactWay
+    people: string[]
+  } | null
+  onTheWayAt: string | null
+  arrivedAt: string | null
+  finishedAt: string | null
+  receivedByName: string | null
 }
 
 export type OrderResponse = {
   id: string
   orderNumber: string
   customer: UserSummary
-  /** Null for those who may not see addresses. */
-  pickupAddress: AddressResponse | null
-  deliveryAddress: AddressResponse | null
-  preferredPickupDate: string
-  preferredPickupTimeSlot: string
-  preferredDeliveryDate: string
-  preferredDeliveryTimeSlot: string
-  specialInstructions?: string | null
   status: OrderStatus
+  parts: { id: string; kind: PartKind; step: PartStep; since: string }[]
+  /** The newest visit of its kind. */
+  pickup: StopResponse
+  delivery: StopResponse
+  promisedDay: string
+  serviceDays: number
+  specialInstructions: string | null
+  bagNumber: string | null
   paymentMethod: PaymentMethod
-  paymentStatus: PaymentStatus
-  codConfirmationStatus?: CodConfirmationStatus | null
-  customerConfirmedAt?: string | null
-  deliveryConfirmedAt?: string | null
+  servicesTotal: number
+  deliveryCharge: number
+  extraTripCharge: number
+  discountAmount: number
+  couponCode: string | null
+  creditAmount: number
   totalAmount: number
-  paidAmount: number
-  discountAmount?: number | null
-  couponCode?: string | null
   items: OrderItemResponse[]
+  /** Decided by the backend, so that no page offers what it would refuse. */
+  canMovePickup: boolean
+  canMoveDelivery: boolean
+  canCancel: boolean
+  cancelReason: string | null
   createdAt: string
   updatedAt: string
-}
-
-export type OrderSummary = {
-  id: string
-  orderNumber: string
-  status: OrderStatus
-  totalAmount: number
-  paidAmount: number
-  itemsCount: number
-  createdAt: string
-  customerName: string
 }
 
 export type OrderSearchResponse = {
@@ -306,157 +349,57 @@ export type OrderSearchResponse = {
   totalPages: number
 }
 
-// ── Quote (pre-order pricing) ────────────────────────────────────────────
-export type QuoteLineRequest = {
+export type OrderNoteResponse = { body: string; writtenBy: string; createdAt: string }
+
+/** Pieces that get the same treatment. One shirt with a stain and three without are two lines. */
+export type OrderItemRequest = {
   clothingTypeId: string
   serviceCategoryId: string
   quantity: number
-}
-
-export type QuoteRequest = {
-  items: QuoteLineRequest[]
-  couponCode?: string | null
-}
-
-export type QuoteLine = {
-  clothingTypeId: string
-  clothingTypeName: string
-  serviceCategoryId: string
-  serviceCategoryName: string
-  quantity: number
-  unitPrice: number
-  subtotal: number
+  finish: Finish
+  notes: string | null
 }
 
 export type QuoteResponse = {
-  lines: QuoteLine[]
-  subtotal: number
+  lines: {
+    clothingTypeId: string
+    clothingTypeName: string
+    serviceCategoryId: string
+    serviceCategoryName: string
+    quantity: number
+    unitPrice: number
+    subtotal: number
+  }[]
+  servicesTotal: number
+  deliveryCharge: number
+  freeDeliveryFrom: number
   discountAmount: number
-  appliedCouponCode?: string | null
+  couponCode: string | null
+  total: number
+  serviceDays: number
+  /** Null, if no pickup day was sent. */
+  earliestReturnDay: string | null
+}
+
+// ── Planning ─────────────────────────────────────────────────────────────
+export type PlanRow = {
+  stop: StopResponse
+  orderId: string
+  orderNumber: string
+  orderStatus: OrderStatus
+  customer: string
+  pieces: number
+  bagNumber: string | null
   total: number
 }
 
-// ── Assignments ──────────────────────────────────────────────────────────
-export type Assignment = {
-  id: string
-  orderId: string
-  orderNumber: string
-  assignedTo?: UserSummary
-  customerName?: string
-  address?: string
-  assignmentType: AssignmentType
-  status: AssignmentStatus
-  assignedAt?: string
-  acceptedAt?: string | null
-  completedAt?: string | null
-  preferredTime?: string
-  amountDue?: number
-  notes?: string | null
-  photoUrls?: string[]
-}
-
-// ── Payments & refunds ───────────────────────────────────────────────────
-export type PaymentLedgerRow = {
-  id: string
-  orderId?: string
-  orderNumber: string
-  collectedBy?: string | null
-  collectedByName?: string | null
-  amount: number
-  paymentType: PaymentType
-  collectedAt: string
-  paymentReference?: string | null
-  payerPhone?: string | null
-  verified: boolean
-  notes?: string | null
-  verifiedBy?: string | null
-  verifiedAt?: string | null
-  appliedToBalance: boolean
-}
-
-export type PaymentWebhookEventRow = {
-  id: string
-  provider: string
-  eventId?: string | null
-  idempotencyKey: string
-  payloadSha256: string
-  status: PaymentWebhookStatus
-  orderId?: string | null
-  orderNumber?: string | null
-  paymentId?: string | null
-  attemptCount: number
-  lastError?: string | null
-  nextRetryAt?: string | null
-  processedAt?: string | null
-  createdAt: string
-  updatedAt: string
-}
-
-export type PaymentAuditEventRow = {
-  id: string
-  paymentId?: string | null
-  orderId: string
-  orderNumber: string
-  actorId?: string | null
-  actorName?: string | null
-  actorType: string
-  action: string
-  previousPaymentStatus?: PaymentStatus | null
-  newPaymentStatus?: PaymentStatus | null
-  previousPaidAmount?: number | null
-  newPaidAmount?: number | null
-  notes?: string | null
-  metadata?: string | null
-  createdAt: string
-}
-
-export type PaymentProviderSummary = {
-  provider: string
-  total: number
-  verifiedTotal: number
-  paymentCount: number
-  unverifiedCount: number
-  unappliedCount: number
-}
-
-export type PaymentReconciliationResponse = {
-  generatedAt: string
-  ledgerTotal: number
-  verifiedTotal: number
-  unverifiedTotal: number
-  unappliedTotal: number
-  paymentCount: number
-  unverifiedCount: number
-  unappliedCount: number
-  processedWebhookCount: number
-  retryScheduledWebhookCount: number
-  failedWebhookCount: number
-  providerSummaries: PaymentProviderSummary[]
-  recentWebhookEvents: PaymentWebhookEventRow[]
-  recentAuditEvents: PaymentAuditEventRow[]
-}
-
-export type CodPaymentStatusResponse = {
-  orderId: string
-  orderNumber: string
-  paymentMethod: PaymentMethod
-  codConfirmationStatus: CodConfirmationStatus
-  customerConfirmedAt?: string | null
-  deliveryConfirmedAt?: string | null
-}
-
-export type RefundResponse = {
-  id: string
-  orderId: string
-  amount: number
-  reason?: string | null
-  status: RefundStatus
-  originalMethod?: PaymentMethod | null
-  transactionReference?: string | null
-  requestedBy?: string | null
-  processedBy?: string | null
-  requestedAt: string
-  processedAt?: string | null
+/** The visits of a day, for the office. */
+export type PlanResponse = {
+  day: string
+  stops: PlanRow[]
+  /** Visits of days that are over, and nobody has finished them. */
+  leftOver: PlanRow[]
+  deliveryMen: { id: string; name: string }[]
 }
 
 // ── Coupons ──────────────────────────────────────────────────────────────
@@ -528,7 +471,6 @@ export type CustomerSummary = {
   createdAt: string
   orderCount: number
   totalSpent: number
-  totalPaid: number
   openIssues: number
   lastOrderAt?: string | null
 }
@@ -552,12 +494,8 @@ export type CustomerDetailResponse = {
   addresses: AddressResponse[]
   orderCount: number
   totalSpent: number
-  totalPaid: number
-  totalRefunded: number
   openIssues: number
   orders: OrderResponse[]
-  payments: PaymentLedgerRow[]
-  refunds: RefundResponse[]
   issues: IssueResponse[]
 }
 
@@ -576,28 +514,4 @@ export type ReportSummaryResponse = {
   topServices: { name: string; quantity: number }[]
   topCollectors: { name: string; total: number; count: number }[]
   daily: { date: string; orders: number; revenue: number | null }[]
-}
-
-// ── Pickup / delivery slot capacity ──────────────────────────────────────
-export type SlotRow = {
-  slot: string
-  capacity: number
-  booked: number
-  remaining: number
-  full: boolean
-}
-
-export type SlotAvailabilityResponse = {
-  date: string
-  pickup: SlotRow[]
-  delivery: SlotRow[]
-}
-
-// ── Delivery agent earnings ──────────────────────────────────────────────
-export type DeliveryEarningsResponse = {
-  from: string
-  to: string
-  totalCollected: number
-  transactionCount: number
-  payments: PaymentLedgerRow[]
 }

@@ -23,7 +23,7 @@ export function OrderReviewPanel({ order, token }: OrderReviewPanelProps) {
   const [error, setError] = useState<string | null>(null)
   const [message, setMessage] = useState<string | null>(null)
 
-  const eligible = order.status === 'delivered'
+  const eligible = order.status === 'delivered' || order.status === 'closed'
 
   useEffect(() => {
     if (!token || !eligible) {

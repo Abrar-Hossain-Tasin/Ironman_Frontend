@@ -1,10 +1,10 @@
 import { PortalShell } from '@/components/layout/portal-shell'
-import { WorkerDashboard } from '@/components/worker/worker-dashboard'
+import { ComesLater } from '@/components/ui/comes-later'
 
 export default function WorkerDashboardPage() {
   return (
-    <PortalShell title="Worker Dashboard" subtitle="Wash, iron, and dry clean queue" right="SHOP_WORK">
-      <WorkerDashboard />
+    <PortalShell title="Shop" subtitle="Work in the shop" right="SHOP_WORK">
+      <ComesLater what="The board of the shop" step="step 1.4" />
     </PortalShell>
   )
 }

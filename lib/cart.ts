@@ -1,0 +1,45 @@
+import type { CartLine } from '@/components/orders/booking-pieces'
+import type { VisitTime } from '@/components/orders/visit-picker'
+import type { PaymentMethod } from '@/types'
+
+/** A booking that has been begun. A reload, or a phone that rings, must not throw it away. */
+export type BookingDraft = {
+  userId: string
+  lines: CartLine[]
+  pickupAddressId: string
+  /** Empty: the same as the pickup. */
+  returnAddressId: string
+  pickup: VisitTime | null
+  back: VisitTime | null
+  paymentMethod: PaymentMethod
+  specialInstructions: string
+  couponCode: string | null
+}
+
+const KEY = 'ironman-booking'
+
+/** Nothing, if it is somebody else's. Several people can use one phone. */
+export function readDraft(userId: string): Partial<BookingDraft> {
+  try {
+    const draft = JSON.parse(window.localStorage.getItem(KEY) ?? '{}') as Partial<BookingDraft>
+    return draft.userId === userId ? draft : {}
+  } catch {
+    return {}
+  }
+}
+
+export function keepDraft(draft: BookingDraft) {
+  try {
+    window.localStorage.setItem(KEY, JSON.stringify(draft))
+  } catch {
+    // No room, or a private window. Then the booking lives as long as the page.
+  }
+}
+
+export function dropDraft() {
+  try {
+    window.localStorage.removeItem(KEY)
+  } catch {
+    // It was never saved
+  }
+}

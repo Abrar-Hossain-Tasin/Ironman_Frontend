@@ -94,8 +94,7 @@ export function AdminCustomers() {
                   <th className="px-3 py-2">Customer</th>
                   <th className="px-3 py-2">Contact</th>
                   <th className="px-3 py-2 text-right">Orders</th>
-                  <th className="px-3 py-2 text-right">Total spent</th>
-                  <th className="px-3 py-2 text-right">Paid</th>
+                  <th className="px-3 py-2 text-right">Ordered for</th>
                   <th className="px-3 py-2 text-right">Issues</th>
                   <th className="px-3 py-2">Last order</th>
                 </tr>
@@ -120,7 +119,6 @@ export function AdminCustomers() {
                     </td>
                     <td className="px-3 py-2 text-right">{row.orderCount}</td>
                     <td className="px-3 py-2 text-right font-semibold">{formatBdt(Number(row.totalSpent))}</td>
-                    <td className="px-3 py-2 text-right text-emerald-700">{formatBdt(Number(row.totalPaid))}</td>
                     <td className="px-3 py-2 text-right">
                       {row.openIssues > 0 ? (
                         <span className="inline-flex items-center gap-1 rounded-full bg-ironman-red-50 px-2 py-0.5 text-xs font-bold text-ironman-red">
