@@ -16,7 +16,7 @@ export const bigPlain = `${bigButton} border-2 border-ironman-navy bg-white text
 type DoorCardProps = {
   door: DoorStop
   sharing: 'off' | 'on' | 'blocked'
-  onChanged: (door: DoorStop) => void
+  onChanged: () => void
   onStep: (step: 'count' | 'handover' | 'nobody') => void
 }
 
@@ -24,7 +24,7 @@ type DoorCardProps = {
 export function DoorCard({ door, sharing, onChanged, onStep }: DoorCardProps) {
   const { stop } = door
   const { place } = stop
-  const { busy, send } = useDoorAction(onChanged)
+  const { busy, send } = useDoorAction(door, onChanged)
   const toCollect = stop.kind === 'pickup'
   if (!place) return null
 
@@ -97,12 +97,12 @@ export function DoorCard({ door, sharing, onChanged, onStep }: DoorCardProps) {
         ) : null}
         {!door.canBegin ? <p className="font-semibold">The parcel is still in the shop.</p> : null}
         {door.canBegin && stop.state === 'planned' ? (
-          <button type="button" disabled={busy} className={bigMain} onClick={() => void send(`/delivery/stops/${stop.id}/on-my-way`)}>
+          <button type="button" disabled={busy} className={bigMain} onClick={() => void send('on-my-way')}>
             I am on my way
           </button>
         ) : null}
         {stop.state === 'on_the_way' ? (
-          <button type="button" disabled={busy} className={bigMain} onClick={() => void send(`/delivery/stops/${stop.id}/arrived`)}>
+          <button type="button" disabled={busy} className={bigMain} onClick={() => void send('arrived')}>
             I am here
           </button>
         ) : null}

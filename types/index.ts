@@ -483,7 +483,41 @@ export type PlanResponse = {
   stops: PlanRow[]
   /** Visits of days that are over, and nobody has finished them. */
   leftOver: PlanRow[]
-  deliveryMen: { id: string; name: string }[]
+  /** lastHeardFrom: when his app asked for something the last time. Without internet he does not know about changes. */
+  deliveryMen: { id: string; name: string; lastHeardFrom: string | null }[]
+}
+
+/** Something that was done on a phone without internet, and did not fit when it came. */
+export type LateTap = {
+  id: string
+  deliveryMan: string
+  phone: string | null
+  action: 'on_my_way' | 'arrived' | 'nobody_home' | 'door_count' | 'handover' | 'not_paid'
+  orderId: string | null
+  orderNumber: string | null
+  visit: StopKind | null
+  doneAt: string
+  receivedAt: string
+  /** The step counts, only the amounts differ. */
+  wasDone: boolean
+  why: 'stop_was_moved' | 'not_possible' | 'total_differs'
+  reason: string | null
+  typed: {
+    lines?: { quantity: number }[]
+    more?: { quantity: number }[]
+    bagNumber?: string
+    total?: number
+    cash?: number
+    bkash?: number
+    transactionId?: string
+    agreedName?: string
+    receivedBy?: string
+  }
+}
+
+export type PhonesResponse = {
+  phones: { personId: string; name: string; phone: string | null; lastHeardFrom: string | null; appVersion: string | null; device: string | null; openVisits: number; toCheck: number }[]
+  toCheck: LateTap[]
 }
 
 // ── At the door ──────────────────────────────────────────────────────────

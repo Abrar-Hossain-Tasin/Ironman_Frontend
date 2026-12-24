@@ -106,14 +106,16 @@ async function apiRequest(path: string, init?: ApiOptions): Promise<Response> {
 
   if (!response.ok) {
     let detail = `API request failed: ${response.status}`
+    let isKept = false
     const resClone = response.clone()
     try {
       const problem = await response.json()
       detail = problem.detail ?? problem.title ?? problem.message ?? detail
+      isKept = problem.kept === true
     } catch {
       detail = await resClone.text()
     }
-    throw new ApiError(detail, response.status, detail)
+    throw new ApiError(detail, response.status, detail, isKept)
   }
 
   return response

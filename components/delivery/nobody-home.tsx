@@ -10,16 +10,16 @@ import type { DoorStop } from '@/types'
 
 const WAIT_MINUTES = 5
 
-type NobodyHomeProps = { door: DoorStop; onDone: (door: DoorStop) => void; onBack: () => void }
+type NobodyHomeProps = { door: DoorStop; onDone: () => void; onBack: () => void }
 
 /** Two calls and five minutes. After that the visit is over, and the customer chooses a new time. */
 export function NobodyHome({ door, onDone, onBack }: NobodyHomeProps) {
   const { stop } = door
   const [calls, saveCalls] = useSaved<string[]>(`ironman-calls-${stop.id}`, [])
   const [now, setNow] = useState(() => Date.now())
-  const { busy, send } = useDoorAction((next) => {
+  const { busy, send } = useDoorAction(door, () => {
     saveCalls(null)
-    onDone(next)
+    onDone()
   })
 
   useEffect(() => {
@@ -33,7 +33,7 @@ export function NobodyHome({ door, onDone, onBack }: NobodyHomeProps) {
 
   async function finish() {
     await send(
-      `/delivery/stops/${stop.id}/nobody-home`,
+      'nobody-home',
       { firstCallAt: calls[0], secondCallAt: calls[1], ...(await whereAmI()) },
       'Saved. The customer chooses a new time.'
     )

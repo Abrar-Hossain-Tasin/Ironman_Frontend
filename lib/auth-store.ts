@@ -3,7 +3,8 @@
 import { create } from 'zustand'
 import { createJSONStorage, persist } from 'zustand/middleware'
 import { ApiError, apiFetch, configureAuthRefresh } from '@/lib/api'
-import { phoneStorage } from '@/lib/phone'
+import { forgetDays } from '@/lib/my-day'
+import { isApp, phoneStorage } from '@/lib/phone'
 import { forgetSignIn, keepSignIn } from '@/lib/session'
 import type { AuthResponse, Right, UserSummary } from '@/types'
 
@@ -52,6 +53,7 @@ export const useAuthStore = create<AuthState>()(
       setUser: (user) => setSessionUser(set, user),
       clearAuth: () => {
         void forgetSignIn()
+        void forgetDays()
         writeSessionMarker(false)
         set({ accessToken: null, refreshToken: null, user: null, hasHydrated: true })
       },
@@ -86,6 +88,8 @@ export const useAuthStore = create<AuthState>()(
           return
         }
         window.queueMicrotask(() => {
+          // The app opens at once, also without internet. If the sign-in has ended, the first request says so
+          if (isApp && state?.user) state.setUser(state.user)
           void state?.bootstrapSession()
         })
       }

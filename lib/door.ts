@@ -1,8 +1,11 @@
 'use client'
 
-import { useRef, useState } from 'react'
-import { ApiError, apiFetch } from '@/lib/api'
+import { useState } from 'react'
+import { toast } from 'sonner'
+import { useAuthStore } from '@/lib/auth-store'
 import { billOf, couponDiscount, servicesTotal, type PriceLine } from '@/lib/price-rule'
+import { tapNow } from '@/lib/tap-list'
+import type { TapAction } from '@/lib/taps'
 import { useAction } from '@/lib/use-action'
 import type { DoorStop } from '@/types'
 
@@ -16,30 +19,25 @@ function newId() {
 }
 
 /**
- * Sends what a delivery man does. When the internet breaks off, nobody knows if the backend has it. So the next
- * try sends the same tap with the same id and time, and it counts once. With another count or amount it is a new tap:
- * the backend then says that the visit is over, instead of keeping the old number without a word.
+ * What a delivery man does at a door. It is first saved on the phone and then sent. Without internet he goes on all the same,
+ * and it is sent later with the time of the tap. However often it is sent, it counts once.
  */
-export function useDoorAction(onDone: (door: DoorStop) => void) {
+export function useDoorAction(door: DoorStop, onDone: () => void) {
   const { busy, run } = useAction()
-  const unanswered = useRef<{ what: string; id: string; doneAt: string } | null>(null)
+  const userId = useAuthStore((state) => state.user?.id)
 
-  function send(path: string, body: Record<string, unknown> = {}, done?: string) {
+  function send(action: TapAction, body: Record<string, unknown> = {}, done?: string) {
     return run(async () => {
-      // The place may differ a little at the second try
-      const what = path + JSON.stringify({ ...body, latitude: null, longitude: null })
-      if (unanswered.current?.what !== what) unanswered.current = { what, id: newId(), doneAt: new Date().toISOString() }
-      const { id, doneAt } = unanswered.current
-      try {
-        const door = await apiFetch<DoorStop>(path, { method: 'POST', body: { ...body, tap: { id, doneAt, sentAt: new Date().toISOString() } } })
-        unanswered.current = null
-        onDone(door)
-      } catch (err) {
-        if (!(err instanceof ApiError)) throw new Error('No internet at the moment. Please tap again, it counts only once.')
-        unanswered.current = null
-        throw err
-      }
-    }, done)
+      if (!userId) throw new Error('Please sign in again.')
+      const { stop } = door
+      const label = [stop.place?.contactName, stop.place?.addressLine1, door.orderNumber].filter(Boolean).join(', ')
+      const tap = { id: newId(), userId, stopId: stop.id, action, body, doneAt: new Date().toISOString(), late: false, state: 'waiting' as const, reason: null, isKept: false, label }
+      const isSent = await tapNow(tap)
+      // The bar above says how much waits. The message comes only when a visit is finished
+      if (!isSent && done) toast.warning('Saved on this phone. It is sent as soon as there is internet.', { id: 'saved-on-phone' })
+      else if (done) toast.success(done)
+      onDone()
+    })
   }
 
   return { busy, send }

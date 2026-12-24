@@ -4,5 +4,17 @@
   "webDir": "out-app",
   "loggingBehavior": "debug",
   "zoomEnabled": false,
-  "server": { "androidScheme": "https", "hostname": "localhost" }
+  "server": {
+    "androidScheme": "https",
+    "hostname": "localhost"
+  },
+  "plugins": {
+    "PushNotifications": {
+      "presentationOptions": [
+        "banner",
+        "list",
+        "sound"
+      ]
+    }
+  }
 }

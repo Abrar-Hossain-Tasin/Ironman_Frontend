@@ -3,6 +3,7 @@
 import { useState, type FormEvent } from 'react'
 import { Dialog, Field, inputStyle, ReasonField } from '@/components/ui/form'
 import { apiFetch } from '@/lib/api'
+import { agoText } from '@/lib/days'
 import { useAction } from '@/lib/use-action'
 import type { PlanResponse, StopResponse } from '@/types'
 
@@ -15,6 +16,9 @@ type GiveVisitsProps = {
   onClose: () => void
 }
 
+/** His page asks for news twice a minute while he looks at it. After so long he has no internet, or the phone is in his pocket. */
+const SILENT_AFTER = 20 * 60000
+
 const visitCount = (count: number) => `${count} ${count === 1 ? 'visit' : 'visits'}`
 
 /** One visit, or all of somebody who is ill. */
@@ -24,6 +28,7 @@ export function GiveVisits({ visits, deliveryMen, visitsOf, onGiven, onClose }: 
   const { busy, run } = useAction()
   const before = [...new Set(visits.map((visit) => visit.deliveryMan).filter(Boolean))]
   const isFirstTime = before.length === 0
+  const silent = deliveryMen.filter((man) => before.includes(man.name) && man.lastHeardFrom && Date.now() - new Date(man.lastHeardFrom).getTime() > SILENT_AFTER)
 
   function give(event: FormEvent) {
     event.preventDefault()
@@ -49,6 +54,11 @@ export function GiveVisits({ visits, deliveryMen, visitsOf, onGiven, onClose }: 
           Now with {before.join(' and ')}. The visit goes from one list to the other at once.
         </p>
       )}
+      {silent.map((man) => (
+        <p key={man.id} className="rounded-lg bg-yellow-50 px-3 py-2 text-sm font-semibold text-ironman-navy">
+          The phone of {man.name} was last heard from {agoText(man.lastHeardFrom ?? '')}. Please call first, maybe this visit has begun already.
+        </p>
+      ))}
       <Field label="Delivery man">
         <select className={inputStyle} value={manId} onChange={(event) => setManId(event.target.value)} required>
           <option value="">Choose</option>

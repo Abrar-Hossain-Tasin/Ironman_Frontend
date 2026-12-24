@@ -4,6 +4,7 @@ import Link from 'next/link'
 import { usePathname } from 'next/navigation'
 import type { ReactNode } from 'react'
 import { LogoutButton } from '@/components/auth/logout-button'
+import { WaitingBar } from '@/components/delivery/waiting-bar'
 import { RequireAuth } from '@/components/auth/require-auth'
 import { LanguageToggle } from '@/components/language-toggle'
 import { Icon } from '@/components/ui/icon'
@@ -95,6 +96,7 @@ export function PortalShell({ title, subtitle, right, children }: PortalShellPro
             })}
           </nav>
         </header>
+        {user?.rights?.includes('DELIVER') ? <WaitingBar userId={user.id} /> : null}
         <main className="container-page py-6">
           <RequireAuth right={right}>{children}</RequireAuth>
         </main>

@@ -106,6 +106,8 @@ function OrderLink({ payment }: { payment: PaymentResponse }) {
   )
 }
 
+const nameOf = (payment: PaymentResponse) => (payment.method === 'cash' ? 'Cash' : payment.transactionId ?? 'bKash')
+
 /** The accounts admin has the app of bKash open next to it. */
 function ToCheck({ payments, onChecked }: { payments: PaymentResponse[]; onChecked: () => Promise<void> }) {
   const [asking, setAsking] = useState<{ payment: PaymentResponse; about: 'amount' | 'not-found' } | null>(null)
@@ -122,35 +124,45 @@ function ToCheck({ payments, onChecked }: { payments: PaymentResponse[]; onCheck
           await onChecked()
         }
       },
-      how === 'verify' ? `${payment.transactionId} is received. ${payment.customer} knows it.` : `${payment.orderNumber} is due again`
+      payment.method === 'cash' ? 'Saved' : how === 'verify' ? `${payment.transactionId} is received. ${payment.customer} knows it.` : `${payment.orderNumber} is due again`
     )
   }
 
   return (
-    <section className="rounded-lg border border-ironman-navy-100 bg-white p-5 shadow-soft" aria-label="bKash numbers to check">
-      <h2 className="text-lg font-bold text-ironman-navy">bKash numbers to check{payments.length ? `, ${payments.length}` : ''}</h2>
-      {payments.length === 0 ? <p className="mt-2 text-gray-600">All numbers are checked.</p> : <p className="text-sm text-gray-600">Look up each number in the list of bKash. The number and the amount have to be the same.</p>}
+    <section className="rounded-lg border border-ironman-navy-100 bg-white p-5 shadow-soft" aria-label="Payments to check">
+      <h2 className="text-lg font-bold text-ironman-navy">Payments to check{payments.length ? `, ${payments.length}` : ''}</h2>
+      {payments.length === 0 ? (
+        <p className="mt-2 text-gray-600">Everything is checked.</p>
+      ) : (
+        <p className="text-sm text-gray-600">
+          Look up each number in the list of bKash. The number and the amount have to be the same.
+          {payments.some((payment) => payment.method === 'cash') ? ' Cash stands here if a phone without internet reported it for a step that did not fit: ask the delivery man whether he has it.' : ''}
+        </p>
+      )}
       <ul className="mt-2 divide-y divide-ironman-navy-100">
         {payments.map((payment) => (
           <li key={payment.id} className="flex flex-wrap items-center justify-between gap-3 py-4">
             <div>
               <p className="text-xl font-bold text-ironman-navy">
-                {payment.transactionId} <span className="whitespace-nowrap">{formatBdt(payment.amount)}</span>
+                {nameOf(payment)} <span className="whitespace-nowrap">{formatBdt(payment.amount)}</span>
               </p>
               <p className="text-sm text-gray-700">
                 <OrderLink payment={payment} />, {payment.customer}
                 {payment.payerPhone ? `, sent from ${localPhone(payment.payerPhone)}` : ''}. {momentText(payment.collectedAt)}, typed by {payment.collectedBy}
               </p>
+              {payment.method === 'cash' ? <p className="text-sm font-semibold text-ironman-navy">{payment.note}</p> : null}
             </div>
             <div className="flex flex-wrap gap-2">
-              <button type="button" disabled={busy} className={mainButton} aria-label={`Found: ${payment.transactionId}`} onClick={() => save(payment, 'verify')}>
-                Found
+              <button type="button" disabled={busy} className={mainButton} aria-label={`Found: ${nameOf(payment)}`} onClick={() => save(payment, 'verify')}>
+                {payment.method === 'cash' ? 'The cash is there' : 'Found'}
               </button>
-              <button type="button" disabled={busy} className={plainButton} aria-label={`Another amount: ${payment.transactionId}`} onClick={() => (setAmount(''), setAsking({ payment, about: 'amount' }))}>
-                Another amount
-              </button>
-              <button type="button" disabled={busy} className={plainButton} aria-label={`Not found: ${payment.transactionId}`} onClick={() => setAsking({ payment, about: 'not-found' })}>
-                Not found
+              {payment.method === 'bkash' ? (
+                <button type="button" disabled={busy} className={plainButton} aria-label={`Another amount: ${payment.transactionId}`} onClick={() => (setAmount(''), setAsking({ payment, about: 'amount' }))}>
+                  Another amount
+                </button>
+              ) : null}
+              <button type="button" disabled={busy} className={plainButton} aria-label={`Not found: ${nameOf(payment)}`} onClick={() => setAsking({ payment, about: 'not-found' })}>
+                {payment.method === 'cash' ? 'There was no cash' : 'Not found'}
               </button>
             </div>
           </li>
@@ -158,7 +170,7 @@ function ToCheck({ payments, onChecked }: { payments: PaymentResponse[]; onCheck
       </ul>
       {asking ? (
         <Dialog
-          title={asking.payment.transactionId ?? ''}
+          title={nameOf(asking.payment)}
           save={busy ? 'Saving…' : asking.about === 'amount' ? 'Found with this amount' : 'It is not there'}
           busy={busy}
           onSubmit={(event: FormEvent) => {
@@ -174,6 +186,10 @@ function ToCheck({ payments, onChecked }: { payments: PaymentResponse[]; onCheck
                 <input className={inputStyle} type="number" required min={1} step="0.01" value={amount} onChange={(event) => setAmount(event.target.value)} />
               </Field>
             </>
+          ) : asking.payment.method === 'cash' ? (
+            <p className="text-gray-700">
+              The {formatBdt(asking.payment.amount)} of {asking.payment.orderNumber} are struck out with your name, and they stay in the list. Nobody gets a message.
+            </p>
           ) : (
             <p className="text-gray-700">
               {formatBdt(asking.payment.amount)} of {asking.payment.orderNumber} are due again. {asking.payment.customer} gets a message, and the operations admin calls.

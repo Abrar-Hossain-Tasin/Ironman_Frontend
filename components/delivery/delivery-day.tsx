@@ -1,7 +1,7 @@
 'use client'
 
 import { useRouter, useSearchParams } from 'next/navigation'
-import { useCallback, useEffect, useState } from 'react'
+import { useState } from 'react'
 import { DoorCard } from '@/components/delivery/door-card'
 import { DoorCount } from '@/components/delivery/door-count'
 import { DoorHandover } from '@/components/delivery/door-handover'
@@ -9,13 +9,13 @@ import { NobodyHome } from '@/components/delivery/nobody-home'
 import { mainButton, plainButton } from '@/components/ui/form'
 import { DetailSkeleton } from '@/components/ui/skeleton'
 import { StopBadge } from '@/components/ui/status-badge'
-import { apiFetch } from '@/lib/api'
-import { addDays, dayText, timeText, today } from '@/lib/days'
+import { addDays, clockText, dayText, timeText, today } from '@/lib/days'
 import { doorVerbs, isOpenVisit, pieces } from '@/lib/orders'
+import { useMyDay } from '@/lib/use-my-day'
 import { useRefresh } from '@/lib/use-refresh'
 import { useShareLocation } from '@/lib/use-share-location'
 import { formatBdt } from '@/lib/utils'
-import type { DoorStop, MyDayResponse } from '@/types'
+import type { DoorStop } from '@/types'
 
 const HERE = '/delivery/dashboard'
 
@@ -26,22 +26,8 @@ export function DeliveryDay() {
   const chosenId = params.get('stop')
   const step = params.get('step')
   const [day, setDay] = useState(today())
-  const [list, setList] = useState<MyDayResponse | null>(null)
-  const [error, setError] = useState<string | null>(null)
+  const { list, savedAt, error, load } = useMyDay(day)
   const isToday = day === today()
-
-  const load = useCallback(async () => {
-    try {
-      setList(await apiFetch<MyDayResponse>(`/delivery/stops?day=${day}`))
-      setError(null)
-    } catch (err) {
-      setError(err instanceof Error ? err.message : 'The list could not be loaded.')
-    }
-  }, [day])
-
-  useEffect(() => {
-    void load()
-  }, [load])
   useRefresh(load, 30, !step)
 
   const stops = list?.stops ?? []
@@ -51,28 +37,28 @@ export function DeliveryDay() {
   const others = stops.filter((door) => door !== next)
   const sharing = useShareLocation(open.find((door) => door.stop.state === 'on_the_way')?.orderId ?? null)
 
-  /** The answer of the backend is newer than the list. */
-  function changed(door: DoorStop) {
-    setList((old) => old && { ...old, stops: old.stops.map((one) => (one.stop.id === door.stop.id ? door : one)) })
+  function changed() {
     void load()
   }
 
   if (error && !list) return <p className="rounded-lg bg-white p-5 font-semibold text-ironman-red shadow-soft">{error}</p>
   if (!list) return <DetailSkeleton />
 
-  if (next && step === 'count') return <DoorCount door={next} onDone={(door) => (changed(door), router.replace(HERE))} onBack={() => router.back()} />
-  if (next && step === 'handover') return <DoorHandover door={next} onDone={(door) => (changed(door), router.replace(HERE))} onBack={() => router.back()} />
-  if (next && step === 'nobody') return <NobodyHome door={next} onDone={(door) => (changed(door), router.replace(HERE))} onBack={() => router.back()} />
+  if (next && step === 'count') return <DoorCount door={next} onDone={() => (changed(), router.replace(HERE))} onBack={() => router.back()} />
+  if (next && step === 'handover') return <DoorHandover door={next} onDone={() => (changed(), router.replace(HERE))} onBack={() => router.back()} />
+  if (next && step === 'nobody') return <NobodyHome door={next} onDone={() => (changed(), router.replace(HERE))} onBack={() => router.back()} />
 
   return (
     <div className="mx-auto max-w-xl space-y-5">
       <div className="flex gap-2" role="group" aria-label="Day">
         {[today(), addDays(today(), 1)].map((one) => (
-          <button key={one} type="button" aria-pressed={one === day} className={`${one === day ? mainButton : plainButton} flex-1`} onClick={() => (setList(null), setDay(one))}>
+          <button key={one} type="button" aria-pressed={one === day} className={`${one === day ? mainButton : plainButton} flex-1`} onClick={() => setDay(one)}>
             {dayText(one)}
           </button>
         ))}
       </div>
+
+      {savedAt ? <p className="rounded-lg bg-yellow-50 px-3 py-2 font-semibold text-ironman-navy">No internet. This list is from {clockText(savedAt)}.</p> : null}
 
       {isToday && next ? (
         <DoorCard key={next.stop.id} door={next} sharing={sharing} onChanged={changed} onStep={(name) => router.push(`${HERE}?stop=${next.stop.id}&step=${name}`)} />

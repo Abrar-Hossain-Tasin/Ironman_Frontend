@@ -6,9 +6,10 @@ import { bigMain, bigPlain } from '@/components/delivery/door-card'
 import { peopleAt, PersonChoice } from '@/components/delivery/person-choice'
 import { FinishPicture } from '@/components/orders/finish-picture'
 import { Field, inputStyle, plainButton } from '@/components/ui/form'
-import { apiFetch, endpoints } from '@/lib/api'
+import { endpoints } from '@/lib/api'
 import { doorBill, useDoorAction, useSaved, whereAmI } from '@/lib/door'
 import { pieces } from '@/lib/orders'
+import { loadWithCopy } from '@/lib/saved-copy'
 import { cn, formatBdt, latinDigits } from '@/lib/utils'
 import type { DoorStop, Finish, PricingCell, ShopNumbersResponse } from '@/types'
 
@@ -23,21 +24,21 @@ type Draft = {
   isAsking: boolean
 }
 
-type DoorCountProps = { door: DoorStop; onDone: (door: DoorStop) => void; onBack: () => void }
+type DoorCountProps = { door: DoorStop; onDone: () => void; onBack: () => void }
 
 /** First he counts, then the customer looks at the same phone and says yes to the pieces and the total. */
 export function DoorCount({ door, onDone, onBack }: DoorCountProps) {
   const [draft, save] = useSaved<Draft>(`ironman-count-${door.stop.id}`, { counted: {}, more: [], bagNumber: '', bagCount: 1, isAsking: false })
   const [shopPhone, setShopPhone] = useState<string | null>(null)
   const [pricing, setPricing] = useState<PricingCell[]>([])
-  const { busy, send } = useDoorAction((next) => {
+  const { busy, send } = useDoorAction(door, () => {
     save(null)
-    onDone(next)
+    onDone()
   })
 
   useEffect(() => {
-    apiFetch<ShopNumbersResponse>(endpoints.shopNumbers).then((numbers) => setShopPhone(numbers.shopPhone), () => {})
-    apiFetch<PricingCell[]>(endpoints.pricing).then(setPricing, () => {})
+    loadWithCopy<ShopNumbersResponse>(endpoints.shopNumbers).then((numbers) => setShopPhone(numbers.shopPhone), () => {})
+    loadWithCopy<PricingCell[]>(endpoints.pricing).then(setPricing, () => {})
   }, [])
 
   const change = (part: Partial<Draft>) => save({ ...draft, ...part })
@@ -59,7 +60,7 @@ export function DoorCount({ door, onDone, onBack }: DoorCountProps) {
 
   async function agree(agreedName: string, slipNumber: string | null) {
     await send(
-      `/delivery/stops/${door.stop.id}/count`,
+      'count',
       {
         lines: door.lines.map((line) => ({ itemId: line.itemId, quantity: draft.counted[line.itemId] })),
         more: draft.more.map(({ clothingTypeId, serviceCategoryId, quantity, finish }) => ({ clothingTypeId, serviceCategoryId, quantity, finish, notes: null })),

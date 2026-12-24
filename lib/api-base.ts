@@ -5,7 +5,9 @@ export class ApiError extends Error {
   constructor(
     message: string,
     public status: number,
-    public detail?: string
+    public detail?: string,
+    /** A tap that did not fit any more, but the office has it on its list. */
+    public isKept = false
   ) {
     super(message)
   }

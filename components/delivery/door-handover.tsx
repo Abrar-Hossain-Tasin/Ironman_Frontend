@@ -4,16 +4,17 @@ import { useEffect, useState } from 'react'
 import { bigMain, bigPlain } from '@/components/delivery/door-card'
 import { BigChoice, peopleAt, PersonChoice } from '@/components/delivery/person-choice'
 import { Field, inputStyle } from '@/components/ui/form'
-import { apiFetch, endpoints } from '@/lib/api'
+import { endpoints } from '@/lib/api'
 import { useDoorAction, useSaved, whereAmI } from '@/lib/door'
 import { bkashNumber, pieces } from '@/lib/orders'
+import { loadWithCopy } from '@/lib/saved-copy'
 import { formatBdt, latinDigits, localPhone } from '@/lib/utils'
 import type { DoorStop, ShopNumbersResponse } from '@/types'
 
 type How = 'cash' | 'bkash' | 'both' | 'later'
 type Draft = { how: How | null; cash: string; transactionId: string; receivedBy: string; isAsking: boolean }
 
-type DoorHandoverProps = { door: DoorStop; onDone: (door: DoorStop) => void; onBack: () => void }
+type DoorHandoverProps = { door: DoorStop; onDone: () => void; onBack: () => void }
 
 /** First the money and the name, then one more question. One wrong touch delivers nothing. */
 export function DoorHandover({ door, onDone, onBack }: DoorHandoverProps) {
@@ -22,13 +23,13 @@ export function DoorHandover({ door, onDone, onBack }: DoorHandoverProps) {
   const [draft, save] = useSaved<Draft>(`ironman-handover-${stop.id}`, { how: null, cash: '', transactionId: '', receivedBy: people[0] ?? '', isAsking: false })
   const [shopNumber, setShopNumber] = useState<string | null>(null)
   const [isNotPaid, setNotPaid] = useState(false)
-  const { busy, send } = useDoorAction((next) => {
+  const { busy, send } = useDoorAction(door, () => {
     save(null)
-    onDone(next)
+    onDone()
   })
 
   useEffect(() => {
-    apiFetch<ShopNumbersResponse>(endpoints.shopNumbers).then((numbers) => setShopNumber(numbers.bkashNumber), () => {})
+    loadWithCopy<ShopNumbersResponse>(endpoints.shopNumbers).then((numbers) => setShopNumber(numbers.bkashNumber), () => {})
   }, [])
 
   const change = (part: Partial<Draft>) => save({ ...draft, ...part })
@@ -43,7 +44,7 @@ export function DoorHandover({ door, onDone, onBack }: DoorHandoverProps) {
 
   async function handOver() {
     await send(
-      `/delivery/stops/${stop.id}/handover`,
+      'handover',
       { due, cash, bkash, transactionId: bkash > 0 ? transactionId : null, receivedBy: draft.receivedBy.trim(), ...(await whereAmI()) },
       `Delivered: ${door.orderNumber}`
     )
@@ -54,7 +55,7 @@ export function DoorHandover({ door, onDone, onBack }: DoorHandoverProps) {
       <section className={box} aria-label="Not paid">
         <h2 className="text-2xl font-bold">The customer cannot pay {formatBdt(due)}?</h2>
         <p className="text-lg">Then keep the parcel and bring it back to the shop. The office, the owner and the customer get a message, and the customer chooses a new time.</p>
-        <button type="button" className={bigMain} disabled={busy} onClick={() => void send(`/delivery/stops/${stop.id}/not-paid`, {}, 'Saved. Please bring the parcel back to the shop.')}>
+        <button type="button" className={bigMain} disabled={busy} onClick={() => void send('not-paid', {}, 'Saved. Please bring the parcel back to the shop.')}>
           Not paid, I keep the parcel
         </button>
         <button type="button" className={bigPlain} disabled={busy} onClick={() => setNotPaid(false)}>

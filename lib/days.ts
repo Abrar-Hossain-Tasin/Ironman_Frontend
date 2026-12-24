@@ -40,6 +40,15 @@ export function timeText(window: { startsAt: string; endsAt: string }) {
 }
 
 /** "14:05" */
+/** "3 minutes ago", for things of the last hours. */
+export function agoText(moment: string) {
+  const minutes = Math.round((Date.now() - new Date(moment).getTime()) / 60000)
+  if (minutes < 2) return 'just now'
+  if (minutes < 60) return `${minutes} minutes ago`
+  if (minutes < 120) return 'an hour ago'
+  return minutes < 24 * 60 ? `${Math.floor(minutes / 60)} hours ago` : `on ${momentText(moment)}`
+}
+
 export function clockText(moment: string | null) {
   return moment ? new Date(moment).toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit', timeZone: 'Asia/Dhaka' }) : ''
 }
