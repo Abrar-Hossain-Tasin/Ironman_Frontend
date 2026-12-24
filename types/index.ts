@@ -649,6 +649,42 @@ export type ReviewResponse = {
   createdAt: string
 }
 
+// ── Messages ─────────────────────────────────────────────────────────────
+export type MessageWay = 'push' | 'sms' | 'email' | 'call'
+
+/** One message to one person, as the office sees it. */
+export type MessageResponse = {
+  id: string
+  createdAt: string
+  person: string
+  role: UserRole
+  sendTo: string | null
+  way: MessageWay
+  kind: string
+  orderId: string | null
+  orderNumber: string | null
+  title: string | null
+  body: string
+  state: 'waiting' | 'done' | 'failed' | 'dropped'
+  /** A test sender took it, so nobody got it. */
+  onlyTest: boolean
+  /** Somebody in the office has to tell the person. */
+  toDo: boolean
+  attempts: number
+  lastError: string | null
+  doneAt: string | null
+  toldBy: string | null
+}
+
+export type MessagesResponse = {
+  day: string
+  /** Of any day. */
+  toDo: MessageResponse[]
+  messages: MessageResponse[]
+  /** Messages on these ways are only written down. */
+  notLive: MessageWay[]
+}
+
 // ── Notifications ────────────────────────────────────────────────────────
 export type NotificationResponse = {
   id: string

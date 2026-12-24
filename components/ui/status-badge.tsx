@@ -1,6 +1,6 @@
 import { orderStatuses, partSteps, stopStates, type Tone } from '@/lib/orders'
 import { cn } from '@/lib/utils'
-import type { OrderStatus, PartStep, PaymentResponse, StopState } from '@/types'
+import type { MessageResponse, OrderStatus, PartStep, PaymentResponse, StopState } from '@/types'
 
 const tones: Record<Tone, { box: string; dot: string }> = {
   gray: { box: 'border-gray-300 bg-gray-100 text-gray-600', dot: 'bg-gray-400' },
@@ -55,6 +55,14 @@ const payments: Record<PaymentResponse['state'], { label: string; tone: Tone }> 
 
 export function PaymentBadge({ state }: { state: PaymentResponse['state'] }) {
   return <Badge {...payments[state]} />
+}
+
+/** "Sent" only if it really went out. */
+export function MessageBadge({ message }: { message: MessageResponse }) {
+  if (message.toDo) return <Badge label="Please call" tone="red" />
+  if (message.toldBy) return <Badge label="Told" tone="green" />
+  if (message.state === 'done') return message.onlyTest ? <Badge label="Test, not sent" tone="gray" /> : <Badge label="Sent" tone="green" />
+  return message.state === 'dropped' ? <Badge label="Too late, not sent" tone="gray" /> : <Badge label="Waiting" tone="yellow" />
 }
 
 export function PartBadge({ step }: { step: PartStep }) {

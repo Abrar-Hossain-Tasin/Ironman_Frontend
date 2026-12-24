@@ -28,6 +28,7 @@ const officeMenu: MenuItem[] = [
   { href: '/admin/payments', label: 'Payments', icon: 'WalletCards', right: 'CHECK_PAYMENTS' },
   { href: '/admin/pricing', label: 'Pricing', icon: 'WalletCards', right: 'PRICES' },
   { href: '/admin/reports', label: 'Reports', icon: 'PackageCheck', right: 'REPORTS' },
+  { href: '/admin/messages', label: 'Messages', icon: 'Mail', right: 'CUSTOMERS' },
   { href: '/admin/broadcasts', label: 'Broadcasts', icon: 'Send', right: 'NEWS' },
   account
 ]

@@ -5,6 +5,7 @@ import { useCallback, useEffect, useState } from 'react'
 import { toast } from 'sonner'
 import { GiveVisits } from '@/components/admin/give-visits'
 import { OfficePayment } from '@/components/admin/office-payment'
+import { OrderMessages } from '@/components/admin/order-messages'
 import { OrderNotes } from '@/components/admin/order-notes'
 import { OrderCancelPanel } from '@/components/customer/order-cancel-panel'
 import { Bill } from '@/components/orders/bill'
@@ -177,6 +178,7 @@ export function AdminOrderDetail({ id }: { id: string }) {
         <section className={card}>
           <TrackingTimeline events={tracking} />
         </section>
+        <OrderMessages orderId={order.id} customer={customer.fullName} />
       </div>
 
       {moving ? <MoveVisits order={order} forOffice onMoved={() => void load()} onClose={() => setMoving(false)} /> : null}

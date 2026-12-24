@@ -128,7 +128,7 @@ export function AdminBroadcasts() {
           <ul className="mt-3 space-y-2 text-sm text-gray-700">
             <li>· Use Customers audience for promotional notices — avoid notifying staff for marketing.</li>
             <li>· Use station audiences for shift changes or process updates.</li>
-            <li>· There is no recall — double-check before sending. Each broadcast writes one notification row per recipient.</li>
+            <li>· There is no recall — double-check before sending. Every text stays on the page Messages for 90 days.</li>
           </ul>
         </aside>
       </div>
