@@ -10,7 +10,7 @@ import { statusLabel } from '@/lib/utils'
 import type { IssueResponse, IssueType, OrderResponse, OrderStatus } from '@/types'
 
 const issueTypes: { value: IssueType; label: string; help: string }[] = [
-  { value: 'damaged', label: 'Damaged item', help: 'Hole, stain, color bleed, or torn fabric' },
+  { value: 'damage', label: 'Damaged item', help: 'Hole, stain, color bleed, or torn fabric' },
   { value: 'missing', label: 'Missing item', help: 'An item from your order didn’t arrive' },
   { value: 'wrong_item', label: 'Wrong item', help: 'You received something that isn’t yours' },
   { value: 'late', label: 'Late delivery', help: 'Order arrived outside the agreed window' },
@@ -32,7 +32,7 @@ export function OrderIssuesPanel({ order, token }: OrderIssuesPanelProps) {
   const [issues, setIssues] = useState<IssueResponse[]>([])
   const [loading, setLoading] = useState(false)
   const [open, setOpen] = useState(false)
-  const [type, setType] = useState<IssueType>('damaged')
+  const [type, setType] = useState<IssueType>('damage')
   const [description, setDescription] = useState('')
   const [photoUrls, setPhotoUrls] = useState<string[]>([])
   const [submitting, setSubmitting] = useState(false)

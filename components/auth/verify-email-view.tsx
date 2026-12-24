@@ -7,7 +7,6 @@ import { MailCheck, ShieldCheck } from 'lucide-react'
 import { toast } from 'sonner'
 import { apiFetch, ApiError } from '@/lib/api'
 import { roleHome, useAuthStore } from '@/lib/auth-store'
-import type { AuthResponse } from '@/types'
 
 const RESEND_COOLDOWN_SECONDS = 30
 
@@ -15,7 +14,7 @@ export function VerifyEmailView() {
   const router = useRouter()
   const searchParams = useSearchParams()
   const storedEmail = useAuthStore((state) => state.user?.email)
-  const setAuth = useAuthStore((state) => state.setAuth)
+  const bootstrapSession = useAuthStore((state) => state.bootstrapSession)
 
   const initialEmail = searchParams.get('email') ?? storedEmail ?? ''
   const [email, setEmail] = useState(initialEmail)
@@ -33,13 +32,12 @@ export function VerifyEmailView() {
     event.preventDefault()
     setSubmitting(true)
     try {
-      const auth = await apiFetch<AuthResponse>('/auth/verify-email', {
-        method: 'POST',
-        body: { email, code }
-      })
-      setAuth(auth)
+      await apiFetch('/auth/verify-email', { method: 'POST', body: { email, code } })
       toast.success('Email verified.')
-      router.push(roleHome(auth.user.role))
+      // The code confirms the address. It does not sign anybody in.
+      if (useAuthStore.getState().accessToken) await bootstrapSession()
+      const user = useAuthStore.getState().user
+      router.push(user ? roleHome(user.role) : '/login')
     } catch (err) {
       toast.error(err instanceof ApiError ? err.detail || err.message : 'Verification failed')
     } finally {

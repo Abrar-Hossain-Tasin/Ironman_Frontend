@@ -49,7 +49,7 @@ export type PaymentWebhookStatus = 'received' | 'processed' | 'duplicate' | 'ret
 export type CodConfirmationStatus = 'pending' | 'customer_confirmed' | 'delivery_confirmed'
 
 export type DiscountType = 'percent' | 'fixed'
-export type IssueType = 'damaged' | 'missing' | 'wrong_item' | 'late' | 'other'
+export type IssueType = 'damage' | 'missing' | 'wrong_item' | 'late' | 'other'
 export type IssueStatus = 'open' | 'in_review' | 'resolved' | 'rejected'
 export type RefundStatus = 'pending' | 'processed' | 'failed'
 

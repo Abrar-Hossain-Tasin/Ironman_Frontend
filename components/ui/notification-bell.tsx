@@ -32,7 +32,7 @@ function iconForType(type: string): { Icon: LucideIcon; tone: string } {
   if (t.includes('cod') || t.includes('payment') || t.includes('paid')) return { Icon: WalletCards, tone: 'text-emerald-600 bg-emerald-50' }
   if (t.includes('receipt') || t.includes('invoice')) return { Icon: Receipt, tone: 'text-ironman-navy bg-ironman-navy-50' }
   if (t.includes('refund')) return { Icon: CreditCard, tone: 'text-amber-600 bg-amber-50' }
-  if (t.includes('issue') || t.includes('dispute') || t.includes('damaged')) return { Icon: AlertOctagon, tone: 'text-ironman-red bg-ironman-red-50' }
+  if (t.includes('issue') || t.includes('dispute') || t.includes('damage')) return { Icon: AlertOctagon, tone: 'text-ironman-red bg-ironman-red-50' }
   if (t.includes('review') || t.includes('rating')) return { Icon: Star, tone: 'text-amber-600 bg-amber-50' }
   if (t.includes('delivery') || t.includes('pickup') || t.includes('out_for')) return { Icon: Truck, tone: 'text-sky-600 bg-sky-50' }
   if (t.includes('order') || t.includes('ready') || t.includes('confirmed')) return { Icon: PackageCheck, tone: 'text-ironman-red bg-ironman-red-50' }
