@@ -144,17 +144,34 @@ export type AddressResponse = {
   label: string
   addressLine1: string
   addressLine2?: string | null
+  areaId: string
+  /** The name of the area. */
   area: string
   city: string
   postalCode?: string | null
   latitude?: number | null
   longitude?: number | null
+  contactWay: ContactWay
+  /** Who else may hand over and receive. */
+  people: string[]
   defaultAddress: boolean
+}
+
+/** How the delivery man tells that he is at the door. */
+export type ContactWay = 'message' | 'call' | 'no_bell'
+
+/** A part of the town that the shop comes to. */
+export type AreaResponse = {
+  id: string
+  name: string
+  nameBn: string
 }
 
 export type ServiceCategory = {
   id: string
+  code: string
   name: string
+  nameBn: string
   description?: string | null
   iconUrl?: string | null
   icon?: string
@@ -165,6 +182,7 @@ export type ServiceCategory = {
 export type ClothingType = {
   id: string
   name: string
+  nameBn: string
   iconUrl?: string | null
   icon?: string
   displayOrder?: number
@@ -179,7 +197,20 @@ export type PricingCell = {
   price: number
   currency: string
   effectiveFrom: string
-  current?: boolean
+}
+
+/** A price of today or of the past. */
+export type PriceHistoryResponse = {
+  id: string
+  serviceCategoryName: string
+  clothingTypeName: string
+  price: number
+  effectiveFrom: string
+  /** Null: this is the price of today. */
+  effectiveTo: string | null
+  /** Null: from the first price list. */
+  setBy: string | null
+  reason: string
 }
 
 // ── Tracking & live location ─────────────────────────────────────────────

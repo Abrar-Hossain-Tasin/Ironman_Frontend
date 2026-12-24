@@ -1,10 +1,10 @@
 'use client'
 
-import { FormEvent, useEffect, useState, type ReactNode } from 'react'
+import { FormEvent, useEffect, useState } from 'react'
 import { History, KeyRound, Pencil, Power, PowerOff, Star } from 'lucide-react'
 import { toast } from 'sonner'
 import { AccountHistory } from '@/components/admin/account-history'
-import { Modal } from '@/components/ui/modal'
+import { Dialog, Field, inputStyle, ReasonField } from '@/components/ui/form'
 import { PasswordField } from '@/components/ui/password-field'
 import { Skeleton } from '@/components/ui/skeleton'
 import { StatusBadge } from '@/components/ui/status-badge'
@@ -16,8 +16,6 @@ import type { ReviewResponse, UserRole, UserSummary } from '@/types'
 const WORKER_ROLES: UserRole[] = ['delivery_man', 'shift_lead', 'stain_expert', 'ironer', 'packer', 'washer']
 const ADMIN_ROLES: UserRole[] = ['operations_admin', 'accounts_admin', 'owner']
 
-const inputStyle = 'tap-target mt-1 w-full rounded-lg border border-ironman-navy-100 bg-ironman-navy-50 px-3 py-2 focus-ring'
-const labelStyle = 'text-xs font-medium uppercase tracking-wide text-gray-500'
 const actionStyle = 'focus-ring inline-flex items-center gap-1 rounded-md px-2 py-1 text-xs font-semibold'
 
 const isAdmin = (role: UserRole) => ADMIN_ROLES.includes(role)
@@ -478,38 +476,6 @@ function RoleOptions({ roles }: { roles: UserRole[] }) {
   ))
 }
 
-function Field({ label, children }: { label: string; children: ReactNode }) {
-  return (
-    <label className="block">
-      <span className={labelStyle}>{label}</span>
-      {children}
-    </label>
-  )
-}
-
-/** @param often what people type most of the time, one tap is enough */
-function ReasonField({ value, onChange, often }: { value: string; onChange: (reason: string) => void; often: string[] }) {
-  return (
-    <div>
-      <Field label="Reason, the owner reads it in the history">
-        <input className={inputStyle} value={value} onChange={(e) => onChange(e.target.value)} required />
-      </Field>
-      <div className="mt-2 flex flex-wrap gap-2">
-        {often.map((text) => (
-          <button
-            key={text}
-            type="button"
-            onClick={() => onChange(text)}
-            className="focus-ring rounded-full border border-ironman-navy-100 px-3 py-2 text-sm text-ironman-navy hover:bg-ironman-navy-50"
-          >
-            {text}
-          </button>
-        ))}
-      </div>
-    </div>
-  )
-}
-
 function OwnPassword({ value, onChange }: { value: string; onChange: (password: string) => void }) {
   return (
     <PasswordField
@@ -520,40 +486,5 @@ function OwnPassword({ value, onChange }: { value: string; onChange: (password: 
       onChange={(e) => onChange(e.target.value)}
       required
     />
-  )
-}
-
-type DialogProps = {
-  title: string
-  save: string
-  busy?: boolean
-  onSubmit: (event: FormEvent<HTMLFormElement>) => void
-  onClose: () => void
-  children: ReactNode
-}
-
-function Dialog({ title, save, busy = false, onSubmit, onClose, children }: DialogProps) {
-  return (
-    <Modal title={title} onClose={onClose}>
-      <form onSubmit={onSubmit} className="space-y-3">
-        {children}
-        <div className="flex items-center justify-end gap-2 border-t border-ironman-navy-100 pt-3">
-          <button
-            type="button"
-            onClick={onClose}
-            className="tap-target rounded-lg border border-ironman-navy-100 bg-white px-4 py-2 text-sm font-semibold text-ironman-navy"
-          >
-            Cancel
-          </button>
-          <button
-            type="submit"
-            disabled={busy}
-            className="tap-target rounded-lg bg-ironman-red px-4 py-2 text-sm font-semibold text-white disabled:opacity-60"
-          >
-            {save}
-          </button>
-        </div>
-      </form>
-    </Modal>
   )
 }

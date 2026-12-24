@@ -17,10 +17,9 @@ import {
   PackageCheck,
   Plus,
   QrCode,
-  ShoppingBag,
-  X
+  ShoppingBag
 } from 'lucide-react'
-import { AddressMapPicker, type AddressMapValue } from '@/components/customer/address-map-picker'
+import { AddressEditor, addressText } from '@/components/customer/address-editor'
 import { apiFetch, endpoints, ApiError } from '@/lib/api'
 import { useAuthStore } from '@/lib/auth-store'
 import { decorateClothingTypes } from '@/lib/catalog'
@@ -123,7 +122,7 @@ export function OrderWizard({ reorderOrderId }: { reorderOrderId?: string }) {
   const [pickupDate, setPickupDate] = useState(initial.pickupDate ?? isoDate(1))
   const [deliveryDate, setDeliveryDate] = useState(initial.deliveryDate ?? isoDate(3))
   const [pickupSlot, setPickupSlot] = useState(initial.pickupSlot ?? '10:00-12:00')
-  const [deliverySlot, setDeliverySlot] = useState(initial.deliverySlot ?? '14:00-18:00')
+  const [deliverySlot, setDeliverySlot] = useState(initial.deliverySlot ?? '14:00-16:00')
   const [paymentMethod, setPaymentMethod] = useState<PaymentMethod>(initial.paymentMethod ?? 'cod')
   const [specialInstructions, setSpecialInstructions] = useState(initial.specialInstructions ?? '')
   const [sameAsPickup, setSameAsPickup] = useState<boolean>(initial.sameAsPickup ?? true)
@@ -132,19 +131,6 @@ export function OrderWizard({ reorderOrderId }: { reorderOrderId?: string }) {
 
   // New-address dialog state (with map pin)
   const [addressFormOpen, setAddressFormOpen] = useState(false)
-  const [addressForm, setAddressForm] = useState<NewAddressForm>({
-    label: 'Home',
-    addressLine1: '',
-    addressLine2: '',
-    area: '',
-    city: 'Dhaka',
-    postalCode: '',
-    latitude: null,
-    longitude: null,
-    defaultAddress: false
-  })
-  const [savingAddress, setSavingAddress] = useState(false)
-
   // Coupon & quote state
   const [couponInput, setCouponInput] = useState('')
   const [appliedCoupon, setAppliedCoupon] = useState<string | null>(initial.appliedCoupon ?? null)
@@ -489,57 +475,6 @@ export function OrderWizard({ reorderOrderId }: { reorderOrderId?: string }) {
     }))
   }
 
-  function openAddressForm() {
-    setAddressForm({
-      label: addresses.length ? 'Other' : 'Home',
-      addressLine1: '',
-      addressLine2: '',
-      area: '',
-      city: 'Dhaka',
-      postalCode: '',
-      latitude: null,
-      longitude: null,
-      defaultAddress: addresses.length === 0
-    })
-    setAddressFormOpen(true)
-    setError(null)
-  }
-
-  async function saveAddress() {
-    if (!token) return
-    if (!addressForm.addressLine1.trim() || !addressForm.area.trim() || !addressForm.city.trim()) {
-      setError('Fill address line, area, and city')
-      return
-    }
-    setSavingAddress(true)
-    try {
-      const saved = await apiFetch<AddressResponse>('/users/me/addresses', {
-        method: 'POST',
-        token,
-        body: {
-          label: addressForm.label.trim() || 'Home',
-          addressLine1: addressForm.addressLine1.trim(),
-          addressLine2: addressForm.addressLine2.trim() || null,
-          area: addressForm.area.trim(),
-          city: addressForm.city.trim(),
-          postalCode: addressForm.postalCode.trim() || null,
-          latitude: addressForm.latitude,
-          longitude: addressForm.longitude,
-          defaultAddress: addressForm.defaultAddress
-        }
-      })
-      setAddresses((current) => [...current, saved])
-      setPickupAddressId((current) => current || saved.id)
-      setDeliveryAddressId((current) => current || saved.id)
-      setAddressFormOpen(false)
-      setError(null)
-    } catch (err) {
-      setError(err instanceof Error ? err.message : 'Could not save address')
-    } finally {
-      setSavingAddress(false)
-    }
-  }
-
   async function applyCoupon() {
     const code = couponInput.trim().toUpperCase()
     if (!code) return
@@ -665,7 +600,7 @@ export function OrderWizard({ reorderOrderId }: { reorderOrderId?: string }) {
               selectedId={pickupAddressId}
               addresses={addresses}
               onSelect={setPickupAddressId}
-              onAdd={openAddressForm}
+              onAdd={() => setAddressFormOpen(true)}
             />
           ) : null}
 
@@ -697,7 +632,7 @@ export function OrderWizard({ reorderOrderId }: { reorderOrderId?: string }) {
                   selectedId={deliveryAddressId}
                   addresses={addresses}
                   onSelect={setDeliveryAddressId}
-                  onAdd={openAddressForm}
+                  onAdd={() => setAddressFormOpen(true)}
                 />
               )}
             </div>
@@ -1005,28 +940,18 @@ export function OrderWizard({ reorderOrderId }: { reorderOrderId?: string }) {
       </div>
 
       {addressFormOpen ? (
-        <AddressFormModal
-          form={addressForm}
-          onChange={setAddressForm}
+        <AddressEditor
+          first={!addresses.length}
+          onSaved={(saved) => {
+            setAddresses((current) => [...current, saved])
+            setPickupAddressId((current) => current || saved.id)
+            setDeliveryAddressId((current) => current || saved.id)
+          }}
           onClose={() => setAddressFormOpen(false)}
-          onSubmit={saveAddress}
-          submitting={savingAddress}
         />
       ) : null}
     </>
   )
-}
-
-type NewAddressForm = {
-  label: string
-  addressLine1: string
-  addressLine2: string
-  area: string
-  city: string
-  postalCode: string
-  latitude: number | null
-  longitude: number | null
-  defaultAddress: boolean
 }
 
 type AddressStepProps = {
@@ -1083,93 +1008,6 @@ function AddressStep({ title, selectedId, addresses, onSelect, onAdd }: AddressS
   )
 }
 
-function AddressFormModal({
-  form,
-  onChange,
-  onClose,
-  onSubmit,
-  submitting
-}: {
-  form: NewAddressForm
-  onChange: (next: NewAddressForm) => void
-  onClose: () => void
-  onSubmit: () => void
-  submitting: boolean
-}) {
-  const setField = <K extends keyof NewAddressForm>(key: K, value: NewAddressForm[K]) => onChange({ ...form, [key]: value })
-
-  const handleMapChange = (next: AddressMapValue) => {
-    onChange({
-      ...form,
-      latitude: next.latitude,
-      longitude: next.longitude,
-      addressLine1: form.addressLine1 || (next.resolvedAddress ?? '')
-    })
-  }
-
-  return (
-    <div className="fixed inset-0 z-50 flex items-end justify-center bg-black/40 p-3 sm:items-center" role="dialog" aria-modal="true">
-      <div className="w-full max-w-2xl overflow-hidden rounded-lg bg-white shadow-2xl">
-        <div className="flex items-center justify-between border-b border-ironman-navy-100 px-5 py-3">
-          <h3 className="text-lg font-bold text-ironman-navy">Add a new address</h3>
-          <button type="button" onClick={onClose} className="focus-ring rounded-full p-1 text-ironman-navy">
-            <X className="h-5 w-5" aria-hidden />
-          </button>
-        </div>
-        <div className="max-h-[80vh] overflow-y-auto p-5">
-          <div className="grid gap-3 sm:grid-cols-2">
-            <label className="sm:col-span-2">
-              <span className="text-xs font-medium uppercase tracking-wide text-gray-500">Label</span>
-              <input className="tap-target mt-1 w-full rounded-lg border border-ironman-navy-100 bg-ironman-navy-50 px-3 py-2 focus-ring" value={form.label} onChange={(e) => setField('label', e.target.value)} />
-            </label>
-            <label className="sm:col-span-2">
-              <span className="text-xs font-medium uppercase tracking-wide text-gray-500">Address line 1</span>
-              <input className="tap-target mt-1 w-full rounded-lg border border-ironman-navy-100 bg-ironman-navy-50 px-3 py-2 focus-ring" value={form.addressLine1} onChange={(e) => setField('addressLine1', e.target.value)} />
-            </label>
-            <label className="sm:col-span-2">
-              <span className="text-xs font-medium uppercase tracking-wide text-gray-500">Address line 2 (optional)</span>
-              <input className="tap-target mt-1 w-full rounded-lg border border-ironman-navy-100 bg-ironman-navy-50 px-3 py-2 focus-ring" value={form.addressLine2} onChange={(e) => setField('addressLine2', e.target.value)} />
-            </label>
-            <label>
-              <span className="text-xs font-medium uppercase tracking-wide text-gray-500">Area</span>
-              <input className="tap-target mt-1 w-full rounded-lg border border-ironman-navy-100 bg-ironman-navy-50 px-3 py-2 focus-ring" value={form.area} onChange={(e) => setField('area', e.target.value)} />
-            </label>
-            <label>
-              <span className="text-xs font-medium uppercase tracking-wide text-gray-500">City</span>
-              <input className="tap-target mt-1 w-full rounded-lg border border-ironman-navy-100 bg-ironman-navy-50 px-3 py-2 focus-ring" value={form.city} onChange={(e) => setField('city', e.target.value)} />
-            </label>
-            <label>
-              <span className="text-xs font-medium uppercase tracking-wide text-gray-500">Postal code</span>
-              <input className="tap-target mt-1 w-full rounded-lg border border-ironman-navy-100 bg-ironman-navy-50 px-3 py-2 focus-ring" value={form.postalCode} onChange={(e) => setField('postalCode', e.target.value)} />
-            </label>
-            <label className="inline-flex cursor-pointer items-center gap-2 text-sm text-ironman-navy">
-              <input type="checkbox" checked={form.defaultAddress} onChange={(e) => setField('defaultAddress', e.target.checked)} />
-              Set as default address
-            </label>
-          </div>
-
-          <div className="mt-4">
-            <p className="text-xs font-medium uppercase tracking-wide text-gray-500">Drop the pin</p>
-            <p className="mb-2 text-xs text-gray-500">Helps the delivery man find your exact gate.</p>
-            <AddressMapPicker
-              value={{ latitude: form.latitude, longitude: form.longitude, resolvedAddress: null }}
-              onChange={handleMapChange}
-            />
-          </div>
-        </div>
-        <div className="flex items-center justify-end gap-2 border-t border-ironman-navy-100 bg-ironman-navy-50 px-5 py-3">
-          <button type="button" onClick={onClose} className="tap-target rounded-lg border border-ironman-navy-100 bg-white px-4 py-2 text-sm font-semibold text-ironman-navy">
-            Cancel
-          </button>
-          <button type="button" onClick={onSubmit} disabled={submitting} className="tap-target rounded-lg bg-ironman-red px-4 py-2 text-sm font-semibold text-white disabled:opacity-60">
-            {submitting ? 'Saving…' : 'Save address'}
-          </button>
-        </div>
-      </div>
-    </div>
-  )
-}
-
 function ReviewBlock({ title, value, onEdit }: { title: string; value: string; onEdit: () => void }) {
   return (
     <div className="rounded-lg border border-ironman-navy-100 p-4">
@@ -1214,10 +1052,4 @@ function PaymentMethodButton({
       <span className="mt-2 block text-sm text-gray-600">{body}</span>
     </button>
   )
-}
-
-function addressText(address: AddressResponse) {
-  return [address.addressLine1, address.addressLine2, address.area, address.city, address.postalCode]
-    .filter(Boolean)
-    .join(', ')
 }

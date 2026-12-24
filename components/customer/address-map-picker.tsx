@@ -83,8 +83,7 @@ export function AddressMapPicker({ value, onChange, height = 280 }: AddressMapPi
     )
   }
 
-  async function searchAddress(event: React.FormEvent) {
-    event.preventDefault()
+  async function searchAddress() {
     if (!searchQuery.trim()) return
     setSearching(true)
     setError(null)
@@ -121,7 +120,7 @@ export function AddressMapPicker({ value, onChange, height = 280 }: AddressMapPi
 
   return (
     <div className="space-y-2">
-      <form className="flex flex-wrap items-center gap-2" onSubmit={searchAddress}>
+      <div className="flex flex-wrap items-center gap-2">
         <div className="relative flex-1 min-w-[200px]">
           <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-gray-400" aria-hidden />
           <input
@@ -129,10 +128,16 @@ export function AddressMapPicker({ value, onChange, height = 280 }: AddressMapPi
             placeholder="Search a landmark or area"
             value={searchQuery}
             onChange={(event) => setSearchQuery(event.target.value)}
+            onKeyDown={(event) => {
+              if (event.key !== 'Enter') return
+              event.preventDefault() // the map is part of a bigger form
+              void searchAddress()
+            }}
           />
         </div>
         <button
-          type="submit"
+          type="button"
+          onClick={() => void searchAddress()}
           disabled={searching || !searchQuery.trim()}
           className="tap-target focus-ring rounded-lg border border-ironman-navy-100 px-3 py-2 text-sm font-semibold text-ironman-navy disabled:opacity-50"
         >
@@ -147,7 +152,7 @@ export function AddressMapPicker({ value, onChange, height = 280 }: AddressMapPi
           <Crosshair className="h-4 w-4" aria-hidden />
           {locating ? 'Locating…' : 'Use my location'}
         </button>
-      </form>
+      </div>
 
       <div className="overflow-hidden rounded-lg border border-ironman-navy-100" style={{ height }}>
         {iconReady ? (

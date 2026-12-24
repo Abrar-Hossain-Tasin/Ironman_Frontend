@@ -1,214 +1,141 @@
-
-
-// components/admin/admin-pricing.tsx
 'use client'
 
 import { FormEvent, useEffect, useMemo, useState } from 'react'
-import { Trash2, History, LayoutGrid, Zap } from 'lucide-react'
 import { toast } from 'sonner'
+import { Dialog, Field, inputStyle, ReasonField } from '@/components/ui/form'
 import { PricingTable } from '@/components/ui/pricing-table'
 import { apiFetch, endpoints } from '@/lib/api'
-import { useAuthStore } from '@/lib/auth-store'
 import { decorateCategories, decorateClothingTypes } from '@/lib/catalog'
-import { formatBdt } from '@/lib/utils'
-import type { ClothingType, PricingCell, ServiceCategory } from '@/types'
+import { useAction } from '@/lib/use-action'
+import { dateAndTime, formatBdt } from '@/lib/utils'
+import type { ClothingType, PriceHistoryResponse, PricingCell, ServiceCategory } from '@/types'
+
+/** One field of the price list. Without a price the service is not offered for this cloth type. */
+type Choice = { clothingTypeId: string; serviceCategoryId: string }
+
+const REASONS = ['New price list', 'Costs went up', 'Typed by mistake']
 
 export function AdminPricing() {
-  const token = useAuthStore((state) => state.accessToken)
   const [categories, setCategories] = useState<ServiceCategory[]>([])
   const [clothingTypes, setClothingTypes] = useState<ClothingType[]>([])
   const [pricing, setPricing] = useState<PricingCell[]>([])
-  const [history, setHistory] = useState<PricingCell[]>([])
-  const [view, setView] = useState<'grid' | 'history'>('grid')
-  const [loading, setLoading] = useState(false)
+  const [history, setHistory] = useState<PriceHistoryResponse[] | null>(null)
+  const [choice, setChoice] = useState<Choice | null>(null)
+  const [price, setPrice] = useState('')
+  const [reason, setReason] = useState('')
+  const [offered, setOffered] = useState(true)
+  const { busy, run } = useAction()
 
   async function load() {
-    setLoading(true)
-    try {
-      const [nextCategories, nextClothingTypes, nextPricing, nextHistory] = await Promise.all([
-        apiFetch<ServiceCategory[]>(endpoints.categories),
-        apiFetch<ClothingType[]>(endpoints.clothingTypes),
-        apiFetch<PricingCell[]>(endpoints.pricing),
-        apiFetch<PricingCell[]>(endpoints.adminPricingHistory, { token })
-      ])
-      setCategories(nextCategories)
-      setClothingTypes(nextClothingTypes)
-      setPricing(nextPricing)
-      setHistory(nextHistory)
-    } catch (err) {
-      console.error('Load failed:', err)
-    } finally {
-      setLoading(false)
-    }
+    const [nextCategories, nextClothingTypes, nextPricing, nextHistory] = await Promise.all([
+      apiFetch<ServiceCategory[]>(endpoints.categories),
+      apiFetch<ClothingType[]>(endpoints.clothingTypes),
+      apiFetch<PricingCell[]>(endpoints.pricing),
+      apiFetch<PriceHistoryResponse[]>(endpoints.adminPricingHistory)
+    ])
+    setCategories(nextCategories)
+    setClothingTypes(nextClothingTypes)
+    setPricing(nextPricing)
+    setHistory(nextHistory)
   }
 
   useEffect(() => {
-    if (token) void load()
-  }, [token])
-
-  async function savePrice(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault()
-    if (!token) return
-
-    // FIX: capture the form element reference BEFORE any await.
-    // React nullifies event.currentTarget after the handler yields,
-    // so event.currentTarget.reset() would throw a TypeError after
-    // the await — landing in the catch and showing a false error.
-    const formEl = event.currentTarget
-    const form = new FormData(formEl)
-
-    try {
-      await apiFetch(endpoints.adminPricing, {
-        method: 'POST',
-        token,
-        body: {
-          serviceCategoryId: String(form.get('serviceCategoryId')),
-          clothingTypeId: String(form.get('clothingTypeId')),
-          price: Number(form.get('price')),
-          effectiveFrom: String(form.get('effectiveFrom'))
-        }
-      })
-      toast.success('Price updated successfully')
-      formEl.reset() // safe: using the captured reference, not event.currentTarget
-      await load()
-    } catch (err) {
-      toast.error('Failed to update price')
-    }
-  }
-
-  async function deactivatePrice(id: string) {
-    if (!token || !confirm('Are you sure you want to deactivate this price?')) return
-    try {
-      await apiFetch(endpoints.adminDeactivatePricing(id), {
-        method: 'DELETE',
-        token
-      })
-      toast.success('Price deactivated')
-      await load()
-    } catch (err) {
-      toast.error('Deactivation failed')
-    }
-  }
+    load().catch((err) => toast.error(err instanceof Error ? err.message : 'Could not load the prices'))
+  }, [])
 
   const decoratedCategories = useMemo(() => decorateCategories(categories, pricing), [categories, pricing])
   const decoratedClothingTypes = useMemo(() => decorateClothingTypes(clothingTypes), [clothingTypes])
 
+  const today = choice
+    ? pricing.find((cell) => cell.clothingTypeId === choice.clothingTypeId && cell.serviceCategoryId === choice.serviceCategoryId)
+    : undefined
+
+  function open(next: Choice) {
+    setChoice(next)
+    setPrice('')
+    setReason('')
+    setOffered(true)
+  }
+
+  function save(event: FormEvent) {
+    event.preventDefault()
+    if (!choice) return
+    void run(async () => {
+      if (offered) {
+        await apiFetch(endpoints.adminPricing, { method: 'POST', body: { ...choice, price: Number(price), reason } })
+      } else if (today) {
+        await apiFetch(endpoints.adminEndPrice(today.id), { method: 'PUT', body: { reason } })
+      }
+      setChoice(null)
+      await load()
+    }, 'Saved. It counts from now on')
+  }
+
+  const name = choice
+    ? [clothingTypes.find((row) => row.id === choice.clothingTypeId)?.name, categories.find((row) => row.id === choice.serviceCategoryId)?.name].join(', ')
+    : ''
+
   return (
-    <>
-      <div className="grid grid-cols-1 gap-6 xl:grid-cols-[minmax(0,1fr)_360px]">
-        <section className="space-y-4">
-          {/* View Toggle */}
-          <div className="flex gap-2 rounded-xl bg-ironman-navy-50 p-1 w-fit">
-            <button 
-              onClick={() => setView('grid')}
-              className={`flex items-center gap-2 px-4 py-2 rounded-lg text-sm font-bold transition-all ${view === 'grid' ? 'bg-white text-ironman-navy shadow-sm' : 'text-gray-500 hover:text-ironman-navy'}`}
-            >
-              <LayoutGrid className="h-4 w-4" /> Current Grid
-            </button>
-            <button 
-              onClick={() => setView('history')}
-              className={`flex items-center gap-2 px-4 py-2 rounded-lg text-sm font-bold transition-all ${view === 'history' ? 'bg-white text-ironman-navy shadow-sm' : 'text-gray-500 hover:text-ironman-navy'}`}
-            >
-              <History className="h-4 w-4" /> Price History
-            </button>
-          </div>
+    <div className="space-y-6">
+      <section>
+        <p className="mb-3 text-sm text-gray-600">
+          Tap a price to change it. A new price counts from now on, orders that are booked keep theirs. An empty field means: not offered.
+        </p>
+        <PricingTable
+          categories={decoratedCategories}
+          clothingTypes={decoratedClothingTypes}
+          pricing={pricing}
+          onChoose={(clothingTypeId, serviceCategoryId) => open({ clothingTypeId, serviceCategoryId })}
+        />
+      </section>
 
-          {loading && <p className="text-sm text-gray-500 animate-pulse">Synchronizing with server...</p>}
+      <section>
+        <h2 className="text-lg font-bold text-ironman-navy">Every change</h2>
+        <ul className="mt-3 divide-y divide-ironman-navy-100 rounded-lg border border-ironman-navy-100 bg-white">
+          {history?.map((row) => (
+            <li key={row.id} className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1 px-4 py-3 text-sm">
+              <span className="font-semibold text-ironman-navy">
+                {row.clothingTypeName}, {row.serviceCategoryName}: {formatBdt(row.price)}
+              </span>
+              <span className="text-gray-600">
+                {dateAndTime(row.effectiveFrom)} {row.effectiveTo ? `to ${dateAndTime(row.effectiveTo)}` : 'until today'}
+              </span>
+              <span className="basis-full text-gray-600">
+                “{row.reason}”{row.setBy ? `, ${row.setBy}` : ''}
+              </span>
+            </li>
+          ))}
+        </ul>
+        {history?.length === 0 ? <p className="mt-3 text-sm text-gray-600">No prices yet.</p> : null}
+      </section>
 
-          {view === 'grid' ? (
-            <PricingTable 
-              categories={decoratedCategories} 
-              clothingTypes={decoratedClothingTypes} 
-              pricing={pricing} 
-            />
-          ) : (
-            <div className="overflow-x-auto rounded-xl border border-ironman-navy-100 bg-white shadow-soft">
-              <table className="w-full text-sm text-left">
-                <thead className="bg-ironman-navy text-white">
-                  <tr>
-                    <th className="px-4 py-4">Clothing</th>
-                    <th className="px-4 py-4">Service</th>
-                    <th className="px-4 py-4">Price</th>
-                    <th className="px-4 py-4">Effective From</th>
-                    <th className="px-4 py-4 text-right">Action</th>
-                  </tr>
-                </thead>
-                <tbody className="divide-y divide-ironman-navy-50">
-                  {history.map((item) => (
-                    <tr key={item.id} className="hover:bg-ironman-navy-50/50 transition-colors">
-                      <td className="px-4 py-4 font-bold text-ironman-navy">{item.clothingTypeName}</td>
-                      <td className="px-4 py-4">{item.serviceCategoryName}</td>
-                      <td className="px-4 py-4 font-mono font-bold text-ironman-red">{formatBdt(item.price)}</td>
-                      <td className="px-4 py-4 text-gray-500">{item.effectiveFrom}</td>
-                      <td className="px-4 py-4 text-right">
-                        <button 
-                          onClick={() => deactivatePrice(item.id)}
-                          className="p-2 text-gray-400 hover:text-ironman-red transition-colors"
-                          title="Deactivate Price"
-                        >
-                          <Trash2 className="h-4 w-4" />
-                        </button>
-                      </td>
-                    </tr>
-                  ))}
-                  {history.length === 0 && !loading && (
-                    <tr>
-                      <td colSpan={5} className="px-4 py-10 text-center text-gray-400">No pricing history found.</td>
-                    </tr>
-                  )}
-                </tbody>
-              </table>
-            </div>
-          )}
-        </section>
-
-        {/* Update Form */}
-        <aside>
-          <form className="sticky top-6 rounded-2xl border border-ironman-navy-100 bg-white p-6 shadow-luxury" onSubmit={savePrice}>
-            <div className="flex items-center gap-3 mb-6">
-              <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-ironman-red/10 text-ironman-red">
-                <Zap className="h-5 w-5" />
-              </div>
-              <h2 className="text-xl font-bold text-ironman-navy">Update Pricing</h2>
-            </div>
-
-            <div className="space-y-4">
-              <div className="space-y-1.5">
-                <label className="text-xs font-bold uppercase tracking-wider text-gray-400">Service Category</label>
-                <select name="serviceCategoryId" className="w-full rounded-xl border border-ironman-navy-100 bg-ironman-navy-50 px-4 py-3 text-sm font-medium focus:ring-2 focus:ring-ironman-red outline-none" required>
-                  <option value="">Select Service</option>
-                  {categories.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
-                </select>
-              </div>
-
-              <div className="space-y-1.5">
-                <label className="text-xs font-bold uppercase tracking-wider text-gray-400">Clothing Type</label>
-                <select name="clothingTypeId" className="w-full rounded-xl border border-ironman-navy-100 bg-ironman-navy-50 px-4 py-3 text-sm font-medium focus:ring-2 focus:ring-ironman-red outline-none" required>
-                  <option value="">Select Clothing</option>
-                  {clothingTypes.map((t) => <option key={t.id} value={t.id}>{t.name}</option>)}
-                </select>
-              </div>
-
-              <div className="space-y-1.5">
-                <label className="text-xs font-bold uppercase tracking-wider text-gray-400">Price (BDT)</label>
-                <input name="price" type="number" step="0.01" className="w-full rounded-xl border border-ironman-navy-100 bg-ironman-navy-50 px-4 py-3 text-sm font-bold focus:ring-2 focus:ring-ironman-red outline-none" placeholder="0.00" required />
-              </div>
-
-              <div className="space-y-1.5">
-                <label className="text-xs font-bold uppercase tracking-wider text-gray-400">Effective From</label>
-                <input name="effectiveFrom" type="date" className="w-full rounded-xl border border-ironman-navy-100 bg-ironman-navy-50 px-4 py-3 text-sm font-medium focus:ring-2 focus:ring-ironman-red outline-none" defaultValue={new Date().toISOString().split('T')[0]} />
-              </div>
-            </div>
-
-            <button 
-              type="submit" 
-              className="mt-6 w-full rounded-xl bg-ironman-red py-4 font-bold text-white shadow-glow hover:bg-ironman-red-dark transition-all active:scale-[0.98]"
-            >
-              Update Live Price
-            </button>
-          </form>
-        </aside>
-      </div>
-    </>
+      {choice ? (
+        <Dialog title={name} save={busy ? 'Saving…' : 'Save'} busy={busy} onSubmit={save} onClose={() => setChoice(null)}>
+          <p className="text-sm text-gray-700">{today ? `Today: ${formatBdt(today.price)}` : 'Not offered today.'}</p>
+          {offered ? (
+            <Field label="New price in taka">
+              <input
+                className={inputStyle}
+                type="number"
+                inputMode="decimal"
+                min="1"
+                step="any"
+                value={price}
+                onChange={(e) => setPrice(e.target.value)}
+                autoFocus
+                required
+              />
+            </Field>
+          ) : null}
+          {today ? (
+            <label className="tap-target flex items-center gap-2 text-sm text-ironman-navy">
+              <input type="checkbox" className="h-5 w-5 accent-ironman-red" checked={!offered} onChange={(e) => setOffered(!e.target.checked)} />
+              Do not offer this any more
+            </label>
+          ) : null}
+          <ReasonField value={reason} onChange={setReason} often={REASONS} />
+        </Dialog>
+      ) : null}
+    </div>
   )
 }

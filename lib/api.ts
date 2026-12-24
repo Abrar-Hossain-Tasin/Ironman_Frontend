@@ -145,9 +145,10 @@ export const endpoints = {
   categories: '/services/categories',
   clothingTypes: '/services/clothing-types',
   pricing: '/services/pricing',
+  areas: '/services/areas',
   adminPricing: '/admin/pricing',
   adminPricingHistory: '/admin/pricing/history',
-  adminDeactivatePricing: (id: string) => `/admin/pricing/${id}`,
+  adminEndPrice: (id: string) => `/admin/pricing/${id}/end`,
   tracking: (orderNumber: string, lastDigits: string) =>
     `/tracking/${encodeURIComponent(orderNumber)}?phone=${encodeURIComponent(lastDigits)}`
 }
