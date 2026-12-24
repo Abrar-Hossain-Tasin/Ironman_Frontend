@@ -3,7 +3,7 @@
 import { useState } from 'react'
 import { Camera } from 'lucide-react'
 import { PieceDialog } from '@/components/shop/piece-dialog'
-import { asideText, careNames, here, isAside, pieceName, signsOf } from '@/lib/pieces'
+import { answerOf, asideText, careNames, here, isAside, pieceName, signsOf } from '@/lib/pieces'
 import { cn } from '@/lib/utils'
 import type { ShopOrder, ShopPart, ShopPiece } from '@/types'
 
@@ -50,6 +50,6 @@ export function PieceButtons({ order, part, onChanged, onOpen }: PieceButtonsPro
 
 /** The short form of everything that is special. */
 export function PieceWords({ piece }: { piece: ShopPiece }) {
-  const words = [piece.care && piece.care !== 'normal' ? careNames[piece.care] : null, ...signsOf(piece), isAside(piece) || piece.mark === 'refused' ? asideText(piece) : null].filter(Boolean)
+  const words = [piece.care && piece.care !== 'normal' ? careNames[piece.care] : null, ...signsOf(piece), answerOf(piece), isAside(piece) || piece.mark === 'refused' ? asideText(piece) : null].filter(Boolean)
   return words.length ? <span className="block text-sm font-semibold text-ironman-red">{words.join(', ')}</span> : null
 }

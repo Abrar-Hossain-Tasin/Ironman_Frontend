@@ -139,7 +139,7 @@ function PartCheck({ order, part, isOnly, onChanged }: PartCheckProps) {
                       aria-pressed={there}
                       aria-label={`${name}, ${piece.tag ? `tag ${piece.tag}` : `piece ${index + 1}`}`}
                       onClick={() => put([piece.id], !there)}
-                      className={cn('focus-ring flex h-14 min-w-14 items-center justify-center gap-1 rounded-lg border-2 px-2 text-lg font-bold', there ? 'border-green-700 bg-green-700 text-white' : 'border-dashed border-ironman-navy text-ironman-navy')}
+                      className={cn('focus-ring flex h-16 min-w-16 items-center justify-center gap-1 rounded-lg border-2 px-2 text-2xl font-bold', there ? 'border-green-700 bg-green-700 text-white' : 'border-dashed border-ironman-navy text-ironman-navy')}
                     >
                       {there ? <Check className="h-5 w-5" aria-hidden /> : null}
                       {piece.tag ?? index + 1}
@@ -147,7 +147,7 @@ function PartCheck({ order, part, isOnly, onChanged }: PartCheckProps) {
                   )
                 })}
                 {open.length > 1 ? (
-                  <button type="button" className={`${plainButton} h-14`} aria-label={`All are here: ${name}`} onClick={() => put(open.map((piece) => piece.id), true)}>
+                  <button type="button" className={`${plainButton} h-16`} aria-label={`All are here: ${name}`} onClick={() => put(open.map((piece) => piece.id), true)}>
                     All are here
                   </button>
                 ) : null}

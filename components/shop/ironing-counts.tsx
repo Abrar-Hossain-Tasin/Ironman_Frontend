@@ -62,6 +62,7 @@ export function IroningCounts({ onlyMine = false }: { onlyMine?: boolean }) {
             Good, and paid. {count.sentBack ? `${count.sentBack} came back by the ironer's own fault, so they are not in this number.` : 'Nothing came back by the ironer’s own fault.'}
           </p>
           {count.withoutRate && count.amount !== null ? <p className="mt-1 text-sm font-semibold text-yellow-800">No rate yet for {pieces(count.withoutRate)}, so the money is not complete. The owner sets the rates.</p> : null}
+          {count.atThePacker ? <p className="mt-1 text-sm font-semibold text-ironman-navy">{pieces(count.atThePacker)} at the packer now, not checked yet and not in this number.</p> : null}
           <ul className="mt-3 divide-y divide-ironman-navy-100">
             {count.days.map((day) => (
               <li key={day.day}>
@@ -103,6 +104,7 @@ function Notebook({ ironer, day, onlyMine, onChanged }: { ironer: IroningCount; 
         <li key={check.id} className="flex flex-wrap items-center justify-between gap-2">
           <span className={cn('text-gray-700', check.struck && 'line-through')}>
             {clockText(check.at)} <strong className="text-ironman-navy">{check.orderNumber.slice(-4)}</strong> {check.clothing}
+            {check.amount !== null ? `, ${formatBdt(check.amount)}` : ''}
             {check.accepted ? '' : `: came back, “${check.reason}”${check.atFault ? ', not paid' : ', paid'}`}
           </span>
           {check.struck ? <span className="text-gray-700">Does not count: “{check.struck}”</span> : null}

@@ -3,8 +3,8 @@
 import { PhotoRow } from '@/components/photos/photo-row'
 import { mainButton, plainButton } from '@/components/ui/form'
 import { apiFetch } from '@/lib/api'
-import { momentText } from '@/lib/days'
-import { careNames, markNames } from '@/lib/pieces'
+import { deadlineText, momentText } from '@/lib/days'
+import { markNames } from '@/lib/pieces'
 import { useAction } from '@/lib/use-action'
 import { localPhone } from '@/lib/utils'
 import type { OrderResponse, PieceNote } from '@/types'
@@ -41,7 +41,7 @@ export function PieceNotes({ order, forOffice = false, onChanged }: PieceNotesPr
             {note.marks.length || note.notes.length ? (
               <p className="mt-1">Seen before the work: {[...note.marks.filter((mark) => mark !== 'other').map((mark) => markNames[mark].toLowerCase()), ...note.notes.map((text) => `“${text}”`)].join(', ')}</p>
             ) : null}
-            {note.care === 'low_heat' || note.care === 'no_iron' ? <p className="mt-1">{note.care === 'no_iron' ? 'We do not iron it.' : `${careNames[note.care]} when we iron it.`}</p> : null}
+            {note.care === 'low_heat' || note.care === 'no_iron' ? <p className="mt-1">{note.care === 'no_iron' ? 'We do not iron it.' : 'We iron it with low heat.'}</p> : null}
             {note.foundInWork.map((text) => (
               <p key={text} className="mt-1 font-semibold text-ironman-red">
                 Found during the work: {text}. Please talk to the customer.
@@ -59,7 +59,7 @@ export function PieceNotes({ order, forOffice = false, onChanged }: PieceNotesPr
                 ) : (
                   <>
                     <p className="mt-1">
-                      {forOffice ? `The customer was asked. For an answer on the phone, call ${localPhone(order.customer.phone)}.` : 'This piece waits for you, the others go on.'} Without an answer until {momentText(note.question.dueAt)} we clean it gently, and the stain can stay.
+                      {forOffice ? `The customer was asked. For an answer on the phone, call ${localPhone(order.customer.phone)}.` : 'This piece waits for you, the others go on.'} Without an answer until {deadlineText(note.question.dueAt)} we clean it gently, and the stain can stay.
                     </p>
                     {onChanged ? (
                       <div className="mt-2 flex gap-2">
@@ -85,7 +85,7 @@ export function PieceNotes({ order, forOffice = false, onChanged }: PieceNotesPr
       </ul>
       {canSplit ? (
         <div className="rounded-lg bg-ironman-navy-50 p-3 text-sm text-gray-700">
-          <p>{forOffice ? 'Some pieces are finished, and others hold the order up.' : 'Some of your pieces take longer.'} The finished ones can come at the planned time, and the others follow. The second trip is free.</p>
+          <p>{forOffice ? 'Some pieces are finished, and others hold the order up.' : 'Some of your pieces take longer.'} The finished ones can come at the planned time, and the others follow. The second trip is free, and at the door you pay only for what comes.</p>
           <button type="button" className={`${plainButton} mt-2`} disabled={busy} onClick={() => void run(async () => onChanged(await apiFetch<OrderResponse>(`/orders/${order.id}/rest-later`, { method: 'POST' })), 'The finished pieces come first')}>
             Bring the finished pieces first
           </button>

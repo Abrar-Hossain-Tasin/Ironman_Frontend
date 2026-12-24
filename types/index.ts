@@ -670,7 +670,7 @@ export type ShopPiece = {
   ironer: string | null
 }
 
-export type ConditionMark = 'old_stain' | 'hole' | 'missing_button' | 'tear' | 'faded' | 'other'
+export type ConditionMark = 'old_stain' | 'burn' | 'hole' | 'missing_button' | 'tear' | 'faded' | 'other'
 export type Care = 'low_heat' | 'no_iron' | 'normal'
 /** The picture itself comes from /photos/{id}. The name is only for the shop and the office. */
 export type PhotoResponse = { id: string; purpose: 'condition' | 'found' | 'claim'; takenAt: string; takenBy: string | null }
@@ -723,6 +723,8 @@ export type IroningCount = {
   amount: number | null
   /** So many have no rate yet. */
   withoutRate: number
+  /** Ironed, and not checked yet. */
+  atThePacker: number
   days: { day: string; pieces: number; sentBack: number; amount: number | null }[]
 }
 
@@ -737,6 +739,7 @@ export type IroningCheck = {
   reason: string | null
   atFault: boolean | null
   checkedBy: string
+  amount: number | null
   struck: string | null
 }
 

@@ -2,6 +2,7 @@ import type { Care, ConditionMark, PartStep, ShopLine, ShopPiece } from '@/types
 
 export const markNames: Record<ConditionMark, string> = {
   old_stain: 'Old stain',
+  burn: 'Burn mark',
   hole: 'Hole',
   missing_button: 'Button missing',
   tear: 'Tear',
@@ -9,7 +10,7 @@ export const markNames: Record<ConditionMark, string> = {
   other: 'Something else'
 }
 
-export const careNames: Record<Care, string> = { low_heat: 'Low heat', no_iron: 'Do not iron', normal: 'Normal' }
+export const careNames: Record<Care, string> = { low_heat: 'Low heat, one dot', no_iron: 'Do not iron, only fold or hang', normal: 'Normal' }
 
 /** Where a piece is or was, in the words of the backend. */
 export const placeNames: Record<string, string> = {
@@ -67,12 +68,18 @@ export function signsOf(piece: ShopPiece) {
   return [...piece.marks.filter((mark) => mark !== 'other').map((mark) => markNames[mark]), ...piece.notes.map((note) => `“${note}”`)]
 }
 
+/** What the customer has said about a stain. */
+export function answerOf(piece: ShopPiece) {
+  if (!piece.question?.answer) return null
+  return piece.question.answer === 'yes' ? 'customer says yes' : piece.question.answer === 'no' ? 'customer says no, clean it gently' : 'no answer, clean it gently'
+}
+
 /** Why a piece is not with the others. */
 export function asideText(piece: ShopPiece) {
   if (piece.tooMuch) return 'more than at the door, the office asks the customer'
   if (piece.mark === 'waiting') return 'waits for the customer'
-  if (piece.mark === 'again_cleaning') return piece.sentBack ? 'is cleaned again' : 'is in the cleaning alone'
-  if (piece.mark === 'again_ironing') return `${piece.sentBack ? 'is ironed again' : 'is ironed alone'}${piece.ironer ? ` by ${piece.ironer}` : ''}`
+  if (piece.mark === 'again_cleaning') return piece.sentBack ? 'is cleaned again' : 'is cleaned on its own'
+  if (piece.mark === 'again_ironing') return `${piece.sentBack ? 'is ironed again' : 'is ironed on its own'}${piece.ironer ? ` by ${piece.ironer}` : ''}`
   if (piece.mark === 'refused') return 'goes back without work'
   return 'comes after the parcel'
 }

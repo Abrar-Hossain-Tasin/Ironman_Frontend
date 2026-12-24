@@ -9,7 +9,7 @@ import { Field, inputStyle, mainButton, plainButton, ReasonField } from '@/compo
 import { Modal } from '@/components/ui/modal'
 import { apiFetch } from '@/lib/api'
 import { useRight } from '@/lib/auth-store'
-import { momentText } from '@/lib/days'
+import { deadlineText } from '@/lib/days'
 import { asideText, careNames, isAside, isBeforeWork, markNames, pieceName, signsOf } from '@/lib/pieces'
 import { useAction } from '@/lib/use-action'
 import type { Care, ConditionMark, ShopOrder, ShopPiece } from '@/types'
@@ -128,7 +128,7 @@ export function QuestionText({ piece }: { piece: ShopPiece }) {
   if (!piece.question) return null
   return (
     <p className="rounded-lg bg-yellow-50 px-3 py-2 text-gray-700">
-      “{piece.question.question}” <strong className="text-ironman-navy">{piece.question.answer ? answers[piece.question.answer] : `Waits for an answer until ${momentText(piece.question.dueAt)}.`}</strong>
+      “{piece.question.question}” <strong className="text-ironman-navy">{piece.question.answer ? answers[piece.question.answer] : `Waits for an answer until ${deadlineText(piece.question.dueAt)}.`}</strong>
     </p>
   )
 }
