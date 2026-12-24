@@ -10,7 +10,7 @@ import { StatusBadge } from '@/components/ui/status-badge'
 import { apiFetch, ApiError } from '@/lib/api'
 import { useAuthStore } from '@/lib/auth-store'
 import { momentText } from '@/lib/days'
-import { pieceCount, pieces } from '@/lib/orders'
+import { pieces } from '@/lib/orders'
 import { formatBdt, localPhone, statusLabel } from '@/lib/utils'
 import type { CustomerDetailResponse } from '@/types'
 
@@ -151,7 +151,7 @@ export function AdminCustomerDetail({ customerId }: Props) {
                         {order.orderNumber}
                       </Link>
                       <p className="text-xs text-gray-600">
-                        {momentText(order.createdAt)}, {pieces(pieceCount(order))}
+                        {momentText(order.createdAt)}, {pieces(order.pieces)}
                       </p>
                     </div>
                     <div className="flex items-center gap-3">

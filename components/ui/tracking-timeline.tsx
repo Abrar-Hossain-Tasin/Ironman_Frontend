@@ -1,8 +1,8 @@
 import { Check } from 'lucide-react'
 import { momentText } from '@/lib/days'
-import { orderStatuses, partNames, partSteps } from '@/lib/orders'
+import { orderStatuses, partNames, partSteps, stopStates } from '@/lib/orders'
 import { cn, statusLabel } from '@/lib/utils'
-import type { OrderStatus, PartStep, PublicTrackingEvent, TrackingEvent } from '@/types'
+import type { OrderStatus, PartStep, PublicTrackingEvent, StopState, TrackingEvent } from '@/types'
 
 type TrackingTimelineProps = {
   events: (PublicTrackingEvent & Partial<TrackingEvent>)[]
@@ -14,12 +14,13 @@ const order = Object.keys(orderStatuses)
 
 function wordsOf(event: PublicTrackingEvent) {
   if (event.part) return `${partNames[event.part]}: ${partSteps[event.status as PartStep]?.label ?? statusLabel(event.status)}`
-  return orderStatuses[event.status as OrderStatus]?.label ?? statusLabel(event.status)
+  return orderStatuses[event.status as OrderStatus]?.label ?? stopStates[event.status as StopState]?.label ?? statusLabel(event.status)
 }
 
 /** What has happened, then in grey what comes. */
 export function TrackingTimeline({ events }: TrackingTimelineProps) {
-  const now = events.findLast((event) => !event.part)?.status ?? 'booked'
+  // "Nobody home" is something that happened, and not a step of the order
+  const now = events.findLast((event) => !event.part && event.status in orderStatuses)?.status ?? 'booked'
   const over = ['delivered', 'closed', 'cancelled'].includes(now)
   const toCome = over ? [] : milestones.filter((status) => order.indexOf(status) > order.indexOf(now))
   const last = events.length - 1

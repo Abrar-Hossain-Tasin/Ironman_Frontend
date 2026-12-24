@@ -6,6 +6,8 @@ type Line = {
   clothingTypeName: string
   serviceCategoryName: string
   quantity: number
+  /** At the door, if somebody has counted. */
+  counted?: number | null
   finish: Finish
   notes?: string | null
   subtotal?: number
@@ -19,7 +21,8 @@ export function ItemLines({ items }: { items: Line[] }) {
         <li key={index} className="flex items-start justify-between gap-3 py-2 text-sm">
           <div>
             <p className="font-semibold text-ironman-navy">
-              {item.quantity} × {item.clothingTypeName}, {item.serviceCategoryName}
+              {item.counted ?? item.quantity} × {item.clothingTypeName}, {item.serviceCategoryName}
+              {item.counted != null && item.counted !== item.quantity ? <span className="font-normal text-gray-600"> ({item.quantity} booked)</span> : null}
             </p>
             <FinishPicture finish={item.finish} />
             {item.notes ? <p className="mt-0.5 text-gray-700">“{item.notes}”</p> : null}

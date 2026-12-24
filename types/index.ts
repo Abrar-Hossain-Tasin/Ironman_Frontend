@@ -25,6 +25,7 @@ export type Right =
   | 'FOLLOW_DELIVERY'
   | 'DELIVER'
   | 'SHOP_WORK'
+  | 'LEAD_SHOP'
   | 'SEE_ALL_ORDERS'
   | 'PLAN_WORK'
   | 'CUSTOMERS'
@@ -64,6 +65,9 @@ export type PartStep = 'waiting' | 'sorted' | 'cleaning' | 'ironing' | 'final_ch
 /** A visit to the customer's door. */
 export type StopKind = 'pickup' | 'delivery'
 export type StopState = 'open' | 'planned' | 'on_the_way' | 'arrived' | 'done' | 'nobody_home' | 'not_paid' | 'cancelled'
+
+/** How the customer said yes to a count. */
+export type AgreedHow = 'phone' | 'slip' | 'call'
 
 /** How the clothes come back. */
 export type Finish = 'fold' | 'hanger'
@@ -234,7 +238,7 @@ export type DayResponse = {
 export type PublicTrackingEvent = {
   /** Null: the whole order. */
   part: PartKind | null
-  status: OrderStatus | PartStep
+  status: OrderStatus | PartStep | 'nobody_home' | 'not_paid'
   timestamp: string
 }
 
@@ -274,6 +278,8 @@ export type OrderItemResponse = {
   subtotal: number
   finish: Finish
   notes: string | null
+  /** At the door. Null before the pickup. */
+  counted: number | null
 }
 
 /** One visit to the door. */
@@ -303,10 +309,17 @@ export type StopResponse = {
     longitude: number | null
     contactWay: ContactWay
     people: string[]
+    /** Where the delivery man was when he finished. Null, if his phone did not tell it. */
+    stoodAtLatitude: number | null
+    stoodAtLongitude: number | null
   } | null
   onTheWayAt: string | null
   arrivedAt: string | null
+  firstCallAt: string | null
+  secondCallAt: string | null
   finishedAt: string | null
+  /** We came outside the promised time, so the next trip is free. */
+  shopAtFault: boolean
   receivedByName: string | null
 }
 
@@ -319,10 +332,17 @@ export type OrderResponse = {
   /** The newest visit of its kind. */
   pickup: StopResponse
   delivery: StopResponse
+  /** The ones before that did not work out, and the newest one if it did not either. */
+  missedVisits: StopResponse[]
+  /** What both sides agreed on at the door. Null before the pickup. */
+  count: { countedBy: string; agreedName: string; agreedHow: AgreedHow; slipNumber: string | null; at: string } | null
   promisedDay: string
   serviceDays: number
   specialInstructions: string | null
   bagNumber: string | null
+  bagCount: number | null
+  /** Booked, and from the count at the door on what there really is. */
+  pieces: number
   paymentMethod: PaymentMethod
   servicesTotal: number
   deliveryCharge: number
@@ -336,6 +356,9 @@ export type OrderResponse = {
   canMovePickup: boolean
   canMoveDelivery: boolean
   canCancel: boolean
+  /** What one more trip costs after the missed ones. */
+  nextPickupCost: number
+  nextDeliveryCost: number
   cancelReason: string | null
   createdAt: string
   updatedAt: string
@@ -400,6 +423,55 @@ export type PlanResponse = {
   /** Visits of days that are over, and nobody has finished them. */
   leftOver: PlanRow[]
   deliveryMen: { id: string; name: string }[]
+}
+
+// ── At the door ──────────────────────────────────────────────────────────
+/** Everything that a delivery man needs at one door. */
+export type DoorStop = {
+  stop: StopResponse
+  orderId: string
+  orderNumber: string
+  orderStatus: OrderStatus
+  bagNumber: string | null
+  pieces: number
+  /** False: the parcel is still in the shop. */
+  canBegin: boolean
+  lines: { itemId: string; clothing: string; service: string; quantity: number; counted: number | null; unitPrice: number; finish: Finish; notes: string | null }[]
+  specialInstructions: string | null
+  /** What the office promised. */
+  notes: string[]
+  paymentMethod: PaymentMethod
+  total: number
+  /** For the new total while he counts. */
+  numbers: {
+    deliveryCharge: number
+    freeDeliveryFrom: number
+    extraTrips: number
+    credit: number
+    services: number
+    discount: number
+    coupon: Pick<CouponResponse, 'discountType' | 'discountValue' | 'minOrderAmount' | 'maxDiscountAmount'> | null
+  }
+}
+
+export type MyDayResponse = {
+  day: string
+  stops: DoorStop[]
+  /** Collected, and not yet given to the shop. */
+  bags: { orderId: string; orderNumber: string; bagNumber: string; bagCount: number; pieces: number }[]
+}
+
+// ── In the shop ──────────────────────────────────────────────────────────
+/** A bag that is on its way to the shop. */
+export type BagResponse = {
+  orderId: string
+  orderNumber: string
+  bagNumber: string
+  bagCount: number
+  pieces: number
+  promisedDay: string
+  deliveryMan: string
+  collectedAt: string
 }
 
 // ── Coupons ──────────────────────────────────────────────────────────────

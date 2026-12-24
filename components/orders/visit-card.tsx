@@ -40,7 +40,7 @@ export function VisitCard({ visit, forOffice = false, children }: VisitCardProps
         </p>
       ) : null}
       <p className="mt-2 text-sm text-gray-700">
-        {visit.deliveryMan ? `${visit.deliveryMan} comes.` : forOffice ? 'No delivery man has this visit.' : 'We will tell you who comes.'}
+        {visit.deliveryMan ? `${visit.deliveryMan} ${visit.finishedAt ? 'came' : 'comes'}.` : forOffice ? 'No delivery man has this visit.' : 'We will tell you who comes.'}
       </p>
       {visit.finishedAt ? (
         <p className="mt-1 text-sm text-gray-700">

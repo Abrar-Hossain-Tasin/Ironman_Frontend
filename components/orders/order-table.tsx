@@ -1,6 +1,6 @@
 import Link from 'next/link'
 import { StatusBadge } from '@/components/ui/status-badge'
-import { pieceCount, pieces, visitText } from '@/lib/orders'
+import { pieces, visitText } from '@/lib/orders'
 import { formatBdt } from '@/lib/utils'
 import type { OrderResponse } from '@/types'
 
@@ -33,7 +33,7 @@ export function OrderTable({ orders, baseHref = '/customer/orders', withCustomer
             </span>
             <span className="text-right font-bold text-ironman-navy md:order-last">{formatBdt(order.totalAmount)}</span>
             <span className="text-sm text-gray-600">
-              {pieces(pieceCount(order))}
+              {pieces(order.pieces)}
               {nextVisit(order) ? <span className="block">{nextVisit(order)}</span> : null}
             </span>
             <span className="text-right">

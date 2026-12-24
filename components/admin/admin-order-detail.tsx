@@ -7,7 +7,9 @@ import { GiveVisits } from '@/components/admin/give-visits'
 import { OrderNotes } from '@/components/admin/order-notes'
 import { OrderCancelPanel } from '@/components/customer/order-cancel-panel'
 import { Bill } from '@/components/orders/bill'
+import { CountLine } from '@/components/orders/count-line'
 import { ItemLines } from '@/components/orders/item-lines'
+import { MissedVisits } from '@/components/orders/missed-visits'
 import { MoveVisits } from '@/components/orders/move-visits'
 import { VisitCard } from '@/components/orders/visit-card'
 import { LiveLocationPanel } from '@/components/tracking/live-location-panel'
@@ -18,7 +20,7 @@ import { TrackingTimeline } from '@/components/ui/tracking-timeline'
 import { apiFetch } from '@/lib/api'
 import { useRight } from '@/lib/auth-store'
 import { dayText } from '@/lib/days'
-import { isOnTheRoad, partNames, pieceCount, pieces } from '@/lib/orders'
+import { isOnTheRoad, needsNewTime, partNames, pieces } from '@/lib/orders'
 import { useOrderLiveLocation } from '@/lib/use-live-location'
 import { useRefresh } from '@/lib/use-refresh'
 import { localPhone } from '@/lib/utils'
@@ -92,7 +94,7 @@ export function AdminOrderDetail({ id }: { id: string }) {
                 ) : null}
               </p>
               <p className="mt-1 text-sm text-gray-700">
-                {pieces(pieceCount(order))}, promised for {dayText(order.promisedDay, false)}
+                {pieces(order.pieces)}, promised for {dayText(order.promisedDay, false)}
                 {order.bagNumber ? `, bag ${order.bagNumber}` : ''}
               </p>
             </div>
@@ -119,9 +121,16 @@ export function AdminOrderDetail({ id }: { id: string }) {
               </VisitCard>
             ))}
           </div>
+          <MissedVisits order={order} forOffice>
+            {plansWork ? (
+              <button type="button" onClick={() => setMoving(true)} className={`${plainButton} mt-3`}>
+                Choose a new time
+              </button>
+            ) : null}
+          </MissedVisits>
           {plansWork ? (
             <div className="mt-4 flex flex-wrap gap-2">
-              {order.canMovePickup || order.canMoveDelivery ? (
+              {(order.canMovePickup || order.canMoveDelivery) && !needsNewTime(order) ? (
                 <button type="button" onClick={() => setMoving(true)} className={plainButton}>
                   Change time or address
                 </button>
@@ -134,6 +143,7 @@ export function AdminOrderDetail({ id }: { id: string }) {
         <section className={card}>
           <h2 className="font-bold text-ironman-navy">Clothes</h2>
           <ItemLines items={order.items} />
+          <CountLine order={order} />
           {order.specialInstructions ? <p className="mt-2 rounded-lg bg-ironman-navy-50 px-3 py-2 text-sm text-gray-700">“{order.specialInstructions}”</p> : null}
           <div className="mt-4">
             <Bill

@@ -6,9 +6,11 @@ import { firstVisit, isPossible, useDays, VisitPicker, type VisitTime } from '@/
 import { Dialog, ReasonField } from '@/components/ui/form'
 import { Skeleton } from '@/components/ui/skeleton'
 import { apiFetch } from '@/lib/api'
-import { addDays, dayText } from '@/lib/days'
-import { pieceCount } from '@/lib/orders'
+import { addDays, dayText, today } from '@/lib/days'
+import { isMissed } from '@/lib/orders'
+
 import { useAction } from '@/lib/use-action'
+import { formatBdt } from '@/lib/utils'
 import type { AddressResponse, CustomerDetailResponse, OrderResponse, StopResponse } from '@/types'
 
 type MoveVisitsProps = {
@@ -26,8 +28,8 @@ function timeOf(visit: StopResponse): VisitTime & { startsAt: string } {
 /** Another time or address for the pickup, the return or both. What cannot be changed any more is not shown. */
 export function MoveVisits({ order, forOffice = false, onMoved, onClose }: MoveVisitsProps) {
   const [addresses, setAddresses] = useState<AddressResponse[]>([])
-  const [pickup, setPickup] = useState<VisitTime>(timeOf(order.pickup))
-  const [back, setBack] = useState<VisitTime>(timeOf(order.delivery))
+  const [chosenPickup, setPickup] = useState<VisitTime | null>(null)
+  const [chosenBack, setBack] = useState<VisitTime | null>(null)
   const [pickupAddressId, setPickupAddressId] = useState('')
   const [returnAddressId, setReturnAddressId] = useState('')
   const [reason, setReason] = useState('')
@@ -42,21 +44,33 @@ export function MoveVisits({ order, forOffice = false, onMoved, onClose }: MoveV
     load.then(setAddresses, () => {})
   }, [forOffice, order.customer.id])
 
-  const isPlanned = (visit: VisitTime, stop: StopResponse) => visit.day === stop.day && visit.windowId === stop.windowId
-  const earliestReturn = addDays(pickup.day, order.serviceDays)
+  const count = order.pieces
+  // After a missed visit there is one more, and it can be at any time from now on
+  const pickupAgain = order.canMovePickup && isMissed(order.pickup)
+  const returnAgain = order.canMoveDelivery && isMissed(order.delivery)
+  const pickup = chosenPickup ?? (pickupAgain && days ? firstVisit(days, today()) : null) ?? timeOf(order.pickup)
+  const earliestReturn = order.canMovePickup ? addDays(pickup.day, order.serviceDays) : today()
+  const back = chosenBack ?? returnFor(earliestReturn, timeOf(order.delivery), returnAgain)
   const tooEarly = order.canMovePickup && back.day < earliestReturn
-  const count = pieceCount(order)
+  const cost = (pickupAgain ? order.nextPickupCost : 0) + (returnAgain ? order.nextDeliveryCost : 0)
 
   /** A later pickup can push the return. Then the next possible time is filled in, and the person sees it. */
+  function returnFor(earliest: string, wish: VisitTime, again = false) {
+    if (!days || (!again && wish.day >= earliest)) return wish
+    return isPossible(days, wish, earliest, count) ? wish : (firstVisit(days, earliest, count) ?? wish)
+  }
+
   function choosePickup(next: VisitTime) {
     setPickup(next)
-    const earliest = addDays(next.day, order.serviceDays)
-    if (days && back.day < earliest && !isPossible(days, back, earliest, count)) setBack(firstVisit(days, earliest, count) ?? back)
+    if (chosenBack) setBack(returnFor(addDays(next.day, order.serviceDays), chosenBack))
   }
 
   /** Only what is different. Null: nothing. */
   function change(visit: VisitTime, stop: StopResponse, addressId: string) {
-    const sameTime = isPlanned(visit, stop)
+    if (isMissed(stop)) {
+      return { day: visit.day, windowId: visit.windowId, addressId: addressId || null, cost: stop.kind === 'pickup' ? order.nextPickupCost : order.nextDeliveryCost }
+    }
+    const sameTime = visit.day === stop.day && visit.windowId === stop.windowId
     if (sameTime && !addressId) return null
     return { ...(sameTime ? {} : { day: visit.day, windowId: visit.windowId }), addressId: addressId || null }
   }
@@ -77,12 +91,12 @@ export function MoveVisits({ order, forOffice = false, onMoved, onClose }: MoveV
   }
 
   return (
-    <Dialog title="Change time or address" save={busy ? 'Saving…' : 'Save'} busy={busy || (!newPickup && !newReturn) || tooEarly} onSubmit={save} onClose={onClose}>
+    <Dialog title={pickupAgain || returnAgain ? 'Choose a new time' : 'Change time or address'} save={busy ? 'Saving…' : cost > 0 ? `Save, ${formatBdt(cost)} more` : 'Save'} busy={busy || !days || (!newPickup && !newReturn) || tooEarly} onSubmit={save} onClose={onClose}>
       {error ? <p className="font-semibold text-ironman-red">{error}</p> : null}
       {!days ? <Skeleton className="h-40 w-full" /> : null}
       {days && order.canMovePickup ? (
         <>
-          <VisitPicker title="Pickup" days={days} value={pickup} onChange={choosePickup} from={order.pickup.day} planned={timeOf(order.pickup)} later={later} />
+          <VisitPicker title="Pickup" days={days} value={pickup} onChange={choosePickup} from={pickupAgain ? today() : order.pickup.day} planned={pickupAgain ? undefined : timeOf(order.pickup)} later={later} />
           {addresses.length > 1 ? (
             <AddressChoice title="Collect from another address (optional)" addresses={addresses} selectedId={pickupAddressId} onSelect={(id) => setPickupAddressId(id === pickupAddressId ? '' : id)} />
           ) : null}
@@ -95,9 +109,9 @@ export function MoveVisits({ order, forOffice = false, onMoved, onClose }: MoveV
             days={days}
             value={back}
             onChange={setBack}
-            from={earliestReturn > order.delivery.day ? earliestReturn : order.delivery.day}
+            from={returnAgain || earliestReturn > order.delivery.day ? earliestReturn : order.delivery.day}
             forPieces={count}
-            planned={timeOf(order.delivery)}
+            planned={returnAgain ? undefined : timeOf(order.delivery)}
             later={later}
           />
           {tooEarly ? <p className="text-sm font-semibold text-ironman-red">The work needs time. Please choose a return from {dayText(earliestReturn)} on.</p> : null}
@@ -109,7 +123,10 @@ export function MoveVisits({ order, forOffice = false, onMoved, onClose }: MoveV
       {forOffice ? (
         <ReasonField value={reason} onChange={setReason} often={['The customer called', 'No delivery man at this time', 'We are late']} label="Reason, it stays in the history" />
       ) : null}
-      <p className="text-sm text-gray-600">A visit can only be moved to a later time. The pickup can be changed until the delivery man is on the way.</p>
+      {cost > 0 ? <p className="font-semibold text-ironman-navy">Nobody was home twice, so one more trip costs {formatBdt(cost)}.</p> : null}
+      {pickupAgain || returnAgain ? null : (
+        <p className="text-sm text-gray-600">A visit can only be moved to a later time. The pickup can be changed until the delivery man is on the way.</p>
+      )}
     </Dialog>
   )
 }

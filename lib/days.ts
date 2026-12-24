@@ -38,6 +38,11 @@ export function timeText(window: { startsAt: string; endsAt: string }) {
   return `${hourText(window.startsAt)} – ${hourText(window.endsAt)}`
 }
 
+/** "14:05" */
+export function clockText(moment: string | null) {
+  return moment ? new Date(moment).toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit', timeZone: 'Asia/Dhaka' }) : ''
+}
+
 /** A moment as the shop's clock shows it: "26 Dec, 14:05". */
 export function momentText(moment: string) {
   return new Date(moment).toLocaleString('en-GB', {

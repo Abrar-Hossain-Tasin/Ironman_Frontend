@@ -39,6 +39,8 @@ export const partSteps: Record<PartStep, { label: string; tone: Tone }> = {
 export const partNames: Record<PartKind, string> = { laundry: 'Wash and iron', dry_cleaning: 'Dry cleaning' }
 
 export const stopNames: Record<StopKind, string> = { pickup: 'Pickup', delivery: 'Return' }
+/** What the delivery man does there. */
+export const doorVerbs: Record<StopKind, string> = { pickup: 'Collect', delivery: 'Bring back' }
 
 export const stopStates: Record<StopState, { label: string; tone: Tone }> = {
   open: { label: 'Nobody has it', tone: 'red' },
@@ -56,8 +58,19 @@ export function visitText(stop: Pick<StopResponse, 'day' | 'startsAt' | 'endsAt'
   return `${dayText(stop.day)}, ${timeText(stop)}`
 }
 
-export function pieceCount(order: Pick<OrderResponse, 'items'>) {
-  return order.items.reduce((sum, item) => sum + item.quantity, 0)
+/** Somebody still has to go there. */
+export function isOpenVisit(stop: Pick<StopResponse, 'state'>) {
+  return ['open', 'planned', 'on_the_way', 'arrived'].includes(stop.state)
+}
+
+/** Somebody was there, and it did not work out. */
+export function isMissed(stop: Pick<StopResponse, 'state'>) {
+  return stop.state === 'nobody_home' || stop.state === 'not_paid'
+}
+
+/** Nothing goes on before the customer has chosen when somebody comes again. */
+export function needsNewTime(order: OrderResponse) {
+  return order.status !== 'cancelled' && [order.pickup, order.delivery].some(isMissed)
 }
 
 export function pieces(count: number) {
