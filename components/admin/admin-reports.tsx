@@ -79,7 +79,7 @@ export function AdminReports() {
               <>
                 <MetricCard label="Paid by customers" value={formatBdt(Number(data.grossRevenue))} icon="WalletCards" tone="navy" />
                 <MetricCard label="Refunded" value={formatBdt(Number(data.refundedAmount))} icon="WalletCards" />
-                <MetricCard label="Net revenue" value={formatBdt(Number(data.netRevenue))} icon="PackageCheck" tone="navy" />
+                <MetricCard label="Paid, less refunds" value={formatBdt(Number(data.netRevenue))} icon="PackageCheck" tone="navy" />
               </>
             ) : null}
           </div>
@@ -87,7 +87,7 @@ export function AdminReports() {
           <div className="mt-4 grid gap-4 md:grid-cols-3">
             {seesMoney ? (
               <MetricCard
-                label="Average order value"
+                label="Average order, as booked"
                 value={formatBdt(Math.round(Number(data.averageOrderValue)))}
                 icon="WalletCards"
               />

@@ -92,6 +92,8 @@ export function AdminPlanning() {
     onChoose: (on: boolean) => toggle([row.stop.id], on),
     onGive: () => setGiving([row])
   })
+  const visitsOf: Record<string, number> = {}
+  plan?.stops.filter(isOpen).forEach((row) => (visitsOf[manOf(row)] = (visitsOf[manOf(row)] ?? 0) + 1))
   const free = rows.filter(canGive).map((row) => row.stop.id)
   const allChosen = free.length > 0 && free.every((id) => chosen.has(id))
 
@@ -179,6 +181,7 @@ export function AdminPlanning() {
         <GiveVisits
           visits={giving.map((row) => row.stop)}
           deliveryMen={plan.deliveryMen}
+          visitsOf={visitsOf}
           onGiven={(message) => {
             toast.success(message)
             setChosen(new Set())

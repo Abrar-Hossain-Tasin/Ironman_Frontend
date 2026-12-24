@@ -24,7 +24,7 @@ type Row = { order: ShopOrder; part: ShopPart }
 export function Board() {
   const [board, setBoard] = useState<BoardResponse | null>(null)
   const [error, setError] = useState<string | null>(null)
-  const [only, setOnly] = useState<PartStep | null>(null)
+  const [only, setOnly] = useState<PartStep | 'late' | null>(null)
   const [opening, setOpening] = useState<ShopOrder | null>(null)
   const [choosing, setChoosing] = useState<Row | null>(null)
   const { busy, run } = useAction()
@@ -49,7 +49,8 @@ export function Board() {
   const rows: Row[] = board.orders.flatMap((order) =>
     order.status === 'in_shop' ? [{ order, part: { ...order.parts[0], lines: order.parts.flatMap((part) => part.lines) } }] : order.parts.filter((part) => part.step !== 'ready').map((part) => ({ order, part }))
   )
-  const shown = rows.filter((row) => !only || row.part.step === only)
+  const shown = rows.filter((row) => !only || (only === 'late' ? row.order.late : row.part.step === only))
+  const late = rows.filter((row) => row.order.late).length
 
   function move(row: Row, way: 'next' | 'back', ironerId?: string) {
     void run(async () => {
@@ -74,6 +75,7 @@ export function Board() {
     <section aria-label="Board">
       <div className="mb-3 flex flex-wrap gap-2" role="group" aria-label="Show">
         <Chip label={`All ${rows.length}`} active={!only} onClick={() => setOnly(null)} />
+        {late > 0 || only === 'late' ? <Chip label={`Late ${late}`} active={only === 'late'} onClick={() => setOnly(only === 'late' ? null : 'late')} /> : null}
         {steps.map((step) => {
           const count = rows.filter((row) => row.part.step === step).length
           return <Chip key={step} label={`${step === 'waiting' ? 'Open the bag' : partSteps[step].label} ${count}`} active={only === step} onClick={() => setOnly(only === step ? null : step)} />

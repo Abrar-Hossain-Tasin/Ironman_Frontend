@@ -164,7 +164,7 @@ export function AdminOrderDetail({ id }: { id: string }) {
               total={order.totalAmount}
             />
           </div>
-          <p className="mt-2 text-sm text-gray-600">The customer wants to pay {order.paymentMethod === 'cod' ? 'in cash' : 'with bKash'}.</p>
+          {order.money.due > 0 ? <p className="mt-2 text-sm text-gray-600">The customer wants to pay {order.paymentMethod === 'cod' ? 'in cash' : 'with bKash'}.</p> : null}
         </section>
 
         <PaymentPanel order={order} forOffice>

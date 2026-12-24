@@ -42,6 +42,9 @@ export function AdminPayments() {
     )
   }, [data, search])
 
+  /** What was looked for counts, for example only what Sohel took. */
+  const sum = (method: PaymentResponse['method']) => shown.filter((payment) => payment.method === method && payment.state === 'received').reduce((all, payment) => all + payment.amount, 0)
+
   if (!data) return error ? <p className="font-semibold text-ironman-red">{error}</p> : <TableSkeleton rows={6} />
 
   return (
@@ -63,7 +66,7 @@ export function AdminPayments() {
         </div>
         <div className="mt-4 flex flex-wrap items-center justify-between gap-3">
           <p className="text-ironman-navy">
-            Cash <strong>{formatBdt(data.cash)}</strong>, bKash <strong>{formatBdt(data.bkash)}</strong>
+            Cash <strong>{formatBdt(sum('cash'))}</strong>, bKash <strong>{formatBdt(sum('bkash'))}</strong>
             <span className="text-sm text-gray-600"> (only numbers that were found)</span>
           </p>
           <button type="button" className={`${plainButton} inline-flex items-center gap-2`} disabled={shown.length === 0} onClick={() => saveFile(asCsv(shown), `ironman-payments-${from}-${to}.csv`)}>

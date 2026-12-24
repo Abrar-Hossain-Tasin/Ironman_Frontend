@@ -40,6 +40,7 @@ export function PaymentPanel({ order, forOffice = false, children }: PaymentPane
       {money.due !== money.dueNow && money.dueNow >= 0 && order.status !== 'cancelled' ? (
         <p className="mt-1 text-sm text-gray-700">At the door {formatBdt(money.dueNow)}, because a piece is missing. {forOffice ? '' : 'You do not pay for what we do not bring.'}</p>
       ) : null}
+      {money.notChecked > 0 && !forOffice ? <p className="mt-1 text-sm text-gray-700">We look up your bKash number by the next morning, and you get a message. If it is not in our list, the amount is due again.</p> : null}
       {money.due < 0 && !forOffice ? <p className="mt-1 text-sm text-gray-700">You get it back within 5 working days.</p> : null}
 
       {shown.length ? (

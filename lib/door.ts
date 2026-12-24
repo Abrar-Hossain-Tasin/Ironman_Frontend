@@ -17,15 +17,18 @@ function newId() {
 
 /**
  * Sends what a delivery man does. When the internet breaks off, nobody knows if the backend has it. So the next
- * try sends the same tap with the same id and time, and it counts once.
+ * try sends the same tap with the same id and time, and it counts once. With another count or amount it is a new tap:
+ * the backend then says that the visit is over, instead of keeping the old number without a word.
  */
 export function useDoorAction(onDone: (door: DoorStop) => void) {
   const { busy, run } = useAction()
-  const unanswered = useRef<{ path: string; id: string; doneAt: string } | null>(null)
+  const unanswered = useRef<{ what: string; id: string; doneAt: string } | null>(null)
 
   function send(path: string, body: Record<string, unknown> = {}, done?: string) {
     return run(async () => {
-      if (unanswered.current?.path !== path) unanswered.current = { path, id: newId(), doneAt: new Date().toISOString() }
+      // The place may differ a little at the second try
+      const what = path + JSON.stringify({ ...body, latitude: null, longitude: null })
+      if (unanswered.current?.what !== what) unanswered.current = { what, id: newId(), doneAt: new Date().toISOString() }
       const { id, doneAt } = unanswered.current
       try {
         const door = await apiFetch<DoorStop>(path, { method: 'POST', body: { ...body, tap: { id, doneAt, sentAt: new Date().toISOString() } } })

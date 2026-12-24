@@ -9,6 +9,8 @@ import type { PlanResponse, StopResponse } from '@/types'
 type GiveVisitsProps = {
   visits: StopResponse[]
   deliveryMen: PlanResponse['deliveryMen']
+  /** What each of them has to do on this day already, by name. */
+  visitsOf?: Record<string, number>
   onGiven: (message: string) => void
   onClose: () => void
 }
@@ -16,7 +18,7 @@ type GiveVisitsProps = {
 const visitCount = (count: number) => `${count} ${count === 1 ? 'visit' : 'visits'}`
 
 /** One visit, or all of somebody who is ill. */
-export function GiveVisits({ visits, deliveryMen, onGiven, onClose }: GiveVisitsProps) {
+export function GiveVisits({ visits, deliveryMen, visitsOf, onGiven, onClose }: GiveVisitsProps) {
   const [manId, setManId] = useState('')
   const [reason, setReason] = useState('')
   const { busy, run } = useAction()
@@ -53,6 +55,7 @@ export function GiveVisits({ visits, deliveryMen, onGiven, onClose }: GiveVisits
           {deliveryMen.map((man) => (
             <option key={man.id} value={man.id}>
               {man.name}
+              {visitsOf ? `, has ${visitCount(visitsOf[man.name] ?? 0)}` : ''}
             </option>
           ))}
         </select>

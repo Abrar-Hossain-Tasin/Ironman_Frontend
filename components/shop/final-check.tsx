@@ -177,7 +177,7 @@ function PartCheck({ order, part, isOnly, onChanged }: PartCheckProps) {
       {asking ? (
         <Modal title="A piece is missing" onClose={() => setAsking(null)}>
           <p className="text-gray-700">
-            1 × {asking.clothing}, {asking.service}, of {order.orderNumber}. The office and the owner get a message now, and the other pieces can go on.
+            1 × {asking.clothing}, {asking.service}, of {order.orderNumber}. The office, the owner and the customer get a message now, and the other pieces can go on. The customer pays for it only when it is found.
           </p>
           <div className="mt-4 flex justify-end gap-2">
             <button type="button" className={plainButton} onClick={() => setAsking(null)}>

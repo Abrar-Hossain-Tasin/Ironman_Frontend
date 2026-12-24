@@ -78,7 +78,7 @@ export function DoorCount({ door, onDone, onBack }: DoorCountProps) {
   const callShop = shopPhone ? (
     <a href={`tel:${shopPhone}`} className={`${plainButton} inline-flex w-full items-center justify-center gap-2`}>
       <Phone className="h-4 w-4" aria-hidden />
-      The counts differ: call the shop
+      We do not agree: call the shop
     </a>
   ) : null
 
@@ -253,7 +253,7 @@ function AskForTheYes({ door, count, total, busy, onAgree, onBack, children }: A
             Booked were {pieces(door.pieces)} for {formatBdt(door.total)}.
           </p>
         ) : null}
-        <p className="mt-1 text-gray-700">You pay when the clean clothes are back. After your yes, only you can change this.</p>
+        <p className="mt-1 text-gray-700">You pay when the clean clothes are back. After your yes this changes only if you say yes again.</p>
       </div>
       {children}
 
