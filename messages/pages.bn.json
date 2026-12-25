@@ -2615,6 +2615,8 @@
   "Please look here.": "এখানে দেখুন।",
   "Now in the shop, counted by {0}": "এখন দোকানে, গুনেছেন {0}",
   "The envelope of {0} is not counted.": "{0}-এর খাম গোনা হয়নি।",
+  "{0} bKash number is not checked.": "{0}টা বিকাশ নম্বর এখনো মিলিয়ে দেখা হয়নি।",
+  "{0} bKash numbers are not checked.": "{0}টা বিকাশ নম্বর এখনো মিলিয়ে দেখা হয়নি।",
   "The difference of {0} has no explanation.": "{0}-এর টাকার গরমিলের কারণ লেখা হয়নি।",
   "{0} came.": "{0} এসেছেন।",
   "{0} comes.": "{0} আসবেন।",
@@ -2722,5 +2724,11 @@
   "Nothing new was found on this piece.": "এই কাপড়ে নতুন কিছু পাওয়া যায়নি।",
   "Cuts from a pay are switched off. The owner can switch them on under “Prices”.": "বেতন থেকে কাটা এখন বন্ধ। মালিক “দাম” পাতা থেকে চালু করতে পারেন।",
   "Only the owner changes the phone numbers, the e-mail address, the credits, the limit for lost pieces and the cuts from a pay.": "ফোন নম্বর, ইমেইল, ছাড়, হারানো কাপড়ের সীমা আর বেতন থেকে কাটা শুধু মালিক বদলাতে পারেন।",
-  "switched on": "চালু"
+  "switched on": "চালু",
+  "Report": "অভিযোগ",
+  "Visit": "যেখানে যেতে হবে",
+  "Bag": "ব্যাগ",
+  "Stain": "দাগ",
+  "Account": "অ্যাকাউন্ট",
+  "News": "খবর"
 }

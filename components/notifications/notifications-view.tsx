@@ -10,6 +10,12 @@ import { useRefresh } from '@/lib/use-refresh'
 import { cn } from '@/lib/utils'
 import type { NotificationResponse } from '@/types'
 
+/** What a message is about, by the word of the backend (MessageKind). */
+const about: Record<string, string> = {
+  order_created: 'Order', order_status: 'Order', pickup: 'Pickup', delivery_planned: 'Return', delivery: 'On the way', payment: 'Payment',
+  issue_updated: 'Report', stop: 'Visit', bag: 'Bag', ironing: 'Ironing', stain: 'Stain', account: 'Account', broadcast: 'News'
+}
+
 function formatDate(iso: string) {
   return new Date(iso).toLocaleString(undefined, {
     dateStyle: 'medium',
@@ -135,7 +141,7 @@ export function NotificationsView() {
                   </div>
                   <p className="mt-1 text-sm text-gray-700" translate="no">{item.body}</p>
                   <p className="mt-2 text-[11px] font-semibold uppercase tracking-wide text-ironman-navy-200">
-                    {item.type.replace(/_/g, ' ')}
+                    {about[item.type] ?? 'Message'}
                   </p>
                 </div>
                 {!item.read ? (
