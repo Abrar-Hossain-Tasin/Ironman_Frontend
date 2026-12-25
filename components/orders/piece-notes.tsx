@@ -1,5 +1,6 @@
 'use client'
 
+import { TellFinding } from '@/components/orders/tell-finding'
 import { PhotoRow } from '@/components/photos/photo-row'
 import { mainButton, plainButton } from '@/components/ui/form'
 import { apiFetch } from '@/lib/api'
@@ -22,7 +23,7 @@ export function PieceNotes({ order, forOffice = false, onChanged }: PieceNotesPr
   const isOpen = (note: PieceNote) => Boolean(note.question && !note.question.answer)
   // What was not begun when the customer cancelled stands in the box of the cancelling already
   const isCancelled = Boolean(order.stopped?.agreedAt)
-  const says = (note: PieceNote) => !isCancelled || note.photos.length + note.marks.length + note.notes.length + note.foundInWork.length > 0 || note.question
+  const says = (note: PieceNote) => !isCancelled || note.photos.length + note.marks.length + note.notes.length + note.foundInWork.length + note.told.length > 0 || note.question
   const notes = order.pieceNotes.filter(says).sort((one, other) => Number(isOpen(other)) - Number(isOpen(one)))
   const canSplit = order.canComeInTwo && onChanged
   if (notes.length === 0 && !canSplit) return null
@@ -47,9 +48,16 @@ export function PieceNotes({ order, forOffice = false, onChanged }: PieceNotesPr
             {note.care === 'low_heat' || note.care === 'no_iron' ? <p className="mt-1">{note.care === 'no_iron' ? 'We do not iron it.' : 'We iron it with low heat.'}</p> : null}
             {note.foundInWork.map((text) => (
               <p key={text} className="mt-1 font-semibold text-ironman-red">
-                Found during the work: {text}. Please talk to the customer.
+                Found during the work: {text}.
               </p>
             ))}
+            {note.told.map((told) => (
+              <p key={told.at} className="mt-1 font-semibold text-ironman-navy">
+                {!told.customerTold ? 'Nothing to tell the customer' : forOffice ? 'The customer was told' : 'Found during the work'}: “{told.words}” {momentText(told.at)}
+                {told.by ? `, ${told.by}` : ''}
+              </p>
+            ))}
+            {note.toTell ? <TellFinding note={note} phone={order.customer.phone} onTold={onChanged} /> : null}
             {note.refused && !isCancelled ? <p className="mt-1 font-semibold text-ironman-navy">We cannot do this piece: {note.refused}. It comes back untouched and costs nothing.</p> : null}
             {note.question ? (
               <div className="mt-2">

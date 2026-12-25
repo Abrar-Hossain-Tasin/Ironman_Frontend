@@ -344,6 +344,7 @@ export type NumbersResponse = {
   bkashKind: BkashKind | null
   shopPhone: string | null
   shopEmail: string | null
+  payCutsAllowed: boolean
   changes: ChangeResponse[]
 }
 
@@ -802,6 +803,10 @@ export type PieceNote = {
   notes: string[]
   /** Only for the office. */
   foundInWork: string[]
+  /** What the office has told the customer about it. `customerTold` false: only the office sees it. */
+  told: { customerTold: boolean; words: string; at: string; by: string | null }[]
+  /** Only for the office: something was found, and nobody has called yet. */
+  toTell: boolean
   care: Care | null
   photos: PhotoResponse[]
   question: QuestionResponse | null

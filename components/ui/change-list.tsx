@@ -25,7 +25,8 @@ const names: Record<string, string> = {
   bkash_kind: 'Kind of the bKash number',
   claim_hours: 'Hours for a report',
   shop_phone: 'Phone number of the shop',
-  shop_email: 'E-mail address of the shop'
+  shop_email: 'E-mail address of the shop',
+  pay_cuts: 'Cuts from a pay'
 }
 const weekdays = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday']
 
@@ -33,6 +34,7 @@ function valueText(what: string, value: string | null) {
   if (value === null) return 'none'
   if (what === 'bkash_kind') return bkashKinds[value as BkashKind] ?? value
   if (what === 'weekly_day_off') return weekdays[Number(value)]
+  if (what === 'pay_cuts') return value === 'on' ? 'switched on' : 'switched off'
   return value === 'true' ? 'yes' : value === 'false' ? 'no' : value
 }
 

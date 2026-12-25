@@ -41,9 +41,10 @@ function NumbersForm({ numbers, onSaved }: { numbers: NumbersResponse; onSaved: 
     creditDays: String(numbers.creditDays),
     lossFactor: String(numbers.lossFactor),
     bkashNumber: localPhone(numbers.bkashNumber),
-    bkashKind: numbers.bkashKind ?? 'send_money',
+    bkashKind: numbers.bkashKind ?? 'payment',
     shopPhone: localPhone(numbers.shopPhone),
-    shopEmail: numbers.shopEmail ?? ''
+    shopEmail: numbers.shopEmail ?? '',
+    payCuts: numbers.payCutsAllowed ? 'on' : 'off'
   }))
   const [reason, setReason] = useState('')
   const { busy, run } = useAction()
@@ -51,9 +52,9 @@ function NumbersForm({ numbers, onSaved }: { numbers: NumbersResponse; onSaved: 
   function save(event: FormEvent) {
     event.preventDefault()
     void run(async () => {
-      const { bkashNumber, bkashKind, shopPhone, shopEmail, ...rest } = draft
+      const { bkashNumber, bkashKind, shopPhone, shopEmail, payCuts, ...rest } = draft
       const amounts = Object.fromEntries(Object.entries(rest).map(([key, value]) => [key, Number(value)]))
-      onSaved(await apiFetch<NumbersResponse>('/admin/numbers', { method: 'PUT', body: { ...amounts, bkashNumber, bkashKind, shopPhone, shopEmail, reason: reason.trim() } }))
+      onSaved(await apiFetch<NumbersResponse>('/admin/numbers', { method: 'PUT', body: { ...amounts, bkashNumber, bkashKind, shopPhone, shopEmail, payCutsAllowed: payCuts === 'on', reason: reason.trim() } }))
     }, 'Saved. It counts for new orders')
   }
 
@@ -93,6 +94,12 @@ function NumbersForm({ numbers, onSaved }: { numbers: NumbersResponse; onSaved: 
           {number('lossFactor', 'Lost or ruined piece: at most so many times its price', !isOwner, '1')}
           {number('creditLimit', 'Credit that the operations admin may give for one order, in taka', !isOwner)}
           {number('creditDays', 'Days that a credit can be used', !isOwner, '1')}
+          <Field label="Cuts from a pay, for damage or missing money">
+            <select disabled={!isOwner} className={`${inputStyle} disabled:opacity-60`} value={draft.payCuts} onChange={(event) => setDraft({ ...draft, payCuts: event.target.value })}>
+              <option value="off">Off. The shop bears the loss</option>
+              <option value="on">On. A lawyer has said what is allowed</option>
+            </select>
+          </Field>
         </div>
       </section>
       <section className={card} aria-label="Save">

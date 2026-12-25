@@ -38,6 +38,7 @@ export const problemKinds: Record<string, ProblemKind> = {
   claim: { title: 'Report without an answer', todo: 'Propose an answer, the owner decides', href: () => '/admin/issues', who: (one) => (one.isCustomer || !one.person ? 'Operations admin: propose' : `Owner: decide. ${one.person} has proposed`) },
   missing_piece: { title: 'Piece is missing', todo: 'Look for it. After 48 hours it counts as lost', href: orderPage },
   waiting_for_cancel_yes: { title: 'Stopped, no yes yet', todo: 'Tell the customer the cost', href: orderPage },
+  found_not_told: { title: 'Found during the work', todo: 'Call the customer, then write down what you said', href: orderPage },
   stain_without_answer: { title: 'Question about a stain', todo: 'Call the customer for a yes or no', href: orderPage },
   counts_differ: { title: 'Counts differ', todo: 'Ask the customer and both people who counted', href: orderPage },
   nobody_home: { title: 'Nobody was home', todo: 'Agree on a new time', href: orderPage },
