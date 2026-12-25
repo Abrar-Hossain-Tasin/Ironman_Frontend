@@ -38,7 +38,8 @@ export function DeliveryDay() {
   const begun = open.find((door) => door.stop.state === 'arrived') ?? open.find((door) => door.stop.state === 'on_the_way')
   const next = open.find((door) => door.stop.id === chosenId) ?? begun ?? open.find((door) => door.canBegin) ?? null
   const others = stops.filter((door) => door !== next)
-  const sharing = useShareLocation(open.find((door) => door.stop.state === 'on_the_way')?.orderId ?? null)
+  // The shop takes his place only when it knows that he is on the way
+  const sharing = useShareLocation(waiting ? null : (open.find((door) => door.stop.state === 'on_the_way')?.orderId ?? null))
 
   function changed() {
     void load()
