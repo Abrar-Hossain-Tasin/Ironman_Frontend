@@ -283,7 +283,7 @@ export default function HomePage() {
 
               {/* Main headline */}
               <h1
-                className="font-display font-bold text-white leading-[1.1]"
+                className="font-display font-bold text-white leading-tight"
                 style={{
                   fontSize: 'clamp(2.5rem, 6vw, 4.8rem)', 
                   textShadow: '0 4px 30px rgba(0,0,0,0.4)'
@@ -479,7 +479,7 @@ export default function HomePage() {
                     </div>
 
                     <h3 className="font-display text-xl font-bold text-white mb-2">{step.title}</h3>
-                    <p className="font-body text-sm leading-relaxed text-white/55 max-w-[16ch] mx-auto">
+                    <p className="font-body text-sm leading-relaxed text-white/55 max-w-[24ch] mx-auto">
                       {step.body}
                     </p>
                   </div>

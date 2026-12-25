@@ -59,10 +59,10 @@ export function PortalShell({ title, subtitle, right, children }: PortalShellPro
       </aside>
       <div className="lg:pl-64">
         <header className="border-b border-ironman-navy-100 bg-white">
-          <div className="container-page flex min-h-16 flex-wrap items-center justify-between gap-3 py-4">
+          <div className="container-page flex flex-wrap items-center justify-between gap-x-3 gap-y-1 py-2 sm:min-h-16 sm:gap-3 sm:py-4">
             <div>
-              <p className="text-xs font-medium uppercase tracking-wide text-ironman-red">{subtitle}</p>
-              <h1 className="text-2xl font-bold text-ironman-navy">{title}</h1>
+              <p className="hidden text-xs font-medium uppercase tracking-wide text-ironman-red sm:block">{subtitle}</p>
+              <h1 className="text-xl font-bold text-ironman-navy sm:text-2xl">{title}</h1>
             </div>
             <div className="flex items-center gap-3">
               {user ? (

@@ -71,7 +71,7 @@ const isSentence = (text: string) => /[a-z]{2,} [a-z]{2,}|\u0002 ?[A-Za-z]/.test
 /** What stands between “ and ” somebody has typed, or it is a reason that the page offers. */
 const quoted = (text: string) => (/^“[^”]*”$/.test(text) ? `“${small.get(text.slice(1, -1).toLowerCase()) ?? text.slice(1, -1)}”` : text)
 
-const separators = /(“[^”]*”)|(, | · |: | – | → )/
+const separators = /(“[^”]*”)|(, | · |: | – | → | × )/
 
 /** "Suit, Dry Clean, IRM-20261225-0002", "Cleaning 3" and "Missing cash BDT 350" */
 function listInBangla(text: string, depth: number): string | null {
@@ -103,7 +103,7 @@ function sentencesInBangla(text: string, depth: number): string | null {
   const all = text.split(/(?<=[.!?]) (?=[A-Z“\d\u0001])/)
   if (all.length > 1) {
     const spoken = all.map((one) => part(one, depth + 1))
-    return spoken.some((one, index) => (one === all[index] && /\b[a-z]{2,}\b/.test(one)) || isSentence(one)) ? null : spoken.map((one) => one.replace(/\.$/, '।')).join(' ')
+    return spoken.some((one, index) => (one === all[index] && /\b[a-z]{2,}\b/.test(one)) || isSentence(one)) ? null : spoken.map((one) => one.replace(/(?<!^\d+)\.$/, '।')).join(' ')
   }
   if (!/[^.]\.$/.test(text)) return null
   const spoken = part(text.slice(0, -1), depth + 1)

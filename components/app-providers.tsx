@@ -17,8 +17,9 @@ type AppProvidersProps = {
 
 export function AppProviders({ children, locale, messages }: AppProvidersProps) {
   const router = useRouter()
-  // The texts come from the server, so it has to send the page again
-  useEffect(() => whenLanguageChanges(router.refresh), [router])
+  // The texts come from the server, so it has to send the page again. A little later, because after signing in
+  // the way to the first page begins at the same moment, and it must not get lost
+  useEffect(() => whenLanguageChanges(() => window.setTimeout(router.refresh, 100)), [router])
 
   return (
     <NextIntlClientProvider locale={locale} messages={messages}>

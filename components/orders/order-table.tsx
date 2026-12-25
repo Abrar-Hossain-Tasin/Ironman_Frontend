@@ -25,18 +25,18 @@ export function OrderTable({ orders, withCustomer = false }: OrderTableProps) {
         <li key={order.id}>
           <Link
             href={withCustomer ? `/admin/orders/${order.id}` : orderPage(order.id)}
-            className="focus-ring grid grid-cols-[1fr_auto] items-center gap-x-4 gap-y-1 px-4 py-3 hover:bg-ironman-navy-50 md:grid-cols-[1.3fr_1.6fr_auto_7rem]"
+            className="focus-ring grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-4 gap-y-1 px-4 py-3 hover:bg-ironman-navy-50 md:grid-cols-[1.3fr_1.6fr_auto_7rem]"
           >
             <span>
               <span className="block font-semibold text-ironman-navy">{order.orderNumber}</span>
               {withCustomer ? <span className="block text-sm text-gray-600">{order.customer.fullName}</span> : null}
             </span>
             <span className="text-right font-bold text-ironman-navy md:order-last">{formatBdt(order.totalAmount)}</span>
-            <span className="text-sm text-gray-600">
+            <span className="col-span-2 text-sm text-gray-600 md:col-span-1">
               {pieces(order.pieces)}
               {nextVisit(order) ? <span className="block">{nextVisit(order)}</span> : null}
             </span>
-            <span className="text-right">
+            <span className="col-span-2 md:col-span-1 md:text-right">
               <StatusBadge status={order.status} />
             </span>
           </Link>

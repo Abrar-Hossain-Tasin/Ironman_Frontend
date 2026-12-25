@@ -3,7 +3,7 @@ import Link from 'next/link'
 import { Spoken, SpokenLink } from './spoken'
 import { spokenProps } from './spoken-props'
 
-const quiet = new Set(['html', 'head', 'body', 'script', 'style', 'title', 'textarea', 'code'])
+const quiet = new Set(['html', 'head', 'body', 'script', 'style', 'title', 'code'])
 const letters = /[A-Za-z]/
 const isText = (value: unknown) => typeof value === 'string' && letters.test(value)
 
