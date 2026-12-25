@@ -51,30 +51,32 @@ export function PriceList() {
       <div lang="bn">
         <h1 className="text-3xl font-bold">আয়রনম্যান লন্ড্রি</h1>
         <p className="mt-1 text-xl font-semibold">মূল্য তালিকা, প্রতি পিস, টাকায়</p>
-        <table className="mt-4 w-full border-collapse text-lg">
-          <thead>
-            <tr>
-              <th className="border border-gray-400 px-3 py-2 text-left">কাপড়</th>
-              {shownServices.map((service) => (
-                <th key={service.id} className="border border-gray-400 px-3 py-2">
-                  {service.nameBn}
-                </th>
-              ))}
-            </tr>
-          </thead>
-          <tbody>
-            {shownClothes.map((cloth) => (
-              <tr key={cloth.id} className="break-inside-avoid">
-                <th className="border border-gray-400 px-3 py-2 text-left font-semibold">{cloth.nameBn}</th>
+        <div className="mt-4 overflow-x-auto print:overflow-visible">
+          <table className="w-full border-collapse text-lg">
+            <thead>
+              <tr>
+                <th className="border border-gray-400 px-3 py-2 text-left">কাপড়</th>
                 {shownServices.map((service) => (
-                  <td key={service.id} className="border border-gray-400 px-3 py-2 text-center">
-                    {priceOf(cloth.id, service.id) === undefined ? '–' : amount(priceOf(cloth.id, service.id)!)}
-                  </td>
+                  <th key={service.id} className="border border-gray-400 px-3 py-2">
+                    {service.nameBn}
+                  </th>
                 ))}
               </tr>
-            ))}
-          </tbody>
-        </table>
+            </thead>
+            <tbody>
+              {shownClothes.map((cloth) => (
+                <tr key={cloth.id} className="break-inside-avoid">
+                  <th className="border border-gray-400 px-3 py-2 text-left font-semibold">{cloth.nameBn}</th>
+                  {shownServices.map((service) => (
+                    <td key={service.id} className="border border-gray-400 px-3 py-2 text-center">
+                      {priceOf(cloth.id, service.id) === undefined ? '–' : amount(priceOf(cloth.id, service.id)!)}
+                    </td>
+                  ))}
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
         <ul className="mt-4 list-inside list-disc space-y-1 text-lg">
           <li>
             কাপড় নেওয়া ও পৌঁছে দেওয়া একসঙ্গে {amount(numbers.deliveryCharge)} টাকা। {amount(numbers.freeDeliveryFrom)} টাকা বা তার বেশি কাজ হলে ফ্রি।
