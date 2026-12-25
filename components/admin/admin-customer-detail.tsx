@@ -3,7 +3,7 @@
 import Link from 'next/link'
 import { useEffect, useState } from 'react'
 import { AlertOctagon, ArrowLeft, ListChecks, MapPin } from 'lucide-react'
-import { toast } from 'sonner'
+import { toast } from '@/lib/toast'
 import { MetricCard } from '@/components/ui/metric-card'
 import { DashboardSkeleton } from '@/components/ui/skeleton'
 import { Badge, StatusBadge } from '@/components/ui/status-badge'

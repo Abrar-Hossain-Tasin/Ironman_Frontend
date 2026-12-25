@@ -1,7 +1,7 @@
 'use client'
 
 import { useState } from 'react'
-import { toast } from 'sonner'
+import { toast } from '@/lib/toast'
 import { useAuthStore } from '@/lib/auth-store'
 import { billOf, couponDiscount, servicesTotal, type PriceLine } from '@/lib/price-rule'
 import { tapNow } from '@/lib/tap-list'

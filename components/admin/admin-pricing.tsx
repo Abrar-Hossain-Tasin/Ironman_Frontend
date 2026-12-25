@@ -1,7 +1,7 @@
 'use client'
 
 import { FormEvent, useEffect, useMemo, useState } from 'react'
-import { toast } from 'sonner'
+import { toast } from '@/lib/toast'
 import { Dialog, Field, inputStyle, ReasonField } from '@/components/ui/form'
 import { PricingTable } from '@/components/ui/pricing-table'
 import { apiFetch, endpoints } from '@/lib/api'

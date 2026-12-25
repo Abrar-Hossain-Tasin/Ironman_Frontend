@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from 'react'
 import { Pencil, Star, Trash2 } from 'lucide-react'
-import { toast } from 'sonner'
+import { toast } from '@/lib/toast'
 import { AccountPanel } from '@/components/account/account-panel'
 import { AddressEditor, addressBody, addressText } from '@/components/customer/address-editor'
 import { apiFetch, ApiError } from '@/lib/api'

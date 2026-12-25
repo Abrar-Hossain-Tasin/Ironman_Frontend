@@ -1,7 +1,7 @@
 'use client'
 
 import { useEffect, useState } from 'react'
-import { toast } from 'sonner'
+import { toast } from '@/lib/toast'
 import { plainButton } from '@/components/ui/form'
 import { messagesOnPhone, switchOnMessages } from '@/lib/push'
 

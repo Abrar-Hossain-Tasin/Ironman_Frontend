@@ -2,7 +2,7 @@
 
 import { FormEvent, useEffect, useState } from 'react'
 import Link from 'next/link'
-import { toast } from 'sonner'
+import { toast } from '@/lib/toast'
 import { CodeField } from '@/components/auth/code-field'
 import { PasswordField } from '@/components/ui/password-field'
 import { MessagesOnPhone } from '@/components/account/messages-on-phone'

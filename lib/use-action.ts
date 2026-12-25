@@ -1,7 +1,7 @@
 'use client'
 
 import { useState } from 'react'
-import { toast } from 'sonner'
+import { toast } from '@/lib/toast'
 
 /** For buttons that send something: one at a time, and the person sees how it went. */
 export function useAction() {

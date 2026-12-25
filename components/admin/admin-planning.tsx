@@ -2,7 +2,7 @@
 
 import Link from 'next/link'
 import { useCallback, useEffect, useMemo, useState } from 'react'
-import { toast } from 'sonner'
+import { toast } from '@/lib/toast'
 import { addressText } from '@/components/customer/address-editor'
 import { AdminLiveLocations } from '@/components/admin/admin-live-locations'
 import { GiveVisits } from '@/components/admin/give-visits'

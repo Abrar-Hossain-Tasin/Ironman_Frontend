@@ -2,7 +2,7 @@
 
 import { FormEvent, useEffect, useState } from 'react'
 import { History, KeyRound, Pencil, Power, PowerOff, Star } from 'lucide-react'
-import { toast } from 'sonner'
+import { toast } from '@/lib/toast'
 import { AccountHistory } from '@/components/admin/account-history'
 import { Dialog, Field, inputStyle, ReasonField } from '@/components/ui/form'
 import { PasswordField } from '@/components/ui/password-field'

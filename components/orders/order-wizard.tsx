@@ -3,7 +3,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { useRouter, useSearchParams } from 'next/navigation'
 import { ArrowLeft, ArrowRight, Loader2 } from 'lucide-react'
-import { toast } from 'sonner'
+import { toast } from '@/lib/toast'
 import { AddressEditor } from '@/components/customer/address-editor'
 import { AddressChoice } from '@/components/orders/address-choice'
 import { BookingPieces, type CartLine } from '@/components/orders/booking-pieces'

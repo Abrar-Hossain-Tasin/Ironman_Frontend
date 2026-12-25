@@ -2,7 +2,7 @@
 
 import { FormEvent, useState } from 'react'
 import { Loader2, Send } from 'lucide-react'
-import { toast } from 'sonner'
+import { toast } from '@/lib/toast'
 import { apiFetch, ApiError } from '@/lib/api'
 import { useAuthStore } from '@/lib/auth-store'
 import type { UserRole } from '@/types'
