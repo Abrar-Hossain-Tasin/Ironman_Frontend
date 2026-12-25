@@ -18,8 +18,8 @@ import type { ShopOrder, SinglePiece, TaggedPieceResponse } from '@/types'
 const isAtThePacker = ({ piece }: SinglePiece) => piece.later && (!piece.mark || piece.mark === 'refused')
 
 type SinglePiecesProps = {
-  /** The packer sees only what is at the final check, the ironer only the own ones. */
-  only?: 'final_check' | 'ironing'
+  /** The packer sees only what is at the final check, the ironer and the washer only the own ones. */
+  only?: 'final_check' | 'ironing' | 'cleaning'
   title: string
   /** What stands there if nothing goes its own way. */
   empty?: string

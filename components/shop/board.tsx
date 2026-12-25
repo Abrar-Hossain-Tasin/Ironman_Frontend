@@ -144,6 +144,7 @@ function PartCard({ row: { order, part }, busy, onOpen, onCount, onNext, onBack,
         {momentText(part.since)}
         {part.step === 'final_check' ? `. ${all.filter((piece) => piece.arrived).length} of ${pieces(all.length)} are at the packer` : ''}
       </p>
+      {part.washedAt ? <p className="mt-2 font-semibold text-emerald-700">Washed {momentText(part.washedAt)}. Now choose who irons it.</p> : null}
       {part.waiting && !part.next && part.step !== 'final_check' ? <p className="mt-2 font-semibold text-yellow-800">Nothing to do until the customer has answered.</p> : null}
       {withoutPhoto ? <p className="mt-2 font-semibold text-yellow-800">{pieces(withoutPhoto)} without a photo. After the work begins it is too late for one.</p> : null}
       <div className="mt-3 flex flex-wrap items-center gap-2">

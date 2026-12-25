@@ -29,6 +29,7 @@ export type Right =
   | 'FOLLOW_DELIVERY'
   | 'DELIVER'
   | 'SHOP_WORK'
+  | 'WASH'
   | 'LEAD_SHOP'
   | 'IRON'
   | 'PACK'
@@ -731,6 +732,8 @@ export type ShopPart = {
   next: PartStep | null
   before: PartStep | null
   waiting: boolean
+  /** The washer has finished, and nobody irons it yet. */
+  washedAt: string | null
   ironerId: string | null
   ironer: string | null
   lines: ShopLine[]

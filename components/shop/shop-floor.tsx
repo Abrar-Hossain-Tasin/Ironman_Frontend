@@ -9,6 +9,7 @@ import { FindTag } from '@/components/shop/find-tag'
 import { IroningCounts } from '@/components/shop/ironing-counts'
 import { Limits } from '@/components/shop/limits'
 import { MyIroning } from '@/components/shop/my-ironing'
+import { MyWashing } from '@/components/shop/my-washing'
 import { Parcels } from '@/components/shop/parcels'
 import { SinglePieces } from '@/components/shop/single-pieces'
 import { Stains } from '@/components/shop/stains'
@@ -18,6 +19,7 @@ import { useRight } from '@/lib/auth-store'
 /** Everybody in the shop sees the part that is theirs. The shift lead can stand in for the packer. */
 export function ShopFloor() {
   const leads = useRight('LEAD_SHOP')
+  const washes = useRight('WASH')
   const irons = useRight('IRON')
   const packs = useRight('PACK')
   const looksAtStains = useRight('CONDITION')
@@ -29,6 +31,7 @@ export function ShopFloor() {
     ...(leads ? [{ name: 'Board', page: <Board /> }, { name: 'Bags in', page: <BagsIn /> }] : []),
     ...(looksAtStains && !leads ? [{ name: 'Stains and photos', page: <Stains /> }] : []),
     ...(looksAtStains ? [{ name: 'Single pieces', page: <SinglePieces title="Single pieces" empty="No piece goes its own way now." /> }] : []),
+    ...(washes && !leads ? [{ name: 'Washing', page: <MyWashing /> }] : []),
     ...(irons && !leads ? [{ name: 'My ironing', page: <MyIroning /> }, { name: 'My count', page: <IroningCounts onlyMine /> }] : []),
     ...(packs ? [{ name: 'Final check', page: <FinalCheck /> }, { name: 'Parcels', page: <Parcels /> }, { name: 'Ironing count', page: <IroningCounts /> }] : []),
     ...(seesPlaces ? [{ name: 'All pieces', page: <AllPlaces /> }] : []),

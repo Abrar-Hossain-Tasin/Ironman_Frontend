@@ -11,7 +11,8 @@ const AUDIENCES: { value: 'all' | UserRole; label: string; description: string }
   { value: 'all', label: 'Everyone', description: 'All active users — customers and staff' },
   { value: 'customer', label: 'Customers', description: 'Only customers' },
   { value: 'delivery_man', label: 'Delivery men', description: 'Pickup & delivery staff' },
-  { value: 'shift_lead', label: 'Shift leads', description: 'They tell the washers' },
+  { value: 'shift_lead', label: 'Shift leads', description: 'They tell the washers without a screen' },
+  { value: 'washer', label: 'Washers', description: 'Only those with a screen can read it' },
   { value: 'stain_expert', label: 'Stain experts', description: 'Stains, delicate fabrics, dry cleaning' },
   { value: 'ironer', label: 'Ironers', description: 'Iron station only' },
   { value: 'packer', label: 'Packers', description: 'Final check and packing' }

@@ -245,7 +245,6 @@ export function AdminStaff() {
                     <p className="mt-1 text-sm text-gray-600">{statusLabel(person.role)}</p>
                     <p className="mt-1 text-sm text-gray-600">{localPhone(person.phone)}</p>
                     <p className="break-all text-xs text-gray-500">{person.email}</p>
-                    {person.role === 'washer' ? <p className="text-xs text-gray-500">No screen, so no password</p> : null}
                     {person.passwordFromOffice ? <p className="text-xs font-semibold text-ironman-red">Still uses the password from the office</p> : null}
                   </div>
                   <StatusBadge status={person.active ? 'active' : 'switched_off'} />
@@ -259,15 +258,9 @@ export function AdminStaff() {
                   >
                     <Pencil className="h-3.5 w-3.5" aria-hidden /> Edit
                   </button>
-                  {person.role !== 'washer' ? (
-                    <button
-                      type="button"
-                      onClick={() => openReset(person)}
-                      className={`${actionStyle} text-ironman-navy hover:bg-ironman-navy-50`}
-                    >
-                      <KeyRound className="h-3.5 w-3.5" aria-hidden /> Reset password
-                    </button>
-                  ) : null}
+                  <button type="button" onClick={() => openReset(person)} className={`${actionStyle} text-ironman-navy hover:bg-ironman-navy-50`}>
+                    <KeyRound className="h-3.5 w-3.5" aria-hidden /> Reset password
+                  </button>
                   {seesHistory ? (
                     <button
                       type="button"
@@ -383,11 +376,8 @@ export function AdminStaff() {
             <Field label="Email (optional)">
               <input name="email" className={inputStyle} type="email" />
             </Field>
-            {newRole === 'washer' ? (
-              <p className="text-sm text-gray-600">A washer has no screen, so there is no password.</p>
-            ) : (
-              <PasswordField label="Password for the first sign-in" name="password" className={inputStyle} autoComplete="new-password" minLength={8} required />
-            )}
+            <PasswordField label="Password for the first sign-in" name="password" className={inputStyle} autoComplete="new-password" minLength={8} required={newRole !== 'washer'} />
+            {newRole === 'washer' ? <p className="text-sm text-gray-600">With a phone number and a password a washer has an own screen. Without them the shift lead marks the washing.</p> : null}
             {isAdmin(newRole) ? (
               <PasswordField label="Your own password, it is an admin’s account" name="ownPassword" className={inputStyle} autoComplete="current-password" required />
             ) : null}
