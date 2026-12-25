@@ -27,6 +27,9 @@ export function dayText(day: string, withWords = true) {
     .replace(',', '')
 }
 
+/** The same after other words: "Return tomorrow". */
+export const dayInside = (day: string) => dayText(day).replace(/^To(day|morrow)/, 'to$1')
+
 /** "2 pm" */
 export function hourText(time: string) {
   const [hour, minute] = time.split(':').map(Number)

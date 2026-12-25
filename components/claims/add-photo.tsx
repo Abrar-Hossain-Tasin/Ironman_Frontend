@@ -40,7 +40,7 @@ export function AddPhoto({ issue, onAdded }: { issue: IssueResponse; onAdded: (i
           event.target.value = ''
         }}
       />
-      <button type="button" disabled={busy} className={`${plainButton} inline-flex items-center gap-2`} onClick={() => (unsent ? send(unsent) : input.current?.click())}>
+      <button type="button" disabled={busy} className={plainButton} onClick={() => (unsent ? send(unsent) : input.current?.click())}>
         <Camera className="h-5 w-5" aria-hidden />
         {busy ? 'Sending…' : unsent ? 'Send the photo again' : 'Add a photo'}
       </button>

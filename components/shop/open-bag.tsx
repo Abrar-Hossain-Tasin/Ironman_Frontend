@@ -47,23 +47,23 @@ export function OpenBag({ order, onOpened, onClose }: OpenBagProps) {
   if (opened) return <Tags order={opened} onClose={onClose} />
   return (
     <Dialog title={`Bag ${order.bagNumber}: count again`} save={busy ? 'Saving…' : isSame ? `All ${count} are there` : `Save: ${pieces(count)}`} busy={busy || count === 0} onSubmit={save} onClose={onClose}>
-      {order.bagCount > 1 ? <p className="font-semibold text-ironman-navy">This order has {order.bagCount} bags.</p> : null}
+      {order.bagCount > 1 ? <p className="font-bold">This order has {order.bagCount} bags.</p> : null}
       <ul className="space-y-3">
         {lines.map((line) => (
           <li key={line.itemId} className="flex items-center justify-between gap-3">
-            <p className="text-gray-700">
-              <strong className="text-ironman-navy">{line.clothing}</strong>, {line.service} <FinishPicture finish={line.finish} />
+            <p>
+              <strong>{line.clothing}</strong>, {line.service} <FinishPicture finish={line.finish} />
               {line.notes ? <span className="block text-sm">“{line.notes}”</span> : null}
-              {counted[line.itemId] !== line.pieces.length ? <span className="block text-sm font-semibold text-ironman-red">{line.pieces.length} at the door</span> : null}
+              {counted[line.itemId] !== line.pieces.length ? <span className="block text-sm font-bold text-ironman-red-dark">{line.pieces.length} at the door</span> : null}
             </p>
             <Stepper label={`${line.clothing}, ${line.service}`} value={counted[line.itemId]} onChange={(value) => setCounted({ ...counted, [line.itemId]: value })} />
           </li>
         ))}
         {more.map((line, index) => (
           <li key={line.id} className="flex items-center justify-between gap-3">
-            <p className="text-gray-700">
-              <strong className="text-ironman-navy">{line.clothingTypeName}</strong>, {line.serviceCategoryName}
-              <span className="block text-sm font-semibold text-ironman-red">not in the order</span>
+            <p>
+              <strong>{line.clothingTypeName}</strong>, {line.serviceCategoryName}
+              <span className="block text-sm font-bold text-ironman-red-dark">not in the order</span>
             </p>
             <Stepper
               label={`${line.clothingTypeName}, ${line.serviceCategoryName}`}
@@ -95,7 +95,7 @@ export function OpenBag({ order, onOpened, onClose }: OpenBagProps) {
         </Field>
       ) : null}
       {isSame ? null : (
-        <p className="text-sm text-gray-700">
+        <p className="text-sm text-muted">
           At the door were {pieces(atTheDoor)}. What is not there counts as missing. What is too much waits until the customer has said yes.
         </p>
       )}
@@ -111,16 +111,16 @@ function Tags({ order, onClose }: { order: ShopOrder; onClose: () => void }) {
       <ul className="space-y-4">
         {lines.map((line) => (
           <li key={line.itemId}>
-            <p className="text-gray-700">
-              {here(line).length} × <strong className="text-ironman-navy">{line.clothing}</strong>, {line.service} <FinishPicture finish={line.finish} />
+            <p>
+              {here(line).length} × <strong>{line.clothing}</strong>, {line.service} <FinishPicture finish={line.finish} />
               {line.notes ? <span className="block text-sm">“{line.notes}”</span> : null}
             </p>
-            <p className="text-3xl font-bold text-ironman-navy">{tagText(here(line).map((piece) => piece.tag))}</p>
-            {here(line).some((piece) => piece.needsPhoto) ? <p className="font-semibold text-yellow-800">Needs a photo before the work</p> : null}
+            <p className="text-3xl font-bold">{tagText(here(line).map((piece) => piece.tag))}</p>
+            {here(line).some((piece) => piece.needsPhoto) ? <p className="font-bold text-warn">Needs a photo before the work</p> : null}
           </li>
         ))}
       </ul>
-      <p className="mt-4 text-sm text-gray-700">Pieces of one line are the same, so it does not matter which one gets which number. The numbers also stand on the board.</p>
+      <p className="mt-4 text-sm text-muted">Pieces of one line are the same, so it does not matter which one gets which number. The numbers also stand on the board.</p>
       <button type="button" className={`${mainButton} mt-4 w-full`} onClick={onClose}>
         All tags are on
       </button>

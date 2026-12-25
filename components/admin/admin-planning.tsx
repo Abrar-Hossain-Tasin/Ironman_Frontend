@@ -2,6 +2,7 @@
 
 import Link from 'next/link'
 import { useCallback, useEffect, useMemo, useState } from 'react'
+import { TriangleAlert } from 'lucide-react'
 import { toast } from '@/lib/toast'
 import { addressText } from '@/components/customer/address-editor'
 import { AdminLiveLocations } from '@/components/admin/admin-live-locations'
@@ -88,6 +89,7 @@ export function AdminPlanning() {
 
   const rowProps = (row: PlanRow) => ({
     row,
+    withBoxes: free.length > 0,
     chosen: chosen.has(row.stop.id),
     onChoose: (on: boolean) => toggle([row.stop.id], on),
     onGive: () => setGiving([row])
@@ -99,23 +101,25 @@ export function AdminPlanning() {
 
   return (
     <>
-      <div className="mb-4 flex flex-wrap items-center gap-2">
+      <div className="mb-5 flex flex-wrap items-center gap-3">
         {[0, 1, 2, 3].map((count) => addDays(today(), count)).map((next) => (
           <button key={next} type="button" aria-pressed={next === day} onClick={() => show(next)} className={next === day ? mainButton : plainButton}>
             {dayText(next)}
           </button>
         ))}
-        <input type="date" aria-label="Another day" value={day} onChange={(event) => show(event.target.value)} className={cn(inputStyle, 'mt-0 w-auto bg-white')} />
+        <input type="date" aria-label="Another day" value={day} onChange={(event) => show(event.target.value)} className={cn(inputStyle, 'mt-0 w-auto')} />
       </div>
 
-      {error ? <p className="mb-4 font-semibold text-ironman-red">{error}</p> : null}
-      {!plan ? <TableSkeleton rows={6} /> : null}
+      {error ? <p className="note-bad mb-4 font-bold">{error}</p> : null}
+      {!plan && !error ? <TableSkeleton rows={6} /> : null}
 
       {plan?.leftOver.length ? (
-        <section className="mb-6 rounded-lg border border-ironman-red bg-ironman-red-50 p-4" aria-label="Not done">
-          <h2 className="font-bold text-ironman-navy">Not done on the day they were planned</h2>
-          <p className="mb-2 text-sm text-gray-700">Call the customer, then open the order and choose a new time.</p>
-          <ul className="space-y-2">
+        <section className="mb-8" aria-label="Not done">
+          <div className="note-bad mb-4">
+            <h2 className="font-bold">Not done on the day they were planned</h2>
+            <p className="text-sm">Call the customer, then open the order and choose a new time.</p>
+          </div>
+          <ul className="card lines px-5">
             {plan.leftOver.map((row) => (
               <VisitRow key={row.stop.id} {...rowProps(row)} withDay />
             ))}
@@ -125,30 +129,35 @@ export function AdminPlanning() {
 
       {plan ? (
         <>
-          <div className="mb-3 flex flex-wrap items-center gap-2" role="group" aria-label="Show the visits of">
-            <Chip active={!who} onClick={() => setWho(null)} label={`All ${plan.stops.length}`} />
+          <div className="mb-5 flex flex-wrap items-center gap-3" role="group" aria-label="Show the visits of">
+            <button type="button" aria-pressed={!who} onClick={() => setWho(null)} className={plainButton}>
+              All {plan.stops.length}
+            </button>
             {people.map(([name, count]) => (
-              <Chip key={name} active={who === name} alarm={name === NOBODY} onClick={() => setWho(who === name ? null : name)} label={`${name} ${count}`} />
+              <button key={name} type="button" aria-pressed={who === name} onClick={() => setWho(who === name ? null : name)} className={plainButton}>
+                {name === NOBODY && count ? <TriangleAlert className="h-5 w-5 text-ironman-red" aria-hidden /> : null}
+                {name} {count}
+              </button>
             ))}
             {free.length > 1 ? (
-              <button type="button" onClick={() => toggle(free, !allChosen)} className="tap-target focus-ring ml-auto rounded px-2 text-sm font-semibold text-ironman-red">
+              <button type="button" onClick={() => toggle(free, !allChosen)} className="btn-text ml-auto">
                 {allChosen ? 'Choose none' : who ? `Choose all of ${who}` : 'Choose all'}
               </button>
             ) : null}
           </div>
 
-          {rows.length === 0 ? <p className="rounded-lg bg-white p-5 font-semibold text-ironman-navy shadow-soft">No visits on this day.</p> : null}
+          {rows.length === 0 ? <p className="card p-6 font-bold">No visits on this day.</p> : null}
 
           {windows.map(([time, areas]) => (
-            <section key={time} className="mb-5" aria-label={time}>
-              <h2 className="mb-2 font-bold text-ironman-navy">{time}</h2>
-              <div className="space-y-3">
+            <section key={time} className="mb-8" aria-label={time}>
+              <h2 className="mb-2 text-xl font-bold">{time}</h2>
+              <div className="space-y-5">
                 {areas.map(([area, visits]) => (
                   <div key={area}>
-                    <h3 className="mb-1 text-sm font-semibold text-gray-600">
+                    <h3 className="label mb-2">
                       {area}, {visits.length === 1 ? '1 visit' : `${visits.length} visits`}
                     </h3>
-                    <ul className="space-y-2">
+                    <ul className="card lines px-5">
                       {visits.map((row) => (
                         <VisitRow key={row.stop.id} {...rowProps(row)} />
                       ))}
@@ -162,9 +171,9 @@ export function AdminPlanning() {
       ) : null}
 
       {selected.length > 0 ? (
-        <div className="sticky bottom-0 z-20 -mx-1 mb-6 flex flex-wrap items-center justify-between gap-3 rounded-lg border border-ironman-navy-100 bg-white p-3 shadow-luxury">
-          <p className="font-semibold text-ironman-navy">{selected.length} chosen</p>
-          <div className="flex gap-2">
+        <div className="sticky bottom-3 z-20 mb-6 flex flex-wrap items-center justify-between gap-3 rounded-3xl bg-soft py-2.5 pl-5 pr-2.5 shadow-dock">
+          <p className="font-bold">{selected.length} chosen</p>
+          <div className="flex gap-3">
             <button type="button" className={plainButton} onClick={() => setChosen(new Set())}>
               None
             </button>
@@ -194,52 +203,33 @@ export function AdminPlanning() {
   )
 }
 
-function Chip({ label, active, alarm = false, onClick }: { label: string; active: boolean; alarm?: boolean; onClick: () => void }) {
-  return (
-    <button
-      type="button"
-      aria-pressed={active}
-      onClick={onClick}
-      className={cn(
-        'tap-target focus-ring rounded-full border px-4 text-sm font-semibold',
-        active ? 'border-ironman-navy bg-ironman-navy text-white' : alarm ? 'border-ironman-red bg-ironman-red-50 text-ironman-red' : 'border-ironman-navy-100 bg-white text-ironman-navy'
-      )}
-    >
-      {label}
-    </button>
-  )
-}
+type VisitRowProps = { row: PlanRow; withBoxes: boolean; chosen: boolean; withDay?: boolean; onChoose: (on: boolean) => void; onGive: () => void }
 
-type VisitRowProps = { row: PlanRow; chosen: boolean; withDay?: boolean; onChoose: (on: boolean) => void; onGive: () => void }
-
-function VisitRow({ row, chosen, withDay = false, onChoose, onGive }: VisitRowProps) {
+function VisitRow({ row, withBoxes, chosen, withDay = false, onChoose, onGive }: VisitRowProps) {
   const { stop } = row
   const name = `${stopNames[stop.kind]} ${row.orderNumber}`
   return (
-    <li className="flex items-start gap-3 rounded-lg border border-ironman-navy-100 bg-white p-3">
-      {canGive(row) ? (
-        <input type="checkbox" aria-label={`Choose ${name}`} checked={chosen} onChange={(event) => onChoose(event.target.checked)} className="mt-1 h-6 w-6 shrink-0 accent-ironman-red" />
-      ) : (
-        <span className="w-6 shrink-0" />
-      )}
-      <div className="min-w-0 flex-1 text-sm text-gray-700">
+    <li className="flex items-start gap-1 py-3">
+      {/* The label makes the box big enough for a thumb */}
+      {withBoxes ? <label className="tap-target -ml-3 grid flex-none place-items-center">{canGive(row) ? <input type="checkbox" aria-label={`Choose ${name}`} checked={chosen} onChange={(event) => onChoose(event.target.checked)} /> : null}</label> : null}
+      <div className="min-w-0 flex-1 text-sm text-muted">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <p>
-            <strong className="text-ironman-navy">{stopNames[stop.kind]}</strong>{' '}
-            <Link href={`/admin/orders/${row.orderId}`} className="font-semibold text-ironman-red">
+            <strong className="text-base text-ironman-navy">{stopNames[stop.kind]}</strong>{' '}
+            <Link href={`/admin/orders/${row.orderId}`} className="link py-2">
               {row.orderNumber}
             </Link>
             {stop.tripNumber > 1 ? `, trip ${stop.tripNumber}` : ''}
           </p>
           <StopBadge state={stop.state} />
         </div>
-        {withDay ? <p className="font-semibold text-ironman-navy">{visitText(stop)}</p> : null}
+        {withDay ? <p className="font-bold">{visitText(stop)}</p> : null}
         <p>
           {row.customer}
           {stop.place ? (
             <>
               ,{' '}
-              <a href={`tel:${stop.place.contactPhone}`} className="font-semibold text-ironman-red">
+              <a href={`tel:${stop.place.contactPhone}`} className="link py-2">
                 {localPhone(stop.place.contactPhone)}
               </a>
             </>
@@ -251,7 +241,7 @@ function VisitRow({ row, chosen, withDay = false, onChoose, onGive }: VisitRowPr
           {row.bagNumber ? `, bag ${row.bagNumber}` : ''}
         </p>
         <div className="mt-1 flex flex-wrap items-center justify-between gap-2">
-          <p className={cn('font-semibold', stop.deliveryMan ? 'text-ironman-navy' : 'text-ironman-red')}>{stop.deliveryMan ?? 'Nobody has it'}</p>
+          <p className={cn('font-bold', stop.deliveryMan ? 'text-ironman-navy' : 'text-ironman-red-dark')}>{stop.deliveryMan ?? 'Nobody has it'}</p>
           {canGive(row) ? (
             <button type="button" onClick={onGive} className={plainButton} aria-label={`${stop.deliveryMan ? 'Give to somebody else' : 'Give to a delivery man'}: ${name}`}>
               {stop.deliveryMan ? 'Somebody else' : 'Give'}

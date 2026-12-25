@@ -50,7 +50,7 @@ export function Board() {
   }, [load])
   useRefresh(load, 20, !opening && !counting && !choosing && !looking)
 
-  if (!board) return error ? <p className="font-semibold text-ironman-red">{error}</p> : <TableSkeleton rows={5} />
+  if (!board) return error ? <p className="note-bad font-bold">{error}</p> : <TableSkeleton rows={5} />
 
   // A bag is one thing until it is opened. A part that is ready waits at the packer's
   const rows: Row[] = board.orders.flatMap((order) =>
@@ -81,7 +81,7 @@ export function Board() {
 
   return (
     <section aria-label="Board">
-      <div className="mb-3 flex flex-wrap gap-2" role="group" aria-label="Show">
+      <div className="mb-5 flex flex-wrap gap-2.5" role="group" aria-label="Show">
         <Chip label={`All ${rows.length}`} active={!only} onClick={() => setOnly(null)} />
         {late > 0 || only === 'late' ? <Chip label={`Late ${late}`} active={only === 'late'} onClick={() => setOnly(only === 'late' ? null : 'late')} /> : null}
         {steps.map((step) => {
@@ -89,8 +89,8 @@ export function Board() {
           return <Chip key={step} label={`${step === 'waiting' ? 'Open the bag' : partSteps[step].label} ${count}`} active={only === step} onClick={() => setOnly(only === step ? null : step)} />
         })}
       </div>
-      {shown.length === 0 ? <p className="rounded-lg bg-white p-5 font-semibold text-ironman-navy shadow-soft">Nothing here.</p> : null}
-      <ul className="space-y-3">
+      {shown.length === 0 ? <p className="card p-5 font-bold">Nothing here.</p> : null}
+      <ul className="space-y-5">
         {shown.map((row) => (
           <li key={row.part.id}>
             <PartCard row={row} busy={busy} onOpen={() => setOpening(row.order)} onCount={() => setCounting(row.order)} onNext={() => (row.part.next === 'ironing' ? setChoosing(row) : move(row, 'next'))} onBack={() => move(row, 'back')} onIroner={() => setChoosing(row)} onPieces={() => setLooking(row.part.id)} />
@@ -114,7 +114,7 @@ export function Board() {
 
 function Chip({ label, active, onClick }: { label: string; active: boolean; onClick: () => void }) {
   return (
-    <button type="button" aria-pressed={active} onClick={onClick} className={cn('tap-target focus-ring rounded-full border px-4 text-sm font-semibold', active ? 'border-ironman-navy bg-ironman-navy text-white' : 'border-ironman-navy-100 bg-white text-ironman-navy')}>
+    <button type="button" aria-pressed={active} onClick={onClick} className="btn-plain rounded-full px-4">
       {label}
     </button>
   )
@@ -129,25 +129,25 @@ function PartCard({ row: { order, part }, busy, onOpen, onCount, onNext, onBack,
   const withoutPhoto = part.step === 'sorted' ? part.lines.flatMap(here).filter((piece) => piece.needsPhoto).length : 0
   const name = `${order.orderNumber}${order.parts.length > 1 && !isClosed ? `, ${partNames[part.kind]}` : ''}`
   return (
-    <article className={cn('rounded-lg border bg-white p-4 shadow-soft', order.late ? 'border-ironman-red' : 'border-ironman-navy-100')} aria-label={name}>
+    <article className={cn('card p-5', order.late && 'border-2 border-ironman-red')} aria-label={name}>
       <OrderHeading order={order}>
         <PartBadge step={part.step} />
       </OrderHeading>
       <StopNote order={order} />
-      {order.parts.length > 1 && !isClosed ? <p className="mt-1 font-bold text-ironman-navy">{partNames[part.kind]}</p> : null}
+      {order.parts.length > 1 && !isClosed ? <p className="mt-1 font-bold">{partNames[part.kind]}</p> : null}
       <div className="mt-3">
         <ShopLines lines={part.lines} />
       </div>
-      {order.specialInstructions ? <p className="mt-2 rounded-lg bg-yellow-50 px-3 py-2 text-sm text-gray-700">“{order.specialInstructions}”</p> : null}
-      <p className="mt-2 text-sm text-gray-600">
+      {order.specialInstructions ? <p className="note-warn mt-2 text-sm">“{order.specialInstructions}”</p> : null}
+      <p className="mt-2 text-sm text-muted">
         {part.step === 'ironing' ? `With ${part.ironer} since ` : 'Since '}
         {momentText(part.since)}
         {part.step === 'final_check' ? `. ${all.filter((piece) => piece.arrived).length} of ${pieces(all.length)} are at the packer` : ''}
       </p>
-      {part.washedAt ? <p className="mt-2 font-semibold text-emerald-700">Washed {momentText(part.washedAt)}. Now choose who irons it.</p> : null}
-      {part.waiting && !part.next && part.step !== 'final_check' ? <p className="mt-2 font-semibold text-yellow-800">Nothing to do until the customer has answered.</p> : null}
-      {withoutPhoto ? <p className="mt-2 font-semibold text-yellow-800">{pieces(withoutPhoto)} without a photo. After the work begins it is too late for one.</p> : null}
-      <div className="mt-3 flex flex-wrap items-center gap-2">
+      {part.washedAt ? <p className="mt-2 font-bold text-good">Washed {momentText(part.washedAt)}. Now choose who irons it.</p> : null}
+      {part.waiting && !part.next && part.step !== 'final_check' ? <p className="mt-2 font-bold text-warn">Nothing to do until the customer has answered.</p> : null}
+      {withoutPhoto ? <p className="mt-2 font-bold text-warn">{pieces(withoutPhoto)} without a photo. After the work begins it is too late for one.</p> : null}
+      <div className="mt-4 flex flex-wrap items-center gap-3">
         {isHeld && !isClosed ? (
           <button type="button" className={order.stopped === 'count' ? mainButton : plainButton} aria-label={`Count what is finished: ${order.orderNumber}`} onClick={onCount}>
             {order.stopped === 'count' ? 'Count what is finished' : 'Count again'}
@@ -174,7 +174,7 @@ function PartCard({ row: { order, part }, busy, onOpen, onCount, onNext, onBack,
           </button>
         ) : null}
         {part.before && part.before !== 'waiting' && !order.stopped ? (
-          <button type="button" className="tap-target focus-ring rounded px-3 text-sm font-semibold text-gray-600" disabled={busy} aria-label={`Back to ${partSteps[part.before].label}: ${name}`} onClick={onBack}>
+          <button type="button" className="btn-text" disabled={busy} aria-label={`Back to ${partSteps[part.before].label}: ${name}`} onClick={onBack}>
             Back to {partSteps[part.before].label.toLowerCase()}
           </button>
         ) : null}

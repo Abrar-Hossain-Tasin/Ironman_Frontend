@@ -20,7 +20,7 @@ export function StrikeOut({ what, path, text, onDone, onClose }: { what: string;
 
   return (
     <Dialog title={`Strike out: ${what}`} save={busy ? 'Saving…' : 'Strike it out'} busy={busy || !reason.trim()} onSubmit={save} onClose={onClose}>
-      <p className="text-gray-700">{text}</p>
+      <p>{text}</p>
       <ReasonField label="What is wrong?" value={reason} onChange={setReason} often={['Wrong amount', 'Wrong order', 'Written down twice']} />
     </Dialog>
   )

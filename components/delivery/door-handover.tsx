@@ -1,9 +1,8 @@
 'use client'
 
 import { useEffect, useState } from 'react'
-import { bigMain, bigPlain } from '@/components/delivery/door-card'
 import { BigChoice, peopleAt, PersonChoice } from '@/components/delivery/person-choice'
-import { Field, inputStyle, ReasonField } from '@/components/ui/form'
+import { bigMain, bigPlain, Field, inputStyle, ReasonField } from '@/components/ui/form'
 import { apiFetch, endpoints } from '@/lib/api'
 import { useDoorAction, useSaved, whereAmI } from '@/lib/door'
 import { bkashKinds, bkashNumber, pieces } from '@/lib/orders'
@@ -57,7 +56,7 @@ export function DoorHandover({ door, onReload, onDone, onBack }: DoorHandoverPro
 
   if (isNotPaid) {
     return (
-      <section className={box} aria-label="Not paid">
+      <section key="not-paid" className={box} aria-label="Not paid">
         <h2 className="text-2xl font-bold">The customer cannot pay {formatBdt(due)}?</h2>
         <p className="text-lg">Then keep the parcel and bring it back to the shop. The office, the owner and the customer get a message, and the customer chooses a new time.</p>
         <AskOwner door={door} asked={draft.isAsked ?? false} onAsked={() => change({ isAsked: true })} onLater={() => (change({ how: 'later' }), setNotPaid(false))} />
@@ -73,7 +72,7 @@ export function DoorHandover({ door, onReload, onDone, onBack }: DoorHandoverPro
 
   if (draft.isAsking && isRight) {
     return (
-      <section className={box} aria-label="Is everything right?">
+      <section key="right" className={box} aria-label="Is everything right?">
         <h2 className="text-2xl font-bold">Is everything right?</h2>
         <ul className="space-y-2 text-xl">
           {cash > 0 ? (
@@ -107,9 +106,9 @@ export function DoorHandover({ door, onReload, onDone, onBack }: DoorHandoverPro
   }
 
   return (
-    <section className={box} aria-label="Hand over the parcel">
+    <section key="pay" className={box} aria-label="Hand over the parcel">
       <div>
-        <h2 className="text-lg font-semibold">{due > 0 ? `${stop.place?.contactName} pays` : 'Nothing to pay'}</h2>
+        <h2 className="text-lg">{due > 0 ? `${stop.place?.contactName} pays` : 'Nothing to pay'}</h2>
         <p className="text-5xl font-bold">{due > 0 ? formatBdt(due) : 'Paid'}</p>
         {due > 0 && door.paid > 0 ? <p className="mt-1 text-lg">{formatBdt(door.paid)} are paid already.</p> : null}
         <p className="mt-1 text-lg">
@@ -120,7 +119,7 @@ export function DoorHandover({ door, onReload, onDone, onBack }: DoorHandoverPro
       {due > 0 ? (
         <fieldset className="min-w-0 space-y-3">
           <legend className="font-bold">How?</legend>
-          <div className="flex flex-wrap gap-2">
+          <div className="flex flex-wrap gap-3">
             <BigChoice label="Cash" active={how === 'cash'} onClick={() => change({ how: 'cash' })} />
             <BigChoice label="bKash" active={how === 'bkash'} onClick={() => change({ how: 'bkash' })} />
             <BigChoice label="Cash and bKash" active={how === 'both'} onClick={() => change({ how: 'both' })} />
@@ -164,7 +163,7 @@ export function DoorHandover({ door, onReload, onDone, onBack }: DoorHandoverPro
         Back
       </button>
       {due > 0 && !door.payLater ? (
-        <button type="button" className="focus-ring tap-target w-full rounded font-semibold text-ironman-red" onClick={() => setNotPaid(true)}>
+        <button type="button" className="btn-text w-full" onClick={() => setNotPaid(true)}>
           The customer cannot pay all of it
         </button>
       ) : null}
@@ -184,9 +183,9 @@ function AskOwner({ door, asked, onAsked, onLater }: { door: DoorStop; asked: bo
       </button>
     )
   }
-  if (asked) return <p className="rounded-lg bg-yellow-50 px-3 py-3 text-lg font-semibold">The owner has your question. Please wait here. You get a message, and after a yes a button for “Pays later” stands here.</p>
+  if (asked) return <p className="note-warn text-lg font-bold">The owner has your question. Please wait here. You get a message, and after a yes a button for “Pays later” stands here.</p>
   return (
-    <div className="space-y-3 rounded-lg border border-ironman-navy-100 p-3">
+    <div className="space-y-4 border-t border-soft-line pt-4">
       <ReasonField label="Or ask the owner: may they pay later?" value={question} onChange={setQuestion} often={['Pays tomorrow', 'Has only a part of it', 'Pays at the end of the month']} />
       <button
         type="button"
@@ -205,4 +204,4 @@ function AskOwner({ door, asked, onAsked, onLater }: { door: DoorStop; asked: bo
   )
 }
 
-const box = 'mx-auto max-w-xl space-y-5 rounded-lg bg-white p-4 text-ironman-navy shadow-soft'
+const box = 'card max-w-xl space-y-5 p-5'

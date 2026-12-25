@@ -1,14 +1,9 @@
 {
-  "language": {
-    "english": "English",
-    "bangla": "Bangla",
-    "switchTo": "Switch to {locale}"
-  },
   "common": {
-    "login": "Login",
-    "getStarted": "Get Started",
+    "login": "Sign in",
+    "getStarted": "Get started",
     "home": "Home",
-    "pricing": "Pricing",
-    "trackOrder": "Track Order"
+    "pricing": "Prices",
+    "trackOrder": "Where is my order?"
   }
 }

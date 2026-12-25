@@ -7,7 +7,7 @@ import { namesLearned, whenNamesChange } from './names'
 import { spokenProps } from './spoken-props'
 import { mark, marks, say } from './words'
 
-type Props = Record<string, unknown> & { children?: ReactNode }
+type Props = { given: Record<string, unknown>; children?: ReactNode }
 
 const isPlain = (child: unknown) => typeof child === 'string' || typeof child === 'number' || child === null || child === undefined || typeof child === 'boolean'
 const onlyText = (child: unknown) => (typeof child === 'string' || typeof child === 'number' ? String(child) : '')
@@ -27,10 +27,10 @@ function sentence(given: ReactNode[], language: string): ReactNode[] {
 }
 
 /** An element that shows text, in the language of the person. */
-export function Spoken({ tag, given }: { tag: ElementType; given: Props }) {
+export function Spoken({ tag, given, children }: Props & { tag: ElementType }) {
   const language = useLocale()
   useSyncExternalStore(whenNamesChange, namesLearned, () => 0)
-  const { children, ...props } = given
+  const props = { ...given }
   for (const name of spokenProps) {
     if (typeof props[name] === 'string') props[name] = say(props[name], language)
   }
@@ -38,6 +38,6 @@ export function Spoken({ tag, given }: { tag: ElementType; given: Props }) {
   return createElement(tag === 'text' ? Fragment : tag, props, ...sentence(all, language))
 }
 
-export function SpokenLink({ given }: { given: Props }) {
-  return createElement(Spoken, { tag: Link, given })
+export function SpokenLink(props: Props) {
+  return createElement(Spoken, { tag: Link, ...props })
 }

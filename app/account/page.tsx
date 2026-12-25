@@ -9,8 +9,8 @@ export const metadata = {
 
 export default function AccountPage() {
   return (
-    <PortalShell title="My account" subtitle="Password and sign-ins" right="OWN_ACCOUNT">
-      <div className="max-w-xl space-y-5">
+    <PortalShell title="My account" right="OWN_ACCOUNT">
+      <div className="max-w-xl space-y-6">
         <MyPayCuts />
         <MyPay />
         <AccountPanel />

@@ -13,7 +13,7 @@ import { useRefresh } from '@/lib/use-refresh'
 import { cn } from '@/lib/utils'
 import type { LimitsResponse } from '@/types'
 
-const card = 'rounded-lg border border-ironman-navy-100 bg-white p-4 shadow-soft'
+const card = 'card p-5'
 const weekdays: [string, string][] = [['none', 'Open every day'], ['5', 'Friday'], ['6', 'Saturday'], ['0', 'Sunday'], ['1', 'Monday'], ['2', 'Tuesday'], ['3', 'Wednesday'], ['4', 'Thursday']]
 const often = ['Ironers are away', 'A machine is broken', 'Too much work', 'Holiday', 'Back to normal']
 
@@ -40,7 +40,7 @@ export function Limits() {
   }, [load])
   useRefresh(load, 60, !open)
 
-  if (!limits) return error ? <p className="font-semibold text-ironman-red">{error}</p> : <TableSkeleton rows={6} />
+  if (!limits) return error ? <p className="note-bad font-bold">{error}</p> : <TableSkeleton rows={6} />
 
   const save = (next: LimitsResponse) => {
     setLimits(next)
@@ -50,22 +50,22 @@ export function Limits() {
     <div className="space-y-5">
       <section className={card} aria-label="Pieces for each day">
         <div className="flex flex-wrap items-center justify-between gap-2">
-          <h2 className="text-lg font-bold text-ironman-navy">Clothes that go back to customers, day by day</h2>
+          <h2 className="heading">Clothes that go back to customers, day by day</h2>
           <button type="button" className={plainButton} onClick={() => setOpen({ day: null })}>
             Another day
           </button>
         </div>
-        <ul className="mt-2 divide-y divide-ironman-navy-100">
+        <ul className="lines mt-2">
           {limits.days.slice(0, all ? undefined : 8).map((day) => {
             const over = day.open && day.pieces > day.limit
             return (
               <li key={day.day}>
-                <button type="button" className="focus-ring tap-target flex w-full items-center justify-between gap-3 py-2 text-left" onClick={() => setOpen({ day })} aria-label={`Change ${dayText(day.day)}`}>
+                <button type="button" className="tap-target flex w-full items-center justify-between gap-3 py-2 text-left" onClick={() => setOpen({ day })} aria-label={`Change ${dayText(day.day)}`}>
                   <span>
-                    <strong className="text-ironman-navy">{dayText(day.day)}</strong>
-                    <span className="block text-sm text-gray-600">{day.visits === 1 ? '1 visit' : `${day.visits} visits`}</span>
+                    <strong>{dayText(day.day)}</strong>
+                    <span className="block text-sm text-muted">{day.visits === 1 ? '1 visit' : `${day.visits} visits`}</span>
                   </span>
-                  <span className={cn('text-right', over || (!day.open && day.visits > 0) ? 'font-semibold text-ironman-red' : 'text-gray-700')}>
+                  <span className={cn('text-right', (over || (!day.open && day.visits > 0)) && 'font-bold text-ironman-red-dark')}>
                     {day.open ? `${day.pieces} of ${day.limit}` : `Closed${day.note ? `, ${day.note}` : ''}`}
                     {over ? <span className="block text-sm">{day.pieces - day.limit} too many</span> : null}
                     {!day.open && day.visits > 0 ? <span className="block text-sm">The office has to move the visits</span> : null}
@@ -76,29 +76,29 @@ export function Limits() {
           })}
         </ul>
         {all ? null : (
-          <button type="button" className="focus-ring min-h-11 rounded font-semibold text-ironman-red" onClick={() => setAll(true)}>
+          <button type="button" className="btn-text" onClick={() => setAll(true)}>
             All days
           </button>
         )}
       </section>
 
       <section className={card} aria-label="Usual">
-        <p className="text-gray-700">
-          Usually <strong className="text-ironman-navy">{limits.usualLimit} pieces</strong> a day. Weekly day off: <strong className="text-ironman-navy">{limits.weeklyDayOff === null ? 'none' : weekdays.find(([value]) => value === String(limits.weeklyDayOff))?.[1]}</strong>
+        <p>
+          Usually <strong>{limits.usualLimit} pieces</strong> a day. Weekly day off: <strong>{limits.weeklyDayOff === null ? 'none' : weekdays.find(([value]) => value === String(limits.weeklyDayOff))?.[1]}</strong>
         </p>
-        <button type="button" className={`${plainButton} mt-2`} onClick={() => setOpen('usual')}>
+        <button type="button" className={`${plainButton} mt-3`} onClick={() => setOpen('usual')}>
           Change what is usual
         </button>
       </section>
 
       <section className={card} aria-label="Days for each service">
-        <h2 className="text-lg font-bold text-ironman-navy">Days that the work needs</h2>
-        <ul className="mt-2 divide-y divide-ironman-navy-100">
+        <h2 className="heading">Days that the work needs</h2>
+        <ul className="lines mt-2">
           {limits.services.map((service) => (
             <li key={service.id}>
-              <button type="button" className="focus-ring tap-target flex w-full items-center justify-between gap-3 py-2 text-left" onClick={() => setOpen({ service })} aria-label={`Change ${service.name}`}>
-                <strong className="text-ironman-navy">{service.name}</strong>
-                <span className="text-gray-700">{service.days === 1 ? '1 day' : `${service.days} days`}</span>
+              <button type="button" className="tap-target flex w-full items-center justify-between gap-3 py-2 text-left" onClick={() => setOpen({ service })} aria-label={`Change ${service.name}`}>
+                <strong>{service.name}</strong>
+                <span>{service.days === 1 ? '1 day' : `${service.days} days`}</span>
               </button>
             </li>
           ))}
@@ -133,7 +133,7 @@ function OneDay({ day, usual, onSaved, onClose }: DialogProps & { day: Day | nul
   return (
     <Dialog title={day ? dayText(day.day) : 'Another day'} save={busy ? 'Saving…' : 'Save'} busy={busy} onSubmit={save} onClose={onClose}>
       {day ? (
-        <p className="text-gray-700">{pieces(day.pieces)} are promised for this day already. They stay, also with a smaller number. If that is too many, the office hears it.</p>
+        <p>{pieces(day.pieces)} are promised for this day already. They stay, also with a smaller number. If that is too many, the office hears it.</p>
       ) : (
         <Field label="Day">
           <input type="date" required className={inputStyle} value={date} onChange={(event) => setDate(event.target.value)} />
@@ -169,7 +169,7 @@ function Usual({ limits, onSaved, onClose }: DialogProps & { limits: LimitsRespo
 
   return (
     <Dialog title="What is usual" save={busy ? 'Saving…' : 'Save'} busy={busy} onSubmit={save} onClose={onClose}>
-      <p className="text-gray-700">For every day from tomorrow on that nobody has changed on its own. Days that have visits already stay open.</p>
+      <p>For every day from tomorrow on that nobody has changed on its own. Days that have visits already stay open.</p>
       <Field label="Pieces a day">
         <input type="number" inputMode="numeric" min={1} max={100000} required className={`${inputStyle} text-xl font-bold`} value={limit} onChange={(event) => setLimit(event.target.value)} />
       </Field>
@@ -193,7 +193,7 @@ function OneService({ service, onSaved, onClose }: DialogProps & { service: Limi
 
   return (
     <Dialog title={service.name} save={busy ? 'Saving…' : 'Save'} busy={busy} onSubmit={save} onClose={onClose}>
-      <p className="text-gray-700">From the pickup until the clothes can come back. In a mixed order the longest one counts. Orders that are booked keep their day. If it takes longer now, the office hears which ones these are.</p>
+      <p>From the pickup until the clothes can come back. In a mixed order the longest one counts. Orders that are booked keep their day. If it takes longer now, the office hears which ones these are.</p>
       <Field label="Days">
         <input type="number" inputMode="numeric" min={1} max={30} required className={`${inputStyle} text-xl font-bold`} value={days} onChange={(event) => setDays(event.target.value)} />
       </Field>

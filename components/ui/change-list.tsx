@@ -1,3 +1,6 @@
+'use client'
+
+import { useState } from 'react'
 import { dayText, momentText } from '@/lib/days'
 import { bkashKinds } from '@/lib/orders'
 import type { BkashKind, ChangeResponse } from '@/types'
@@ -28,6 +31,9 @@ const names: Record<string, string> = {
   shop_email: 'E-mail address of the shop',
   pay_cuts: 'Cuts from a pay'
 }
+/** The newest ones. The others come with one tap. */
+const FIRST = 8
+
 const weekdays = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday']
 
 function valueText(what: string, value: string | null) {
@@ -40,14 +46,15 @@ function valueText(what: string, value: string | null) {
 
 /** Who changed what, when and why. The newest first. */
 export function ChangeList({ changes }: { changes: ChangeResponse[] }) {
+  const [showsAll, setShowsAll] = useState(false)
   if (!changes.length) return null
   return (
     <section aria-label="Last changes">
-      <h2 className="font-bold text-ironman-navy">Last changes</h2>
-      <ul className="mt-2 divide-y divide-ironman-navy-100 rounded-lg border border-ironman-navy-100 bg-white text-sm text-gray-700">
-        {changes.map((change) => (
-          <li key={change.at + change.what + change.about} className="px-4 py-2">
-            <strong className="text-ironman-navy">
+      <h2 className="heading">Last changes</h2>
+      <ul className="card lines mt-3 px-5 py-1 text-sm text-muted">
+        {changes.slice(0, showsAll ? undefined : FIRST).map((change) => (
+          <li key={change.at + change.what + change.about} className="py-3">
+            <strong>
               {change.about ? `${/^\d{4}-\d\d-\d\d$/.test(change.about) ? dayText(change.about, false) : change.about}: ` : ''}
               {names[change.what] ?? change.what}
             </strong>{' '}
@@ -58,6 +65,11 @@ export function ChangeList({ changes }: { changes: ChangeResponse[] }) {
           </li>
         ))}
       </ul>
+      {!showsAll && changes.length > FIRST ? (
+        <button type="button" onClick={() => setShowsAll(true)} className="btn-plain mt-4">
+          Show all
+        </button>
+      ) : null}
     </section>
   )
 }

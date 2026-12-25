@@ -3,7 +3,7 @@ import { PortalShell } from '@/components/layout/portal-shell'
 
 export default function AdminPlanningPage() {
   return (
-    <PortalShell title="Plan the visits" subtitle="Office" right="PLAN_WORK">
+    <PortalShell title="Plan visits" right="PLAN_WORK">
       <AdminPlanning />
     </PortalShell>
   )

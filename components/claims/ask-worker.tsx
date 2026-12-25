@@ -40,8 +40,8 @@ export function AskWorker({ issueId, envelopeId, people, loss, about, onDone, on
 
   return (
     <Dialog title={`Ask about ${about}`} save={busy ? 'Sending…' : 'Send'} busy={busy || !allowed || !workerId || !record.trim()} onSubmit={save} onClose={onClose}>
-      {allowed === false ? <p className="rounded-lg bg-yellow-50 px-3 py-2 font-semibold text-ironman-navy">Cuts from a pay are switched off. First ask a lawyer, then switch them on under “Prices”.</p> : null}
-      <p className="text-gray-700">Nothing is cut from a pay now. The person reads this and answers. After that you decide, and you can also cut nothing.</p>
+      {allowed === false ? <p className="note-warn font-bold">Cuts from a pay are switched off. First ask a lawyer, then switch them on under “Prices”.</p> : null}
+      <p>Nothing is cut from a pay now. The person reads this and answers. After that you decide, and you can also cut nothing.</p>
       <Choice label="Who?" options={people.map((person) => [person.id, person.what ? `${person.name}, ${person.what}` : person.name])} chosen={[workerId]} onChoose={setWorkerId} />
       <Field label="What the shop has lost, in taka">
         <input {...amountInput} min={1} className={inputStyle} value={amount} onChange={(event) => setAmount(event.target.value)} />

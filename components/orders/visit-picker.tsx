@@ -4,7 +4,6 @@ import { useEffect, useRef, useState } from 'react'
 import { apiFetch, endpoints } from '@/lib/api'
 import { dayText, timeText } from '@/lib/days'
 import { pieces } from '@/lib/orders'
-import { cn } from '@/lib/utils'
 import type { DayResponse } from '@/types'
 
 export type VisitTime = { day: string; windowId: number }
@@ -91,53 +90,32 @@ export function VisitPicker({ title, days, value, onChange, from, forPieces = 0,
 
   return (
     <fieldset className="min-w-0">
-      <legend className="font-bold text-ironman-navy">{title}</legend>
-      <div ref={strip} className="-mx-1 mt-2 flex gap-2 overflow-x-auto px-1 pb-2">
+      <legend className="heading">{title}</legend>
+      {/* A finger pushes the days to the side, on a big screen all of them are there */}
+      <div ref={strip} className="-mx-4 flex gap-3 overflow-x-auto px-4 py-4 [scrollbar-width:none] sm:mx-0 sm:flex-wrap sm:overflow-visible sm:px-0">
         {shown.map((day) => {
           const free = day.day === planned?.day || hasRoom(day, forPieces)
           const active = day.day === value?.day
           return (
-            <button
-              key={day.day}
-              type="button"
-              aria-pressed={active}
-              disabled={!free}
-              onClick={() => choose(day)}
-              className={cn(
-                'tap-target focus-ring shrink-0 rounded-lg border px-3 py-2 text-sm font-semibold',
-                active ? 'border-ironman-red bg-ironman-red text-white' : 'border-ironman-navy-100 bg-white text-ironman-navy',
-                !free && 'bg-gray-100 text-gray-500'
-              )}
-            >
+            <button key={day.day} type="button" aria-pressed={active} disabled={!free} onClick={() => choose(day)} className="btn-plain flex-none flex-col gap-0.5 px-4">
               {dayText(day.day)}
               {free ? null : <span className="block text-xs font-normal">{day.open ? 'Full' : (day.note ?? 'Closed')}</span>}
             </button>
           )
         })}
         {later ? (
-          <button type="button" onClick={later} className="tap-target focus-ring shrink-0 rounded-lg px-3 py-2 text-sm font-semibold text-ironman-red">
+          <button type="button" onClick={later} className="btn-text shrink-0">
             Later days
           </button>
         ) : null}
       </div>
       {chosen ? (
-        <div className="mt-1 grid grid-cols-2 gap-2 sm:grid-cols-3">
+        <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
           {chosen.windows.map((window) => {
             const free = isFree(chosen, window)
             const active = window.id === value?.windowId
             return (
-              <button
-                key={window.id}
-                type="button"
-                aria-pressed={active}
-                disabled={!free}
-                onClick={() => onChange({ day: chosen.day, windowId: window.id })}
-                className={cn(
-                  'tap-target focus-ring rounded-lg border px-3 py-2 text-sm font-semibold',
-                  active ? 'border-ironman-red bg-ironman-red-50 text-ironman-red' : 'border-ironman-navy-100 bg-white text-ironman-navy',
-                  !free && 'bg-gray-100 text-gray-500'
-                )}
-              >
+              <button key={window.id} type="button" aria-pressed={active} disabled={!free} onClick={() => onChange({ day: chosen.day, windowId: window.id })} className="btn-plain min-h-14 flex-col gap-0.5 px-3">
                 {timeText(window)}
                 {window.left === 0 && !active ? <span className="block text-xs font-normal">Full</span> : null}
                 {window.left > 0 && window.left < FEW ? <span className="block text-xs font-normal">Only {window.left} left</span> : null}
@@ -147,7 +125,7 @@ export function VisitPicker({ title, days, value, onChange, from, forPieces = 0,
         </div>
       ) : null}
       {forPieces > 0 && shown.length > 0 && !shown.some((day) => hasRoom(day, forPieces)) ? (
-        <p className="mt-2 text-sm font-semibold text-ironman-red">No day in this list has room for {pieces(forPieces)}. Please look at later days or call us.</p>
+        <p className="note-warn mt-3 text-sm font-bold">No day in this list has room for {pieces(forPieces)}. Please look at later days or call us.</p>
       ) : null}
     </fieldset>
   )

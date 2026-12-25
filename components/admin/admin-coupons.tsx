@@ -1,383 +1,172 @@
 'use client'
 
-import { FormEvent, useEffect, useState } from 'react'
-import { Loader2, Plus, Trash2 } from 'lucide-react'
-import { toast } from '@/lib/toast'
+import { useCallback, useEffect, useState, type FormEvent } from 'react'
+import { Pencil, Plus } from 'lucide-react'
+import { Dialog, Field, inputStyle, mainButton } from '@/components/ui/form'
 import { TableSkeleton } from '@/components/ui/skeleton'
-import { apiFetch, ApiError } from '@/lib/api'
-import { useAuthStore } from '@/lib/auth-store'
+import { StatusBadge } from '@/components/ui/status-badge'
+import { apiFetch } from '@/lib/api'
+import { momentText } from '@/lib/days'
+import { useAction } from '@/lib/use-action'
 import { formatBdt } from '@/lib/utils'
-import type { CouponResponse, DiscountType } from '@/types'
-
-type DraftCoupon = {
-  id?: string
-  code: string
-  description: string
-  discountType: DiscountType
-  discountValue: string
-  minOrderAmount: string
-  maxDiscountAmount: string
-  validFrom: string
-  validTo: string
-  maxUses: string
-  maxUsesPerUser: string
-  active: boolean
-}
-
-const emptyDraft: DraftCoupon = {
-  code: '',
-  description: '',
-  discountType: 'percent',
-  discountValue: '',
-  minOrderAmount: '',
-  maxDiscountAmount: '',
-  validFrom: '',
-  validTo: '',
-  maxUses: '',
-  maxUsesPerUser: '1',
-  active: true
-}
-
-function toDraft(coupon: CouponResponse): DraftCoupon {
-  return {
-    id: coupon.id,
-    code: coupon.code,
-    description: coupon.description ?? '',
-    discountType: coupon.discountType,
-    discountValue: String(coupon.discountValue),
-    minOrderAmount: coupon.minOrderAmount != null ? String(coupon.minOrderAmount) : '',
-    maxDiscountAmount: coupon.maxDiscountAmount != null ? String(coupon.maxDiscountAmount) : '',
-    validFrom: coupon.validFrom ? coupon.validFrom.slice(0, 16) : '',
-    validTo: coupon.validTo ? coupon.validTo.slice(0, 16) : '',
-    maxUses: coupon.maxUses != null ? String(coupon.maxUses) : '',
-    maxUsesPerUser: String(coupon.maxUsesPerUser ?? 1),
-    active: coupon.active
-  }
-}
-
-function toBody(draft: DraftCoupon) {
-  return {
-    code: draft.code.trim().toUpperCase(),
-    description: draft.description.trim() || null,
-    discountType: draft.discountType,
-    discountValue: Number(draft.discountValue),
-    minOrderAmount: draft.minOrderAmount ? Number(draft.minOrderAmount) : null,
-    maxDiscountAmount: draft.maxDiscountAmount ? Number(draft.maxDiscountAmount) : null,
-    validFrom: draft.validFrom ? new Date(draft.validFrom).toISOString() : null,
-    validTo: draft.validTo ? new Date(draft.validTo).toISOString() : null,
-    maxUses: draft.maxUses ? Number(draft.maxUses) : null,
-    maxUsesPerUser: draft.maxUsesPerUser ? Number(draft.maxUsesPerUser) : 1,
-    active: draft.active
-  }
-}
+import type { CouponResponse } from '@/types'
 
 export function AdminCoupons() {
-  const token = useAuthStore((state) => state.accessToken)
-  const [coupons, setCoupons] = useState<CouponResponse[]>([])
-  const [loading, setLoading] = useState(false)
-  const [draft, setDraft] = useState<DraftCoupon>(emptyDraft)
+  const [coupons, setCoupons] = useState<CouponResponse[] | null>(null)
   const [error, setError] = useState<string | null>(null)
-  const [message, setMessage] = useState<string | null>(null)
-  const [submitting, setSubmitting] = useState(false)
+  /** The one in the form, or "new". */
+  const [editing, setEditing] = useState<CouponResponse | 'new' | null>(null)
 
-  async function load() {
-    if (!token) return
-    setLoading(true)
+  const load = useCallback(async () => {
     try {
-      setCoupons(await apiFetch<CouponResponse[]>('/admin/coupons', { token }))
-    } finally {
-      setLoading(false)
+      setCoupons(await apiFetch<CouponResponse[]>('/admin/coupons'))
+      setError(null)
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'The coupons could not be loaded.')
     }
-  }
-
+  }, [])
   useEffect(() => {
     void load()
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [token])
+  }, [load])
 
-  useEffect(() => {
-    if (message) toast.success(message)
-  }, [message])
+  if (!coupons) return error ? <p className="note-bad font-bold">{error}</p> : <TableSkeleton rows={6} />
+  return (
+    <>
+      <button type="button" onClick={() => setEditing('new')} className={mainButton}>
+        <Plus className="h-5 w-5" aria-hidden />
+        Create coupon
+      </button>
+      {coupons.length ? (
+        <ul className="card lines mt-6 px-5">
+          {coupons.map((coupon) => (
+            <li key={coupon.id} className="flex flex-wrap items-center justify-between gap-x-6 gap-y-2 py-4">
+              <div className="min-w-0 flex-1 basis-72">
+                <p className="flex flex-wrap items-center gap-3">
+                  <strong className="text-lg" translate="no">
+                    {coupon.code}
+                  </strong>
+                  <StatusBadge status={coupon.active ? 'active' : 'switched_off'} />
+                </p>
+                {coupon.description ? <p translate="no">{coupon.description}</p> : null}
+                <p className="text-sm text-muted">
+                  {[
+                    coupon.minOrderAmount ? `from ${formatBdt(coupon.minOrderAmount)} on` : '',
+                    coupon.validFrom ? `from ${momentText(coupon.validFrom)}` : '',
+                    coupon.validTo ? `until ${momentText(coupon.validTo)}` : '',
+                    coupon.maxUses ? `used ${coupon.currentUses} of ${coupon.maxUses} times` : `used ${coupon.currentUses} times`
+                  ].filter(Boolean).map((part, index) => (
+                    <span key={part}>
+                      {index ? ', ' : ''}
+                      <span>{part}</span>
+                    </span>
+                  ))}
+                </p>
+              </div>
+              <p className="font-bold">
+                {coupon.discountType === 'percent' ? `${coupon.discountValue}% off` : `${formatBdt(coupon.discountValue)} off`}
+                {coupon.maxDiscountAmount ? <span className="block text-sm font-normal text-muted">at most {formatBdt(coupon.maxDiscountAmount)}</span> : null}
+              </p>
+              <button type="button" onClick={() => setEditing(coupon)} aria-label={`Edit ${coupon.code}`} className="btn-text">
+                <Pencil className="h-4 w-4" aria-hidden />
+                Edit
+              </button>
+            </li>
+          ))}
+        </ul>
+      ) : (
+        <p className="card mt-6 p-6 font-bold">No coupons yet.</p>
+      )}
+      {editing ? <CouponForm coupon={editing === 'new' ? null : editing} onSaved={() => void load()} onClose={() => setEditing(null)} /> : null}
+    </>
+  )
+}
 
-  useEffect(() => {
-    if (error) toast.error(error)
-  }, [error])
+/** The clock of the shop in a field, and back. */
+const inField = (moment?: string | null) => (moment ? new Date(new Date(moment).getTime() + 6 * 3_600_000).toISOString().slice(0, 16) : '')
+const moment = (typed: string) => (typed ? new Date(`${typed}:00+06:00`).toISOString() : null)
+const amount = (typed: string) => (typed ? Number(typed) : null)
 
-  async function submit(event: FormEvent<HTMLFormElement>) {
+function CouponForm({ coupon, onSaved, onClose }: { coupon: CouponResponse | null; onSaved: () => void; onClose: () => void }) {
+  const [draft, setDraft] = useState({
+    code: coupon?.code ?? '',
+    description: coupon?.description ?? '',
+    discountType: coupon?.discountType ?? 'percent',
+    discountValue: String(coupon?.discountValue ?? ''),
+    minOrderAmount: String(coupon?.minOrderAmount ?? ''),
+    maxDiscountAmount: String(coupon?.maxDiscountAmount ?? ''),
+    validFrom: inField(coupon?.validFrom),
+    validTo: inField(coupon?.validTo),
+    maxUses: String(coupon?.maxUses ?? ''),
+    maxUsesPerUser: String(coupon?.maxUsesPerUser ?? 1)
+  })
+  const [active, setActive] = useState(coupon?.active ?? true)
+  const { busy, run } = useAction()
+  const typed = (name: keyof typeof draft) => ({ className: inputStyle, value: draft[name], onChange: (event: { target: { value: string } }) => setDraft({ ...draft, [name]: event.target.value }) })
+  const number = { type: 'number', inputMode: 'decimal', min: 0 } as const
+
+  function save(event: FormEvent) {
     event.preventDefault()
-    if (!token) return
-    setSubmitting(true)
-    setError(null)
-    setMessage(null)
-    try {
-      const body = toBody(draft)
-      if (!body.code || body.discountValue <= 0) {
-        setError('Code and a positive discount value are required.')
-        return
+    void run(async () => {
+      const body = {
+        code: draft.code.trim().toUpperCase(),
+        description: draft.description.trim() || null,
+        discountType: draft.discountType,
+        discountValue: Number(draft.discountValue),
+        minOrderAmount: amount(draft.minOrderAmount),
+        maxDiscountAmount: amount(draft.maxDiscountAmount),
+        validFrom: moment(draft.validFrom),
+        validTo: moment(draft.validTo),
+        maxUses: amount(draft.maxUses),
+        maxUsesPerUser: Number(draft.maxUsesPerUser) || 1,
+        active
       }
-      if (draft.id) {
-        await apiFetch(`/admin/coupons/${draft.id}`, { method: 'PUT', token, body })
-        setMessage(`Coupon ${body.code} updated`)
-      } else {
-        await apiFetch('/admin/coupons', { method: 'POST', token, body })
-        setMessage(`Coupon ${body.code} created`)
-      }
-      setDraft(emptyDraft)
-      await load()
-    } catch (err) {
-      setError(err instanceof ApiError ? err.detail || err.message : err instanceof Error ? err.message : 'Could not save coupon')
-    } finally {
-      setSubmitting(false)
-    }
-  }
-
-  async function deactivate(coupon: CouponResponse) {
-    if (!token) return
-    if (!confirm(`Deactivate coupon ${coupon.code}? It will no longer apply to new orders.`)) return
-    try {
-      await apiFetch(`/admin/coupons/${coupon.id}`, { method: 'DELETE', token })
-      setMessage(`${coupon.code} deactivated`)
-      await load()
-    } catch (err) {
-      setError(err instanceof Error ? err.message : 'Could not deactivate')
-    }
+      await apiFetch(coupon ? `/admin/coupons/${coupon.id}` : '/admin/coupons', { method: coupon ? 'PUT' : 'POST', body })
+      onSaved()
+      onClose()
+    }, 'Saved')
   }
 
   return (
-    <>
-      <div className="grid grid-cols-1 gap-6 lg:grid-cols-[minmax(0,1fr)_360px]">
-        <section>
-          <header className="mb-3 flex items-center justify-between">
-            <h2 className="text-lg font-bold text-ironman-navy">Coupons ({coupons.length})</h2>
-          </header>
-
-          {loading ? (
-            <TableSkeleton rows={6} />
-          ) : coupons.length === 0 ? (
-            <p className="rounded-lg bg-white p-5 text-sm text-gray-600 shadow-soft">
-              No coupons yet. Use the form to create one.
-            </p>
-          ) : (
-            <div className="overflow-hidden rounded-lg border border-ironman-navy-100 bg-white shadow-soft">
-              <table className="w-full text-sm">
-                <thead className="bg-ironman-navy-50 text-left text-xs uppercase text-gray-600">
-                  <tr>
-                    <th className="px-3 py-2">Code</th>
-                    <th className="px-3 py-2">Discount</th>
-                    <th className="px-3 py-2">Min order</th>
-                    <th className="px-3 py-2">Uses</th>
-                    <th className="px-3 py-2">Status</th>
-                    <th className="px-3 py-2"></th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {coupons.map((coupon) => (
-                    <tr key={coupon.id} className="border-t border-ironman-navy-100">
-                      <td className="px-3 py-2">
-                        <button
-                          type="button"
-                          onClick={() => setDraft(toDraft(coupon))}
-                          className="font-bold text-ironman-red hover:underline"
-                        >
-                          {coupon.code}
-                        </button>
-                        {coupon.description ? (
-                          <p className="text-xs text-gray-500">{coupon.description}</p>
-                        ) : null}
-                      </td>
-                      <td className="px-3 py-2">
-                        {coupon.discountType === 'percent'
-                          ? `${coupon.discountValue}%`
-                          : formatBdt(coupon.discountValue)}
-                        {coupon.maxDiscountAmount ? (
-                          <p className="text-xs text-gray-500">cap {formatBdt(coupon.maxDiscountAmount)}</p>
-                        ) : null}
-                      </td>
-                      <td className="px-3 py-2">{coupon.minOrderAmount ? formatBdt(coupon.minOrderAmount) : '—'}</td>
-                      <td className="px-3 py-2">
-                        {coupon.currentUses}
-                        {coupon.maxUses ? ` / ${coupon.maxUses}` : ''}
-                      </td>
-                      <td className="px-3 py-2">
-                        <span
-                          className={`rounded-md px-2 py-0.5 text-xs font-semibold ${
-                            coupon.active ? 'bg-emerald-100 text-emerald-700' : 'bg-gray-200 text-gray-600'
-                          }`}
-                        >
-                          {coupon.active ? 'active' : 'inactive'}
-                        </span>
-                      </td>
-                      <td className="px-3 py-2 text-right">
-                        <button
-                          type="button"
-                          onClick={() => deactivate(coupon)}
-                          aria-label="Deactivate"
-                          className="focus-ring rounded-md p-1 text-ironman-red hover:bg-ironman-red-50"
-                        >
-                          <Trash2 className="h-4 w-4" aria-hidden />
-                        </button>
-                      </td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
-          )}
-        </section>
-
-        <aside>
-          <form className="rounded-lg border border-ironman-navy-100 bg-white p-5 shadow-soft" onSubmit={submit}>
-            <h2 className="flex items-center gap-2 text-lg font-bold text-ironman-navy">
-              <Plus className="h-5 w-5 text-ironman-red" aria-hidden />
-              {draft.id ? `Edit ${draft.code}` : 'Create coupon'}
-            </h2>
-
-            <label className="mt-4 block text-sm">
-              <span className="text-xs font-medium uppercase tracking-wide text-gray-500">Code</span>
-              <input
-                value={draft.code}
-                onChange={(event) => setDraft({ ...draft, code: event.target.value })}
-                required
-                placeholder="SUMMER25"
-                className="tap-target mt-1 w-full rounded-lg border border-ironman-navy-100 bg-ironman-navy-50 px-3 py-2 font-mono uppercase focus-ring"
-              />
-            </label>
-
-            <label className="mt-3 block text-sm">
-              <span className="text-xs font-medium uppercase tracking-wide text-gray-500">Description (optional)</span>
-              <input
-                value={draft.description}
-                onChange={(event) => setDraft({ ...draft, description: event.target.value })}
-                className="tap-target mt-1 w-full rounded-lg border border-ironman-navy-100 bg-ironman-navy-50 px-3 py-2 focus-ring"
-              />
-            </label>
-
-            <div className="mt-3 grid grid-cols-2 gap-2">
-              <label className="block text-sm">
-                <span className="text-xs font-medium uppercase tracking-wide text-gray-500">Type</span>
-                <select
-                  value={draft.discountType}
-                  onChange={(event) => setDraft({ ...draft, discountType: event.target.value as DiscountType })}
-                  className="tap-target mt-1 w-full rounded-lg border border-ironman-navy-100 bg-ironman-navy-50 px-3 py-2 focus-ring"
-                >
-                  <option value="percent">Percent</option>
-                  <option value="fixed">Fixed amount</option>
-                </select>
-              </label>
-              <label className="block text-sm">
-                <span className="text-xs font-medium uppercase tracking-wide text-gray-500">Value</span>
-                <input
-                  value={draft.discountValue}
-                  onChange={(event) => setDraft({ ...draft, discountValue: event.target.value })}
-                  required
-                  type="number"
-                  min="0.01"
-                  step="0.01"
-                  className="tap-target mt-1 w-full rounded-lg border border-ironman-navy-100 bg-ironman-navy-50 px-3 py-2 focus-ring"
-                />
-              </label>
-            </div>
-
-            <div className="mt-3 grid grid-cols-2 gap-2">
-              <label className="block text-sm">
-                <span className="text-xs font-medium uppercase tracking-wide text-gray-500">Min order</span>
-                <input
-                  value={draft.minOrderAmount}
-                  onChange={(event) => setDraft({ ...draft, minOrderAmount: event.target.value })}
-                  type="number"
-                  min="0"
-                  className="tap-target mt-1 w-full rounded-lg border border-ironman-navy-100 bg-ironman-navy-50 px-3 py-2 focus-ring"
-                />
-              </label>
-              <label className="block text-sm">
-                <span className="text-xs font-medium uppercase tracking-wide text-gray-500">Max discount</span>
-                <input
-                  value={draft.maxDiscountAmount}
-                  onChange={(event) => setDraft({ ...draft, maxDiscountAmount: event.target.value })}
-                  type="number"
-                  min="0"
-                  className="tap-target mt-1 w-full rounded-lg border border-ironman-navy-100 bg-ironman-navy-50 px-3 py-2 focus-ring"
-                />
-              </label>
-            </div>
-
-            <div className="mt-3 grid grid-cols-2 gap-2">
-              <label className="block text-sm">
-                <span className="text-xs font-medium uppercase tracking-wide text-gray-500">Valid from</span>
-                <input
-                  value={draft.validFrom}
-                  onChange={(event) => setDraft({ ...draft, validFrom: event.target.value })}
-                  type="datetime-local"
-                  className="tap-target mt-1 w-full rounded-lg border border-ironman-navy-100 bg-ironman-navy-50 px-3 py-2 focus-ring"
-                />
-              </label>
-              <label className="block text-sm">
-                <span className="text-xs font-medium uppercase tracking-wide text-gray-500">Valid to</span>
-                <input
-                  value={draft.validTo}
-                  onChange={(event) => setDraft({ ...draft, validTo: event.target.value })}
-                  type="datetime-local"
-                  className="tap-target mt-1 w-full rounded-lg border border-ironman-navy-100 bg-ironman-navy-50 px-3 py-2 focus-ring"
-                />
-              </label>
-            </div>
-
-            <div className="mt-3 grid grid-cols-2 gap-2">
-              <label className="block text-sm">
-                <span className="text-xs font-medium uppercase tracking-wide text-gray-500">Max uses</span>
-                <input
-                  value={draft.maxUses}
-                  onChange={(event) => setDraft({ ...draft, maxUses: event.target.value })}
-                  type="number"
-                  min="1"
-                  placeholder="∞"
-                  className="tap-target mt-1 w-full rounded-lg border border-ironman-navy-100 bg-ironman-navy-50 px-3 py-2 focus-ring"
-                />
-              </label>
-              <label className="block text-sm">
-                <span className="text-xs font-medium uppercase tracking-wide text-gray-500">Per customer</span>
-                <input
-                  value={draft.maxUsesPerUser}
-                  onChange={(event) => setDraft({ ...draft, maxUsesPerUser: event.target.value })}
-                  type="number"
-                  min="1"
-                  className="tap-target mt-1 w-full rounded-lg border border-ironman-navy-100 bg-ironman-navy-50 px-3 py-2 focus-ring"
-                />
-              </label>
-            </div>
-
-            <label className="mt-3 flex items-center gap-2 text-sm">
-              <input
-                type="checkbox"
-                checked={draft.active}
-                onChange={(event) => setDraft({ ...draft, active: event.target.checked })}
-                className="h-4 w-4 rounded border-ironman-navy-100 text-ironman-red focus-ring"
-              />
-              <span className="font-semibold text-ironman-navy">Active</span>
-            </label>
-
-            <div className="mt-4 flex gap-2">
-              {draft.id ? (
-                <button
-                  type="button"
-                  onClick={() => setDraft(emptyDraft)}
-                  className="tap-target flex-1 rounded-lg border border-ironman-navy-100 bg-white px-4 py-2 font-semibold text-ironman-navy"
-                >
-                  Cancel edit
-                </button>
-              ) : null}
-              <button
-                type="submit"
-                disabled={submitting}
-                className="tap-target focus-ring flex-1 inline-flex items-center justify-center gap-2 rounded-lg bg-ironman-red px-4 py-2 font-semibold text-white disabled:opacity-60"
-              >
-                {submitting ? <Loader2 className="h-4 w-4 animate-spin" aria-hidden /> : null}
-                {submitting ? 'Saving…' : draft.id ? 'Update coupon' : 'Create coupon'}
-              </button>
-            </div>
-          </form>
-        </aside>
+    <Dialog title={coupon ? `Edit ${coupon.code}` : 'Create coupon'} save={busy ? 'Saving…' : 'Save'} busy={busy} onSubmit={save} onClose={onClose}>
+      <Field label="Code">
+        <input {...typed('code')} className={`${inputStyle} font-bold uppercase placeholder:font-normal placeholder:normal-case`} required maxLength={64} placeholder="For example SUMMER25" />
+      </Field>
+      <Field label="Description (optional)">
+        <input {...typed('description')} />
+      </Field>
+      <div className="grid grid-cols-2 gap-4">
+        <Field label="Type">
+          <select {...typed('discountType')}>
+            <option value="percent">Percent</option>
+            <option value="fixed">Fixed amount</option>
+          </select>
+        </Field>
+        <Field label="Value">
+          <input {...typed('discountValue')} {...number} min={0.01} step="0.01" required />
+        </Field>
+        <Field label="Min order">
+          <input {...typed('minOrderAmount')} {...number} />
+        </Field>
+        <Field label="Max discount">
+          <input {...typed('maxDiscountAmount')} {...number} />
+        </Field>
+        <Field label="Max uses">
+          <input {...typed('maxUses')} {...number} min={1} />
+        </Field>
+        <Field label="Per customer">
+          <input {...typed('maxUsesPerUser')} {...number} min={1} />
+        </Field>
       </div>
-    </>
+      <Field label="Valid from">
+        <input {...typed('validFrom')} type="datetime-local" />
+      </Field>
+      <Field label="Valid to">
+        <input {...typed('validTo')} type="datetime-local" />
+      </Field>
+      <label className="tap-target flex items-center gap-3 font-bold">
+        <input type="checkbox" checked={active} onChange={(event) => setActive(event.target.checked)} />
+        Customers can use it
+      </label>
+    </Dialog>
   )
 }

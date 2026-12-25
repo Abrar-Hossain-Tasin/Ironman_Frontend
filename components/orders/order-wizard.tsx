@@ -2,14 +2,14 @@
 
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { useRouter, useSearchParams } from 'next/navigation'
-import { ArrowLeft, ArrowRight, Loader2 } from 'lucide-react'
+import { ArrowLeft, Loader2 } from 'lucide-react'
 import { toast } from '@/lib/toast'
 import { AddressEditor } from '@/components/customer/address-editor'
 import { AddressChoice } from '@/components/orders/address-choice'
 import { BookingPieces, type CartLine } from '@/components/orders/booking-pieces'
 import { BookingReview } from '@/components/orders/booking-review'
 import { firstVisit, isPossible, useDays, VisitPicker, type VisitTime } from '@/components/orders/visit-picker'
-import { mainButton, plainButton } from '@/components/ui/form'
+import { mainButton } from '@/components/ui/form'
 import { DetailSkeleton } from '@/components/ui/skeleton'
 import { apiFetch, endpoints } from '@/lib/api'
 import { useAuthStore } from '@/lib/auth-store'
@@ -91,7 +91,7 @@ export function OrderWizard({ caller, onBooked }: OrderWizardProps) {
     }
   }, [reorderOrderId, person])
 
-  if (error) return <p className="rounded-lg bg-white p-5 font-semibold text-ironman-red shadow-soft">{error}</p>
+  if (error) return <p className="note-bad font-bold">{error}</p>
   if (!catalog || !user) return <DetailSkeleton />
   return <Booking userId={person?.id ?? user.id} caller={person} catalog={catalog} again={again} onCatalog={setCatalog} onBooked={onBooked} />
 }
@@ -232,26 +232,24 @@ function Booking({ userId, caller, catalog, again, onCatalog, onBooked }: Bookin
   const addressOf = (id: string) => addresses.find((address) => address.id === id)
 
   return (
-    <div className="mx-auto max-w-3xl" ref={top}>
-      <ol className="mb-4 grid grid-cols-4 gap-2" aria-label="Steps of the booking">
+    <div className="mx-auto max-w-3xl scroll-mt-4" ref={top}>
+      <ol className="mb-6 grid grid-cols-4 gap-2" aria-label="Steps of the booking">
         {steps.map((label, index) => (
           <li key={label}>
             <button
               type="button"
               onClick={() => goTo(index + 1)}
               aria-current={step === index + 1 ? 'step' : undefined}
-              className={cn(
-                'tap-target focus-ring w-full rounded-lg border-b-4 bg-white px-1 py-2 text-sm font-semibold',
-                step === index + 1 ? 'border-ironman-red text-ironman-red' : index + 1 < step ? 'border-ironman-navy text-ironman-navy' : 'border-ironman-navy-100 text-gray-500'
-              )}
+              className={cn('min-h-11 w-full rounded-lg text-sm', step === index + 1 ? 'font-bold' : 'text-muted')}
             >
+              <span className={cn('mb-1.5 block h-2 rounded-full bg-soft-line shadow-rail', index < step && 'bg-ironman-red')} aria-hidden />
               {index + 1}. {label}
             </button>
           </li>
         ))}
       </ol>
 
-      <section className="rounded-t-lg border border-ironman-navy-100 bg-white p-4 shadow-soft sm:p-5">
+      <section>
         {step === 1 ? (
           <BookingPieces clothingTypes={clothingTypes} categories={categories} pricing={pricing} lines={lines} onChange={setLines} />
         ) : null}
@@ -265,13 +263,8 @@ function Booking({ userId, caller, catalog, again, onCatalog, onBooked }: Bookin
               onSelect={setPickupAddressId}
               onAdd={() => setNewAddressFor('pickup')}
             />
-            <label className="tap-target flex items-center gap-3 font-semibold text-ironman-navy">
-              <input
-                type="checkbox"
-                className="h-5 w-5 accent-ironman-red"
-                checked={!returnAddressId}
-                onChange={(event) => setReturnAddressId(event.target.checked ? '' : pickupAddressId)}
-              />
+            <label className="tap-target flex items-center gap-3 font-bold">
+              <input type="checkbox" checked={!returnAddressId} onChange={(event) => setReturnAddressId(event.target.checked ? '' : pickupAddressId)} />
               Bring them back to the same address
             </label>
             {returnAddressId ? (
@@ -288,13 +281,13 @@ function Booking({ userId, caller, catalog, again, onCatalog, onBooked }: Bookin
 
         {step === 3 ? (
           <div className="space-y-6">
-            {daysError ? <p className="font-semibold text-ironman-red">{daysError}</p> : null}
+            {daysError ? <p className="note-bad font-bold">{daysError}</p> : null}
             {days ? (
               <>
                 <VisitPicker title="When do we collect?" days={days} value={wantedPickup} onChange={setPickup} from={today()} later={later} />
                 <div>
                   <VisitPicker title="When do we bring them back?" days={days} value={wantedReturn} onChange={setBack} from={earliestReturn} forPieces={count} later={later} />
-                  <p className="mt-2 text-sm text-gray-600">
+                  <p className="mt-2 text-sm text-muted">
                     The work on these clothes takes {serviceDays === 1 ? '1 day' : `${serviceDays} days`}.
                   </p>
                 </div>
@@ -327,30 +320,26 @@ function Booking({ userId, caller, catalog, again, onCatalog, onBooked }: Bookin
         ) : null}
       </section>
 
-      <div className="sticky bottom-0 z-20 flex flex-wrap items-center justify-between gap-3 rounded-b-lg border border-t-0 border-ironman-navy-100 bg-white p-4 shadow-soft">
-        <div aria-live="polite">
-          <p className="text-xl font-bold text-ironman-navy">{formatBdt(count ? bill.total : 0)}</p>
-          <p className="text-xs text-gray-600">
-            {count ? `${pieces(count)}, ${bill.delivery > 0 ? `with ${formatBdt(bill.delivery)} for pickup and return` : 'pickup and return are free'}` : 'Nothing chosen yet'}
-          </p>
+      <div className="sticky bottom-[calc(0.75rem+env(safe-area-inset-bottom))] z-20 mt-8 flex items-center gap-3 rounded-3xl bg-soft py-2.5 pl-5 pr-2.5 shadow-dock">
+        <div className="min-w-0 flex-1" aria-live="polite">
+          <p className="text-sm text-muted">{count ? `Total for ${pieces(count)}` : 'Nothing chosen yet'}</p>
+          <p className="text-xl font-bold">{formatBdt(count ? bill.total : 0)}</p>
         </div>
-        <div className="flex gap-2">
-          {step > 1 ? (
-            <button type="button" onClick={() => goTo(step - 1)} className={`${plainButton} inline-flex items-center gap-1`}>
-              <ArrowLeft className="h-4 w-4" aria-hidden /> Back
-            </button>
-          ) : null}
-          {step < CHECK ? (
-            <button type="button" onClick={() => goTo(step + 1)} className={`${mainButton} inline-flex items-center gap-1`}>
-              Continue <ArrowRight className="h-4 w-4" aria-hidden />
-            </button>
-          ) : (
-            <button type="button" onClick={() => void book()} disabled={busy || !quote || missing.some(Boolean)} className={`${mainButton} inline-flex items-center gap-2`}>
-              {busy || checking ? <Loader2 className="h-4 w-4 animate-spin" aria-hidden /> : null}
-              Book for {formatBdt(bill.total)}
-            </button>
-          )}
-        </div>
+        {step > 1 ? (
+          <button type="button" onClick={() => goTo(step - 1)} aria-label="Back" className="btn-round">
+            <ArrowLeft className="h-5 w-5" aria-hidden />
+          </button>
+        ) : null}
+        {step < CHECK ? (
+          <button type="button" onClick={() => goTo(step + 1)} className={`${mainButton} min-h-14 px-7 text-base`}>
+            Next step
+          </button>
+        ) : (
+          <button type="button" onClick={() => void book()} disabled={busy || !quote || missing.some(Boolean)} className={`${mainButton} min-h-14 px-7 text-base`}>
+            {busy || checking ? <Loader2 className="h-5 w-5 animate-spin" aria-hidden /> : null}
+            Book now
+          </button>
+        )}
       </div>
 
       {newAddressFor ? (

@@ -250,7 +250,6 @@ export type ServiceCategory = {
   /** So many days lie between pickup and return at least. */
   serviceDays: number
   iconUrl?: string | null
-  icon?: string
   startingPrice?: number
   displayOrder?: number
 }
@@ -260,7 +259,6 @@ export type ClothingType = {
   name: string
   nameBn: string
   iconUrl?: string | null
-  icon?: string
   displayOrder?: number
 }
 
@@ -359,6 +357,66 @@ export type DayResponse = {
   piecesLeft: number
   /** Empty on a closed day. Today only the ones that have not begun. */
   windows: { id: number; startsAt: string; endsAt: string; left: number }[]
+}
+
+// ── Landing page ─────────────────────────────────────────────────────────
+export type Drawing = 'iron' | 'van' | 'machine'
+
+/** What the top of the landing page says. Where the English is missing, the Bangla is shown. */
+export type HeroSlide = {
+  id: string
+  title: string | null
+  titleBn: string
+  /** The last words of the title, in red. */
+  titleEnd: string | null
+  titleEndBn: string | null
+  text: string | null
+  textBn: string | null
+  /** Shown if there is no picture. */
+  drawing: Drawing
+  pictureId: string | null
+}
+
+export type NewsKind = 'notice' | 'promotion' | 'sale'
+
+/** A notice, a promotion or a sale that runs now. */
+export type Announcement = {
+  id: string
+  kind: NewsKind
+  title: string | null
+  titleBn: string
+  text: string | null
+  textBn: string | null
+  pictureId: string | null
+  couponCode: string | null
+  /** This day too. Null: until the office switches it off. */
+  lastDay: string | null
+  /** By itself, as soon as somebody comes in. */
+  opens: boolean
+  changedAt: string
+}
+
+/** Only one slide, if the top of the page stands still. */
+export type LandingResponse = { slides: HeroSlide[]; announcements: Announcement[] }
+
+/** Null: as it was at the beginning. */
+type ChangedBy = { changedBy: string | null; changedAt: string }
+
+export type OfficeSlide = HeroSlide & ChangedBy & { active: boolean }
+
+export type OfficeAnnouncement = Omit<Announcement, 'couponCode'> & ChangedBy & {
+  couponId: string | null
+  firstDay: string
+  active: boolean
+  state: 'running' | 'coming' | 'off' | 'over'
+}
+
+/** What the office sees and changes. The coupons are the ones that every customer can use. */
+export type OfficeLanding = {
+  heroMoves: boolean
+  slides: OfficeSlide[]
+  announcements: OfficeAnnouncement[]
+  coupons: { id: string; code: string; description: string | null }[]
 }
 
 // ── Tracking & live location ─────────────────────────────────────────────
@@ -541,15 +599,6 @@ export type OrderSearchResponse = {
 }
 
 export type OrderNoteResponse = { body: string; writtenBy: string; createdAt: string; orderId: string; orderNumber: string }
-
-/** Pieces that get the same treatment. One shirt with a stain and three without are two lines. */
-export type OrderItemRequest = {
-  clothingTypeId: string
-  serviceCategoryId: string
-  quantity: number
-  finish: Finish
-  notes: string | null
-}
 
 export type QuoteResponse = {
   lines: {

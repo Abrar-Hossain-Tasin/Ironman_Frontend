@@ -128,6 +128,8 @@ export const endpoints = {
   areas: '/services/areas',
   /** What the delivery costs, and how to reach and to pay the shop. */
   shopNumbers: '/services/numbers',
+  /** The slides at the top of the landing page, and the news of today. */
+  landing: '/services/landing',
   /** The next days with their times and the room that is left. */
   days: (from?: string, count = 14) => `/services/slots?days=${count}${from ? `&from=${from}` : ''}`,
   adminPricing: '/admin/pricing',

@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useState, type FormEvent } from 'react'
 import { PayCuts } from '@/components/claims/pay-cuts'
 import { PaidFrom } from '@/components/admin/admin-expenses'
-import { Dialog, Field, inputStyle, mainButton } from '@/components/ui/form'
+import { Dialog, Field, inputStyle, mainButton, plainButton } from '@/components/ui/form'
 import { TableSkeleton } from '@/components/ui/skeleton'
 import { apiFetch } from '@/lib/api'
 import { useAuthStore } from '@/lib/auth-store'
@@ -47,47 +47,49 @@ export function AdminWages() {
   }, [load])
 
   return (
-    <section className="space-y-4" aria-label="Wages">
+    <section className="space-y-5" aria-label="Wages">
       <div className="flex flex-wrap items-end gap-3">
-        <Field label="From">
-          <input type="date" className={inputStyle} value={from} max={until} onChange={(event) => event.target.value && setDays([event.target.value, until])} />
-        </Field>
-        <Field label="Until">
-          <input type="date" className={inputStyle} value={until} min={from} max={today()} onChange={(event) => event.target.value && setDays([from, event.target.value])} />
-        </Field>
+        <div className="dates">
+          <Field label="From">
+            <input type="date" className={inputStyle} value={from} max={until} onChange={(event) => event.target.value && setDays([event.target.value, until])} />
+          </Field>
+          <Field label="Until">
+            <input type="date" className={inputStyle} value={until} min={from} max={today()} onChange={(event) => event.target.value && setDays([from, event.target.value])} />
+          </Field>
+        </div>
         {usualDays().map(([name, first, last]) => (
-          <button key={name} type="button" className="focus-ring tap-target rounded-full border border-ironman-navy-100 bg-white px-3 py-2 text-sm text-ironman-navy" onClick={() => setDays([first, last])}>
+          <button key={name} type="button" aria-pressed={from === first && until === last} className={`${plainButton} min-h-12`} onClick={() => setDays([first, last])}>
             {name}
           </button>
         ))}
       </div>
-      {error ? <p className="font-semibold text-ironman-red">{error}</p> : null}
+      {error ? <p className="note-bad font-bold">{error}</p> : null}
       {!wages && !error ? <TableSkeleton rows={5} /> : null}
-      <ul className="space-y-3">
+      <ul className="space-y-5">
         {wages?.map((wage) => (
-          <li key={wage.personId} className="flex flex-wrap items-start justify-between gap-3 rounded-lg border border-ironman-navy-100 bg-white p-4 shadow-soft" aria-label={wage.name}>
-            <div className="text-sm text-gray-700">
-              <p className="text-lg font-bold text-ironman-navy">
-                {wage.name} <span className="text-sm font-normal text-gray-600">{statusLabel(wage.role)}</span>
+          <li key={wage.personId} className="card flex flex-wrap items-start justify-between gap-3 p-5" aria-label={wage.name}>
+            <div className="text-sm text-muted">
+              <p className="heading">
+                {wage.name} <span className="text-sm font-normal text-muted">{statusLabel(wage.role)}</span>
               </p>
               {wage.earned !== null && wage.pieces !== null ? (
                 <p>
-                  {pieces(wage.pieces)} accepted, that is <strong className="text-ironman-navy">{formatBdt(wage.earned)}</strong>
+                  {pieces(wage.pieces)} accepted, that is <strong>{formatBdt(wage.earned)}</strong>
                 </p>
               ) : null}
-              {wage.cut ? <p className="font-semibold text-ironman-navy">{formatBdt(wage.cut)} less, the owner has decided it.</p> : null}
-              {wage.withoutRate ? <p className="font-semibold text-yellow-800">No rate yet for {pieces(wage.withoutRate)}. The owner sets the rates first.</p> : null}
+              {wage.cut ? <p className="font-bold">{formatBdt(wage.cut)} less, the owner has decided it.</p> : null}
+              {wage.withoutRate ? <p className="font-bold text-warn">No rate yet for {pieces(wage.withoutRate)}. The owner sets the rates first.</p> : null}
               {wage.paid.map((paid) => (
                 <p key={paid.at}>
                   Paid {formatBdt(paid.amount)} for {dayText(paid.from, false)} to {dayText(paid.until, false)}, {momentText(paid.at)}, by {paid.paidBy}
-                  {paid.receivedAt ? <span className="font-semibold text-green-700"> {wage.name} says: I got it, {momentText(paid.receivedAt)}</span> : paid.notReceived ? <span className="block font-semibold text-ironman-red">{wage.name} did not get it: “{paid.notReceived}”</span> : null}
+                  {paid.receivedAt ? <span className="font-bold text-good"> {wage.name} says: I got it, {momentText(paid.receivedAt)}</span> : paid.notReceived ? <span className="block font-bold text-ironman-red-dark">{wage.name} did not get it: “{paid.notReceived}”</span> : null}
                 </p>
               ))}
             </div>
             <div className="text-right">
-              {wage.left !== null ? <p className="font-bold text-ironman-navy">{wage.left > 0 ? `${formatBdt(wage.left)} not paid yet` : wage.withoutRate ? 'The rate is missing' : wage.pieces ? 'Everything is paid' : 'Nothing to pay'}</p> : null}
+              {wage.left !== null ? <p className="font-bold">{wage.left > 0 ? `${formatBdt(wage.left)} not paid yet` : wage.withoutRate ? 'The rate is missing' : wage.pieces ? 'Everything is paid' : 'Nothing to pay'}</p> : null}
               {wage.personId === me ? (
-                <p className="text-sm text-gray-600">The owner writes down your own.</p>
+                <p className="text-sm text-muted">The owner writes down your own.</p>
               ) : wage.left === null || wage.left > 0 ? (
                 <button type="button" className={`${mainButton} mt-2`} aria-label={`Pay ${wage.name}`} onClick={() => setPaying(wage)}>
                   Paid
@@ -118,7 +120,7 @@ function PayWage({ wage, from, until, onDone, onClose }: { wage: WageResponse; f
 
   return (
     <Dialog title={`Pay for ${wage.name}`} save={busy ? 'Saving…' : 'It is paid'} busy={busy} onSubmit={save} onClose={onClose}>
-      <p className="text-gray-700">
+      <p>
         For {dayText(from, false)} to {dayText(until, false)}. Write it down when the money was given. {wage.role === 'washer' ? '' : `${wage.name} gets a message with the amount.`}
       </p>
       <Field label={wage.left !== null ? `Amount in taka, at most ${formatBdt(wage.left)}` : 'Amount in taka'}>

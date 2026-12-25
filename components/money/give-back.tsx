@@ -49,7 +49,7 @@ export function GiveBack({ orderId, issueId, orderNumber, customer, tooMuch, bka
 
   return (
     <Dialog title={`Money back: ${orderNumber}`} save={busy ? 'Saving…' : 'It is given back'} busy={busy || !reason.trim()} onSubmit={save} onClose={onClose}>
-      <p className="text-gray-700">
+      <p>
         First send {formatBdt(tooMuch)} to {customer}
         {to ? `, bKash ${localPhone(to)}` : ''}, then write it down here. This page does not move any money.
       </p>

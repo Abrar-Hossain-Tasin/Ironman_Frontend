@@ -42,9 +42,9 @@ export function AdminExpenses() {
     .filter((one) => one.sum > 0)
 
   return (
-    <section className="rounded-lg border border-ironman-navy-100 bg-white p-5 shadow-soft" aria-label="Expenses">
+    <section className="card p-5 sm:p-6" aria-label="Expenses">
       <div className="flex flex-wrap items-end justify-between gap-3">
-        <div className="flex flex-wrap gap-3">
+        <div className="dates">
           <Field label="From">
             <input type="date" className={inputStyle} value={from} max={until} onChange={(event) => event.target.value && setFrom(event.target.value)} />
           </Field>
@@ -56,26 +56,26 @@ export function AdminExpenses() {
           Write down an expense
         </button>
       </div>
-      {error ? <p className="mt-4 font-semibold text-ironman-red">{error}</p> : null}
+      {error ? <p className="note-bad font-bold">{error}</p> : null}
       {!expenses && !error ? <TableSkeleton rows={4} /> : null}
       {expenses ? (
         <p className="mt-4 text-ironman-navy">
           Together <strong>{formatBdt(counted.reduce((all, one) => all + one.amount, 0))}</strong>
-          <span className="text-sm text-gray-700">{byKind.length ? `: ${byKind.map((one) => `${one.name} ${formatBdt(one.sum)}`).join(', ')}` : ''}</span>
+          <span className="text-sm text-muted">{byKind.length ? `: ${byKind.map((one) => `${one.name} ${formatBdt(one.sum)}`).join(', ')}` : ''}</span>
         </p>
       ) : null}
-      <ul className="mt-2 divide-y divide-ironman-navy-100">
+      <ul className="lines mt-2">
         {expenses?.map((one) => (
           <li key={one.id} className="flex flex-wrap items-start justify-between gap-3 py-3">
-            <div className="text-sm text-gray-700">
-              <p className={cn('text-base font-semibold text-ironman-navy', one.struck && 'line-through')}>
+            <div className="text-sm text-muted">
+              <p className={cn('text-base font-bold text-ironman-navy', one.struck && 'line-through')}>
                 {formatBdt(one.amount)} {expenseNames[one.kind]}: {one.description}
               </p>
               <p>
                 {one.kind === 'shortage' ? 'Missing at the envelope' : `${placeNames[one.paidFrom]}, taken by ${one.takenBy}`}
                 {one.from && one.until ? `, for ${dayText(one.from, false)} to ${dayText(one.until, false)}` : ''}. {momentText(one.at)}, written by {one.paidBy}
               </p>
-              {one.struck ? <p className="font-semibold">Does not count: “{one.struck}” ({one.struckBy})</p> : null}
+              {one.struck ? <p className="font-bold">Does not count: “{one.struck}” ({one.struckBy})</p> : null}
             </div>
             {!one.struck && one.kind !== 'shortage' ? (
               <button type="button" className={plainButton} aria-label={`Strike out: ${one.description}, ${formatBdt(one.amount)}`} onClick={() => setWrong(one)}>
@@ -84,7 +84,7 @@ export function AdminExpenses() {
             ) : null}
           </li>
         ))}
-        {expenses?.length === 0 ? <li className="py-3 text-gray-700">Nothing on these days.</li> : null}
+        {expenses?.length === 0 ? <li className="py-3">Nothing on these days.</li> : null}
       </ul>
       {adding ? <NewExpense onDone={() => (setAdding(false), void load())} onClose={() => setAdding(false)} /> : null}
       {wrong ? <StrikeOut expense={wrong} onDone={() => (setWrong(null), void load())} onClose={() => setWrong(null)} /> : null}
@@ -180,7 +180,7 @@ function StrikeOut({ expense, onDone, onClose }: { expense: ExpenseResponse; onD
 
   return (
     <Dialog title={`${formatBdt(expense.amount)}: ${expense.description}`} save={busy ? 'Saving…' : 'Strike it out'} busy={busy || !reason.trim()} onSubmit={save} onClose={onClose}>
-      <p className="text-gray-700">It does not count any more, and the money is back where it was. The line stays in the list. Then write down the right one.</p>
+      <p>It does not count any more, and the money is back where it was. The line stays in the list. Then write down the right one.</p>
       <ReasonField label="What is wrong?" value={reason} onChange={setReason} often={['Wrong amount', 'Written down twice']} />
     </Dialog>
   )

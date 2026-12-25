@@ -11,12 +11,12 @@ export function MissedVisits({ order, forOffice = false, children }: { order: Or
   const waiting = needsNewTime(order) ? [order.pickup, order.delivery].find(isMissed) : undefined
   const cost = waiting ? costOf(order, waiting.kind) : 0
   return (
-    <section className="mt-4 rounded-lg bg-ironman-red-50 p-4 text-sm text-gray-700" aria-label="Missed visits">
+    <section className="note-bad mt-4 p-4 text-sm" aria-label="Missed visits">
       {order.restNeedsTime ? (
-        <p className="mb-2 text-base font-bold text-ironman-navy">The rest of the order is ready. {forOffice ? 'The customer has to choose when it comes.' : 'Please choose when we bring it.'} It is free.</p>
+        <p className="mb-2 text-base font-bold">The rest of the order is ready. {forOffice ? 'The customer has to choose when it comes.' : 'Please choose when we bring it.'} It is free.</p>
       ) : null}
       {waiting ? (
-        <p className="mb-2 text-base font-bold text-ironman-navy">
+        <p className="mb-2 text-base font-bold">
           {forOffice
             ? 'The customer has to choose a new time.'
             : waiting.state === 'not_paid'
@@ -27,7 +27,7 @@ export function MissedVisits({ order, forOffice = false, children }: { order: Or
       <ul className="space-y-2">
         {order.missedVisits.map((visit) => (
           <li key={visit.id}>
-            <strong className="text-ironman-navy">
+            <strong>
               {stopNames[visit.kind]}, {visitText(visit)}:{' '}
             </strong>
             {visit.deliveryMan} came at {clockText(visit.arrivedAt)}
@@ -38,7 +38,7 @@ export function MissedVisits({ order, forOffice = false, children }: { order: Or
               <>
                 {' '}
                 <a
-                  className="font-semibold text-ironman-red"
+                  className="link"
                   target="_blank"
                   rel="noreferrer"
                   href={`https://www.openstreetmap.org/?mlat=${visit.place.stoodAtLatitude}&mlon=${visit.place.stoodAtLongitude}#map=18/${visit.place.stoodAtLatitude}/${visit.place.stoodAtLongitude}`}

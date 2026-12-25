@@ -17,9 +17,9 @@ export function CustomerOrders() {
 
   return (
     <>
-      <div className="mb-4 grid grid-cols-2 gap-3 md:grid-cols-4">
-        <Field label="Status">
-          <select value={filter.status} onChange={(event) => setFilter({ ...filter, status: event.target.value as OrderStatus | '' })} className={`${inputStyle} bg-white`}>
+      <div className="mb-6 grid grid-cols-[repeat(auto-fit,minmax(9rem,1fr))] gap-3 md:grid-cols-4">
+        <Field label="Status" className="col-span-full md:col-auto">
+          <select value={filter.status} onChange={(event) => setFilter({ ...filter, status: event.target.value as OrderStatus | '' })} className={inputStyle}>
             <option value="">All</option>
             {allStatuses.map((status) => (
               <option key={status} value={status}>
@@ -29,26 +29,28 @@ export function CustomerOrders() {
           </select>
         </Field>
         <Field label="Booked from">
-          <input type="date" value={filter.from} max={filter.to || undefined} onChange={(event) => setFilter({ ...filter, from: event.target.value })} className={`${inputStyle} bg-white`} />
+          <input type="date" value={filter.from} max={filter.to || undefined} onChange={(event) => setFilter({ ...filter, from: event.target.value })} className={inputStyle} />
         </Field>
         <Field label="Booked until">
-          <input type="date" value={filter.to} min={filter.from || undefined} onChange={(event) => setFilter({ ...filter, to: event.target.value })} className={`${inputStyle} bg-white`} />
+          <input type="date" value={filter.to} min={filter.from || undefined} onChange={(event) => setFilter({ ...filter, to: event.target.value })} className={inputStyle} />
         </Field>
-        <button type="button" onClick={() => setFilter(nothing)} className={`${plainButton} self-end`}>
-          Show all
-        </button>
+        {filter.status || filter.from || filter.to ? (
+          <button type="button" onClick={() => setFilter(nothing)} className={`${plainButton} col-span-full min-h-12 self-end md:col-auto`}>
+            Show all
+          </button>
+        ) : null}
       </div>
 
-      {error ? <p className="font-semibold text-ironman-red">{error}</p> : null}
+      {error ? <p className="note-bad mb-4 font-bold">{error}</p> : null}
       {!found ? (
-        <TableSkeleton rows={8} />
+        error ? null : <TableSkeleton rows={8} />
       ) : found.content.length === 0 ? (
-        <p className="rounded-lg bg-white p-5 text-sm font-semibold text-ironman-navy shadow-soft">There is no order like this.</p>
+        <p className="card p-5 font-bold">There is no order like this.</p>
       ) : (
         <>
           <OrderTable orders={found.content} />
           <Pager page={page} totalPages={found.totalPages} busy={busy} onPage={setPage}>
-            , {found.totalElements === 1 ? '1 order' : `${found.totalElements} orders`}
+            {found.totalElements === 1 ? '1 order' : `${found.totalElements} orders`}
           </Pager>
         </>
       )}

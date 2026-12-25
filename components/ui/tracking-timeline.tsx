@@ -17,7 +17,7 @@ function wordsOf(event: PublicTrackingEvent) {
   return orderStatuses[event.status as OrderStatus]?.label ?? stopStates[event.status as StopState]?.label ?? statusLabel(event.status)
 }
 
-/** What has happened, then in grey what comes. */
+/** What has happened, then without colour what comes. */
 export function TrackingTimeline({ events }: TrackingTimelineProps) {
   // "Nobody home" is something that happened, and not a step of the order
   const now = events.findLast((event) => !event.part && event.status in orderStatuses)?.status ?? 'booked'
@@ -31,8 +31,8 @@ export function TrackingTimeline({ events }: TrackingTimelineProps) {
         const isNow = index === last && !over
         return (
           <Step key={event.id ?? index} tone={isNow ? 'now' : 'done'} line={index < last || toCome.length > 0} label={wordsOf(event)}>
-            {event.description ? <p className="mt-1 whitespace-pre-line text-sm text-gray-600">{event.description}</p> : null}
-            <p className="mt-1 text-xs text-gray-500">
+            {event.description ? <p className="mt-1 whitespace-pre-line text-sm text-muted">{event.description}</p> : null}
+            <p className="mt-0.5 text-xs text-muted">
               {momentText(event.timestamp)}
               {event.updatedBy ? `, ${event.updatedBy}` : ''}
             </p>
@@ -54,18 +54,18 @@ function Step({ tone, line, label, children }: StepProps) {
       <div className="flex flex-col items-center">
         <div
           className={cn(
-            'mt-0.5 flex h-7 w-7 items-center justify-center rounded-full border-2',
-            tone === 'done' && 'border-ironman-navy bg-ironman-navy text-white',
-            tone === 'now' && 'border-ironman-red bg-ironman-red text-white',
-            tone === 'to-come' && 'border-gray-300 bg-white text-gray-400'
+            'grid h-7 w-7 flex-none place-items-center rounded-full',
+            tone === 'done' && 'bg-ironman-red text-white',
+            tone === 'now' && 'bg-ironman-red text-white ring-4 ring-ironman-red/20',
+            tone === 'to-come' && 'text-soft-edge shadow-in-sm'
           )}
         >
           {tone === 'done' ? <Check className="h-4 w-4" aria-hidden /> : <span className="h-2 w-2 rounded-full bg-current" />}
         </div>
-        {line ? <div className="min-h-5 w-px flex-1 bg-ironman-navy-100" /> : null}
+        {line ? <div className={cn('min-h-5 w-1 flex-1', tone === 'done' ? 'bg-ironman-red' : 'bg-soft-line')} /> : null}
       </div>
       <div className="pb-4">
-        <p className={cn('font-semibold', tone === 'now' ? 'text-ironman-red' : tone === 'done' ? 'text-ironman-navy' : 'text-gray-500')}>{label}</p>
+        <p className={cn(tone === 'to-come' ? 'text-muted' : 'font-bold', tone === 'now' && 'text-lg text-ironman-red-dark')}>{label}</p>
         {children}
       </div>
     </li>

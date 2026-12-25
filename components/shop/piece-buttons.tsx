@@ -20,21 +20,21 @@ export function PieceButtons({ order, part, onChanged, onOpen }: PieceButtonsPro
   const [open, setOpen] = useState<string | null>(null)
   return (
     <>
-      <ul className="grid gap-2 sm:grid-cols-2">
+      <ul className="grid gap-3 sm:grid-cols-2">
         {part.lines.flatMap((line) =>
           here(line).map((piece, index) => (
             <li key={piece.id}>
               <button
                 type="button"
                 onClick={() => (onOpen ?? setOpen)(piece.id)}
-                className={cn('focus-ring flex min-h-14 w-full items-center justify-between gap-2 rounded-lg border-2 px-3 py-2 text-left', piece.needsPhoto ? 'border-yellow-400 bg-yellow-50' : 'border-ironman-navy-100 bg-white')}
+                className={cn('option flex min-h-14 w-full items-center justify-between gap-2 px-4 py-2', piece.needsPhoto && 'border-warn bg-warn-soft')}
               >
                 <span>
-                  <strong className="text-lg text-ironman-navy">{pieceName(piece, index)}</strong> <span className="text-gray-700">{line.clothing}</span>
+                  <strong className="text-lg">{pieceName(piece, index)}</strong> <span>{line.clothing}</span>
                   <PieceWords piece={piece} />
                 </span>
                 {piece.needsPhoto || piece.photos.length ? (
-                  <span className={cn('flex shrink-0 items-center gap-1 text-sm font-semibold', piece.photos.length ? 'text-green-700' : 'text-yellow-800')}>
+                  <span className={cn('flex flex-none items-center gap-1 text-sm font-bold', piece.photos.length ? 'text-good' : 'text-warn')}>
                     <Camera className="h-5 w-5" aria-hidden /> {piece.photos.length || 'Photo'}
                   </span>
                 ) : null}
@@ -51,5 +51,5 @@ export function PieceButtons({ order, part, onChanged, onOpen }: PieceButtonsPro
 /** The short form of everything that is special. */
 export function PieceWords({ piece }: { piece: ShopPiece }) {
   const words = [piece.care && piece.care !== 'normal' ? careNames[piece.care] : null, ...signsOf(piece), answerOf(piece), isAside(piece) || piece.mark === 'refused' ? asideText(piece) : null].filter(Boolean)
-  return words.length ? <span className="block text-sm font-semibold text-ironman-red">{words.join(', ')}</span> : null
+  return words.length ? <span className="block text-sm font-bold text-ironman-red-dark">{words.join(', ')}</span> : null
 }

@@ -1,3 +1,4 @@
+import { PortalShell } from '@/components/layout/portal-shell'
 import { NotificationsView } from '@/components/notifications/notifications-view'
 
 export const metadata = {
@@ -5,5 +6,9 @@ export const metadata = {
 }
 
 export default function NotificationsPage() {
-  return <NotificationsView />
+  return (
+    <PortalShell title="Notifications">
+      <NotificationsView />
+    </PortalShell>
+  )
 }

@@ -24,7 +24,7 @@ export default function PrivacyPage() {
         <p>Your password is stored so that nobody can read it, not even we. Everything is sent encrypted. You see in your account where you are signed in, and can sign out everywhere else.</p>
       </LegalSection>
       <LegalSection title="5. Cookies">
-        <p>We use a cookie so that you stay signed in, and one for your language.</p>
+        <p>We use a cookie so that you stay signed in, and one for your language. Your browser also remembers which news you have closed.</p>
       </LegalSection>
       <LegalSection title="6. Deleting your account">
         <p>You can delete it yourself: “Profile”, then “Delete my account”. It is possible as soon as no order is open and nothing is due.</p>

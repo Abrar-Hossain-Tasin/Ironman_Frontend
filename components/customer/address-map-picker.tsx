@@ -1,8 +1,10 @@
 'use client'
 
-import { useEffect, useMemo, useRef, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import dynamic from 'next/dynamic'
-import { MapPin, Crosshair, Search } from 'lucide-react'
+import type { DivIcon } from 'leaflet'
+import { Crosshair, Search } from 'lucide-react'
+import { inputStyle, plainButton } from '@/components/ui/form'
 
 // Leaflet is client-only.
 const MapContainer = dynamic(() => import('react-leaflet').then((m) => m.MapContainer), { ssr: false })
@@ -27,28 +29,17 @@ type AddressMapPickerProps = {
 type DragEndEvent = { target: { getLatLng: () => { lat: number; lng: number } } }
 
 export function AddressMapPicker({ value, onChange, height = 280 }: AddressMapPickerProps) {
-  const [iconReady, setIconReady] = useState(false)
-  const iconRef = useRef<any>(null)
+  const [pin, setPin] = useState<DivIcon | null>(null)
   const [locating, setLocating] = useState(false)
   const [searching, setSearching] = useState(false)
   const [searchQuery, setSearchQuery] = useState('')
   const [error, setError] = useState<string | null>(null)
 
   useEffect(() => {
-    let cancelled = false
-    import('leaflet').then((L) => {
-      if (cancelled) return
-      iconRef.current = new L.Icon({
-        iconUrl: 'https://unpkg.com/leaflet@1.9.4/dist/images/marker-icon.png',
-        iconRetinaUrl: 'https://unpkg.com/leaflet@1.9.4/dist/images/marker-icon-2x.png',
-        shadowUrl: 'https://unpkg.com/leaflet@1.9.4/dist/images/marker-shadow.png',
-        iconSize: [25, 41],
-        iconAnchor: [12, 41]
-      })
-      setIconReady(true)
-    })
+    let old = false
+    import('@/components/tracking/map-pin').then(({ mapPin }) => !old && setPin(mapPin))
     return () => {
-      cancelled = true
+      old = true
     }
   }, [])
 
@@ -120,11 +111,12 @@ export function AddressMapPicker({ value, onChange, height = 280 }: AddressMapPi
 
   return (
     <div className="space-y-2">
-      <div className="flex flex-wrap items-center gap-2">
-        <div className="relative flex-1 min-w-[200px]">
-          <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-gray-400" aria-hidden />
+      <div className="flex flex-wrap items-end gap-3 pb-1">
+        <div className="relative min-w-52 flex-1">
+          <Search className="pointer-events-none absolute bottom-3.5 left-4 h-5 w-5 text-muted" aria-hidden />
           <input
-            className="tap-target w-full rounded-lg border border-ironman-navy-100 bg-white pl-9 pr-3 py-2 text-sm focus-ring"
+            className={`${inputStyle} pl-12`}
+            aria-label="Search a landmark or area"
             placeholder="Search a landmark or area"
             value={searchQuery}
             onChange={(event) => setSearchQuery(event.target.value)}
@@ -139,7 +131,7 @@ export function AddressMapPicker({ value, onChange, height = 280 }: AddressMapPi
           type="button"
           onClick={() => void searchAddress()}
           disabled={searching || !searchQuery.trim()}
-          className="tap-target focus-ring rounded-lg border border-ironman-navy-100 px-3 py-2 text-sm font-semibold text-ironman-navy disabled:opacity-50"
+          className={`${plainButton} min-h-12`}
         >
           {searching ? 'Searching…' : 'Find'}
         </button>
@@ -147,15 +139,15 @@ export function AddressMapPicker({ value, onChange, height = 280 }: AddressMapPi
           type="button"
           onClick={useMyLocation}
           disabled={locating}
-          className="tap-target focus-ring inline-flex items-center gap-1 rounded-lg bg-ironman-navy px-3 py-2 text-sm font-semibold text-white disabled:opacity-60"
+          className={`${plainButton} min-h-12`}
         >
-          <Crosshair className="h-4 w-4" aria-hidden />
+          <Crosshair className="h-5 w-5" aria-hidden />
           {locating ? 'Locating…' : 'Use my location'}
         </button>
       </div>
 
-      <div className="overflow-hidden rounded-lg border border-ironman-navy-100" style={{ height }}>
-        {iconReady ? (
+      <div className="well overflow-hidden" style={{ height }}>
+        {pin ? (
           <MapContainer
             center={position}
             zoom={value.latitude != null ? 16 : 12}
@@ -169,24 +161,17 @@ export function AddressMapPicker({ value, onChange, height = 280 }: AddressMapPi
             <Marker
               position={position}
               draggable
-              icon={iconRef.current}
+              icon={pin}
               eventHandlers={{ dragend: handleDragEnd as any }}
             />
           </MapContainer>
         ) : (
-          <div className="grid h-full place-items-center text-sm text-gray-500">Loading map…</div>
+          <div className="grid h-full place-items-center text-sm text-muted">Loading map…</div>
         )}
       </div>
 
-      <p className="flex items-start gap-2 text-xs text-gray-600">
-        <MapPin className="mt-0.5 h-3.5 w-3.5 flex-shrink-0 text-ironman-red" aria-hidden />
-        {value.latitude != null && value.longitude != null
-          ? `Pin: ${value.latitude.toFixed(5)}, ${value.longitude.toFixed(5)}${value.resolvedAddress ? ' · ' + value.resolvedAddress : ''}`
-          : 'Drag the marker, search an address, or use your current location to pin the exact spot.'}
-      </p>
-      {error ? (
-        <p className="rounded-lg bg-ironman-red-50 px-3 py-2 text-xs font-semibold text-ironman-red">{error}</p>
-      ) : null}
+      <p className="text-sm text-muted">Drag the marker, search an address, or use your current location to pin the exact spot.</p>
+      {error ? <p className="note-bad text-sm font-bold">{error}</p> : null}
     </div>
   )
 }

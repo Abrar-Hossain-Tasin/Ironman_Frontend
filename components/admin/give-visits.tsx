@@ -50,12 +50,12 @@ export function GiveVisits({ visits, deliveryMen, visitsOf, onGiven, onClose }: 
   return (
     <Dialog title={`Who does ${visits.length === 1 ? 'this visit' : `these ${visitCount(visits.length)}`}?`} save={busy ? 'Saving…' : 'Give'} busy={busy} onSubmit={give} onClose={onClose}>
       {isFirstTime ? null : (
-        <p className="text-sm text-gray-700">
+        <p className="text-sm text-muted">
           Now with {before.join(' and ')}. The visit goes from one list to the other at once.
         </p>
       )}
       {silent.map((man) => (
-        <p key={man.id} className="rounded-lg bg-yellow-50 px-3 py-2 text-sm font-semibold text-ironman-navy">
+        <p key={man.id} className="note-warn text-sm font-bold">
           The phone of {man.name} was last heard from {agoText(man.lastHeardFrom ?? '')}. Please call first, maybe this visit has begun already.
         </p>
       ))}

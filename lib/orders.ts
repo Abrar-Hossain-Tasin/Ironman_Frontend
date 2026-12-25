@@ -1,4 +1,4 @@
-import { dayText, timeText } from '@/lib/days'
+import { dayInside, dayText, timeText } from '@/lib/days'
 import type { BkashKind, OrderResponse, OrderStatus, PartKind, PartStep, StopKind, StopResponse, StopState } from '@/types'
 
 /** The colours that a badge can have. */
@@ -56,6 +56,17 @@ export const stopStates: Record<StopState, { label: string; tone: Tone }> = {
 /** "Tomorrow, 2 pm – 4 pm" */
 export function visitText(stop: Pick<StopResponse, 'day' | 'startsAt' | 'endsAt'>) {
   return `${dayText(stop.day)}, ${timeText(stop)}`
+}
+
+/** "Return tomorrow, 2 pm – 4 pm" */
+export function visitInside(stop: Pick<StopResponse, 'day' | 'startsAt' | 'endsAt'>) {
+  return `${dayInside(stop.day)}, ${timeText(stop)}`
+}
+
+/** What happens next at the door. */
+export function nextVisit(order: OrderResponse) {
+  if (['delivered', 'closed', 'cancelled'].includes(order.status)) return null
+  return order.pickup.state === 'done' ? `Return ${visitInside(order.delivery)}` : `Pickup ${visitInside(order.pickup)}`
 }
 
 /** Somebody still has to go there. */

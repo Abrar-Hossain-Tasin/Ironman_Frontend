@@ -33,21 +33,21 @@ export function Decisions() {
   }, [load])
   useRefresh(load, 20, !answering)
 
-  if (!data) return error ? <p className="font-semibold text-ironman-red">{error}</p> : <TableSkeleton rows={4} />
+  if (!data) return error ? <p className="note-bad font-bold">{error}</p> : <TableSkeleton rows={4} />
   const { payLater, claims, cuts } = data
-  if (!payLater.length && !claims.length && !cuts.length) return <p className="rounded-lg bg-white p-5 text-lg font-semibold text-ironman-navy shadow-soft">Nothing waits for you.</p>
+  if (!payLater.length && !claims.length && !cuts.length) return <p className="card p-5 text-lg font-bold">Nothing waits for you.</p>
 
   return (
-    <div className="mx-auto max-w-3xl space-y-6">
+    <div className="max-w-3xl space-y-6">
       {payLater.length ? (
-        <section className="space-y-3" aria-label="Pay later">
-          <h2 className="text-lg font-bold text-ironman-navy">May they pay later?</h2>
+        <section className="space-y-4" aria-label="Pay later">
+          <h2 className="heading">May they pay later?</h2>
           {payLater.map((asked) => (
-            <article key={asked.orderId} className="rounded-lg border border-ironman-navy-100 bg-white p-5 text-gray-700 shadow-soft">
-              <p className="text-2xl font-bold text-ironman-navy">{formatBdt(asked.due)}</p>
+            <article key={asked.orderId} className="card p-5 sm:p-6">
+              <p className="text-2xl font-bold">{formatBdt(asked.due)}</p>
               <p>
                 {asked.customer},{' '}
-                <a href={`tel:${asked.phone}`} className="font-semibold text-ironman-red">
+                <a href={`tel:${asked.phone}`} className="link">
                   {localPhone(asked.phone)}
                 </a>
                 , {asked.orderNumber}
@@ -55,7 +55,7 @@ export function Decisions() {
               <p className="mt-1">
                 {asked.askedBy}: “{asked.question}”, {momentText(asked.askedAt)}
               </p>
-              <div className="mt-3 flex flex-wrap gap-2">
+              <div className="mt-4 flex flex-wrap gap-3">
                 <button type="button" className={mainButton} aria-label={`Yes, ${asked.customer} may pay later`} onClick={() => setAnswering({ asked, allowed: true })}>
                   Yes, later
                 </button>
@@ -68,14 +68,14 @@ export function Decisions() {
         </section>
       ) : null}
       {claims.length ? (
-        <section className="space-y-3" aria-label="Reports">
-          <h2 className="text-lg font-bold text-ironman-navy">Lost, damaged or wrong</h2>
+        <section className="space-y-4" aria-label="Reports">
+          <h2 className="heading">Lost, damaged or wrong</h2>
           {claims.map((issue) => <ClaimCard key={issue.id} issue={issue} onChanged={() => void load()} />)}
         </section>
       ) : null}
       {cuts.length ? (
-        <section className="space-y-3" aria-label="Cuts from a pay">
-          <h2 className="text-lg font-bold text-ironman-navy">Cuts from a pay</h2>
+        <section className="space-y-4" aria-label="Cuts from a pay">
+          <h2 className="heading">Cuts from a pay</h2>
           {cuts.map((cut) => <PayCutCard key={cut.id} cut={cut} onChanged={() => void load()} />)}
         </section>
       ) : null}
@@ -99,7 +99,7 @@ function LaterDialog({ asked, allowed, onDone, onClose }: { asked: Asked; allowe
 
   return (
     <Dialog title={allowed ? `${asked.customer} pays later` : `${asked.customer} pays now`} save={busy ? 'Saving…' : 'Yes'} busy={busy || !reason.trim()} onSubmit={save} onClose={onClose}>
-      <p className="text-gray-700">{allowed ? `The parcel is handed over although ${formatBdt(asked.due)} are open.` : 'The parcel is handed over only for the whole amount.'}</p>
+      <p>{allowed ? `The parcel is handed over although ${formatBdt(asked.due)} are open.` : 'The parcel is handed over only for the whole amount.'}</p>
       <ReasonField label="Reason, the office reads it" value={reason} onChange={setReason} often={allowed ? ['A regular customer', 'Pays tomorrow'] : ['Has not paid before', 'Too much money']} />
     </Dialog>
   )

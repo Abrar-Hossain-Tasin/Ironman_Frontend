@@ -21,15 +21,15 @@ export function MissingList({ orders, onChanged }: { orders: ShopOrder[]; onChan
 
   if (!missing.length) return null
   return (
-    <section className="rounded-lg border border-ironman-red bg-white p-4 shadow-soft" aria-label="Missing pieces">
-      <h3 className="text-lg font-bold text-ironman-red">Please look for these: {missing.length}</h3>
-      <ul className="mt-2 divide-y divide-ironman-navy-100">
+    <section className="card border-2 border-ironman-red p-5" aria-label="Missing pieces">
+      <h3 className="text-lg font-bold text-ironman-red-dark">Please look for these: {missing.length}</h3>
+      <ul className="lines mt-2">
         {missing.map(({ piece, order, clothing, service }) => (
-          <li key={piece.id} className="flex flex-wrap items-center justify-between gap-3 py-3 text-gray-700">
+          <li key={piece.id} className="flex flex-wrap items-center justify-between gap-3 py-3">
             <p>
-              <strong className="text-ironman-navy">{clothing}</strong>, {service}, of {order.orderNumber}
+              <strong>{clothing}</strong>, {service}, of {order.orderNumber}
               {piece.tag ? `, tag ${piece.tag}` : ''}
-              {piece.mark === 'lost' ? <span className="block text-sm font-semibold text-ironman-red">Longer than 48 hours. It counts as lost</span> : null}
+              {piece.mark === 'lost' ? <span className="block text-sm font-bold text-ironman-red-dark">Longer than 48 hours. It counts as lost</span> : null}
             </p>
             <button
               type="button"

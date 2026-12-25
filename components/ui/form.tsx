@@ -3,15 +3,18 @@
 import type { FormEvent, ReactNode } from 'react'
 import { Modal } from '@/components/ui/modal'
 
-export const inputStyle = 'tap-target mt-1 w-full rounded-lg border border-ironman-navy-100 bg-ironman-navy-50 px-3 py-2 focus-ring'
-export const labelStyle = 'text-xs font-medium uppercase tracking-wide text-gray-500'
-export const mainButton = 'tap-target focus-ring rounded-lg bg-ironman-red px-4 py-2 text-sm font-semibold text-white disabled:opacity-60'
-export const plainButton =
-  'tap-target focus-ring rounded-lg border border-ironman-navy-100 bg-white px-4 py-2 text-sm font-semibold text-ironman-navy disabled:opacity-60'
+// What they look like is in app/globals.css
+export const inputStyle = 'field'
+export const labelStyle = 'label'
+export const mainButton = 'btn-main'
+export const plainButton = 'btn-plain'
+/** For the staff: big enough for wet or cold hands, and with an edge that is seen in the sun. */
+export const bigMain = 'btn-main min-h-16 w-full rounded-[1.25rem] text-xl'
+export const bigPlain = 'btn-plain min-h-16 w-full rounded-[1.25rem] border-soft-edge text-lg'
 
-export function Field({ label, children }: { label: string; children: ReactNode }) {
+export function Field({ label, className = '', children }: { label: string; className?: string; children: ReactNode }) {
   return (
-    <label className="block">
+    <label className={`block ${className}`}>
       <span className={labelStyle}>{label}</span>
       {children}
     </label>
@@ -32,18 +35,15 @@ export function ReasonField({ value, onChange, often = [], label = 'Reason, the 
       <Field label={label}>
         <input className={inputStyle} value={value} onChange={(e) => onChange(e.target.value)} required />
       </Field>
-      <div className="mt-2 flex flex-wrap gap-2">
-        {often.map((text) => (
-          <button
-            key={text}
-            type="button"
-            onClick={() => onChange(text)}
-            className="focus-ring rounded-full border border-ironman-navy-100 px-3 py-2 text-sm text-ironman-navy hover:bg-ironman-navy-50"
-          >
-            {text}
-          </button>
-        ))}
-      </div>
+      {often.length ? (
+        <div className="mt-3 flex flex-wrap gap-2">
+          {often.map((text) => (
+            <button key={text} type="button" onClick={() => onChange(text)} className="btn-plain px-4 font-normal">
+              {text}
+            </button>
+          ))}
+        </div>
+      ) : null}
     </div>
   )
 }
@@ -51,6 +51,8 @@ export function ReasonField({ value, onChange, often = [], label = 'Reason, the 
 type DialogProps = {
   title: string
   save: string
+  /** For a box that asks whether something is cancelled: "Cancel" would be understood wrong there. */
+  no?: string
   busy?: boolean
   onSubmit: (event: FormEvent<HTMLFormElement>) => void
   onClose: () => void
@@ -58,16 +60,16 @@ type DialogProps = {
 }
 
 /** A box above the page with a form in it. */
-export function Dialog({ title, save, busy = false, onSubmit, onClose, children }: DialogProps) {
+export function Dialog({ title, save, no = 'Cancel', busy = false, onSubmit, onClose, children }: DialogProps) {
   return (
     <Modal title={title} onClose={onClose}>
-      <form onSubmit={onSubmit} className="space-y-3">
+      <form onSubmit={onSubmit} className="space-y-4">
         {children}
-        <div className="flex items-center justify-end gap-2 border-t border-ironman-navy-100 pt-3">
-          <button type="button" onClick={onClose} className={plainButton}>
-            Cancel
+        <div className="flex gap-3 pt-2 sm:justify-end">
+          <button type="button" onClick={onClose} className={`${plainButton} flex-1 sm:flex-none`}>
+            {no}
           </button>
-          <button type="submit" disabled={busy} className={mainButton}>
+          <button type="submit" disabled={busy} className={`${mainButton} flex-1 sm:flex-none`}>
             {save}
           </button>
         </div>

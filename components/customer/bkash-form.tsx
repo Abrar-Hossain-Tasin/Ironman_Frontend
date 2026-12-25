@@ -34,9 +34,9 @@ export function BkashForm({ order, onPaid }: { order: OrderResponse; onPaid: (or
 
   if (!open) {
     return (
-      <div className="mt-3 text-sm text-gray-700">
-        <p>Pay the delivery man in cash or with bKash when the clothes are back, or pay with bKash now.</p>
-        <button type="button" className={`${plainButton} mt-2`} onClick={() => setOpen(true)}>
+      <div className="mt-3">
+        <p className="text-sm text-muted">Pay the delivery man in cash or with bKash when the clothes are back, or pay with bKash now.</p>
+        <button type="button" className={`${plainButton} mt-3`} onClick={() => setOpen(true)}>
           I pay with bKash now
         </button>
       </div>
@@ -44,30 +44,30 @@ export function BkashForm({ order, onPaid }: { order: OrderResponse; onPaid: (or
   }
 
   return (
-    <form onSubmit={save} className="mt-3 space-y-3 rounded-lg bg-ironman-navy-50 p-4">
-      <p className="text-gray-700">
-        1. Send <strong className="text-ironman-navy">{formatBdt(amount)}</strong> with bKash{numbers?.bkashKind ? <>, choose “{bkashKinds[numbers.bkashKind]}”</> : null}
+    <form onSubmit={save} className="well mt-3 space-y-3 p-4">
+      <p>
+        1. Send <strong>{formatBdt(amount)}</strong> with bKash{numbers?.bkashKind ? <>, choose “{bkashKinds[numbers.bkashKind]}”</> : null}
         {shopNumber ? (
           <>
             {' '}
-            to <strong className="text-ironman-navy">{localPhone(shopNumber)}</strong>
+            to <strong>{localPhone(shopNumber)}</strong>
           </>
         ) : (
           ' to the number of the shop. It is not here yet, please ask us'
         )}
         .
       </p>
-      {order.count ? null : <p className="text-sm text-gray-700">The amount can change when we count the clothes at your door.</p>}
+      {order.count ? null : <p className="text-sm text-muted">The amount can change when we count the clothes at your door.</p>}
       <Field label="2. The transaction number from the message of bKash">
         <input
-          className={`${inputStyle} bg-white font-bold uppercase`}
+          className={`${inputStyle} font-bold uppercase`}
           autoComplete="off"
           maxLength={20}
           value={transactionId}
           onChange={(event) => setTransactionId(latinDigits(event.target.value).replace(/\s/g, '').toUpperCase())}
         />
       </Field>
-      <div className="flex flex-wrap gap-2">
+      <div className="flex flex-wrap gap-3">
         <button type="submit" className={mainButton} disabled={busy || !bkashNumber.test(transactionId)}>
           {busy ? 'Saving…' : 'I have paid'}
         </button>

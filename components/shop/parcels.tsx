@@ -34,7 +34,7 @@ export function Parcels() {
   }, [load])
   useRefresh(load, 20, !chosen && !opened)
 
-  if (!parcels) return error ? <p className="font-semibold text-ironman-red">{error}</p> : <TableSkeleton rows={4} />
+  if (!parcels) return error ? <p className="note-bad font-bold">{error}</p> : <TableSkeleton rows={4} />
 
   // Somebody sees a crease in the packed parcel
   const open = (parcel: ParcelResponse) => void run(async () => setOpened(await apiFetch<ShopOrder>(`/shop/orders/${parcel.orderId}`)))
@@ -44,7 +44,7 @@ export function Parcels() {
 
   return (
     <section aria-label="Parcels" className="space-y-6">
-      {parcels.length === 0 ? <p className="rounded-lg bg-white p-5 font-semibold text-ironman-navy shadow-soft">No parcel is ready.</p> : null}
+      {parcels.length === 0 ? <p className="card p-5 font-bold">No parcel is ready.</p> : null}
       {byMan(canLeave).map(([man, his]) => (
         <Group key={man} title={`For ${man}, ${his.length} ${his.length === 1 ? 'parcel' : 'parcels'}`} parcels={his} button="Give" onChoose={setChosen} onBad={open} />
       ))}
@@ -68,20 +68,20 @@ type GroupProps = { title: string; parcels: ParcelResponse[]; button?: string; o
 
 function Group({ title, parcels, button, onChoose, onBad }: GroupProps) {
   return (
-    <section className="rounded-lg bg-white p-4 shadow-soft" aria-label={title}>
-      <h2 className="text-lg font-bold text-ironman-navy">{title}</h2>
-      <ul className="mt-1 divide-y divide-ironman-navy-100">
+    <section className="card p-5" aria-label={title}>
+      <h2 className="heading">{title}</h2>
+      <ul className="lines mt-1">
         {parcels.map((parcel) => (
           <li key={parcel.orderId} className="flex items-center justify-between gap-3 py-3">
             <div>
-              <p className="text-ironman-navy" aria-label={parcel.orderNumber}>
+              <p aria-label={parcel.orderNumber}>
                 <span className="text-sm">{parcel.orderNumber.slice(0, -4)}</span>
                 <span className="text-2xl font-bold">{parcel.orderNumber.slice(-4)}</span>
               </p>
-              <p className="text-sm text-gray-700">
+              <p className="text-sm text-muted">
                 {pieces(parcel.pieces)}, {visitText(parcel)}
               </p>
-              <p className="font-bold text-ironman-navy">
+              <p className="font-bold">
                 {parcel.due > 0 ? `Due ${formatBdt(parcel.due)}` : 'Paid'}
                 {parcel.payLater && parcel.due > 0 ? ', may pay later' : ''}
               </p>
@@ -90,13 +90,13 @@ function Group({ title, parcels, button, onChoose, onBad }: GroupProps) {
               ) : null}
               {parcel.out && parcel.needsNewTime ? <Badge label="Has to come back" tone="red" className="mt-1" /> : null}
               {onBad ? (
-                <button type="button" className="focus-ring tap-target rounded text-sm font-semibold text-gray-600" aria-label={`One is not good: ${parcel.orderNumber}`} onClick={() => onBad(parcel)}>
+                <button type="button" className="btn-text" aria-label={`One is not good: ${parcel.orderNumber}`} onClick={() => onBad(parcel)}>
                   One is not good
                 </button>
               ) : null}
             </div>
             {button && onChoose ? (
-              <button type="button" className={`${button === 'Give' ? mainButton : plainButton} shrink-0`} aria-label={`${button}: ${parcel.orderNumber}`} onClick={() => onChoose(parcel)}>
+              <button type="button" className={`${button === 'Give' ? mainButton : plainButton} flex-none`} aria-label={`${button}: ${parcel.orderNumber}`} onClick={() => onChoose(parcel)}>
                 {button}
               </button>
             ) : null}
@@ -136,13 +136,13 @@ function ChangeHands({ parcel, onDone, onClose }: { parcel: ParcelResponse; onDo
       onSubmit={save}
       onClose={onClose}
     >
-      <div className="text-center text-ironman-navy">
+      <div className="text-center">
         <p className="text-sm">{parcel.orderNumber.slice(0, -4)}</p>
         <p className="text-5xl font-bold">{parcel.orderNumber.slice(-4)}</p>
         {parcel.out ? null : <p className="mt-3 text-4xl font-bold">{parcel.due > 0 ? formatBdt(parcel.due) : 'Paid'}</p>}
         <p className="mt-2 text-lg">{pieces(parcel.pieces)}</p>
       </div>
-      {parcel.out ? null : <p className="text-gray-700">Read the number and the amount to each other. {parcel.due > 0 ? 'This is what the customer has to pay at the door.' : ''}</p>}
+      {parcel.out ? null : <p>Read the number and the amount to each other. {parcel.due > 0 ? 'This is what the customer has to pay at the door.' : ''}</p>}
       <Field label="Bags">
         <select className={`${inputStyle} text-lg`} value={bagCount} onChange={(event) => setBagCount(Number(event.target.value))}>
           {Array.from({ length: 10 }, (_, index) => (

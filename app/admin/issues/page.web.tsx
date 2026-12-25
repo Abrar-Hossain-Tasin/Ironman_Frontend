@@ -3,7 +3,7 @@ import { PortalShell } from '@/components/layout/portal-shell'
 
 export default function AdminIssuesPage() {
   return (
-    <PortalShell title="Reports of customers" subtitle="Damaged, lost or wrong" right="CLAIMS">
+    <PortalShell title="Customer reports" right="CLAIMS">
       <Claims />
     </PortalShell>
   )

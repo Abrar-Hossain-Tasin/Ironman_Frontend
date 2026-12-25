@@ -16,7 +16,7 @@ import { useRefresh } from '@/lib/use-refresh'
 import { cn, formatBdt } from '@/lib/utils'
 import type { MoneyDayResponse } from '@/types/money'
 
-const card = 'rounded-lg border border-ironman-navy-100 bg-white p-5 shadow-soft'
+const card = 'card p-5 sm:p-6'
 const dueNames = { brought: 'Brought back, not paid', later: 'May pay later', in_work: 'Clothes still with us' }
 
 /** The day on one screen: taken in, spent, what is left, and where every taka is. Red comes first. */
@@ -38,30 +38,30 @@ export function MoneyDay() {
   }, [load])
   useRefresh(load, 30)
 
-  if (!money) return error ? <p className="font-semibold text-ironman-red">{error}</p> : <DetailSkeleton />
+  if (!money) return error ? <p className="note-bad font-bold">{error}</p> : <DetailSkeleton />
 
   const red = money.envelopes.filter((envelope) => envelope.red)
   const due = money.due.reduce((all, one) => all + one.amount, 0)
   return (
     <div className="space-y-5">
-      <div className="flex flex-wrap items-center gap-2">
+      <div className="flex flex-wrap items-center gap-3">
         <button type="button" className={plainButton} onClick={() => setDay(addDays(day, -1))}>
           Day before
         </button>
-        <p className="min-w-28 text-center text-lg font-bold text-ironman-navy">{dayText(money.day)}</p>
+        <p className="heading min-w-28 text-center">{dayText(money.day)}</p>
         <button type="button" className={plainButton} disabled={day >= today()} onClick={() => setDay(addDays(day, 1))}>
           Day after
         </button>
         <Badge label={money.closed ? 'Closed and checked' : 'Not checked yet'} tone={money.closed ? 'green' : 'yellow'} />
       </div>
-      {error ? <p className="font-semibold text-ironman-red">No internet. These figures are not new.</p> : null}
+      {error ? <p className="note-bad font-bold">No internet. These figures are not new.</p> : null}
 
       {red.length ? (
         <section aria-label="Differences">
           <ul className="space-y-3">
             {red.map((envelope) => (
               <EnvelopeCard key={envelope.id} envelope={envelope} title={envelope.man}>
-                {envelope.answer ? null : <p className="mt-1 text-sm text-gray-700">{envelope.man} has not written anything about it yet.</p>}
+                {envelope.answer ? null : <p className="mt-1 text-sm text-muted">{envelope.man} has not written anything about it yet.</p>}
                 <AskAboutEnvelope envelope={envelope} />
               </EnvelopeCard>
             ))}
@@ -69,10 +69,10 @@ export function MoneyDay() {
         </section>
       ) : null}
       {money.openDays.length ? (
-        <p className="rounded-lg bg-yellow-50 px-3 py-2 font-semibold text-ironman-navy">
+        <p className="note-warn font-bold">
           Not closed yet: {money.openDays.map((one) => dayText(one, false)).join(', ')}.{' '}
           {isApp ? null : (
-            <Link href="/admin/cash" className="focus-ring underline">
+            <Link href="/admin/cash" className="link">
               Open the cash page
             </Link>
           )}
@@ -84,50 +84,50 @@ export function MoneyDay() {
           <dl className="space-y-1">
             <Line label="Cash taken in" amount={money.cash} />
             <Line label="bKash taken in" amount={money.bkash} />
-            {money.notChecked > 0 ? <p className="text-sm text-yellow-800">{formatBdt(money.notChecked)} of the bKash is not checked yet.</p> : null}
+            {money.notChecked > 0 ? <p className="text-sm text-warn">{formatBdt(money.notChecked)} of the bKash is not checked yet.</p> : null}
             <Line label="Given back to customers" amount={-money.refunds} />
             <Line label="Spent" amount={-money.spent} />
-            <div className="flex justify-between gap-3 border-t border-ironman-navy-100 pt-2 text-xl font-bold text-ironman-navy">
+            <div className="flex justify-between gap-3 border-t border-soft-line pt-2 text-xl font-bold">
               <dt>Left</dt>
               <dd className="whitespace-nowrap">{formatBdt(money.left)}</dd>
             </div>
           </dl>
-          <p className="mt-1 text-sm text-gray-600">{money.wages > 0 ? `Wages of ${formatBdt(money.wages)} were paid on this day. They are not taken off here.` : 'Wages are not taken off here.'} Rent and electricity only count when they are written down. So this is not the profit.</p>
+          <p className="mt-1 text-sm text-muted">{money.wages > 0 ? `Wages of ${formatBdt(money.wages)} were paid on this day. They are not taken off here.` : 'Wages are not taken off here.'} Rent and electricity only count when they are written down. So this is not the profit.</p>
           {money.expenses.length ? (
-            <ul className="mt-3 divide-y divide-ironman-navy-100 text-sm text-gray-700">
+            <ul className="lines mt-3 text-sm text-muted">
               {money.expenses.map((one) => (
                 <li key={one.id} className={cn('flex justify-between gap-3 py-2', one.struck && 'line-through')}>
                   <span>
                     {expenseNames[one.kind]}: {one.description}, {one.takenBy}
                   </span>
-                  <strong className="whitespace-nowrap text-ironman-navy">{formatBdt(one.amount)}</strong>
+                  <strong className="whitespace-nowrap">{formatBdt(one.amount)}</strong>
                 </li>
               ))}
             </ul>
           ) : null}
           {money.refundList.filter((one) => !one.struck).map((one) => (
-            <p key={one.id} className="mt-1 text-sm text-gray-700">
-              Back to {one.customer}, {one.orderNumber}: <strong className="text-ironman-navy">{formatBdt(one.amount)}</strong>, “{one.reason}”, {one.paidBy}
+            <p key={one.id} className="mt-1 text-sm text-muted">
+              Back to {one.customer}, {one.orderNumber}: <strong>{formatBdt(one.amount)}</strong>, “{one.reason}”, {one.paidBy}
             </p>
           ))}
           {money.credits.filter((one) => !one.struck).map((one) => (
-            <p key={one.id} className="mt-1 text-sm text-gray-700">
-              Credit for {one.customer}: <strong className="text-ironman-navy">{formatBdt(one.amount)}</strong>, “{one.reason}”, {one.givenBy}
+            <p key={one.id} className="mt-1 text-sm text-muted">
+              Credit for {one.customer}: <strong>{formatBdt(one.amount)}</strong>, “{one.reason}”, {one.givenBy}
             </p>
           ))}
         </section>
 
         <section className={card} aria-label="Where the money is">
-          <h2 className="font-bold text-ironman-navy">Where all money is now, from every day</h2>
+          <h2 className="heading">Where all money is now, from every day</h2>
           <Places places={money.places} men={money.men} />
-          <h2 className="mt-5 font-bold text-ironman-navy">Customers still owe {formatBdt(due)}</h2>
-          <ul className="mt-2 divide-y divide-ironman-navy-100">
+          <h2 className="heading mt-6">Customers still owe {formatBdt(due)}</h2>
+          <ul className="lines mt-2">
             {money.due.map((one) => (
-              <li key={one.state} className="flex justify-between gap-3 py-2 text-gray-700">
+              <li key={one.state} className="flex justify-between gap-3 py-2">
                 <span>
                   {dueNames[one.state]}, {one.orders === 1 ? '1 order' : `${one.orders} orders`}
                 </span>
-                <strong className="whitespace-nowrap text-ironman-navy">{formatBdt(one.amount)}</strong>
+                <strong className="whitespace-nowrap">{formatBdt(one.amount)}</strong>
               </li>
             ))}
           </ul>
@@ -136,7 +136,7 @@ export function MoneyDay() {
 
       {money.envelopes.some((envelope) => !envelope.red) ? (
         <section aria-label="Envelopes">
-          <h2 className="mb-2 font-bold text-ironman-navy">Envelopes of this day</h2>
+          <h2 className="heading mb-3">Envelopes of this day</h2>
           <ul className="grid gap-3 lg:grid-cols-2">
             {money.envelopes
               .filter((envelope) => !envelope.red)
@@ -153,8 +153,8 @@ export function MoneyDay() {
 function Line({ label, amount }: { label: string; amount: number }) {
   return (
     <div className="flex justify-between gap-3">
-      <dt className="text-gray-700">{label}</dt>
-      <dd className="whitespace-nowrap font-semibold text-ironman-navy">{amount < 0 ? `− ${formatBdt(-amount)}` : formatBdt(amount)}</dd>
+      <dt>{label}</dt>
+      <dd className="whitespace-nowrap font-bold">{amount < 0 ? `− ${formatBdt(-amount)}` : formatBdt(amount)}</dd>
     </div>
   )
 }

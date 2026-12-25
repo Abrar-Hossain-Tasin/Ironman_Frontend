@@ -3,7 +3,7 @@ import { PortalShell } from '@/components/layout/portal-shell'
 
 export default function AdminAreasPage() {
   return (
-    <PortalShell title="Areas and times" subtitle="Where we go, and when" right="AREAS">
+    <PortalShell title="Areas and times" right="AREAS">
       <AdminAreas />
     </PortalShell>
   )

@@ -11,8 +11,8 @@ export function StopNote({ order }: { order: Pick<ShopOrder, 'stopped'> }) {
   if (!order.stopped) return null
   const [title, text] = words[order.stopped]
   return (
-    <p className="mt-3 rounded-lg border-2 border-ironman-red bg-ironman-red-50 px-3 py-2 text-ironman-navy">
-      <strong className="text-lg text-ironman-red">{title}</strong> {text}
+    <p className="note-bad mt-3 border-2">
+      <strong className="text-lg text-ironman-red-dark">{title}</strong> {text}
     </p>
   )
 }

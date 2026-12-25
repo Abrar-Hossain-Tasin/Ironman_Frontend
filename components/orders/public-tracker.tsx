@@ -3,8 +3,10 @@
 import { useState, type FormEvent } from 'react'
 import { useSearchParams } from 'next/navigation'
 import { Search } from 'lucide-react'
+import { HeroDrawing } from '@/components/public/drawings'
 import { apiFetch, endpoints } from '@/lib/api'
 import { useRefresh } from '@/lib/use-refresh'
+import { Field, inputStyle, mainButton } from '@/components/ui/form'
 import { TrackingTimeline } from '@/components/ui/tracking-timeline'
 import { latinDigits } from '@/lib/utils'
 import type { PublicTrackingEvent } from '@/types'
@@ -50,39 +52,42 @@ export function PublicTracker() {
 
   return (
     <div className="grid gap-6 lg:grid-cols-[360px_1fr]">
-      <form onSubmit={search} className="h-fit rounded-lg border border-ironman-navy-100 bg-white p-5 shadow-soft">
-        <h1 className="text-2xl font-bold text-ironman-navy">Track Order</h1>
-        <label className="mt-5 block">
-          <span className="text-xs font-medium uppercase tracking-wide text-gray-500">Order number</span>
+      <form onSubmit={search} className="card h-fit space-y-5 p-6">
+        <Field label="Order number">
           <input
             value={orderNumber}
             onChange={(event) => setOrderNumber(event.target.value)}
             required
-            className="tap-target mt-2 w-full rounded-lg border border-ironman-navy-100 bg-ironman-navy-50 px-3 py-2 focus-ring"
+            className={inputStyle}
             placeholder="IRM-20240501-0042"
           />
-        </label>
-        <label className="mt-4 block">
-          <span className="text-xs font-medium uppercase tracking-wide text-gray-500">Last 4 digits of the customer’s phone number</span>
+        </Field>
+        <Field label="Last 4 digits of the customer’s phone number">
           <input
             value={lastDigits}
             onChange={(event) => setLastDigits(latinDigits(event.target.value).replace(/\D/g, '').slice(0, 4))}
             required
             minLength={4}
             inputMode="numeric"
-            className="tap-target mt-2 w-full rounded-lg border border-ironman-navy-100 bg-ironman-navy-50 px-3 py-2 focus-ring"
+            className={inputStyle}
             placeholder="5678"
           />
-        </label>
-        <button className="tap-target focus-ring mt-4 inline-flex w-full items-center justify-center gap-2 rounded-lg bg-ironman-red px-4 py-2 font-semibold text-white disabled:opacity-70" type="submit" disabled={loading}>
+        </Field>
+        <button className={`${mainButton} w-full`} type="submit" disabled={loading}>
           <Search className="h-5 w-5" aria-hidden />
           {loading ? 'Searching…' : 'Track'}
         </button>
-        {error ? <p className="mt-4 rounded-lg bg-ironman-red-50 px-3 py-2 text-sm font-semibold text-ironman-red">{error}</p> : null}
+        {error ? <p className="note-bad font-bold">{error}</p> : null}
       </form>
-      <section className="rounded-lg border border-ironman-navy-100 bg-white p-5 shadow-soft">
-        {events.length ? <TrackingTimeline events={events} /> : <p className="text-sm font-semibold text-ironman-navy">Type both numbers to see where the order is. The phone number is the one you gave us when you booked.</p>}
-      </section>
+      {events.length ? (
+        <section className="card p-6">
+          <TrackingTimeline events={events} />
+        </section>
+      ) : (
+        <div className="hidden place-items-center p-6 lg:grid" aria-hidden>
+          <HeroDrawing drawing="van" className="w-full max-w-sm" />
+        </div>
+      )}
     </div>
   )
 }

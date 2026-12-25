@@ -52,7 +52,7 @@ export function SendBack({ order, pieceId, onDone, onClose }: SendBackProps) {
   return (
     <Dialog title={one && pieceId ? `Send back: ${one.name}` : 'Send one piece back'} save={busy ? 'Saving…' : 'Send it back'} busy={busy || !one || !to || !reason.trim() || (Boolean(ironer) && !fault)} onSubmit={save} onClose={onClose}>
       {pieceId ? null : <Choice label="Which one?" options={all.map(({ piece, name }) => [piece.id, name])} chosen={[chosen]} onChoose={setChosen} />}
-      {!pieceId && all.some(({ piece }) => piece.packed) ? <p className="text-sm text-gray-700">The tags are off already. Any piece of the same kind is right, it gets a new tag.</p> : null}
+      {!pieceId && all.some(({ piece }) => piece.packed) ? <p className="text-sm text-muted">The tags are off already. Any piece of the same kind is right, it gets a new tag.</p> : null}
       <Choice
         label="Where to?"
         options={[...(ironer ? ([['ironing', 'Ironing']] as ['ironing', string][]) : []), ['cleaning', 'Cleaning']]}
@@ -66,7 +66,7 @@ export function SendBack({ order, pieceId, onDone, onClose }: SendBackProps) {
       {ironer && to ? (
         <>
           <Choice label={`Was it ${ironer}'s fault?`} options={[['yes', 'Yes'], ['no', 'No']]} chosen={fault ? [fault] : []} onChoose={setFault} />
-          <p className="text-sm text-gray-700">If yes, this ironing is not paid, only the next one. If no, it is paid.</p>
+          <p className="text-sm text-muted">If yes, this ironing is not paid, only the next one. If no, it is paid.</p>
         </>
       ) : null}
     </Dialog>

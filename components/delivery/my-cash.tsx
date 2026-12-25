@@ -41,16 +41,16 @@ export function MyCash() {
 
   const onThePhone = waiting.reduce((sum, tap) => sum + (tap.action === 'handover' ? Number(tap.body.cash ?? 0) : 0), 0)
   const waits = waiting.length ? (
-    <p className="rounded-lg bg-yellow-50 px-3 py-2 font-semibold text-ironman-navy">
+    <p className="note-warn font-bold">
       {waiting.length} {waiting.length === 1 ? 'step waits' : 'steps wait'} on this phone{onThePhone ? `, with ${formatBdt(onThePhone)} in cash` : ''}. {onThePhone ? `The ${formatBdt(onThePhone)} are in the sum above already, and they go into the envelope too.` : ''}
     </p>
   ) : null
 
   if (!mine) {
     return error ? (
-      <div className="mx-auto max-w-xl space-y-4">
+      <div className="max-w-xl space-y-4">
         {waits}
-        <p className="rounded-lg bg-white p-5 font-semibold text-ironman-red shadow-soft">{error}</p>
+        <p className="note-bad font-bold">{error}</p>
       </div>
     ) : (
       <DetailSkeleton />
@@ -59,38 +59,38 @@ export function MyCash() {
 
   const pocket = mine.expected + onThePhone
   return (
-    <div className="mx-auto max-w-xl space-y-5">
-      <section className="rounded-lg bg-white p-5 shadow-soft" aria-label="In your pocket">
-        <p className="font-semibold text-ironman-navy">Should be in your pocket now</p>
-        <p className="text-4xl font-bold text-ironman-navy">{formatBdt(pocket)}</p>
-        <ul className="mt-3 space-y-1 text-gray-700">
+    <div className="max-w-xl space-y-5">
+      <section className="card p-5" aria-label="In your pocket">
+        <p className="font-bold">Should be in your pocket now</p>
+        <p className="text-4xl font-bold">{formatBdt(pocket)}</p>
+        <ul className="mt-3 space-y-1">
           {mine.given.map((one) => (
             <Line key={one.id} text={`Change from ${one.madeBy}, ${dayOf(one.at) === today() ? clockText(one.at) : momentText(one.at)}`} amount={one.amount} />
           ))}
           {mine.before !== 0 ? <Line text={mine.before > 0 ? 'Still open from an earlier envelope' : 'Too much in an earlier envelope'} amount={mine.before} /> : null}
           {onThePhone ? <Line text="On this phone, not sent yet" amount={onThePhone} /> : null}
         </ul>
-        {mine.before > 0 ? <p className="mt-2 text-sm text-gray-600">What is still open: count it together with the accounts admin. Nobody takes it from your pay.</p> : null}
+        {mine.before > 0 ? <p className="mt-2 text-sm text-muted">What is still open: count it together with the accounts admin. Nobody takes it from your pay.</p> : null}
         {mine.expected !== 0 ? (
-          <button type="button" className={`${mainButton} mt-4 w-full text-base`} onClick={() => setClosing(true)}>
+          <button type="button" className={`${mainButton} mt-5 min-h-14 w-full text-lg`} onClick={() => setClosing(true)}>
             Close the envelope
           </button>
         ) : null}
       </section>
       {waits}
-      {error ? <p className="font-semibold text-ironman-red">No internet. This is what the page knew before. At the end of the shift: write the amount on the envelope and put it into the box. Close it here as soon as you have internet again.</p> : null}
+      {error ? <p className="font-bold text-ironman-red-dark">No internet. This is what the page knew before. At the end of the shift: write the amount on the envelope and put it into the box. Close it here as soon as you have internet again.</p> : null}
 
       <section aria-label="Order by order">
-        <h2 className="mb-2 font-bold text-ironman-navy">Taken at the door</h2>
-        {mine.lines.length === 0 ? <p className="rounded-lg bg-white p-4 text-gray-700 shadow-soft">No cash since your last envelope.</p> : null}
-        <ul className="space-y-2">
+        <h2 className="heading mb-3">Taken at the door</h2>
+        {mine.lines.length === 0 ? <p className="card p-5">No cash since your last envelope.</p> : null}
+        <ul className="card lines px-5">
           {mine.lines.map((line) => (
-            <li key={line.orderId + line.at} className="flex items-center justify-between gap-3 rounded-lg border border-ironman-navy-100 bg-white p-3">
-              <span className="text-gray-700">
-                <strong className="text-lg text-ironman-navy">{line.orderNumber.slice(-4)}</strong>, {line.paidBy}, {dayOf(line.at) === today() ? clockText(line.at) : momentText(line.at)}
-                {line.toCheck ? <span className="block text-sm text-yellow-800">The office asks you about this one.</span> : null}
+            <li key={line.orderId + line.at} className="flex items-center justify-between gap-3 py-3">
+              <span>
+                <strong className="text-lg">{line.orderNumber.slice(-4)}</strong>, {line.paidBy}, {dayOf(line.at) === today() ? clockText(line.at) : momentText(line.at)}
+                {line.toCheck ? <span className="block text-sm text-warn">The office asks you about this one.</span> : null}
               </span>
-              <strong className="whitespace-nowrap text-ironman-navy">{formatBdt(line.amount)}</strong>
+              <strong className="whitespace-nowrap">{formatBdt(line.amount)}</strong>
             </li>
           ))}
         </ul>
@@ -98,11 +98,11 @@ export function MyCash() {
 
       {mine.envelopes.length ? (
         <section aria-label="My envelopes">
-          <h2 className="mb-2 font-bold text-ironman-navy">My envelopes</h2>
+          <h2 className="heading mb-3">My envelopes</h2>
           <ul className="space-y-3">
             {mine.envelopes.map((envelope) => (
               <EnvelopeCard key={envelope.id} envelope={envelope} title={dayText(envelope.day)}>
-                {envelope.red ? <p className="mt-2 font-semibold text-ironman-navy">Please count it together with {envelope.countedBy} at the start of your next shift.</p> : null}
+                {envelope.red ? <p className="mt-2 font-bold">Please count it together with {envelope.countedBy} at the start of your next shift.</p> : null}
                 {envelope.difference && !envelope.answer ? (
                   <button type="button" className={`${plainButton} mt-2`} aria-label={`Say something about the envelope of ${dayText(envelope.day)}`} onClick={() => setSaying(envelope)}>
                     What do you say about it?
@@ -123,7 +123,7 @@ function Line({ text, amount }: { text: string; amount: number }) {
   return (
     <li className="flex justify-between gap-3">
       <span>{text}</span>
-      <strong className="whitespace-nowrap text-ironman-navy">{formatBdt(amount)}</strong>
+      <strong className="whitespace-nowrap">{formatBdt(amount)}</strong>
     </li>
   )
 }
@@ -140,7 +140,7 @@ function OwnWords({ envelope, onClose }: { envelope: EnvelopeResponse; onClose: 
 
   return (
     <Dialog title={`${dayText(envelope.day)}: ${differenceText(envelope)}`} save={busy ? 'Sending…' : 'Send'} busy={busy || !words.trim()} onSubmit={(event) => void send(event)} onClose={onClose}>
-      <p className="text-gray-700">You wrote {formatBdt(envelope.amount)} on it, {envelope.countedBy} counted {formatBdt(envelope.counted ?? 0)}. The accounts admin and the owner read your words. You can say it once.</p>
+      <p>You wrote {formatBdt(envelope.amount)} on it, {envelope.countedBy} counted {formatBdt(envelope.counted ?? 0)}. The accounts admin and the owner read your words. You can say it once.</p>
       <ReasonField label="Your words" value={words} onChange={setWords} often={[`I put ${formatBdt(envelope.amount)} into it`, 'I do not know why', 'I have found it, I bring it']} />
     </Dialog>
   )
@@ -163,14 +163,14 @@ function CloseEnvelope({ mine, pocket, waiting, onRefused, onClose }: { mine: My
 
   return (
     <Dialog title="Close the envelope" save={busy ? 'Saving…' : 'It is closed'} busy={busy} onSubmit={(event) => void save(event)} onClose={onClose}>
-      <p className="text-gray-700">
-        Put everything into it, also the change: <strong className="text-ironman-navy">{formatBdt(pocket)}</strong>. Write your name, the date and the amount on it.
+      <p>
+        Put everything into it, also the change: <strong>{formatBdt(pocket)}</strong>. Write your name, the date and the amount on it.
       </p>
       <Field label="Count it. How much is in it?">
         <input {...amountInput} min={0.01} autoFocus className={`${inputStyle} text-xl font-bold`} value={amount} onChange={(event) => setAmount(event.target.value)} />
       </Field>
       {difference !== 0 ? (
-        <p className="rounded-lg bg-yellow-50 px-3 py-2 font-semibold text-ironman-navy" role="status">
+        <p className="note-warn font-bold" role="status">
           That is {formatBdt(Math.abs(difference))} {difference < 0 ? 'less' : 'more'}. Please count once more. If it stays like that, close it anyway and write what you know.
         </p>
       ) : null}
@@ -178,7 +178,7 @@ function CloseEnvelope({ mine, pocket, waiting, onRefused, onClose }: { mine: My
       <Field label={difference !== 0 ? 'What do you know about it?' : 'Note (optional)'}>
         <input className={inputStyle} maxLength={200} value={note} onChange={(event) => setNote(event.target.value)} />
       </Field>
-      {waiting ? <p className="text-sm text-gray-700">{waiting} {waiting === 1 ? 'step still waits' : 'steps still wait'} on this phone. The office sees that, and the cash of it joins this envelope later by itself.</p> : null}
+      {waiting ? <p className="text-sm text-muted">{waiting} {waiting === 1 ? 'step still waits' : 'steps still wait'} on this phone. The office sees that, and the cash of it joins this envelope later by itself.</p> : null}
     </Dialog>
   )
 }

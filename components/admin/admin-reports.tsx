@@ -1,248 +1,133 @@
 'use client'
 
-import { useEffect, useMemo, useState } from 'react'
-import { toast } from '@/lib/toast'
+import { useEffect, useState } from 'react'
+import { DayBars } from '@/components/admin/day-bars'
+import { mainButton, plainButton } from '@/components/ui/form'
 import { MetricCard } from '@/components/ui/metric-card'
 import { DashboardSkeleton } from '@/components/ui/skeleton'
 import { apiFetch } from '@/lib/api'
-import { useAuthStore, useRight } from '@/lib/auth-store'
-import { formatBdt } from '@/lib/utils'
+import { cn, formatBdt } from '@/lib/utils'
 import type { ReportSummaryResponse } from '@/types'
 
-const WINDOW_OPTIONS: { key: string; days: number; label: string }[] = [
-  { key: '7', days: 7, label: 'Last 7 days' },
-  { key: '30', days: 30, label: 'Last 30 days' },
-  { key: '90', days: 90, label: 'Last 90 days' },
-  { key: '365', days: 365, label: 'Last year' }
+const spans: [number, string][] = [
+  [7, 'Last 7 days'],
+  [30, 'Last 30 days'],
+  [90, 'Last 90 days'],
+  [365, 'Last year']
 ]
 
+const card = 'card p-5 sm:p-6'
+
 export function AdminReports() {
-  const token = useAuthStore((state) => state.accessToken)
-  const seesMoney = useRight('CHECK_PAYMENTS')
-  const [windowKey, setWindowKey] = useState('30')
+  const [span, setSpan] = useState(30)
   const [data, setData] = useState<ReportSummaryResponse | null>(null)
-  const [loading, setLoading] = useState(false)
+  const [busy, setBusy] = useState(true)
   const [error, setError] = useState<string | null>(null)
 
-  const days = useMemo(
-    () => WINDOW_OPTIONS.find((opt) => opt.key === windowKey)?.days ?? 30,
-    [windowKey]
-  )
-
   useEffect(() => {
-    if (error) toast.error(error)
-  }, [error])
-
-  useEffect(() => {
-    if (!token) return
-    let cancelled = false
-    setLoading(true)
-    setError(null)
-    apiFetch<ReportSummaryResponse>(`/admin/reports/summary?window=${days}`, { token })
-      .then((res) => {
-        if (!cancelled) setData(res)
+    let old = false
+    setBusy(true)
+    apiFetch<ReportSummaryResponse>(`/admin/reports/summary?window=${span}`)
+      .then((next) => {
+        if (old) return
+        setData(next)
+        setError(null)
       })
-      .catch((err) => {
-        if (!cancelled) setError(err instanceof Error ? err.message : 'Could not load report')
-      })
-      .finally(() => {
-        if (!cancelled) setLoading(false)
-      })
+      .catch((err) => !old && setError(err instanceof Error ? err.message : 'Could not load report'))
+      .finally(() => !old && setBusy(false))
     return () => {
-      cancelled = true
+      old = true
     }
-  }, [token, days])
+  }, [span])
+
+  // Money is null for those who may not see it
+  const seesMoney = data?.netRevenue != null
 
   return (
     <>
-      <div className="mb-4 inline-flex flex-wrap rounded-lg border border-ironman-navy-100 bg-white p-1 text-sm shadow-soft">
-        {WINDOW_OPTIONS.map((opt) => (
-          <button
-            key={opt.key}
-            type="button"
-            onClick={() => setWindowKey(opt.key)}
-            className={`rounded-md px-3 py-1.5 font-semibold transition ${
-              windowKey === opt.key ? 'bg-ironman-red text-white' : 'text-ironman-navy hover:bg-ironman-navy-50'
-            }`}
-          >
-            {opt.label}
+      <div className="mb-6 flex flex-wrap gap-3">
+        {spans.map(([days, name]) => (
+          <button key={days} type="button" aria-pressed={span === days} onClick={() => setSpan(days)} className={span === days ? mainButton : plainButton}>
+            {name}
           </button>
         ))}
       </div>
-
-      {loading && !data ? <DashboardSkeleton /> : null}
+      {error ? <p className="note-bad mb-4 font-bold">{error}</p> : null}
+      {!data && !error ? <DashboardSkeleton /> : null}
       {data ? (
-        <>
-          <div className="grid gap-4 md:grid-cols-4">
-            <MetricCard label="Orders" value={String(data.orderCount)} icon="ListChecks" tone="red" />
-            {seesMoney ? (
-              <>
-                <MetricCard label="Paid by customers" value={formatBdt(Number(data.grossRevenue))} icon="WalletCards" tone="navy" />
-                <MetricCard label="Refunded" value={formatBdt(Number(data.refundedAmount))} icon="WalletCards" />
-                <MetricCard label="Paid, less refunds" value={formatBdt(Number(data.netRevenue))} icon="PackageCheck" tone="navy" />
-              </>
-            ) : null}
+        // The old numbers stay until the new ones are there, so the page does not jump
+        <div className={cn('space-y-6 transition-opacity', busy && 'opacity-50')} aria-busy={busy}>
+          <div className={cn('grid grid-cols-2 gap-4', seesMoney ? 'lg:grid-cols-4' : 'lg:grid-cols-3')}>
+            <MetricCard label="Orders" value={String(data.orderCount)} icon="ListChecks" />
+            <MetricCard label="Delivery success rate" value={data.deliverySuccessPct == null ? '–' : `${data.deliverySuccessPct.toFixed(1)}%`} icon="Truck" />
+            <MetricCard label="Failed orders" value={String(data.failedCount)} icon="TriangleAlert" />
+            {seesMoney ? <MetricCard label="Average order, as booked" value={formatBdt(Math.round(data.averageOrderValue ?? 0))} icon="Shirt" /> : null}
           </div>
 
-          {seesMoney ? (
-            <div className="mt-4 grid gap-4 md:grid-cols-3">
-              <MetricCard label="Spent" value={formatBdt(Number(data.spent))} icon="WalletCards" />
-              <MetricCard label="Wages and overtime" value={formatBdt(Number(data.wages))} icon="WalletCards" />
-              <MetricCard label="Left, after all that" value={formatBdt(Number(data.netRevenue) - Number(data.spent) - Number(data.wages))} icon="WalletCards" tone="navy" />
-            </div>
-          ) : null}
-
-          <div className="mt-4 grid gap-4 md:grid-cols-3">
-            {seesMoney ? (
-              <MetricCard
-                label="Average order, as booked"
-                value={formatBdt(Math.round(Number(data.averageOrderValue)))}
-                icon="WalletCards"
-              />
-            ) : null}
-            <MetricCard
-              label="Delivery success rate"
-              value={data.deliverySuccessPct == null ? '—' : `${data.deliverySuccessPct.toFixed(1)}%`}
-              icon="Truck"
-              tone={data.deliverySuccessPct != null && data.deliverySuccessPct >= 95 ? 'navy' : 'red'}
-            />
-            <MetricCard label="Failed orders" value={String(data.failedCount)} icon="AlertOctagon" />
-          </div>
-
-          {seesMoney && Number(data.notChecked) > 0 ? (
-            <p className="mt-4 rounded-lg bg-yellow-50 px-4 py-3 text-sm text-gray-700">
-              {formatBdt(Number(data.notChecked))} with bKash are not checked yet, so they are not in these sums.
-            </p>
-          ) : null}
-
-          <Sparkline daily={data.daily} seesMoney={seesMoney} />
-
-          <div className="mt-6 grid gap-4 md:grid-cols-2">
-            <section className="rounded-lg border border-ironman-navy-100 bg-white p-5 shadow-soft">
-              <h3 className="text-lg font-bold text-ironman-navy">Top services</h3>
-              {data.topServices.length === 0 ? (
-                <p className="mt-3 text-sm text-gray-500">No items in window.</p>
-              ) : (
-                <ol className="mt-3 space-y-2 text-sm">
-                  {data.topServices.map((row, index) => (
-                    <li key={row.name} className="flex items-center justify-between gap-3">
-                      <span className="font-semibold text-ironman-navy">
-                        {index + 1}. {row.name}
-                      </span>
-                      <span className="text-gray-600">
-                        {row.quantity} item{row.quantity === 1 ? '' : 's'}
-                      </span>
-                    </li>
-                  ))}
-                </ol>
-              )}
+          <div className={cn('grid gap-6', seesMoney && 'lg:grid-cols-[1.4fr_1fr]')}>
+            <section className={cn(card, 'space-y-8')} aria-label="Daily trend">
+              <DayBars title="Orders by day" days={data.daily.map((one) => ({ day: one.date, value: one.orders }))} text={(value) => (value === 1 ? '1 order' : `${value} orders`)} />
+              {seesMoney ? <DayBars title="Paid by day" days={data.daily.map((one) => ({ day: one.date, value: one.revenue ?? 0 }))} text={formatBdt} /> : null}
             </section>
+            {seesMoney ? <MoneySum data={data} /> : null}
+          </div>
 
+          <div className="grid gap-6 lg:grid-cols-2">
+            <section className={card} aria-label="Top services">
+              <h2 className="heading">Top services</h2>
+              <Ranks rows={data.topServices.map((one) => [one.name, one.quantity === 1 ? '1 piece' : `${one.quantity} pieces`])} />
+            </section>
             {seesMoney ? (
-              <section className="rounded-lg border border-ironman-navy-100 bg-white p-5 shadow-soft">
-                <h3 className="text-lg font-bold text-ironman-navy">Cash collectors</h3>
-                {data.topCollectors.length === 0 ? (
-                  <p className="mt-3 text-sm text-gray-500">No collections in window.</p>
-                ) : (
-                  <ol className="mt-3 space-y-2 text-sm">
-                    {data.topCollectors.map((row, index) => (
-                      <li key={row.name + index} className="flex items-center justify-between gap-3">
-                        <span className="font-semibold text-ironman-navy">
-                          {index + 1}. {row.name}
-                        </span>
-                        <span className="text-gray-600">
-                          {formatBdt(Number(row.total))} · {row.count} tx
-                        </span>
-                      </li>
-                    ))}
-                  </ol>
-                )}
+              <section className={card} aria-label="Cash collectors">
+                <h2 className="heading">Cash collectors</h2>
+                <Ranks rows={data.topCollectors.map((one) => [one.name, formatBdt(one.total)])} />
               </section>
             ) : null}
           </div>
-        </>
+        </div>
       ) : null}
     </>
   )
 }
 
-/**
- * Lightweight inline-SVG sparkline for daily revenue + orders. Hand-rolled
- * instead of pulling in Recharts — keeps the bundle lean and gives precise
- * control over the small "two-axis on one chart" presentation we want here.
- */
-function Sparkline({ daily, seesMoney }: { daily: ReportSummaryResponse['daily']; seesMoney: boolean }) {
-  if (daily.length === 0) return null
-  const width = 800
-  const height = 160
-  const padX = 24
-  const padY = 16
-  const innerW = width - padX * 2
-  const innerH = height - padY * 2
-
-  const maxRevenue = Math.max(1, ...daily.map((d) => Number(d.revenue)))
-  const maxOrders = Math.max(1, ...daily.map((d) => d.orders))
-  const stepX = daily.length > 1 ? innerW / (daily.length - 1) : 0
-
-  const revenuePath = daily
-    .map((d, index) => {
-      const x = padX + index * stepX
-      const y = padY + innerH - (Number(d.revenue) / maxRevenue) * innerH
-      return `${index === 0 ? 'M' : 'L'} ${x.toFixed(1)} ${y.toFixed(1)}`
-    })
-    .join(' ')
-
-  const ordersBarWidth = Math.max(2, stepX * 0.5)
-
+/** From what the customers have paid down to what is left. */
+function MoneySum({ data }: { data: ReportSummaryResponse }) {
+  const [paid, refunded, spent, wages] = [data.grossRevenue, data.refundedAmount, data.spent, data.wages].map((amount) => amount ?? 0)
   return (
-    <section className="mt-6 rounded-lg border border-ironman-navy-100 bg-white p-5 shadow-soft">
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <h3 className="text-lg font-bold text-ironman-navy">Daily trend</h3>
-        <div className="flex items-center gap-4 text-xs">
-          {seesMoney ? (
-            <span className="inline-flex items-center gap-1.5">
-              <span className="inline-block h-2 w-4 rounded-full bg-ironman-red" />
-              Revenue
-            </span>
-          ) : null}
-          <span className="inline-flex items-center gap-1.5">
-            <span className="inline-block h-2 w-4 rounded-full bg-ironman-navy/30" />
-            Orders
-          </span>
-        </div>
-      </div>
-      <svg viewBox={`0 0 ${width} ${height}`} className="mt-3 w-full" role="img" aria-label="Daily revenue and order count">
-        {daily.map((d, index) => {
-          const x = padX + index * stepX - ordersBarWidth / 2
-          const barH = (d.orders / maxOrders) * innerH
-          return (
-            <rect
-              key={d.date}
-              x={x}
-              y={padY + innerH - barH}
-              width={ordersBarWidth}
-              height={barH}
-              fill="rgba(27, 36, 84, 0.18)"
-            >
-              <title>{`${d.date}: ${d.orders} order${d.orders === 1 ? '' : 's'}`}</title>
-            </rect>
-          )
-        })}
-        {seesMoney ? <path d={revenuePath} fill="none" stroke="#D81B2A" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round" /> : null}
-        {(seesMoney ? daily : []).map((d, index) => {
-          const x = padX + index * stepX
-          const y = padY + innerH - (Number(d.revenue) / maxRevenue) * innerH
-          return (
-            <circle key={d.date + '-dot'} cx={x} cy={y} r={2.5} fill="#D81B2A">
-              <title>{`${d.date}: ${formatBdt(Number(d.revenue))}`}</title>
-            </circle>
-          )
-        })}
-      </svg>
-      <p className="mt-2 text-xs text-gray-500">
-        {daily[0].date} → {daily[daily.length - 1].date}
-        {seesMoney ? ` · peak ${formatBdt(Math.round(maxRevenue))} / day` : ''}
-      </p>
+    <section className={card} aria-label="Money">
+      <h2 className="heading">Money</h2>
+      <dl className="mt-2">
+        <Sum name="Paid by customers" amount={paid} />
+        <Sum name="Refunded" amount={-refunded} />
+        <Sum name="Paid, less refunds" amount={data.netRevenue ?? 0} strong />
+        <Sum name="Spent" amount={-spent} />
+        <Sum name="Wages and overtime" amount={-wages} />
+        <Sum name="Left, after all that" amount={(data.netRevenue ?? 0) - spent - wages} strong />
+      </dl>
+      {data.notChecked ? <p className="note-warn mt-4 text-sm">{formatBdt(data.notChecked)} with bKash are not checked yet, so they are not in these sums.</p> : null}
     </section>
+  )
+}
+
+function Sum({ name, amount, strong = false }: { name: string; amount: number; strong?: boolean }) {
+  return (
+    <div className={cn('flex items-baseline justify-between gap-4 py-2', strong && 'mb-2 border-t border-soft-edge font-bold')}>
+      <dt className={strong ? undefined : 'text-muted'}>{name}</dt>
+      <dd className={cn('tabular-nums', strong && 'text-xl')}>{formatBdt(amount)}</dd>
+    </div>
+  )
+}
+
+function Ranks({ rows }: { rows: [string, string][] }) {
+  if (!rows.length) return <p className="mt-2 text-muted">Nothing in this time</p>
+  return (
+    <ol className="lines mt-1">
+      {rows.map(([name, amount], index) => (
+        <li key={index} className="flex items-baseline justify-between gap-4 py-2.5">
+          <span className="font-bold">{name}</span>
+          <span className="flex-none text-muted">{amount}</span>
+        </li>
+      ))}
+    </ol>
   )
 }

@@ -2,10 +2,9 @@
 
 import { useEffect, useState } from 'react'
 import { Check, Minus, Phone, Plus } from 'lucide-react'
-import { bigMain, bigPlain } from '@/components/delivery/door-card'
 import { peopleAt, PersonChoice } from '@/components/delivery/person-choice'
 import { FinishPicture } from '@/components/orders/finish-picture'
-import { Field, inputStyle, plainButton } from '@/components/ui/form'
+import { bigMain, bigPlain, Field, inputStyle, plainButton } from '@/components/ui/form'
 import { endpoints } from '@/lib/api'
 import { doorBill, useDoorAction, useSaved, whereAmI } from '@/lib/door'
 import { pieces } from '@/lib/orders'
@@ -77,8 +76,8 @@ export function DoorCount({ door, onDone, onBack }: DoorCountProps) {
   }
 
   const callShop = shopPhone ? (
-    <a href={`tel:${shopPhone}`} className={`${plainButton} inline-flex w-full items-center justify-center gap-2`}>
-      <Phone className="h-4 w-4" aria-hidden />
+    <a href={`tel:${shopPhone}`} className={`${plainButton} min-h-12 w-full`}>
+      <Phone className="h-5 w-5" aria-hidden />
       We do not agree: call the shop
     </a>
   ) : null
@@ -112,21 +111,21 @@ export function DoorCount({ door, onDone, onBack }: DoorCountProps) {
   }
 
   return (
-    <section className="mx-auto max-w-xl rounded-lg bg-white text-ironman-navy shadow-soft" aria-label="Count the clothes">
-      <div className="space-y-4 p-4">
-        <h2 className="text-2xl font-bold">Count with {door.stop.place?.contactName}</h2>
-        <ul className="space-y-3">
+    <section className="max-w-xl" aria-label="Count the clothes">
+      <div className="card space-y-5 p-5">
+        <h2 className="text-xl font-bold">Count with {door.stop.place?.contactName}</h2>
+        <ul className="lines border-y border-soft-line">
           {lines.map((line) => (
-            <li key={line.key} className={cn('rounded-lg border-2 p-3', line.quantity === undefined ? 'border-ironman-navy-100' : 'border-green-700')}>
+            <li key={line.key} className="py-4">
               <p className="text-lg font-bold">
                 {line.clothing}, {line.service}
               </p>
-              <p className="text-gray-700">
+              <p>
                 {line.booked ? `${line.booked} booked. ` : 'Not booked. '}
                 <FinishPicture finish={line.finish} />
               </p>
-              {line.notes ? <p className="text-gray-700">“{line.notes}”</p> : null}
-              <div className="mt-2 grid grid-cols-[64px_1fr_64px] gap-2">
+              {line.notes ? <p>“{line.notes}”</p> : null}
+              <div className="mt-3 grid grid-cols-[64px_1fr_64px] gap-3">
                 <RoundButton label={`One less: ${line.clothing}, ${line.service}`} onClick={() => setQuantity(line.key, (line.quantity ?? line.booked) - 1)}>
                   <Minus className="h-6 w-6" aria-hidden />
                 </RoundButton>
@@ -134,15 +133,15 @@ export function DoorCount({ door, onDone, onBack }: DoorCountProps) {
                   type="button"
                   onClick={() => setQuantity(line.key, line.quantity ?? line.booked)}
                   aria-label={line.quantity === undefined ? `${line.booked} is right: ${line.clothing}, ${line.service}` : `Counted ${line.quantity}: ${line.clothing}, ${line.service}`}
-                  className={cn('focus-ring flex min-h-16 items-center justify-center gap-2 rounded-lg text-3xl font-bold', line.quantity === undefined ? 'border-2 border-dashed border-ironman-navy' : 'bg-green-50')}
+                  className={cn('flex min-h-16 items-center justify-center gap-2 rounded-btn border-2 text-3xl font-bold', line.quantity === undefined ? 'border-dashed border-ironman-red' : 'border-good bg-good-soft')}
                 >
                   {line.quantity === undefined ? (
                     <>
-                      {line.booked} <span className="text-base font-semibold">tap if right</span>
+                      {line.booked} <span className="text-base">tap if right</span>
                     </>
                   ) : (
                     <>
-                      {line.quantity} <Check className="h-6 w-6 text-green-700" aria-hidden />
+                      {line.quantity} <Check className="h-6 w-6 text-good" aria-hidden />
                     </>
                   )}
                 </button>
@@ -199,8 +198,8 @@ export function DoorCount({ door, onDone, onBack }: DoorCountProps) {
         {callShop}
       </div>
 
-      <div className="sticky bottom-0 space-y-3 rounded-b-lg border-t border-ironman-navy-100 bg-white p-4">
-        <p className="flex justify-between text-xl font-bold">
+      <div className="sticky bottom-[calc(0.75rem+env(safe-area-inset-bottom))] z-20 mt-6 space-y-3 rounded-3xl bg-soft p-3 shadow-dock">
+        <p className="flex justify-between gap-3 px-2 text-xl font-bold">
           <span>{missing ? `${missing} ${missing === 1 ? 'line' : 'lines'} left to count` : pieces(count)}</span>
           <span>{formatBdt(bill.total)}</span>
         </p>
@@ -219,7 +218,7 @@ export function DoorCount({ door, onDone, onBack }: DoorCountProps) {
 
 function RoundButton({ label, onClick, children }: { label: string; onClick: () => void; children: React.ReactNode }) {
   return (
-    <button type="button" aria-label={label} onClick={onClick} className="focus-ring flex min-h-16 items-center justify-center rounded-lg bg-ironman-navy text-white">
+    <button type="button" aria-label={label} onClick={onClick} className={cn(bigPlain, 'px-0')}>
       {children}
     </button>
   )
@@ -244,9 +243,9 @@ function AskForTheYes({ door, count, total, busy, onAgree, onBack, children }: A
   const isDifferent = count !== door.pieces || total !== door.total
 
   return (
-    <section className="mx-auto max-w-xl space-y-5 rounded-lg bg-white p-4 text-ironman-navy shadow-soft" aria-label="Do you agree?">
+    <section className="card max-w-xl space-y-5 p-5" aria-label="Do you agree?">
       <div>
-        <h2 className="text-lg font-semibold">Is this right?</h2>
+        <h2 className="text-lg">Is this right?</h2>
         <p className="text-4xl font-bold">{pieces(count)}</p>
         <p className="text-4xl font-bold">{formatBdt(total)}</p>
         {isDifferent ? (
@@ -254,7 +253,7 @@ function AskForTheYes({ door, count, total, busy, onAgree, onBack, children }: A
             Booked were {pieces(door.pieces)} for {formatBdt(door.total)}.
           </p>
         ) : null}
-        <p className="mt-1 text-gray-700">You pay when the clean clothes are back. After your yes this changes only if you say yes again.</p>
+        <p className="mt-1">You pay when the clean clothes are back. After your yes this changes only if you say yes again.</p>
       </div>
       {children}
 
@@ -273,7 +272,7 @@ function AskForTheYes({ door, count, total, busy, onAgree, onBack, children }: A
         <button type="button" className={bigPlain} disabled={busy} onClick={onBack}>
           No, count again
         </button>
-        <button type="button" className="focus-ring tap-target w-full rounded font-semibold text-ironman-red" onClick={() => setWithSlip(!withSlip)}>
+        <button type="button" className="btn-text w-full" onClick={() => setWithSlip(!withSlip)}>
           {withSlip ? 'Say yes on this phone' : 'Sign on paper instead'}
         </button>
       </div>

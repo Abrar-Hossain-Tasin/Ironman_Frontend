@@ -22,14 +22,14 @@ export function OrderMessages({ orderId, customer }: { orderId: string; customer
 
   const shown = messages.filter((message) => all || message.role === 'customer')
   return (
-    <section className="rounded-lg border border-ironman-navy-100 bg-white p-5 shadow-soft" aria-label="Messages">
-      <h2 className="font-bold text-ironman-navy">Messages</h2>
-      <label className="mt-2 flex items-center gap-2 text-sm text-gray-700">
+    <section className="card p-5 sm:p-6" aria-label="Messages">
+      <h2 className="heading">Messages</h2>
+      <label className="tap-target flex items-center gap-3 text-sm text-muted">
         <input type="checkbox" checked={all} onChange={(event) => setAll(event.target.checked)} />
         Also those to our own people
       </label>
-      {shown.length === 0 ? <p className="mt-2 text-sm text-gray-600">{all ? 'No messages.' : `No message went to ${customer}.`}</p> : null}
-      <ul className="mt-1 divide-y divide-ironman-navy-100">
+      {shown.length === 0 ? <p className="mt-2 text-sm text-muted">{all ? 'No messages.' : `No message went to ${customer}.`}</p> : null}
+      <ul className="lines mt-1">
         {shown.map((message) => (
           <MessageLine key={message.id} message={message} />
         ))}

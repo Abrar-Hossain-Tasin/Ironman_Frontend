@@ -5,7 +5,7 @@ export default async function AdminOrderDetailPage({ params }: { params: Promise
   const { id } = await params
 
   return (
-    <PortalShell title="Admin Order Detail" subtitle="Management panel" right="SEE_ALL_ORDERS">
+    <PortalShell title="Order" right="SEE_ALL_ORDERS" back="/admin/orders">
       <AdminOrderDetail id={id} />
     </PortalShell>
   )

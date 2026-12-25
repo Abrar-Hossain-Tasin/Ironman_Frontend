@@ -51,20 +51,20 @@ export function PieceDialog({ order, pieceId, place, onChanged, onClose }: Piece
   return (
     <Modal title={name} onClose={onClose}>
       <div className="space-y-4">
-        <div className="text-gray-700">
+        <div>
           <p>
             {now.orderNumber}, {line.service} <FinishPicture finish={line.finish} />
           </p>
           {line.notes ? <p>“{line.notes}”</p> : null}
-          {place ? <p className="mt-2 text-lg font-bold text-ironman-navy">{place}</p> : null}
-          {isAside(piece) || piece.mark === 'refused' ? <p className="mt-2 font-semibold text-yellow-800">This piece {asideText(piece)}.</p> : null}
+          {place ? <p className="mt-2 heading">{place}</p> : null}
+          {isAside(piece) || piece.mark === 'refused' ? <p className="mt-2 font-bold text-warn">This piece {asideText(piece)}.</p> : null}
         </div>
         <PieceSigns piece={piece} />
         <PhotoRow photos={piece.photos} of={name} />
         {piece.question ? <QuestionText piece={piece} /> : null}
 
         {canChange && (looksAtStains || !before) ? (
-          <div className="flex flex-wrap gap-2">
+          <div className="flex flex-wrap gap-3">
             <TakePhoto pieceId={pieceId} name={name} isNeeded={piece.needsPhoto} onTaken={changed} />
             <FormButton name="see" form={form} onOpen={setForm}>
               What do you see?
@@ -86,7 +86,7 @@ export function PieceDialog({ order, pieceId, place, onChanged, onClose }: Piece
             ) : null}
           </div>
         ) : null}
-        {piece.needsPhoto && canChange && looksAtStains ? <p className="text-sm font-semibold text-yellow-800">This piece needs a photo before the work. It proves how it came to us.</p> : null}
+        {piece.needsPhoto && canChange && looksAtStains ? <p className="text-sm font-bold text-warn">This piece needs a photo before the work. It proves how it came to us.</p> : null}
 
         {form === 'see' ? <SeeForm piece={piece} before={before} onSaved={changed} /> : null}
         {form === 'ask' ? <TextForm key="ask" path={`/shop/pieces/${pieceId}/question`} label="Your question. The customer answers yes or no" often={QUESTIONS} save="Send the question" done="The customer has the question now" hint="It goes out as an SMS too. The piece waits, the others go on. Without an answer until tomorrow night it is cleaned gently, and the stain can stay." onSaved={changed} /> : null}
@@ -111,10 +111,10 @@ export function PieceSigns({ piece, big = false }: { piece: ShopPiece; big?: boo
   if (!piece.care && signs.length === 0 && !piece.sentBack) return null
   return (
     <div className={big ? 'text-lg' : undefined}>
-      {piece.care && piece.care !== 'normal' ? <p className="font-bold text-ironman-red">{careNames[piece.care]}</p> : null}
-      {signs.length ? <p className="text-gray-700">{signs.join(', ')}</p> : null}
+      {piece.care && piece.care !== 'normal' ? <p className="font-bold text-ironman-red-dark">{careNames[piece.care]}</p> : null}
+      {signs.length ? <p>{signs.join(', ')}</p> : null}
       {piece.sentBack ? (
-        <p className="font-semibold text-yellow-800">
+        <p className="font-bold text-warn">
           Came back: “{piece.sentBack.reason}”, {piece.sentBack.by}
         </p>
       ) : null}
@@ -127,8 +127,8 @@ const answers = { yes: 'The customer says yes.', no: 'The customer says no: clea
 export function QuestionText({ piece }: { piece: ShopPiece }) {
   if (!piece.question) return null
   return (
-    <p className="rounded-lg bg-yellow-50 px-3 py-2 text-gray-700">
-      “{piece.question.question}” <strong className="text-ironman-navy">{piece.question.answer ? answers[piece.question.answer] : `Waits for an answer until ${deadlineText(piece.question.dueAt)}.`}</strong>
+    <p className="note-warn">
+      “{piece.question.question}” <strong>{piece.question.answer ? answers[piece.question.answer] : `Waits for an answer until ${deadlineText(piece.question.dueAt)}.`}</strong>
     </p>
   )
 }
@@ -145,7 +145,7 @@ function SeeForm({ piece, before, onSaved }: { piece: ShopPiece; before: boolean
   }
 
   return (
-    <form onSubmit={save} className="space-y-4 rounded-lg bg-ironman-navy-50 p-3">
+    <form onSubmit={save} className="space-y-4 border-t border-soft-line pt-4">
       <Choice label={before ? 'What was there before the work?' : 'What have you found?'} options={Object.entries(markNames) as [ConditionMark, string][]} chosen={marks} onChoose={(mark) => setMarks(marks.includes(mark) ? marks.filter((one) => one !== mark) : [...marks, mark])} />
       <Choice label="For the ironer" options={(Object.entries(careNames) as [Care, string][]).filter(([one]) => one !== 'normal' || piece.care)} chosen={care ? [care] : []} onChoose={(one) => setCare(care === one ? null : one)} />
       <Field label="In words, if you want">
@@ -165,14 +165,14 @@ function TextForm({ path, label, often, save, done, hint, onSaved }: TextFormPro
   const { busy, run } = useAction()
   return (
     <form
-      className="space-y-3 rounded-lg bg-ironman-navy-50 p-3"
+      className="space-y-4 border-t border-soft-line pt-4"
       onSubmit={(event) => {
         event.preventDefault()
         void run(async () => onSaved(await apiFetch<ShopOrder>(path, { method: 'POST', body: { text: text.trim() } })), done)
       }}
     >
       <ReasonField label={label} value={text} onChange={setText} often={often} />
-      <p className="text-sm text-gray-700">{hint}</p>
+      <p className="text-sm text-muted">{hint}</p>
       <button type="submit" className={mainButton} disabled={busy || !text.trim()}>
         {save}
       </button>
@@ -185,7 +185,7 @@ function TagForm({ pieceId, onSaved }: { pieceId: string; onSaved: (order: ShopO
   const { busy, run } = useAction()
   return (
     <form
-      className="space-y-3 rounded-lg bg-ironman-navy-50 p-3"
+      className="space-y-4 border-t border-soft-line pt-4"
       onSubmit={(event) => {
         event.preventDefault()
         void run(async () => onSaved(await apiFetch<ShopOrder>(`/shop/pieces/${pieceId}/tag`, { method: 'PUT', body: { number: Number(number) } })), 'Saved')

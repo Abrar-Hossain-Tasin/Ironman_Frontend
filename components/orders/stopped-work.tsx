@@ -33,41 +33,41 @@ export function StoppedWork({ order, forOffice = false, onChanged }: StoppedWork
 
   if (stopped.agreedAt) {
     return (
-      <p className="mt-3 rounded-lg bg-ironman-navy-50 px-3 py-2 text-gray-700">
-        <strong className="text-ironman-navy">Cancelled after the pickup:</strong> {parts}. {forOffice ? `The customer said yes to ${formatBdt(total ?? 0)}, ${momentText(stopped.agreedAt)}.` : `It costs ${formatBdt(total ?? 0)}, and your clothes come back.`}
+      <p className="well mt-3 px-4 py-3">
+        <strong>Cancelled after the pickup:</strong> {parts}. {forOffice ? `The customer said yes to ${formatBdt(total ?? 0)}, ${momentText(stopped.agreedAt)}.` : `It costs ${formatBdt(total ?? 0)}, and your clothes come back.`}
       </p>
     )
   }
   return (
-    <section className="mt-3 rounded-lg border border-yellow-400 bg-yellow-50 p-4 text-gray-700" aria-label="The work is stopped">
-      <h3 className="text-lg font-bold text-ironman-navy">The work is stopped</h3>
+    <section className="note-warn mt-3 p-4" aria-label="The work is stopped">
+      <h3 className="heading">The work is stopped</h3>
       <p>
         {forOffice ? `“${stopped.reason}”, ${stopped.by}, ` : 'You want to cancel this order. Stopped '}
         {momentText(stopped.at)}.
       </p>
       {total === null ? (
-        <p className="mt-1 font-semibold">The shop counts now what is finished. {forOffice ? 'After that the customer sees the cost.' : 'After that you see here what it costs.'}</p>
+        <p className="mt-1 font-bold">The shop counts now what is finished. {forOffice ? 'After that the customer sees the cost.' : 'After that you see here what it costs.'}</p>
       ) : (
         <>
           <p className="mt-2">
-            Of {pieces(order.pieces)}: <strong className="text-ironman-navy">{parts}</strong>.
+            Of {pieces(order.pieces)}: <strong>{parts}</strong>.
           </p>
           <dl className="mt-2 max-w-xs space-y-1">
             <div className="flex justify-between gap-3">
               <dt>Finished work</dt>
-              <dd className="font-semibold text-ironman-navy">{formatBdt(stopped.services ?? 0)}</dd>
+              <dd className="font-bold text-ironman-navy">{formatBdt(stopped.services ?? 0)}</dd>
             </div>
             <div className="flex justify-between gap-3">
               <dt>Pickup and return</dt>
-              <dd className="font-semibold text-ironman-navy">{formatBdt(stopped.delivery ?? 0)}</dd>
+              <dd className="font-bold text-ironman-navy">{formatBdt(stopped.delivery ?? 0)}</dd>
             </div>
             {(stopped.services ?? 0) + (stopped.delivery ?? 0) !== total ? (
               <div className="flex justify-between gap-3">
                 <dt>Coupon, credit and extra trips</dt>
-                <dd className="font-semibold text-ironman-navy">{formatBdt(total - (stopped.services ?? 0) - (stopped.delivery ?? 0))}</dd>
+                <dd className="font-bold text-ironman-navy">{formatBdt(total - (stopped.services ?? 0) - (stopped.delivery ?? 0))}</dd>
               </div>
             ) : null}
-            <div className="flex justify-between gap-3 border-t border-yellow-400 pt-1 text-xl font-bold text-ironman-navy">
+            <div className="flex justify-between gap-3 border-t border-warn/30 pt-1 text-xl font-bold">
               <dt>Together</dt>
               <dd>{formatBdt(total)}</dd>
             </div>
@@ -77,7 +77,7 @@ export function StoppedWork({ order, forOffice = false, onChanged }: StoppedWork
       {onChanged ? (
         <>
           {forOffice && total !== null ? <p className="mt-2 text-sm">Only press yes when the customer has said it on the phone.</p> : null}
-          <div className="mt-3 flex flex-wrap gap-2">
+          <div className="mt-3 flex flex-wrap gap-3">
             {total !== null ? (
               <button type="button" className={mainButton} disabled={busy} onClick={() => answer(true)}>
                 {forOffice ? `The customer says yes to ${formatBdt(total)}` : `Yes, cancel it for ${formatBdt(total)}`}

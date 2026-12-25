@@ -10,7 +10,7 @@ import { timeText } from '@/lib/days'
 import { useAction } from '@/lib/use-action'
 import type { AreasResponse } from '@/types'
 
-const card = 'rounded-lg border border-ironman-navy-100 bg-white p-5 shadow-soft'
+const card = 'card p-5 sm:p-6'
 
 type Area = AreasResponse['areas'][number]
 type Window = AreasResponse['windows'][number]
@@ -34,27 +34,27 @@ export function AdminAreas() {
     void load()
   }, [load])
 
-  if (!all) return error ? <p className="font-semibold text-ironman-red">{error}</p> : <TableSkeleton rows={5} />
+  if (!all) return error ? <p className="note-bad font-bold">{error}</p> : <TableSkeleton rows={5} />
   const gone = (one: Area) => one.usualManId !== null && !all.men.some((man) => man.id === one.usualManId)
   return (
     <div className="space-y-6">
       <section className={card} aria-label="Areas">
         <div className="flex flex-wrap items-center justify-between gap-3">
-          <h2 className="text-lg font-bold text-ironman-navy">Areas</h2>
+          <h2 className="heading">Areas</h2>
           <button type="button" className={mainButton} onClick={() => setArea('new')}>
             Add an area
           </button>
         </div>
-        <p className="text-sm text-gray-600">Customers choose their area from this list. New visits go to the usual delivery man by themselves.</p>
-        {all.areas.length === 0 ? <p className="mt-3 font-semibold text-ironman-red">No area yet, so nobody can book.</p> : null}
-        <ul className="mt-3 divide-y divide-ironman-navy-100">
+        <p className="mt-2 text-sm text-muted">Customers choose their area from this list. New visits go to the usual delivery man by themselves.</p>
+        {all.areas.length === 0 ? <p className="mt-3 font-bold text-ironman-red-dark">No area yet, so nobody can book.</p> : null}
+        <ul className="lines mt-3">
           {all.areas.map((one) => (
             <li key={one.id} className="flex flex-wrap items-center justify-between gap-3 py-3">
               <div>
-                <p className="font-bold text-ironman-navy">
-                  {one.name} <span className="font-normal text-gray-600">{one.nameBn}</span>
+                <p className="font-bold" translate="no">
+                  {one.name} <span className="font-normal text-muted">{one.nameBn}</span>
                 </p>
-                <p className={gone(one) || !one.usualMan ? 'text-sm font-semibold text-yellow-800' : 'text-sm text-gray-700'}>
+                <p className={gone(one) || !one.usualMan ? 'text-sm font-bold text-warn' : 'text-sm text-muted'}>
                   {!one.usualMan ? 'No usual delivery man: the office gives out each visit' : gone(one) ? `${one.usualMan} does not deliver any more. Please choose somebody else` : one.usualMan}
                 </p>
               </div>
@@ -70,13 +70,13 @@ export function AdminAreas() {
       </section>
 
       <section className={card} aria-label="Times">
-        <h2 className="text-lg font-bold text-ironman-navy">Times</h2>
-        <p className="text-sm text-gray-600">So many visits fit into each time on one day, pickups and returns together, for all delivery men.</p>
-        <ul className="mt-3 divide-y divide-ironman-navy-100">
+        <h2 className="heading">Times</h2>
+        <p className="text-sm text-muted">So many visits fit into each time on one day, pickups and returns together, for all delivery men.</p>
+        <ul className="lines mt-3">
           {all.windows.map((one) => (
             <li key={one.id} className="flex flex-wrap items-center justify-between gap-3 py-3">
-              <p className="font-bold text-ironman-navy">
-                {timeText(one)} <span className="font-normal text-gray-700">{one.offered ? `${one.visits} visits` : 'not offered'}</span>
+              <p className="font-bold">
+                {timeText(one)} <span className="font-normal">{one.offered ? `${one.visits} visits` : 'not offered'}</span>
               </p>
               <button type="button" className={plainButton} aria-label={`Change ${timeText(one)}`} onClick={() => setWindow(one)}>
                 Change
@@ -129,11 +129,11 @@ function OneArea({ area, men, place, onSaved, onClose }: SavedProps & { area: Ar
           ))}
         </select>
       </Field>
-      <label className="tap-target flex items-center gap-3 text-ironman-navy">
-        <input type="checkbox" className="h-5 w-5 accent-ironman-red" checked={served} onChange={(event) => setServed(event.target.checked)} />
+      <label className="tap-target flex items-center gap-3">
+        <input type="checkbox" checked={served} onChange={(event) => setServed(event.target.checked)} />
         We come there
       </label>
-      <p className="text-sm text-gray-600">Visits that are planned already stay as they are.</p>
+      <p className="text-sm text-muted">Visits that are planned already stay as they are.</p>
       <ReasonField value={reason} onChange={setReason} often={['New area', 'Another delivery man', 'Too far away']} />
     </Dialog>
   )
@@ -157,8 +157,8 @@ function OneWindow({ window, onSaved, onClose }: SavedProps & { window: Window }
       <Field label="Visits that fit on one day">
         <input type="number" inputMode="numeric" min={1} max={1000} required className={inputStyle} value={visits} onChange={(event) => setVisits(event.target.value)} />
       </Field>
-      <label className="tap-target flex items-center gap-3 text-ironman-navy">
-        <input type="checkbox" className="h-5 w-5 accent-ironman-red" checked={offered} onChange={(event) => setOffered(event.target.checked)} />
+      <label className="tap-target flex items-center gap-3">
+        <input type="checkbox" checked={offered} onChange={(event) => setOffered(event.target.checked)} />
         Customers can choose this time
       </label>
       <ReasonField value={reason} onChange={setReason} often={['One man more', 'One man less', 'Too much traffic']} />

@@ -34,7 +34,7 @@ export function Stains() {
   }, [load])
   useRefresh(load, 20)
 
-  if (!orders) return error ? <p className="font-semibold text-ironman-red">{error}</p> : <TableSkeleton rows={4} />
+  if (!orders) return error ? <p className="note-bad font-bold">{error}</p> : <TableSkeleton rows={4} />
   const rows = orders.flatMap((order) => order.parts.filter((part) => part.step === 'sorted' || part.step === 'cleaning').map((part) => ({ order, part })))
   const withoutPhoto = (row: (typeof rows)[number]) => (row.part.step === 'sorted' ? row.part.lines.flatMap(here).filter((piece) => piece.needsPhoto).length : 0)
   const first = rows.filter((row) => withoutPhoto(row) > 0)
@@ -46,22 +46,22 @@ export function Stains() {
 
   return (
     <div className="space-y-6">
-      {groups.length === 0 ? <p className="rounded-lg bg-white p-5 font-semibold text-ironman-navy shadow-soft">Nothing to look at now.</p> : null}
+      {groups.length === 0 ? <p className="card p-5 font-bold">Nothing to look at now.</p> : null}
       {groups.map((group) => (
         <section key={group.title} aria-label={group.title}>
-          <h2 className="mb-3 text-lg font-bold text-ironman-navy">
+          <h2 className="heading mb-3">
             {group.title}, {group.rows.length === 1 ? '1 order' : `${group.rows.length} orders`}
           </h2>
-          <ul className="space-y-3">
+          <ul className="space-y-5">
             {group.rows.map(({ order, part }) => (
-              <li key={part.id} className="rounded-lg border border-ironman-navy-100 bg-white p-4 shadow-soft">
+              <li key={part.id} className="card p-5">
                 <OrderHeading order={order}>
                   <PartBadge step={part.step} />
                 </OrderHeading>
-                <p className="mt-1 font-semibold text-ironman-navy">
+                <p className="mt-1 font-bold">
                   {partNames[part.kind]}, {pieces(part.lines.flatMap(here).length)}
                 </p>
-                {order.specialInstructions ? <p className="mt-2 rounded-lg bg-yellow-50 px-3 py-2 text-gray-700">“{order.specialInstructions}”</p> : null}
+                {order.specialInstructions ? <p className="note-warn mt-2">“{order.specialInstructions}”</p> : null}
                 <div className="mt-3">
                   {part.kind === 'dry_cleaning' || group.rows === first || unfolded.includes(part.id) ? (
                     <PieceButtons order={order} part={part} onChanged={() => void load()} onOpen={(pieceId) => setOpen({ order, pieceId })} />

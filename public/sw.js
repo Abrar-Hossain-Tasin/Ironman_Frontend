@@ -1,4 +1,4 @@
-const CACHE_NAME = 'ironman-offline-v2'
+const CACHE_NAME = 'ironman-offline-v3'
 const OFFLINE_URL = '/offline'
 const FILES = ['/Ironman-logo.png', '/manifest.webmanifest']
 const SHELL_URLS = [

@@ -31,12 +31,12 @@ export function OrderCancelPanel({ order, forOffice = false, onCancelled }: Orde
 
   return (
     <>
-      <button type="button" onClick={() => setOpen(true)} className={`${plainButton} border-ironman-red text-ironman-red`}>
+      <button type="button" onClick={() => setOpen(true)} className={`${plainButton} border-ironman-red text-ironman-red-dark`}>
         Cancel order
       </button>
       {open ? (
-        <Dialog title={`Cancel ${order.orderNumber}?`} save={busy ? 'Cancelling…' : 'Yes, cancel it'} busy={busy} onSubmit={cancel} onClose={() => setOpen(false)}>
-          <p className="text-sm text-gray-700">It costs nothing, because we do not have the clothes yet. A cancelled order cannot be opened again, but it can be booked again.</p>
+        <Dialog title={`Cancel ${order.orderNumber}?`} save={busy ? 'Cancelling…' : 'Yes, cancel it'} no="No, keep it" busy={busy} onSubmit={cancel} onClose={() => setOpen(false)}>
+          <p className="text-sm text-muted">It costs nothing, because we do not have the clothes yet. A cancelled order cannot be opened again, but it can be booked again.</p>
           {forOffice ? (
             <ReasonField value={reason} onChange={setReason} often={['The customer called', 'Twice nobody home', 'Booked by mistake']} label="Reason, the customer can read it" />
           ) : (

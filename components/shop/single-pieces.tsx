@@ -51,7 +51,7 @@ export function SinglePieces({ only, title, empty, onChanged }: SinglePiecesProp
   }, [load])
   useRefresh(load, 20, !choosing && !open && !bad)
 
-  if (!singles) return error ? <p className="font-semibold text-ironman-red">{error}</p> : empty ? <TableSkeleton rows={3} /> : null
+  if (!singles) return error ? <p className="note-bad font-bold">{error}</p> : empty ? <TableSkeleton rows={3} /> : null
   const shown = singles.filter((one) => only !== 'final_check' || isAtThePacker(one))
   if (shown.length === 0 && !empty) return null
 
@@ -74,26 +74,26 @@ export function SinglePieces({ only, title, empty, onChanged }: SinglePiecesProp
 
   return (
     <section aria-label={title} className="mb-6">
-      <h2 className="mb-3 text-lg font-bold text-ironman-navy">
+      <h2 className="heading mb-3">
         {title}
         {shown.length ? `, ${shown.length}` : ''}
       </h2>
-      {shown.length === 0 ? <p className="rounded-lg bg-white p-5 font-semibold text-ironman-navy shadow-soft">{empty}</p> : null}
-      <ul className="space-y-3">
+      {shown.length === 0 ? <p className="card p-5 font-bold">{empty}</p> : null}
+      <ul className="space-y-5">
         {shown.map((single) => {
           const { piece, order } = single
           const name = `${piece.tag ? `Tag ${piece.tag}, ` : ''}${single.clothing}, ${order.orderNumber}`
           return (
-            <li key={piece.id} className="rounded-lg border border-yellow-400 bg-white p-4 shadow-soft">
+            <li key={piece.id} className="card border-2 border-warn/40 p-5">
               <OrderHeading order={order} />
-              <p className="mt-2 text-lg text-gray-700">
-                {piece.tag ? <strong className="text-2xl text-ironman-navy">Tag {piece.tag} </strong> : null}
-                <strong className="text-ironman-navy">{single.clothing}</strong>, {single.service} <FinishPicture finish={single.finish} />
+              <p className="mt-2 text-lg">
+                {piece.tag ? <strong className="text-2xl">Tag {piece.tag} </strong> : null}
+                <strong>{single.clothing}</strong>, {single.service} <FinishPicture finish={single.finish} />
               </p>
-              <p className="font-semibold text-yellow-800">This piece {isAtThePacker(single) ? 'is at the final check and comes after the parcel' : asideText(piece)}.</p>
+              <p className="font-bold text-warn">This piece {isAtThePacker(single) ? 'is at the final check and comes after the parcel' : asideText(piece)}.</p>
               <PieceSigns piece={piece} big />
               {piece.mark === 'waiting' ? <QuestionText piece={piece} /> : null}
-              <div className="mt-3 flex flex-wrap gap-2">
+              <div className="mt-4 flex flex-wrap gap-3">
                 {finishes && (piece.mark === 'again_cleaning' || piece.mark === 'again_ironing') ? (
                   <button type="button" className={mainButton} disabled={busy} aria-label={`${piece.mark === 'again_cleaning' ? 'Cleaned' : 'Ironed'}: ${name}`} onClick={() => finish(single)}>
                     {piece.mark === 'again_cleaning' ? 'Cleaned' : 'Ironed'}

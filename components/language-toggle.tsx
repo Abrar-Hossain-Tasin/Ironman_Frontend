@@ -1,35 +1,30 @@
 'use client'
 
 import { Languages } from 'lucide-react'
-import { useLocale, useTranslations } from 'next-intl'
+import { useLocale } from 'next-intl'
 import { apiFetch } from '@/lib/api'
 import { useAuthStore } from '@/lib/auth-store'
 import { chooseLanguage } from '@/lib/language'
+import { cn } from '@/lib/utils'
 
-export function LanguageToggle({ compact = false }: { compact?: boolean }) {
+/** Shows the other language in its own letters, so that everybody finds the own one. */
+export function LanguageToggle({ className }: { className?: string }) {
   const locale = useLocale()
   const { user, setUser } = useAuthStore()
-  const t = useTranslations('language')
-  const nextLocale = locale === 'bn' ? 'en' : 'bn'
+  const next = locale === 'bn' ? 'en' : 'bn'
 
   function switchLanguage() {
-    chooseLanguage(nextLocale)
+    chooseLanguage(next)
     if (!user) return
     // Messages and the receipt come in the same language, and the other phones know it too
-    setUser({ ...user, language: nextLocale })
-    apiFetch('/users/me/language', { method: 'PUT', body: { language: nextLocale } }).catch(() => {})
+    setUser({ ...user, language: next })
+    apiFetch('/users/me/language', { method: 'PUT', body: { language: next } }).catch(() => {})
   }
 
   return (
-    <button
-      type="button"
-      onClick={switchLanguage}
-      className="tap-target focus-ring inline-flex items-center justify-center gap-2 rounded-lg border border-current/20 px-3 py-2 text-xs font-bold uppercase tracking-wide"
-      aria-label={t('switchTo', { locale: nextLocale === 'bn' ? 'Bangla' : 'English' })}
-      title={t('switchTo', { locale: nextLocale === 'bn' ? 'Bangla' : 'English' })}
-    >
+    <button type="button" onClick={switchLanguage} lang={next} translate="no" className={cn('btn-plain px-4', className)}>
       <Languages className="h-4 w-4" aria-hidden />
-      {compact ? locale.toUpperCase() : t(locale === 'bn' ? 'bangla' : 'english')}
+      {next === 'en' ? 'English' : 'বাংলা'}
     </button>
   )
 }

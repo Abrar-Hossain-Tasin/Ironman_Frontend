@@ -1,12 +1,12 @@
 'use client'
 
 import { NextIntlClientProvider } from 'next-intl'
-import { Toaster } from 'sonner'
 import { useEffect, type ReactNode } from 'react'
 import { useRouter } from 'next/navigation'
 import { NamesInBangla } from '@/components/names-in-bangla'
 import { CookieConsentBanner } from '@/components/cookie-consent-banner'
 import { PwaRegister } from '@/components/pwa-register'
+import { Messages } from '@/components/ui/messages'
 import { whenLanguageChanges } from '@/lib/language'
 
 type AppProvidersProps = {
@@ -22,12 +22,12 @@ export function AppProviders({ children, locale, messages }: AppProvidersProps) 
   useEffect(() => whenLanguageChanges(() => window.setTimeout(router.refresh, 100)), [router])
 
   return (
-    <NextIntlClientProvider locale={locale} messages={messages}>
+    <NextIntlClientProvider locale={locale} messages={messages} timeZone="Asia/Dhaka">
       <NamesInBangla />
       {children}
       <CookieConsentBanner />
       <PwaRegister />
-      <Toaster position="top-right" richColors closeButton />
+      <Messages />
     </NextIntlClientProvider>
   )
 }

@@ -79,6 +79,8 @@ function listInBangla(text: string, depth: number): string | null {
   if (counted && (small.has(counted[1].toLowerCase()) || !counted[1].includes(', '))) return inBangla(counted[1], depth + 1) + part(counted[2], depth + 1)
   const pieces = text.split(separators).filter((piece) => piece !== undefined)
   if (pieces.length < 3) return null
+  // "House 3, mess on the 2nd floor, Sector 4, Block A to D": the street is typed, the area behind it has a Bangla name
+  const isAddress = [...names.keys()].some((name) => text.includes(`, ${name}`))
   let answer = ''
   for (let first = 0; first < pieces.length; first++) {
     const separator = first > 0 && separators.exec(pieces[first])?.[0] === pieces[first]
@@ -92,7 +94,7 @@ function listInBangla(text: string, depth: number): string | null {
     while (last > first && !isOne(pieces.slice(first, last + 1).join(''))) last--
     const piece = pieces.slice(first, last + 1).join('')
     const spoken = part(piece, depth + 1)
-    if (spoken === piece && isSentence(piece)) return null
+    if (spoken === piece && isSentence(piece) && !isAddress) return null
     answer += spoken
     first = last
   }

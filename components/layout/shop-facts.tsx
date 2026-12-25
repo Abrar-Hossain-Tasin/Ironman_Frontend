@@ -32,13 +32,13 @@ export function ShopContact({ className }: { className?: string }) {
     <>
       {numbers?.shopPhone ? (
         <li className="flex items-center gap-3">
-          <Phone className="h-4 w-4 flex-shrink-0 text-ironman-red" aria-hidden />
+          <Phone className="h-5 w-5 flex-none text-ironman-red" aria-hidden />
           <a href={`tel:${numbers.shopPhone}`} className={className}>{localPhone(numbers.shopPhone)}</a>
         </li>
       ) : null}
       {numbers?.shopEmail ? (
         <li className="flex items-center gap-3">
-          <Mail className="h-4 w-4 flex-shrink-0 text-ironman-red" aria-hidden />
+          <Mail className="h-5 w-5 flex-none text-ironman-red" aria-hidden />
           <a href={`mailto:${numbers.shopEmail}`} className={className}>{numbers.shopEmail}</a>
         </li>
       ) : null}

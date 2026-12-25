@@ -31,17 +31,8 @@ export function RequireAuth({ right, children }: RequireAuthProps) {
     }
   }, [accessToken, allowed, hasHydrated, router, user])
 
-  if (!hasHydrated) {
-    return <PanelSkeleton rows={3} />
-  }
-
-  if (!accessToken) {
-    return <p className="rounded-lg bg-white p-5 text-sm font-semibold text-ironman-navy shadow-soft">Redirecting to login...</p>
-  }
-
-  if (!allowed) {
-    return <p className="rounded-lg bg-white p-5 text-sm font-semibold text-ironman-navy shadow-soft">Redirecting...</p>
-  }
+  // Until the sign-in is known, and for the moment on the way to another page
+  if (!hasHydrated || !accessToken || !allowed) return <PanelSkeleton rows={3} />
 
   return <>{children}</>
 }

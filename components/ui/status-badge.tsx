@@ -2,16 +2,16 @@ import { orderStatuses, partSteps, stopStates, type Tone } from '@/lib/orders'
 import { cn } from '@/lib/utils'
 import type { MessageResponse, OrderStatus, PartStep, PaymentResponse, StopState } from '@/types'
 
-const tones: Record<Tone, { box: string; dot: string }> = {
-  gray: { box: 'border-gray-300 bg-gray-100 text-gray-600', dot: 'bg-gray-400' },
-  navy: { box: 'border-ironman-navy-200 bg-ironman-navy-50 text-ironman-navy', dot: 'bg-ironman-navy' },
-  blue: { box: 'border-blue-200 bg-blue-50 text-blue-700', dot: 'bg-blue-600' },
-  cyan: { box: 'border-cyan-200 bg-cyan-50 text-cyan-800', dot: 'bg-cyan-600' },
-  purple: { box: 'border-purple-200 bg-purple-50 text-purple-700', dot: 'bg-purple-600' },
-  orange: { box: 'border-orange-200 bg-orange-50 text-orange-700', dot: 'bg-orange-500' },
-  yellow: { box: 'border-yellow-300 bg-yellow-50 text-yellow-800', dot: 'bg-yellow-500' },
-  green: { box: 'border-green-200 bg-green-50 text-green-700', dot: 'bg-green-600' },
-  red: { box: 'border-red-200 bg-ironman-red-50 text-ironman-red', dot: 'bg-ironman-red' }
+const tones: Record<Tone, { text: string; dot: string }> = {
+  gray: { text: 'text-muted', dot: 'bg-soft-edge' },
+  navy: { text: 'text-ironman-navy', dot: 'bg-ironman-navy' },
+  blue: { text: 'text-blue-800', dot: 'bg-blue-600' },
+  cyan: { text: 'text-cyan-900', dot: 'bg-cyan-600' },
+  purple: { text: 'text-purple-800', dot: 'bg-purple-600' },
+  orange: { text: 'text-orange-900', dot: 'bg-orange-500' },
+  yellow: { text: 'text-warn', dot: 'bg-yellow-500' },
+  green: { text: 'text-good', dot: 'bg-green-600' },
+  red: { text: 'text-bad', dot: 'bg-ironman-red' }
 }
 
 /** Something moves at this moment. */
@@ -19,16 +19,10 @@ const moving = new Set<string>(['on_the_way_to_pickup', 'cleaning', 'ironing', '
 
 export function Badge({ label, tone, pulse = false, className }: { label: string; tone: Tone; pulse?: boolean; className?: string }) {
   return (
-    <span
-      className={cn(
-        'inline-flex items-center gap-1.5 whitespace-nowrap rounded-full border px-3 py-1 text-xs font-semibold uppercase tracking-[0.06em]',
-        tones[tone].box,
-        className
-      )}
-    >
-      <span className="relative flex h-1.5 w-1.5 flex-shrink-0" aria-hidden>
-        {pulse ? <span className={cn('absolute inline-flex h-full w-full animate-ping rounded-full opacity-75', tones[tone].dot)} /> : null}
-        <span className={cn('relative inline-flex h-1.5 w-1.5 rounded-full', tones[tone].dot)} />
+    <span className={cn('pill', tones[tone].text, className)}>
+      <span className="relative flex h-2 w-2 flex-shrink-0" aria-hidden>
+        {pulse ? <span className={cn('absolute h-full w-full animate-ping rounded-full opacity-75', tones[tone].dot)} /> : null}
+        <span className={cn('relative h-2 w-2 rounded-full', tones[tone].dot)} />
       </span>
       {label}
     </span>

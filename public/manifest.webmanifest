@@ -1,12 +1,12 @@
 {
   "name": "IRONMAN Laundry",
   "short_name": "IRONMAN",
-  "description": "Customer, delivery, and staff portal for IRONMAN Laundry.",
+  "description": "We wash and iron your clothes and bring them back to your door.",
   "start_url": "/dashboard",
   "scope": "/",
   "display": "standalone",
-  "background_color": "#f8fafc",
-  "theme_color": "#D81B2A",
+  "background_color": "#e6eaf5",
+  "theme_color": "#e6eaf5",
   "icons": [
     {
       "src": "/Ironman-logo.png",

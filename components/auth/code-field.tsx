@@ -1,6 +1,7 @@
 'use client'
 
 import { useEffect, useState } from 'react'
+import { Field, inputStyle } from '@/components/ui/form'
 import { latinDigits } from '@/lib/utils'
 
 /** The backend sends one code a minute to a number or address. */
@@ -26,8 +27,7 @@ export function CodeField({ value, onChange, testCode, onSendAgain }: CodeFieldP
 
   return (
     <div>
-      <label className="block text-xs font-bold uppercase tracking-wide text-ironman-navy">
-        Code
+      <Field label="Code">
         <input
           type="text"
           inputMode="numeric"
@@ -36,12 +36,11 @@ export function CodeField({ value, onChange, testCode, onSendAgain }: CodeFieldP
           required
           value={value}
           onChange={(event) => onChange(latinDigits(event.target.value).replace(/\D/g, '').slice(0, 6))}
-          placeholder="123456"
-          className="mt-2 w-full rounded-xl border border-ironman-navy-100 bg-white px-4 py-3 text-center text-2xl font-bold tracking-[0.5em] text-ironman-navy outline-none focus:border-ironman-red"
+          className={`${inputStyle} text-center text-2xl font-bold tracking-[0.4em]`}
         />
-      </label>
+      </Field>
       {testCode ? (
-        <p className="mt-2 rounded-lg bg-amber-50 px-3 py-2 text-sm text-amber-900">
+        <p className="note-warn mt-2 text-sm">
           Test system, nothing was sent. The code is <strong>{testCode}</strong>.
         </p>
       ) : null}
@@ -50,7 +49,7 @@ export function CodeField({ value, onChange, testCode, onSendAgain }: CodeFieldP
           type="button"
           disabled={wait > 0}
           onClick={() => void onSendAgain().then(() => setWait(WAIT_SECONDS))}
-          className="mt-2 text-xs font-bold text-ironman-red underline-offset-4 hover:underline disabled:text-gray-500 disabled:no-underline"
+          className="btn-text mt-1"
         >
           {wait > 0 ? `No code? Send again in ${wait} s` : 'Send a new code'}
         </button>

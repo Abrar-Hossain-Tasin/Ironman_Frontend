@@ -46,41 +46,41 @@ export function AdminPayments() {
   /** What was looked for counts, for example only what Sohel took. */
   const sum = (method: PaymentResponse['method']) => shown.filter((payment) => payment.method === method && payment.state === 'received').reduce((all, payment) => all + payment.amount, 0)
 
-  if (!data) return error ? <p className="font-semibold text-ironman-red">{error}</p> : <TableSkeleton rows={6} />
+  if (!data) return error ? <p className="note-bad font-bold">{error}</p> : <TableSkeleton rows={6} />
 
   return (
     <div className="space-y-6">
       <ToCheck payments={data.toCheck} onChecked={load} />
 
-      <section className="rounded-lg border border-ironman-navy-100 bg-white p-5 shadow-soft" aria-label="All payments">
-        <h2 className="text-lg font-bold text-ironman-navy">What came in</h2>
-        <div className="mt-3 grid gap-3 sm:grid-cols-[auto_auto_1fr]">
+      <section className="card p-5 sm:p-6" aria-label="All payments">
+        <h2 className="heading">What came in</h2>
+        <div className="mt-3 grid grid-cols-[repeat(auto-fit,minmax(9rem,1fr))] gap-3 sm:grid-cols-[auto_auto_1fr]">
           <Field label="From">
             <input type="date" className={inputStyle} value={from} max={to} onChange={(event) => event.target.value && setFrom(event.target.value)} />
           </Field>
-          <Field label="To">
+          <Field label="Until">
             <input type="date" className={inputStyle} value={to} min={from} max={today()} onChange={(event) => event.target.value && setTo(event.target.value)} />
           </Field>
-          <Field label="Find an order, a name or a number">
+          <Field label="Find an order, a name or a number" className="col-span-full sm:col-auto">
             <input className={inputStyle} value={search} onChange={(event) => setSearch(event.target.value)} />
           </Field>
         </div>
         <div className="mt-4 flex flex-wrap items-center justify-between gap-3">
           <p className="text-ironman-navy">
             Cash <strong>{formatBdt(sum('cash'))}</strong>, bKash <strong>{formatBdt(sum('bkash'))}</strong>
-            <span className="text-sm text-gray-600"> (only numbers that were found)</span>
+            <span className="text-sm text-muted"> (only numbers that were found)</span>
           </p>
-          <button type="button" className={`${plainButton} inline-flex items-center gap-2`} disabled={shown.length === 0} onClick={() => saveFile(asCsv(shown), `ironman-payments-${from}-${to}.csv`)}>
+          <button type="button" className={plainButton} disabled={shown.length === 0} onClick={() => saveFile(asCsv(shown), `ironman-payments-${from}-${to}.csv`)}>
             <Download className="h-4 w-4" aria-hidden />
             Save as CSV
           </button>
         </div>
-        {shown.length === 0 ? <p className="mt-4 text-gray-600">No payments on these days.</p> : null}
-        <ul className="mt-2 divide-y divide-ironman-navy-100">
+        {shown.length === 0 ? <p className="mt-4 text-muted">No payments on these days.</p> : null}
+        <ul className="lines mt-2">
           {shown.map((payment) => (
             <li key={payment.id} className="flex flex-wrap items-start justify-between gap-x-4 gap-y-1 py-3">
-              <div className="text-sm text-gray-700">
-                <p className="text-base font-semibold text-ironman-navy">
+              <div className="text-sm text-muted">
+                <p className="text-base font-bold">
                   {formatBdt(payment.amount)} {payment.method === 'cash' ? 'in cash' : `with bKash, ${payment.transactionId}`}
                 </p>
                 <p>
@@ -101,7 +101,7 @@ export function AdminPayments() {
 
 function OrderLink({ payment }: { payment: PaymentResponse }) {
   return (
-    <Link href={`/admin/orders/${payment.orderId}`} className="font-semibold text-ironman-red">
+    <Link href={`/admin/orders/${payment.orderId}`} className="link">
       {payment.orderNumber}
     </Link>
   )
@@ -130,30 +130,30 @@ function ToCheck({ payments, onChecked }: { payments: PaymentResponse[]; onCheck
   }
 
   return (
-    <section className="rounded-lg border border-ironman-navy-100 bg-white p-5 shadow-soft" aria-label="Payments to check">
-      <h2 className="text-lg font-bold text-ironman-navy">Payments to check{payments.length ? `, ${payments.length}` : ''}</h2>
+    <section className="card p-5 sm:p-6" aria-label="Payments to check">
+      <h2 className="heading">Payments to check{payments.length ? `, ${payments.length}` : ''}</h2>
       {payments.length === 0 ? (
-        <p className="mt-2 text-gray-600">Everything is checked.</p>
+        <p className="mt-2 text-muted">Everything is checked.</p>
       ) : (
-        <p className="text-sm text-gray-600">
+        <p className="text-sm text-muted">
           Look up each number in the list of bKash. The number and the amount have to be the same.
           {payments.some((payment) => payment.method === 'cash') ? ' Cash stands here if a phone without internet reported it for a step that did not fit: ask the delivery man whether he has it.' : ''}
         </p>
       )}
-      <ul className="mt-2 divide-y divide-ironman-navy-100">
+      <ul className="lines mt-2">
         {payments.map((payment) => (
           <li key={payment.id} className="flex flex-wrap items-center justify-between gap-3 py-4">
             <div>
-              <p className="text-xl font-bold text-ironman-navy">
+              <p className="text-xl font-bold">
                 {nameOf(payment)} <span className="whitespace-nowrap">{formatBdt(payment.amount)}</span>
               </p>
-              <p className="text-sm text-gray-700">
+              <p className="text-sm text-muted">
                 <OrderLink payment={payment} />, {payment.customer}
                 {payment.payerPhone ? `, sent from ${localPhone(payment.payerPhone)}` : ''}. {momentText(payment.collectedAt)}, typed by {payment.collectedBy}
               </p>
-              {payment.method === 'cash' ? <p className="text-sm font-semibold text-ironman-navy">{payment.note}</p> : null}
+              {payment.method === 'cash' ? <p className="text-sm font-bold">{payment.note}</p> : null}
             </div>
-            <div className="flex flex-wrap gap-2">
+            <div className="flex flex-wrap gap-3">
               <button type="button" disabled={busy} className={mainButton} aria-label={`Found: ${nameOf(payment)}`} onClick={() => save(payment, 'verify')}>
                 {payment.method === 'cash' ? 'The cash is there' : 'Found'}
               </button>
@@ -182,17 +182,17 @@ function ToCheck({ payments, onChecked }: { payments: PaymentResponse[]; onCheck
         >
           {asking.about === 'amount' ? (
             <>
-              <p className="text-sm text-gray-700">{formatBdt(asking.payment.amount)} were typed. The old entry stays in the list, struck out with your name.</p>
+              <p className="text-sm text-muted">{formatBdt(asking.payment.amount)} were typed. The old entry stays in the list, struck out with your name.</p>
               <Field label="Amount that bKash shows">
                 <input className={inputStyle} type="number" required min={1} step="0.01" value={amount} onChange={(event) => setAmount(event.target.value)} />
               </Field>
             </>
           ) : asking.payment.method === 'cash' ? (
-            <p className="text-gray-700">
+            <p>
               The {formatBdt(asking.payment.amount)} of {asking.payment.orderNumber} are struck out with your name, and they stay in the list. Nobody gets a message.
             </p>
           ) : (
-            <p className="text-gray-700">
+            <p>
               {formatBdt(asking.payment.amount)} of {asking.payment.orderNumber} are due again. {asking.payment.customer} gets a message, and the operations admin calls.
             </p>
           )}

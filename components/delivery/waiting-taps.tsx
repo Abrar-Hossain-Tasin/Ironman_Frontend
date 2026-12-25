@@ -53,17 +53,17 @@ export function WaitingTaps() {
 
   if (!isRead) return null
   return (
-    <div className="mx-auto max-w-xl space-y-5">
+    <div className="max-w-xl space-y-5">
       {refused.length ? (
-        <section className="space-y-3 rounded-lg border-2 border-ironman-red bg-white p-4" aria-label="Did not fit">
-          <h2 className="text-lg font-bold text-ironman-red">Did not fit any more</h2>
-          <ul className="space-y-3">
+        <section className="note-bad p-5" aria-label="Did not fit">
+          <h2 className="text-xl font-bold text-ironman-red-dark">Did not fit any more</h2>
+          <ul className="divide-y divide-bad/30">
             {refused.map((tap) => (
-              <li key={tap.id} className="space-y-2 rounded-lg border border-ironman-navy-100 p-3">
+              <li key={tap.id} className="space-y-2 py-4">
                 <Tap tap={tap} />
-                <p className="font-semibold text-ironman-navy">{tap.reason}</p>
-                {nowDo[tap.action] ? <p className="text-gray-700">{nowDo[tap.action]}</p> : null}
-                <p className="text-gray-700">{tap.isKept ? 'The office has it on its list and calls you.' : 'The office does not know it. Please call the shop now.'}</p>
+                <p className="font-bold">{tap.reason}</p>
+                {nowDo[tap.action] ? <p>{nowDo[tap.action]}</p> : null}
+                <p>{tap.isKept ? 'The office has it on its list and calls you.' : 'The office does not know it. Please call the shop now.'}</p>
                 <button type="button" className={plainButton} onClick={() => void forgetRefused(tap.id)}>
                   {tap.isKept ? 'I have read it' : 'I have told the shop'}
                 </button>
@@ -71,22 +71,22 @@ export function WaitingTaps() {
             ))}
           </ul>
           {shopPhone ? (
-            <a href={`tel:${shopPhone}`} className={`${mainButton} inline-flex w-full items-center justify-center gap-2`}>
-              <Phone className="h-4 w-4" aria-hidden />
+            <a href={`tel:${shopPhone}`} className={`${mainButton} w-full`}>
+              <Phone className="h-5 w-5" aria-hidden />
               Call the shop
             </a>
           ) : null}
         </section>
       ) : null}
 
-      <section className="space-y-3 rounded-lg bg-white p-4 shadow-soft" aria-label="Waiting">
-        <h2 className="text-lg font-bold text-ironman-navy">{waiting.length ? `${waiting.length} ${waiting.length === 1 ? 'step waits' : 'steps wait'} on this phone` : 'Everything is sent'}</h2>
+      <section className="card space-y-3 p-5" aria-label="Waiting">
+        <h2 className="heading">{waiting.length ? `${waiting.length} ${waiting.length === 1 ? 'step waits' : 'steps wait'} on this phone` : 'Everything is sent'}</h2>
         {waiting.length ? (
           <>
-            <p className="text-gray-700">You can go on with your visits. The steps stay on this phone, also when it is switched off. They are sent by themselves as soon as there is internet and this app is open.</p>
-            <ul className="space-y-3">
+            <p>You can go on with your visits. The steps stay on this phone, also when it is switched off. They are sent by themselves as soon as there is internet and this app is open.</p>
+            <ul className="lines">
               {waiting.map((tap) => (
-                <li key={tap.id} className="rounded-lg border border-ironman-navy-100 p-3">
+                <li key={tap.id} className="py-3">
                   <Tap tap={tap} />
                 </li>
               ))}
@@ -104,14 +104,14 @@ export function WaitingTaps() {
 function Tap({ tap }: { tap: SavedTap }) {
   const cash = Number(tap.body.cash ?? 0)
   return (
-    <p className="text-gray-700">
-      <span className="flex justify-between gap-3 text-lg font-bold text-ironman-navy">
+    <p>
+      <span className="flex justify-between gap-3 heading">
         <span>{words[tap.action]}</span>
         <span>{clockText(tap.doneAt)}</span>
       </span>
       {tap.label}
       {tap.action === 'count' ? `, bag ${String(tap.body.bagNumber)}` : ''}
-      {cash > 0 ? <strong className="block text-ironman-navy">{formatBdt(cash)} in cash</strong> : null}
+      {cash > 0 ? <strong className="block">{formatBdt(cash)} in cash</strong> : null}
     </p>
   )
 }

@@ -23,8 +23,8 @@ export function TellFinding({ note, phone, onTold }: { note: PieceNote; phone: s
   }
 
   return (
-    <div className="mt-2 rounded-lg bg-yellow-50 p-3">
-      <p className="font-semibold text-ironman-navy">{phone ? `Please call the customer: ${localPhone(phone)}` : 'Please talk to the customer.'}</p>
+    <div className="note-warn mt-2">
+      <p className="font-bold">{phone ? `Please call the customer: ${localPhone(phone)}` : 'Please talk to the customer.'}</p>
       <p>The customer does not see it yet.</p>
       {onTold ? (
         <div className="mt-2 flex flex-wrap gap-2">
@@ -38,7 +38,7 @@ export function TellFinding({ note, phone, onTold }: { note: PieceNote; phone: s
       ) : null}
       {told !== null ? (
         <Dialog title={told ? 'What did you tell the customer?' : 'Why is there nothing to tell?'} save={busy ? 'Saving…' : 'Save'} busy={busy || !words.trim()} onSubmit={save} onClose={() => setTold(null)}>
-          <p className="text-gray-700">{told ? 'The customer reads these words on the page of the order and sees the photos of this piece.' : 'Only the office reads this.'}</p>
+          <p>{told ? 'The customer reads these words on the page of the order and sees the photos of this piece.' : 'Only the office reads this.'}</p>
           <Field label={told ? 'In your words, for example: a small tear, we sew it for free' : 'Reason'}>
             <textarea className={inputStyle} rows={3} required maxLength={500} value={words} onChange={(event) => setWords(event.target.value)} />
           </Field>

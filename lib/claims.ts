@@ -28,6 +28,8 @@ type ProblemKind = {
   href: (orderId: string | null) => string
   /** Who has to do something, if it is not the person that the backend names. */
   who?: (problem: Problem) => string
+  /** The line above the list says already who does it. */
+  oneDoesIt?: boolean
 }
 
 const orderPage = (id: string | null) => (id ? `/admin/orders/${id}` : '/admin/orders')
@@ -47,8 +49,8 @@ export const problemKinds: Record<string, ProblemKind> = {
   asks_pay_later: { title: 'May pay later?', todo: 'The owner answers', href: orderPage },
   customer_to_call: { title: 'Customer to call', todo: 'No message has reached this customer', href: () => '/admin/messages' },
   message_not_sent: { title: 'Message not sent', todo: 'Tell the customer by phone', href: () => '/admin/messages' },
-  compensation_to_pay: { title: 'Decided, not paid yet', todo: 'The accounts admin pays it', href: orderPage, who: () => 'Accounts admin' },
-  money_to_give_back: { title: 'Money to give back', todo: 'The accounts admin pays it', href: orderPage, who: () => 'Accounts admin' },
+  compensation_to_pay: { title: 'Decided, not paid yet', todo: 'The accounts admin pays it', href: orderPage, oneDoesIt: true },
+  money_to_give_back: { title: 'Money to give back', todo: 'The accounts admin pays it', href: orderPage, oneDoesIt: true },
   cash_difference: { title: 'Money of an evening does not match', todo: 'The accounts admin writes down why', href: () => '/admin/problems' },
   cash_to_check: { title: 'Payment that did not fit', todo: 'The accounts admin looks at it', href: orderPage },
   cut_to_decide: { title: 'Cut from a pay', todo: 'The owner decides', href: () => '/admin/problems' },

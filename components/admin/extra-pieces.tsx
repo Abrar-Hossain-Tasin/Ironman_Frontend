@@ -33,28 +33,28 @@ export function ExtraPieces({ order, onAnswered }: { order: OrderResponse; onAns
   }
 
   return (
-    <section className="mt-3 rounded-lg border border-yellow-300 bg-yellow-50 p-4" aria-label="More than at the door">
-      <h3 className="font-bold text-ironman-navy">{pieces(order.waitingPieces)} more than at the door</h3>
-      <ul className="mt-1 text-sm text-gray-700">
+    <section className="note-warn mt-3 p-4" aria-label="More than at the door">
+      <h3 className="font-bold">{pieces(order.waitingPieces)} more than at the door</h3>
+      <ul className="mt-1 text-sm text-muted">
         {extras.lines.map((line) => (
           <li key={`${line.clothing}-${line.service}`}>
             {line.quantity} × {line.clothing}, {line.service}, {formatBdt(line.unitPrice)} each
           </li>
         ))}
       </ul>
-      <p className="mt-2 text-sm text-gray-700">
+      <p className="mt-2 text-sm text-muted">
         Call{' '}
-        <a href={`tel:${order.customer.phone}`} className="font-semibold text-ironman-red">
+        <a href={`tel:${order.customer.phone}`} className="link">
           {localPhone(order.customer.phone)}
         </a>
-        . With {order.waitingPieces === 1 ? 'it' : 'them'} the total is <strong className="text-ironman-navy">{formatBdt(total)}</strong>, now it is {formatBdt(order.totalAmount)}. The work waits for the answer.
+        . With {order.waitingPieces === 1 ? 'it' : 'them'} the total is <strong>{formatBdt(total)}</strong>, now it is {formatBdt(order.totalAmount)}. The work waits for the answer.
       </p>
       <div className="mt-3 max-w-xs">
         <Field label="Who gave the answer?">
           <input className={inputStyle} value={name} maxLength={120} onChange={(event) => setName(event.target.value)} />
         </Field>
       </div>
-      <div className="mt-3 flex flex-wrap gap-2">
+      <div className="mt-3 flex flex-wrap gap-3">
         <button type="button" className={mainButton} disabled={busy || !name.trim()} onClick={() => answer(true)}>
           Yes, {formatBdt(total)}
         </button>

@@ -3,7 +3,7 @@ import { AllPlaces } from '@/components/shop/all-places'
 
 export default function AdminPiecesPage() {
   return (
-    <PortalShell title="All pieces" subtitle="Where everything is" right="SEE_PLACES">
+    <PortalShell title="All pieces" right="SEE_PLACES">
       <AllPlaces />
     </PortalShell>
   )

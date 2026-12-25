@@ -3,7 +3,7 @@ import { WaitingTaps } from '@/components/delivery/waiting-taps'
 
 export default function WaitingPage() {
   return (
-    <PortalShell title="Waiting to be sent" subtitle="Delivery" right="DELIVER">
+    <PortalShell title="Waiting to be sent" right="DELIVER" back="/delivery/dashboard">
       <WaitingTaps />
     </PortalShell>
   )

@@ -28,13 +28,13 @@ export function OrderNotes({ orderId, canWrite }: { orderId: string; canWrite: b
   }
 
   return (
-    <section className="rounded-lg border border-ironman-navy-100 bg-white p-5 shadow-soft">
-      <h2 className="font-bold text-ironman-navy">Notes of the office</h2>
-      <ul className="mt-2 space-y-2 text-sm text-gray-700">
+    <section className="card p-5 sm:p-6">
+      <h2 className="heading">Notes of the office</h2>
+      <ul className="mt-2 space-y-2 text-sm text-muted">
         {notes.map((note, index) => (
-          <li key={index} className="rounded-lg bg-ironman-navy-50 px-3 py-2">
+          <li key={index} className="well px-3 py-2">
             <p className="whitespace-pre-line" translate="no">{note.body}</p>
-            <p className="mt-1 text-xs text-gray-600">
+            <p className="mt-1 text-xs text-muted">
               {note.writtenBy}, {momentText(note.createdAt)}
             </p>
           </li>
@@ -48,7 +48,7 @@ export function OrderNotes({ orderId, canWrite }: { orderId: string; canWrite: b
           </button>
         </form>
       ) : notes.length ? null : (
-        <p className="mt-2 text-sm text-gray-600">No notes.</p>
+        <p className="mt-2 text-sm text-muted">No notes.</p>
       )}
     </section>
   )

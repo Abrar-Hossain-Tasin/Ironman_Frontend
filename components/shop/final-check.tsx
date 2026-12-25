@@ -40,22 +40,22 @@ export function FinalCheck() {
   }, [load])
   useRefresh(load, 20)
 
-  if (!orders) return error ? <p className="font-semibold text-ironman-red">{error}</p> : <TableSkeleton rows={4} />
+  if (!orders) return error ? <p className="note-bad font-bold">{error}</p> : <TableSkeleton rows={4} />
 
   return (
-    <section aria-label="Final check" className="space-y-4">
+    <section aria-label="Final check" className="space-y-5">
       <SinglePieces only="final_check" title="Come after the parcel" onChanged={() => void load()} />
-      {orders.length === 0 ? <p className="rounded-lg bg-white p-5 font-semibold text-ironman-navy shadow-soft">Nothing waits for the final check.</p> : null}
+      {orders.length === 0 ? <p className="card p-5 font-bold">Nothing waits for the final check.</p> : null}
       {orders.map((order) => (
-        <article key={order.orderId} className="rounded-lg border border-ironman-navy-100 bg-white p-4 shadow-soft" aria-label={order.orderNumber}>
+        <article key={order.orderId} className="card p-5" aria-label={order.orderNumber}>
           <OrderHeading order={order} />
           <StopNote order={order} />
-          {order.specialInstructions ? <p className="mt-2 rounded-lg bg-yellow-50 px-3 py-2 text-sm text-gray-700">“{order.specialInstructions}”</p> : null}
+          {order.specialInstructions ? <p className="note-warn mt-2 text-sm">“{order.specialInstructions}”</p> : null}
           {order.parts.map((part) =>
             part.step === 'final_check' ? (
               <PartCheck key={part.id} order={order} part={part} isOnly={order.parts.length === 1} onChanged={load} />
             ) : (
-              <div key={part.id} className="mt-4 flex flex-wrap items-center justify-between gap-2 rounded-lg bg-gray-100 px-3 py-3 text-gray-700">
+              <div key={part.id} className="well mt-4 flex flex-wrap items-center justify-between gap-2 px-4 py-3">
                 <p>
                   <strong>{partNames[part.kind]}</strong>, {pieces(part.lines.flatMap(here).length)}
                 </p>
@@ -117,7 +117,7 @@ function PartCheck({ order, part, isOnly, onChanged }: PartCheckProps) {
 
   return (
     <div className="mt-4">
-      {isOnly ? null : <h4 className="font-bold text-ironman-navy">{partNames[part.kind]}</h4>}
+      {isOnly ? null : <h4 className="font-bold">{partNames[part.kind]}</h4>}
       <ul className="space-y-4">
         {part.lines.map((line) => {
           const now = together(line)
@@ -127,14 +127,14 @@ function PartCheck({ order, part, isOnly, onChanged }: PartCheckProps) {
           const name = `${line.clothing}, ${line.service}`
           return (
             <li key={line.itemId}>
-              <p className="text-gray-700">
-                <strong className="text-ironman-navy">
+              <p>
+                <strong>
                   {now.length} × {line.clothing}
                 </strong>
                 , {line.service} <FinishPicture finish={line.finish} />
                 {line.notes ? <span className="block">“{line.notes}”</span> : null}
               </p>
-              <div className="mt-2 flex flex-wrap gap-2">
+              <div className="mt-2 flex flex-wrap gap-3">
                 {now.map((piece, index) => {
                   const there = isThere(piece.id)
                   return (
@@ -144,7 +144,7 @@ function PartCheck({ order, part, isOnly, onChanged }: PartCheckProps) {
                       aria-pressed={there}
                       aria-label={`${name}, ${piece.tag ? `tag ${piece.tag}` : `piece ${index + 1}`}`}
                       onClick={() => put([piece.id], !there)}
-                      className={cn('focus-ring flex h-16 min-w-16 items-center justify-center gap-1 rounded-lg border-2 px-2 text-2xl font-bold', there ? 'border-green-700 bg-green-700 text-white' : 'border-dashed border-ironman-navy text-ironman-navy')}
+                      className={cn('flex h-16 min-w-16 items-center justify-center gap-1 rounded-btn border-2 px-3 text-2xl font-bold', there ? 'border-good bg-good text-white' : 'border-dashed border-soft-edge shadow-out-sm')}
                     >
                       {there ? <Check className="h-5 w-5" aria-hidden /> : null}
                       {piece.tag ?? index + 1}
@@ -160,23 +160,23 @@ function PartCheck({ order, part, isOnly, onChanged }: PartCheckProps) {
               {special.map(({ piece, name: which }) => (
                 <div key={piece.id} className="mt-1">
                   {isAside(piece) ? (
-                    <p className="font-semibold text-yellow-800">
+                    <p className="font-bold text-warn">
                       {which} {asideText(piece)}.
                     </p>
                   ) : piece.care || piece.marks.length || piece.notes.length || piece.mark ? (
-                    <p className="text-gray-700">
+                    <p>
                       {which}: <PieceWords piece={piece} />
                     </p>
                   ) : null}
                 </div>
               ))}
               {open.length > 0 && arrived.length > 0 ? (
-                <button type="button" className="focus-ring tap-target rounded text-sm font-semibold text-ironman-red" onClick={() => setAsking(line)}>
+                <button type="button" className="btn-text" onClick={() => setAsking(line)}>
                   I cannot find one: {line.clothing}
                 </button>
               ) : null}
               {lost.length ? (
-                <p className="mt-2 flex flex-wrap items-center gap-2 font-semibold text-ironman-red">
+                <p className="mt-2 flex flex-wrap items-center gap-2 font-bold text-ironman-red-dark">
                   {lost.length} missing
                   <button type="button" disabled={busy} className={plainButton} onClick={() => report(lost[0].id, 'found')}>
                     One is found
@@ -187,11 +187,11 @@ function PartCheck({ order, part, isOnly, onChanged }: PartCheckProps) {
           )
         })}
       </ul>
-      <div className="mt-4 flex flex-wrap items-center justify-between gap-3 border-t border-ironman-navy-100 pt-3">
-        <p className={cn('text-lg font-bold', isComplete ? 'text-green-700' : 'text-ironman-navy')}>
+      <div className="mt-4 flex flex-wrap items-center justify-between gap-3 border-t border-soft-line pt-3">
+        <p className={cn('text-lg font-bold', isComplete && 'text-good')}>
           {arrived.length} of {pieces(all.length + away)}
         </p>
-        <div className="flex flex-wrap justify-end gap-2">
+        <div className="grid w-full grid-cols-2 gap-3 sm:flex sm:w-auto sm:flex-wrap sm:justify-end">
           <button type="button" className={plainButton} aria-label={`Photos and notes: ${order.orderNumber}`} onClick={() => setIsLooking(true)}>
             Photos and notes
           </button>
@@ -203,7 +203,7 @@ function PartCheck({ order, part, isOnly, onChanged }: PartCheckProps) {
               Not ready, save
             </button>
           ) : null}
-          <button type="button" className={mainButton} disabled={busy || !isComplete} aria-label={`Ready: ${order.orderNumber}${isOnly ? '' : `, ${partNames[part.kind]}`}`} onClick={() => save(true)}>
+          <button type="button" className={cn(mainButton, !(isChanged && !isComplete) && 'col-span-2')} disabled={busy || !isComplete} aria-label={`Ready: ${order.orderNumber}${isOnly ? '' : `, ${partNames[part.kind]}`}`} onClick={() => save(true)}>
             Ready
           </button>
         </div>
@@ -217,10 +217,10 @@ function PartCheck({ order, part, isOnly, onChanged }: PartCheckProps) {
       ) : null}
       {asking ? (
         <Modal title="A piece is missing" onClose={() => setAsking(null)}>
-          <p className="text-gray-700">
+          <p>
             1 × {asking.clothing}, {asking.service}, of {order.orderNumber}. The office, the owner and the customer get a message now, and the other pieces can go on. The customer pays for it only when it is found.
           </p>
-          <div className="mt-4 flex justify-end gap-2">
+          <div className="mt-5 flex flex-wrap justify-end gap-3">
             <button type="button" className={plainButton} onClick={() => setAsking(null)}>
               I look again
             </button>

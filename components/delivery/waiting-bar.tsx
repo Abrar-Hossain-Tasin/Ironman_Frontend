@@ -29,10 +29,11 @@ export function WaitingBar({ userId }: { userId: string }) {
     }
   }, [userId])
 
-  if (pathname === HERE || waiting + refused === 0) return null
+  // In the app every address ends with a slash
+  if (pathname?.startsWith(HERE) || waiting + refused === 0) return null
   return (
-    <Link href={HERE} className={`focus-ring block px-4 py-3 text-center font-semibold ${refused ? 'bg-ironman-red text-white' : 'bg-yellow-100 text-ironman-navy'}`}>
-      {refused ? `${refused} ${refused === 1 ? 'step' : 'steps'} did not fit. Please look here.` : `No internet: ${waiting} ${waiting === 1 ? 'step waits' : 'steps wait'} on this phone.`}
+    <Link href={HERE} className={`mb-5 block text-center font-bold ${refused ? 'note-bad' : 'note-warn'}`}>
+      {refused ? `${refused} ${refused === 1 ? 'step' : 'steps'} did not fit. Please look here.` : `${waiting} ${waiting === 1 ? 'step waits' : 'steps wait'} on this phone until the internet is back.`}
     </Link>
   )
 }

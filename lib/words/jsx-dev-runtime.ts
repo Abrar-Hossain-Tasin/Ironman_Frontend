@@ -7,5 +7,5 @@ export { Fragment }
 
 export function jsxDEV(type: ElementType, props: Record<string, unknown>, key: Key | undefined, many: boolean, source?: JSXSource, self?: unknown) {
   const [what, given] = spoken(type, props)
-  return plain(what as ElementType, given, key, what === type && many, source, self)
+  return plain(what as ElementType, given, key, many, source, self)
 }

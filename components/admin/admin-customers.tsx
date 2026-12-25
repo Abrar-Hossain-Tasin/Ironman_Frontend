@@ -2,165 +2,88 @@
 
 import Link from 'next/link'
 import { useEffect, useState } from 'react'
-import { AlertOctagon, ChevronLeft, ChevronRight, Search } from 'lucide-react'
-import { toast } from '@/lib/toast'
+import { Field, inputStyle } from '@/components/ui/form'
+import { Pager } from '@/components/ui/pager'
 import { TableSkeleton } from '@/components/ui/skeleton'
+import { Badge } from '@/components/ui/status-badge'
 import { apiFetch } from '@/lib/api'
-import { useAuthStore } from '@/lib/auth-store'
+import { dayOf, dayText } from '@/lib/days'
 import { formatBdt, localPhone } from '@/lib/utils'
 import type { CustomerListResponse } from '@/types'
 
-const PAGE_SIZE = 25
-
 export function AdminCustomers() {
-  const token = useAuthStore((state) => state.accessToken)
-  const [data, setData] = useState<CustomerListResponse | null>(null)
-  const [loading, setLoading] = useState(false)
+  const [words, setWords] = useState('')
+  const [place, setPlace] = useState({ words: '', page: 0 })
+  const [found, setFound] = useState<CustomerListResponse | null>(null)
+  const [busy, setBusy] = useState(false)
   const [error, setError] = useState<string | null>(null)
-  const [search, setSearch] = useState('')
-  const [debouncedSearch, setDebouncedSearch] = useState('')
-  const [page, setPage] = useState(0)
-
-  // Debounce text input — every keystroke hitting the API was the old pain.
-  useEffect(() => {
-    const handle = window.setTimeout(() => setDebouncedSearch(search.trim()), 300)
-    return () => window.clearTimeout(handle)
-  }, [search])
-
-  // Search changes → bounce back to page 0.
-  useEffect(() => {
-    setPage(0)
-  }, [debouncedSearch])
+  // Other words begin at the first page again
+  const page = place.words === words ? place.page : 0
 
   useEffect(() => {
-    if (!token) return
-    let cancelled = false
-    setLoading(true)
-    setError(null)
-    const params = new URLSearchParams({ page: String(page), size: String(PAGE_SIZE) })
-    if (debouncedSearch) params.set('q', debouncedSearch)
-    apiFetch<CustomerListResponse>(`/admin/customers?${params.toString()}`, { token })
-      .then((res) => {
-        if (!cancelled) setData(res)
-      })
-      .catch((err) => {
-        if (!cancelled) setError(err instanceof Error ? err.message : 'Could not load customers')
-      })
-      .finally(() => {
-        if (!cancelled) setLoading(false)
-      })
+    let old = false
+    setBusy(true)
+    const wanted = new URLSearchParams({ page: String(page), size: '25' })
+    if (words.trim()) wanted.set('q', words.trim())
+    // While somebody types, only the last word is asked for
+    const timer = window.setTimeout(() => {
+      apiFetch<CustomerListResponse>(`/admin/customers?${wanted.toString()}`)
+        .then((next) => {
+          if (old) return
+          setFound(next)
+          setError(null)
+        })
+        .catch((err) => !old && setError(err instanceof Error ? err.message : 'Could not load customers'))
+        .finally(() => !old && setBusy(false))
+    }, 200)
     return () => {
-      cancelled = true
+      old = true
+      window.clearTimeout(timer)
     }
-  }, [token, debouncedSearch, page])
-
-  useEffect(() => {
-    if (error) toast.error(error)
-  }, [error])
-
-  const rows = data?.content ?? []
-  const totalPages = data?.totalPages ?? 1
-  const totalElements = data?.totalElements ?? 0
+  }, [words, page])
 
   return (
     <>
-      <div className="mb-4 grid gap-3 md:grid-cols-3">
-        <label className="relative md:col-span-2 block">
-          <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-gray-400" aria-hidden />
-          <input
-            value={search}
-            onChange={(event) => setSearch(event.target.value)}
-            placeholder="Search by name, email, or phone"
-            className="tap-target w-full rounded-lg border border-ironman-navy-100 bg-white pl-9 pr-3 py-2 focus-ring"
-          />
-        </label>
-        <p className="self-center text-xs text-gray-500">
-          {totalElements} customer{totalElements === 1 ? '' : 's'} total
-        </p>
+      <div className="mb-5 max-w-xl">
+        <Field label="Name, email or phone number">
+          <input type="search" className={inputStyle} value={words} onChange={(event) => setWords(event.target.value)} />
+        </Field>
       </div>
-
-      {loading && rows.length === 0 ? (
-        <TableSkeleton rows={8} />
-      ) : rows.length === 0 ? (
-        <p className="rounded-lg bg-white p-5 text-sm text-gray-600 shadow-soft">
-          {debouncedSearch ? 'No customers match that search.' : 'No customers yet.'}
-        </p>
+      {error ? <p className="note-bad mb-4 font-bold">{error}</p> : null}
+      {!found ? (
+        error ? null : <TableSkeleton rows={8} />
+      ) : !found.content.length ? (
+        <p className="card p-6 font-bold">{words.trim() ? 'No customers match that search.' : 'No customers yet.'}</p>
       ) : (
         <>
-          <div className="overflow-hidden rounded-lg border border-ironman-navy-100 bg-white shadow-soft">
-            <table className="w-full text-sm">
-              <thead className="bg-ironman-navy-50 text-left text-xs uppercase text-gray-600">
-                <tr>
-                  <th className="px-3 py-2">Customer</th>
-                  <th className="px-3 py-2">Contact</th>
-                  <th className="px-3 py-2 text-right">Orders</th>
-                  <th className="px-3 py-2 text-right">Ordered for</th>
-                  <th className="px-3 py-2 text-right">Issues</th>
-                  <th className="px-3 py-2">Last order</th>
-                </tr>
-              </thead>
-              <tbody>
-                {rows.map((row) => (
-                  <tr key={row.id} className="border-t border-ironman-navy-100">
-                    <td className="px-3 py-2">
-                      <Link href={`/admin/customers/${row.id}`} className="font-bold text-ironman-red hover:underline">
-                        {row.fullName}
-                      </Link>
-                      {!row.active ? (
-                        <span className="ml-2 rounded-full bg-gray-100 px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-gray-600">
-                          Inactive
-                        </span>
-                      ) : null}
-                    </td>
-                    <td className="px-3 py-2 text-xs text-gray-600">
-                      {localPhone(row.phone)}
-                      <br />
-                      {row.email}
-                    </td>
-                    <td className="px-3 py-2 text-right">{row.orderCount}</td>
-                    <td className="px-3 py-2 text-right font-semibold">{formatBdt(Number(row.totalSpent))}</td>
-                    <td className="px-3 py-2 text-right">
-                      {row.openIssues > 0 ? (
-                        <span className="inline-flex items-center gap-1 rounded-full bg-ironman-red-50 px-2 py-0.5 text-xs font-bold text-ironman-red">
-                          <AlertOctagon className="h-3 w-3" aria-hidden />
-                          {row.openIssues}
-                        </span>
-                      ) : (
-                        <span className="text-gray-400">—</span>
-                      )}
-                    </td>
-                    <td className="px-3 py-2 text-xs text-gray-600">
-                      {row.lastOrderAt ? new Date(row.lastOrderAt).toLocaleDateString() : '—'}
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-
-          <nav className="mt-4 flex flex-wrap items-center justify-between gap-3 text-sm" aria-label="Pagination">
-            <p className="text-gray-500">
-              Page {page + 1} of {totalPages}
-            </p>
-            <div className="flex items-center gap-2">
-              <button
-                type="button"
-                disabled={page === 0 || loading}
-                onClick={() => setPage((p) => Math.max(0, p - 1))}
-                className="focus-ring inline-flex items-center gap-1 rounded-lg border border-ironman-navy-100 bg-white px-3 py-1.5 font-semibold text-ironman-navy disabled:opacity-50"
-              >
-                <ChevronLeft className="h-4 w-4" aria-hidden /> Prev
-              </button>
-              <button
-                type="button"
-                disabled={page + 1 >= totalPages || loading}
-                onClick={() => setPage((p) => p + 1)}
-                className="focus-ring inline-flex items-center gap-1 rounded-lg border border-ironman-navy-100 bg-white px-3 py-1.5 font-semibold text-ironman-navy disabled:opacity-50"
-              >
-                Next <ChevronRight className="h-4 w-4" aria-hidden />
-              </button>
-            </div>
-          </nav>
+          <ul className="card lines overflow-hidden">
+            {found.content.map((person) => (
+              <li key={person.id}>
+                <Link href={`/admin/customers/${person.id}`} className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-4 gap-y-1 px-5 py-4 hover:bg-white/40 md:grid-cols-[1.4fr_1fr_1fr_auto]">
+                  <span className="min-w-0">
+                    <span className="block truncate font-bold" translate="no">
+                      {person.fullName}
+                    </span>
+                    <span className="block truncate text-sm text-muted" translate="no">
+                      {[localPhone(person.phone), person.email].filter(Boolean).join(', ')}
+                    </span>
+                  </span>
+                  <span className="text-right font-bold md:order-last">{formatBdt(person.totalSpent)}</span>
+                  <span className="text-sm text-muted">
+                    {person.orderCount === 1 ? '1 order' : `${person.orderCount} orders`}
+                    {person.lastOrderAt ? <span className="block">Last on {dayText(dayOf(person.lastOrderAt), false)}</span> : null}
+                  </span>
+                  <span className="flex flex-wrap justify-end gap-2 md:justify-start">
+                    {person.openIssues ? <Badge label={person.openIssues === 1 ? '1 open report' : `${person.openIssues} open reports`} tone="red" /> : null}
+                    {person.active ? null : <Badge label="Switched off" tone="gray" />}
+                  </span>
+                </Link>
+              </li>
+            ))}
+          </ul>
+          <Pager page={page} totalPages={found.totalPages} busy={busy} onPage={(next) => setPlace({ words, page: next })}>
+            {found.totalElements === 1 ? '1 customer' : `${found.totalElements} customers`}
+          </Pager>
         </>
       )}
     </>

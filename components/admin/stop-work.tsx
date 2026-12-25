@@ -24,12 +24,12 @@ export function StopWork({ order, onChanged }: { order: OrderResponse; onChanged
 
   return (
     <>
-      <button type="button" onClick={() => setOpen(true)} className={`${plainButton} border-ironman-red text-ironman-red`}>
+      <button type="button" onClick={() => setOpen(true)} className={`${plainButton} border-ironman-red text-ironman-red-dark`}>
         Stop the work
       </button>
       {open ? (
         <Dialog title={`Stop ${order.orderNumber}?`} save={busy ? 'Stopping…' : 'Stop the work'} busy={busy || !reason.trim()} onSubmit={stop} onClose={() => setOpen(false)}>
-          <p className="text-gray-700">
+          <p>
             The shop does nothing more and counts what is finished. The customer pays for the finished work and for the pickup and the return. It is cancelled only after their yes to the cost. As long as they think about it, the order stays on the list of problems.
           </p>
           <ReasonField value={reason} onChange={setReason} often={['The customer called and cancels', 'Needs the clothes today']} label="Reason" />

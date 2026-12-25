@@ -14,10 +14,10 @@ const places: Record<string, string> = {
 export function MissingPieces({ order }: { order: OrderResponse }) {
   if (order.missingPieces.length === 0) return null
   return (
-    <ul className="mt-2 space-y-1 rounded-lg bg-ironman-red-50 px-3 py-2 text-sm text-gray-700">
+    <ul className="note-bad mt-2 space-y-1 text-sm">
       {order.missingPieces.map((piece, index) => (
         <li key={index}>
-          <strong className="text-ironman-navy">
+          <strong>
             Missing: 1 × {piece.clothing}, {piece.service}.
           </strong>{' '}
           We are looking for it since {momentText(piece.since)}.

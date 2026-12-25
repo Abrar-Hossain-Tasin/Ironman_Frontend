@@ -7,6 +7,8 @@ const root = resolve(import.meta.dirname, '..')
 const res = join(root, 'android/app/src/main/res')
 const logo = join(root, 'public/Ironman-logo.png')
 const white = { r: 255, g: 255, b: 255, alpha: 1 }
+// The same as in android/app/src/main/res/values/colors.xml
+const page = { r: 230, g: 234, b: 245, alpha: 1 }
 const clear = { r: 255, g: 255, b: 255, alpha: 0 }
 const sizes = { mdpi: 48, hdpi: 72, xhdpi: 96, xxhdpi: 144, xxxhdpi: 192 }
 
@@ -30,5 +32,5 @@ for (const [name, size] of Object.entries(sizes)) {
 for (const folder of readdirSync(res).filter((name) => /^drawable(-(land|port)-\w+)?$/.test(name))) {
   const file = join(res, folder, 'splash.png')
   const { width, height } = await sharp(file).metadata()
-  await picture(logo, width, height, 0.6, white, file)
+  await picture(logo, width, height, 0.6, page, file)
 }

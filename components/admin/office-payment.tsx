@@ -23,13 +23,13 @@ export function OfficePayment({ order, onChanged }: OfficePaymentProps) {
 
   return (
     <>
-      {order.payLater ? <p className="mt-3 rounded-lg bg-yellow-50 px-3 py-2 text-sm text-gray-700">May pay later: “{order.payLater}”</p> : null}
+      {order.payLater ? <p className="note-warn mt-3 text-sm">May pay later: “{order.payLater}”</p> : null}
       {asked && !order.payLater ? (
-        <p className="mt-3 rounded-lg bg-yellow-50 px-3 py-2 text-sm text-gray-700">
+        <p className="note-warn mt-3 text-sm">
           {asked.by} asks: “{asked.question}”, {momentText(asked.at)}. {asked.answer === false ? 'The owner says no.' : 'The owner has not answered yet.'}
         </p>
       ) : null}
-      <div className="mt-3 flex flex-wrap gap-2">
+      <div className="mt-3 flex flex-wrap gap-3">
         {checksPayments && order.money.due > 0 && order.status !== 'cancelled' ? (
           <button type="button" className={plainButton} onClick={() => setOpen('payment')}>
             Write down a payment
@@ -79,7 +79,7 @@ function PaymentDialog({ order, onChanged, onClose }: DialogProps) {
 
   return (
     <Dialog title={`Payment for ${order.orderNumber}`} save={busy ? 'Saving…' : 'Save'} busy={busy} onSubmit={save} onClose={onClose}>
-      <p className="text-sm text-gray-700">Only for cash that was paid in the shop, or a bKash number that the customer told you. What a delivery man takes, he writes down himself.</p>
+      <p className="text-sm text-muted">Only for cash that was paid in the shop, or a bKash number that the customer told you. What a delivery man takes, he writes down himself.</p>
       <Field label="How">
         <select className={inputStyle} value={method} onChange={(event) => setMethod(event.target.value as PaidWith)}>
           <option value="cash">Cash, in the shop</option>
@@ -119,7 +119,7 @@ function AskDialog({ order, onChanged, onClose }: DialogProps) {
 
   return (
     <Dialog title="Ask the owner" save={busy ? 'Sending…' : 'Send'} busy={busy || !question.trim()} onSubmit={save} onClose={onClose}>
-      <p className="text-sm text-gray-700">{formatBdt(order.money.due)} are due. The owner answers on the phone.</p>
+      <p className="text-sm text-muted">{formatBdt(order.money.due)} are due. The owner answers on the phone.</p>
       <ReasonField value={question} onChange={setQuestion} often={['Pays at the end of the month', 'Has no money at home today']} label="Why later?" />
     </Dialog>
   )
@@ -140,7 +140,7 @@ function LaterDialog({ order, onChanged, onClose }: DialogProps) {
 
   return (
     <Dialog title={allowed ? 'Let the customer pay later?' : 'Pay at the door again?'} save={busy ? 'Saving…' : 'Yes'} busy={busy} onSubmit={save} onClose={onClose}>
-      <p className="text-sm text-gray-700">
+      <p className="text-sm text-muted">
         {allowed ? `The delivery man hands over the parcel although ${formatBdt(order.money.due)} are due. The order stays open until it is paid.` : 'The parcel is handed over only for the whole amount.'}
       </p>
       <ReasonField value={reason} onChange={setReason} often={allowed ? ['A regular customer', 'Pays at the end of the month'] : ['Changed my mind']} label="Reason, the office reads it" />

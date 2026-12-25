@@ -13,6 +13,7 @@ import { ItemLines } from '@/components/orders/item-lines'
 import { MissedVisits } from '@/components/orders/missed-visits'
 import { MissingPieces } from '@/components/orders/missing-pieces'
 import { MoveVisits } from '@/components/orders/move-visits'
+import { OrderTrack } from '@/components/orders/order-track'
 import { PieceNotes } from '@/components/orders/piece-notes'
 import { PaymentPanel } from '@/components/orders/payment-panel'
 import { StoppedWork } from '@/components/orders/stopped-work'
@@ -33,7 +34,7 @@ import { useRefresh } from '@/lib/use-refresh'
 import { localPhone } from '@/lib/utils'
 import type { OrderResponse, ShopNumbersResponse, TrackingEvent } from '@/types'
 
-const card = 'rounded-lg border border-ironman-navy-100 bg-white p-5 shadow-soft'
+const card = 'card p-5 sm:p-6'
 
 /** The office stops the work, because the shop has to put down the iron at once. */
 function CallToCancel() {
@@ -42,10 +43,10 @@ function CallToCancel() {
     apiFetch<ShopNumbersResponse>(endpoints.shopNumbers).then((numbers) => setPhone(numbers.shopPhone), () => {})
   }, [])
   return (
-    <p className="mt-3 text-sm text-gray-700">
+    <p className="mt-3 text-sm text-muted">
       Do you want to cancel now? Please call us{phone ? ': ' : '. '}
       {phone ? (
-        <a href={`tel:${phone}`} className="font-semibold text-ironman-red">
+        <a href={`tel:${phone}`} className="link">
           {localPhone(phone)}
         </a>
       ) : null}
@@ -89,7 +90,7 @@ export function CustomerOrderDetail({ id }: { id: string }) {
   }, [load])
   useRefresh(load, 30, !moving)
 
-  if (!order) return error ? <p className={`${card} font-semibold text-ironman-red`}>{error}</p> : <DetailSkeleton />
+  if (!order) return error ? <p className="note-bad font-bold">{error}</p> : <DetailSkeleton />
 
   const cancelled = order.status === 'cancelled'
   const isBack = order.status === 'delivered' || order.status === 'closed'
@@ -102,8 +103,8 @@ export function CustomerOrderDetail({ id }: { id: string }) {
         <section className={card}>
           <div className="flex flex-wrap items-start justify-between gap-3">
             <div>
-              <h2 className="text-xl font-bold text-ironman-navy">{order.orderNumber}</h2>
-              <p className="mt-1 text-gray-700">
+              <h2 className="text-xl font-bold">{order.orderNumber}</h2>
+              <p className="text-muted">
                 {pieces(order.pieces)}
                 {cancelled || isBack ? '' : `, back on ${dayText(order.promisedDay, false)}`}
               </p>
@@ -111,14 +112,19 @@ export function CustomerOrderDetail({ id }: { id: string }) {
             <StatusBadge status={order.status} />
           </div>
           {cancelled ? (
-            <p className="mt-3 rounded-lg bg-ironman-red-50 px-3 py-2 text-sm font-semibold text-ironman-navy">
+            <p className="note-bad mt-3 text-sm font-bold">
               This order is cancelled. {order.money.paid > 0 ? 'You get your money back.' : 'Nothing has to be paid.'}{order.cancelReason ? ` Reason: ${order.cancelReason}` : ''}
             </p>
           ) : (
-            <div className="mt-4 grid gap-3 sm:grid-cols-2">
-              <VisitCard visit={order.pickup} />
-              <VisitCard visit={order.delivery} />
-            </div>
+            <>
+              <div className="my-4">
+                <OrderTrack status={order.status} />
+              </div>
+              <div className="grid gap-4 sm:grid-cols-2">
+                <VisitCard visit={order.pickup} />
+                <VisitCard visit={order.delivery} other={order.pickup} />
+              </div>
+            </>
           )}
           <StoppedWork order={order} onChanged={savedAt ? undefined : setOrder} />
           <MissedVisits order={order}>
@@ -127,14 +133,14 @@ export function CustomerOrderDetail({ id }: { id: string }) {
             </button>
           </MissedVisits>
           {isWithUs && !order.stopped && !order.canCancel ? <CallToCancel /> : null}
-          <div className="mt-4 flex flex-wrap gap-2">
+          <div className="mt-5 flex flex-wrap gap-3">
             {(order.canMovePickup || order.canMoveDelivery) && !needsNewTime(order) ? (
               <button type="button" onClick={() => setMoving(true)} className={plainButton}>
                 Change time or address
               </button>
             ) : null}
             <OrderCancelPanel order={order} onCancelled={() => void load()} />
-            <Link href={`/customer/orders/new?reorder=${order.id}`} className={`${plainButton} inline-flex items-center gap-2`}>
+            <Link href={`/customer/orders/new?reorder=${order.id}`} className={plainButton}>
               <RefreshCw className="h-4 w-4" aria-hidden />
               Book again
             </Link>
@@ -142,17 +148,17 @@ export function CustomerOrderDetail({ id }: { id: string }) {
         </section>
 
         <section className={card}>
-          <h2 className="font-bold text-ironman-navy">Clothes</h2>
+          <h2 className="heading">Clothes</h2>
           <ItemLines items={order.items} />
           <CountLine order={order} />
           <MissingPieces order={order} />
           <PieceNotes order={order} onChanged={savedAt ? undefined : setOrder} />
           {order.waitingPieces > 0 ? (
-            <p className="mt-2 rounded-lg bg-yellow-50 px-3 py-2 text-sm text-gray-700">
+            <p className="note-warn mt-3 text-sm">
               In your bag {order.waitingPieces === 1 ? 'was 1 piece' : `were ${order.waitingPieces} pieces`} more than we counted at the door. We call you before we do anything with {order.waitingPieces === 1 ? 'it' : 'them'}.
             </p>
           ) : null}
-          {order.specialInstructions ? <p className="mt-2 rounded-lg bg-ironman-navy-50 px-3 py-2 text-sm text-gray-700">“{order.specialInstructions}”</p> : null}
+          {order.specialInstructions ? <p className="well mt-3 px-4 py-3 text-sm">“{order.specialInstructions}”</p> : null}
           <div className="mt-4">
             <Bill
               services={order.servicesTotal}
@@ -173,7 +179,7 @@ export function CustomerOrderDetail({ id }: { id: string }) {
         )}
 
         <ReportPanel order={order} />
-        {isBack ? <OrderReviewPanel order={order} token={null} /> : null}
+        {isBack ? <OrderReviewPanel order={order} /> : null}
       </div>
 
       <div className="space-y-6">

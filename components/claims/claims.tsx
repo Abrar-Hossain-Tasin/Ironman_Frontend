@@ -25,19 +25,18 @@ export function Claims() {
   }, [load])
   useRefresh(load, 60, true)
 
-  if (!issues) return error ? <p className="font-semibold text-ironman-red">{error}</p> : <TableSkeleton rows={4} />
+  if (!issues) return error ? <p className="note-bad font-bold">{error}</p> : <TableSkeleton rows={4} />
   const open = issues.filter((issue) => issue.status === 'open' || issue.status === 'in_review')
   const over = issues.filter((issue) => !open.includes(issue))
   return (
     <div className="space-y-6">
-      <section className="space-y-3" aria-label="Without an answer">
-        <h2 className="text-lg font-bold text-ironman-navy">Without an answer: {open.length}</h2>
+      <section className="space-y-4" aria-label="Without an answer">
+        {open.length ? <h2 className="heading">Without an answer: {open.length}</h2> : <p className="card p-5 font-bold">Every report has its answer.</p>}
         {open.map((issue) => <ClaimCard key={issue.id} issue={issue} onChanged={() => void load()} />)}
-        {open.length ? null : <p className="rounded-lg bg-white p-5 text-gray-700 shadow-soft">Every report has its answer.</p>}
       </section>
       {over.length ? (
-        <section className="space-y-3" aria-label="Answered">
-          <h2 className="text-lg font-bold text-ironman-navy">Answered in the last 60 days</h2>
+        <section className="space-y-4" aria-label="Answered">
+          <h2 className="heading">Answered in the last 60 days</h2>
           {over.map((issue) => <ClaimCard key={issue.id} issue={issue} onChanged={() => void load()} />)}
         </section>
       ) : null}

@@ -29,6 +29,13 @@ const website = {
       ]
     }]
   },
+  /** The first page of each area, and the addresses that the staff pages had before. */
+  async redirects() {
+    return [
+      { source: '/:area(admin|customer|delivery|worker)', destination: '/:area/dashboard', permanent: false },
+      { source: '/:before(washman|ironman-worker)/:rest*', destination: '/worker/dashboard', permanent: false }
+    ]
+  },
   /**
    * With BACKEND_URL the website passes /api/v1 on to the backend, so that both have one web address. Without a web
    * address of the shop this is the only way for iPhones: they refuse the cookie of the sign-in from a second address.

@@ -8,7 +8,7 @@ import { PortalShell } from '@/components/layout/portal-shell'
 /** The app has no server that could make a page for each number, so the number stands behind the question mark. */
 export default function CustomerOrderViewPage() {
   return (
-    <PortalShell title="Your order" subtitle="Customer portal" right="BOOK">
+    <PortalShell title="Your order" right="BOOK" back="/customer/orders">
       <Suspense>
         <ChosenOrder />
       </Suspense>

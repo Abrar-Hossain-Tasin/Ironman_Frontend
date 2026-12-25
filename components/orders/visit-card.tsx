@@ -11,44 +11,54 @@ type VisitCardProps = {
   visit: StopResponse
   /** The office sees who opens the door and how to reach them. */
   forOffice?: boolean
+  /** The other visit of the order. An address stands there only once. */
+  other?: StopResponse
+  /** Stands at the top of the page already. */
+  customerPhone?: string | null
   children?: React.ReactNode
 }
 
 /** A pickup or a return: when, where, and who comes. */
-export function VisitCard({ visit, forOffice = false, children }: VisitCardProps) {
+export function VisitCard({ visit, forOffice = false, other, customerPhone, children }: VisitCardProps) {
   const { place } = visit
+  const isSamePlace = Boolean(place && other?.place && addressText(place) === addressText(other.place))
   return (
-    <article className="rounded-lg border border-ironman-navy-100 p-4" aria-label={stopNames[visit.kind]}>
+    <article className="well p-4" aria-label={stopNames[visit.kind]}>
       <div className="flex flex-wrap items-start justify-between gap-2">
         <div>
-          <h3 className="text-sm font-semibold text-gray-600">
+          <h3 className="label">
             {stopNames[visit.kind]}
             {visit.tripNumber > 1 ? `, trip ${visit.tripNumber}` : ''}
           </h3>
-          <p className="font-bold text-ironman-navy">{visitText(visit)}</p>
+          <p className="font-bold">{visitText(visit)}</p>
         </div>
         <StopBadge state={visit.state} />
       </div>
-      {place ? <p className="mt-2 text-sm text-gray-700">{addressText(place)}</p> : null}
+      {place ? <p className="mt-2 text-sm text-muted">{isSamePlace ? 'At the same address' : addressText(place)}</p> : null}
       {forOffice && place ? (
-        <p className="mt-1 text-sm text-gray-700">
-          {place.contactName},{' '}
-          <a href={`tel:${place.contactPhone}`} className="font-semibold text-ironman-red">
-            {localPhone(place.contactPhone)}
-          </a>
-          . {contactWays[place.contactWay]}.
+        <p className="mt-1 text-sm text-muted">
+          {place.contactPhone === customerPhone ? null : (
+            <>
+              {place.contactName},{' '}
+              <a href={`tel:${place.contactPhone}`} className="link">
+                {localPhone(place.contactPhone)}
+              </a>
+              .{' '}
+            </>
+          )}
+          {contactWays[place.contactWay]}.
         </p>
       ) : null}
-      <p className="mt-2 text-sm text-gray-700">
+      <p className="mt-2 text-sm text-muted">
         {visit.deliveryMan ? `${visit.deliveryMan} ${visit.finishedAt ? 'came' : 'comes'}.` : forOffice ? 'No delivery man has this visit.' : 'We will tell you who comes.'}
       </p>
       {visit.finishedAt ? (
-        <p className="mt-1 text-sm text-gray-700">
+        <p className="mt-1 text-sm text-muted">
           {momentText(visit.finishedAt)}
           {visit.receivedByName ? `, taken by ${visit.receivedByName}` : ''}
         </p>
       ) : null}
-      {visit.charge > 0 ? <p className="mt-1 text-sm font-semibold text-ironman-navy">This extra trip costs {formatBdt(visit.charge)}.</p> : null}
+      {visit.charge > 0 ? <p className="mt-1 text-sm font-bold">This extra trip costs {formatBdt(visit.charge)}.</p> : null}
       {children}
     </article>
   )

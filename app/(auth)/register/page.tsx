@@ -1,2 +1,5 @@
-import { AuthCard } from '@/components/layout/auth-card'
-export default function RegisterPage() { return <AuthCard mode="register" /> }
+import { SignUpView } from '@/components/auth/sign-up-view'
+
+export default function RegisterPage() {
+  return <SignUpView />
+}

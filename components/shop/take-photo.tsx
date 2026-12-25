@@ -47,7 +47,7 @@ export function TakePhoto({ pieceId, name, isNeeded, onTaken }: TakePhotoProps) 
           event.target.value = ''
         }}
       />
-      <button type="button" disabled={busy} className={`${isNeeded ? mainButton : plainButton} inline-flex items-center gap-2`} onClick={() => (unsent ? send(unsent) : input.current?.click())}>
+      <button type="button" disabled={busy} className={isNeeded ? mainButton : plainButton} onClick={() => (unsent ? send(unsent) : input.current?.click())}>
         <Camera className="h-5 w-5" aria-hidden />
         {busy ? 'Sending…' : unsent ? 'Send the photo again' : 'Take a photo'}
       </button>

@@ -1,229 +1,85 @@
-// import type { Config } from 'tailwindcss'
-
-// const config: Config = {
-//   content: [
-//     './app/**/*.{ts,tsx}',
-//     './components/**/*.{ts,tsx}',
-//     './lib/**/*.{ts,tsx}'
-//   ],
-//   theme: {
-//     extend: {
-//       fontFamily: {
-//         sans: ['Inter', 'ui-sans-serif', 'system-ui', 'sans-serif'],
-//         bangla: ['Hind Siliguri', 'Noto Sans Bengali', 'ui-sans-serif', 'system-ui', 'sans-serif']
-//       },
-//       colors: {
-//         ironman: {
-//           navy: '#1B2454',
-//           'navy-50': '#eef0f8',
-//           'navy-100': '#d1d6ec',
-//           red: '#D81B2A',
-//           'red-50': '#fbeaea',
-//           'red-100': '#f5c3c3'
-//         }
-//       },
-//       boxShadow: {
-//         soft: '0 18px 45px rgba(27, 36, 84, 0.10)'
-//       }
-//     }
-//   },
-//   plugins: []
-// }
-
-// export default config
-
-// import type { Config } from 'tailwindcss'
-
-// const config: Config = {
-//   content: [
-//     './app/**/*.{ts,tsx}',
-//     './components/**/*.{ts,tsx}',
-//     './lib/**/*.{ts,tsx}'
-//   ],
-//   theme: {
-//     extend: {
-//       fontFamily: {
-//         sans: ['Cormorant Garamond', 'ui-serif', 'serif'],
-//         display: ['Cormorant Garamond', 'ui-serif', 'serif'],
-//         body: ['DM Sans', 'ui-sans-serif', 'system-ui', 'sans-serif'],
-//         bangla: ['Hind Siliguri', 'Noto Sans Bengali', 'ui-sans-serif', 'system-ui', 'sans-serif'],
-//         mono: ['JetBrains Mono', 'ui-monospace', 'monospace']
-//       },
-//       colors: {
-//         ironman: {
-//           navy: '#1B2454',
-//           'navy-50': '#eef0f8',
-//           'navy-100': '#d1d6ec',
-//           'navy-200': '#a4adda',
-//           'navy-dark': '#0f1530',
-//           red: '#D81B2A',
-//           'red-50': '#fbeaea',
-//           'red-100': '#f5c3c3',
-//           'red-dark': '#a81220',
-//           gold: '#C9A84C',
-//           'gold-light': '#e8c96e'
-//         }
-//       },
-//       boxShadow: {
-//         soft: '0 18px 45px rgba(27, 36, 84, 0.10)',
-//         glow: '0 0 20px rgba(216, 27, 42, 0.5), 0 0 40px rgba(216, 27, 42, 0.25)',
-//         'glow-green': '0 0 15px rgba(34, 197, 94, 0.6), 0 0 30px rgba(34, 197, 94, 0.3)',
-//         'glow-blue': '0 0 15px rgba(59, 130, 246, 0.6), 0 0 30px rgba(59, 130, 246, 0.3)',
-//         'glow-cyan': '0 0 15px rgba(6, 182, 212, 0.6), 0 0 30px rgba(6, 182, 212, 0.3)',
-//         'glow-orange': '0 0 15px rgba(249, 115, 22, 0.6), 0 0 30px rgba(249, 115, 22, 0.3)',
-//         'glow-purple': '0 0 15px rgba(168, 85, 247, 0.6), 0 0 30px rgba(168, 85, 247, 0.3)',
-//         'glow-gold': '0 0 15px rgba(201, 168, 76, 0.6), 0 0 30px rgba(201, 168, 76, 0.3)',
-//         'glow-navy': '0 0 20px rgba(27, 36, 84, 0.4), 0 0 40px rgba(27, 36, 84, 0.2)',
-//         glass: '0 8px 32px rgba(27, 36, 84, 0.15), inset 0 1px 0 rgba(255,255,255,0.2)',
-//         luxury: '0 25px 60px rgba(27, 36, 84, 0.25), 0 8px 20px rgba(27, 36, 84, 0.10)',
-//         card3d: '0 30px 60px rgba(27, 36, 84, 0.3), 0 10px 20px rgba(216, 27, 42, 0.1)'
-//       },
-//       backgroundImage: {
-//         'gradient-navy': 'linear-gradient(135deg, #0f1530 0%, #1B2454 50%, #243070 100%)',
-//         'gradient-red': 'linear-gradient(135deg, #a81220 0%, #D81B2A 50%, #e8323f 100%)',
-//         'gradient-glass': 'linear-gradient(135deg, rgba(255,255,255,0.12) 0%, rgba(255,255,255,0.04) 100%)',
-//         'gradient-gold': 'linear-gradient(135deg, #8B6914 0%, #C9A84C 40%, #e8c96e 60%, #C9A84C 80%, #8B6914 100%)',
-//         'shimmer': 'linear-gradient(105deg, transparent 40%, rgba(255,255,255,0.4) 50%, transparent 60%)',
-//         'noise': "url(\"data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='0.04'/%3E%3C/svg%3E\")"
-//       },
-//       keyframes: {
-//         'ken-burns': {
-//           '0%': { transform: 'scale(1) translate(0%, 0%)' },
-//           '100%': { transform: 'scale(1.15) translate(-2%, -2%)' }
-//         },
-//         'ken-burns-2': {
-//           '0%': { transform: 'scale(1.1) translate(-2%, 0%)' },
-//           '100%': { transform: 'scale(1) translate(2%, -2%)' }
-//         },
-//         'ken-burns-3': {
-//           '0%': { transform: 'scale(1.05) translate(0%, -2%)' },
-//           '100%': { transform: 'scale(1.15) translate(-3%, 2%)' }
-//         },
-//         'shimmer-sweep': {
-//           '0%': { backgroundPosition: '-200% center' },
-//           '100%': { backgroundPosition: '200% center' }
-//         },
-//         'marquee': {
-//           '0%': { transform: 'translateX(0)' },
-//           '100%': { transform: 'translateX(-50%)' }
-//         },
-//         'float': {
-//           '0%, 100%': { transform: 'translateY(0px)' },
-//           '50%': { transform: 'translateY(-8px)' }
-//         },
-//         'pulse-ring': {
-//           '0%': { transform: 'scale(0.8)', opacity: '1' },
-//           '100%': { transform: 'scale(2)', opacity: '0' }
-//         },
-//         'glow-pulse': {
-//           '0%, 100%': { boxShadow: '0 0 10px currentColor, 0 0 20px currentColor' },
-//           '50%': { boxShadow: '0 0 20px currentColor, 0 0 40px currentColor, 0 0 60px currentColor' }
-//         },
-//         'border-shimmer': {
-//           '0%': { backgroundPosition: '0% 50%' },
-//           '50%': { backgroundPosition: '100% 50%' },
-//           '100%': { backgroundPosition: '0% 50%' }
-//         },
-//         'slide-up-fade': {
-//           '0%': { opacity: '0', transform: 'translateY(30px)' },
-//           '100%': { opacity: '1', transform: 'translateY(0)' }
-//         },
-//         'fade-in': {
-//           '0%': { opacity: '0' },
-//           '100%': { opacity: '1' }
-//         },
-//         'line-grow': {
-//           '0%': { width: '0%' },
-//           '100%': { width: '100%' }
-//         }
-//       },
-//       animation: {
-//         'ken-burns': 'ken-burns 12s ease-in-out infinite alternate',
-//         'ken-burns-2': 'ken-burns-2 14s ease-in-out infinite alternate',
-//         'ken-burns-3': 'ken-burns-3 16s ease-in-out infinite alternate',
-//         'shimmer-sweep': 'shimmer-sweep 2.5s linear infinite',
-//         'marquee': 'marquee 30s linear infinite',
-//         'float': 'float 4s ease-in-out infinite',
-//         'float-delay': 'float 4s ease-in-out 1s infinite',
-//         'float-delay-2': 'float 4s ease-in-out 2s infinite',
-//         'pulse-ring': 'pulse-ring 1.5s ease-out infinite',
-//         'glow-pulse': 'glow-pulse 2s ease-in-out infinite',
-//         'slide-up-fade': 'slide-up-fade 0.7s ease-out forwards',
-//         'fade-in': 'fade-in 0.5s ease-out forwards'
-//       },
-//       transitionTimingFunction: {
-//         'luxury': 'cubic-bezier(0.16, 1, 0.3, 1)'
-//       },
-//       backdropBlur: {
-//         xs: '2px',
-//         glass: '20px'
-//       }
-//     }
-//   },
-//   plugins: []
-// }
-
-// export default config
 import type { Config } from 'tailwindcss'
 
+/**
+ * The Soft look, chosen by the client on 2026-12-25: the page and everything on it has one colour. Light from the top left lifts a
+ * thing out of the page (shadow-out) or shows that it is pressed in (shadow-in). The classes made of it are in app/globals.css.
+ */
+const light = '#ffffff'
+const shade = '#c2cae0'
+
 const config: Config = {
-  content: [
-    './app/**/*.{ts,tsx}',
-    './components/**/*.{ts,tsx}',
-    './lib/**/*.{ts,tsx}'
-  ],
+  content: ['./app/**/*.{ts,tsx}', './components/**/*.{ts,tsx}', './lib/**/*.{ts,tsx}'],
+  // A finger has no hover. Without this a button stays lit after the tap
+  future: { hoverOnlyWhenSupported: true },
   theme: {
     extend: {
       fontFamily: {
-        sans: ['Cormorant Garamond', 'ui-serif', 'serif'],
-        display: ['Cormorant Garamond', 'ui-serif', 'serif'],
-        body: ['DM Sans', 'ui-sans-serif', 'system-ui', 'sans-serif'],
-        bangla: ['Hind Siliguri', 'Noto Sans Bengali', 'ui-sans-serif', 'system-ui', 'sans-serif'],
-        mono: ['JetBrains Mono', 'ui-monospace', 'monospace']
+        sans: ['var(--font-noto)', 'Noto Sans Bengali', 'Nirmala UI', 'system-ui', 'sans-serif']
+      },
+      // Bangla letters are finer than English ones and reach further up and down
+      fontSize: {
+        xs: ['0.8125rem', '1.2rem'],
+        sm: ['0.9375rem', '1.45rem'],
+        base: ['1rem', '1.6rem'],
+        lg: ['1.125rem', '1.7rem'],
+        xl: ['1.25rem', '1.8rem'],
+        '2xl': ['1.5rem', '2.1rem'],
+        '3xl': ['1.875rem', '2.5rem'],
+        '4xl': ['2.25rem', '2.9rem'],
+        '5xl': ['3rem', '3.8rem']
       },
       colors: {
+        soft: {
+          DEFAULT: '#e6eaf5',
+          /** Between the lines of a list. */
+          line: '#cbd3e8',
+          /** Around a field, 3:1 against the page: it is seen in the sun too. */
+          edge: '#7884b1'
+        },
+        /** Text beside the important one. */
+        muted: '#4d5786',
         ironman: {
           navy: '#1B2454',
-          'navy-50': '#eef0f8',
-          'navy-100': '#d1d6ec',
-          'navy-200': '#a4adda',
           'navy-dark': '#0f1530',
           red: '#D81B2A',
-          'red-50': '#fbeaea',
-          'red-100': '#f5c3c3',
-          'red-dark': '#a81220',
-          gold: '#C9A84C',
-          'gold-light': '#e8c96e'
-        }
+          /** For small red text, the brighter red cannot be read well on the page. */
+          'red-dark': '#a81220'
+        },
+        good: { DEFAULT: '#08522c', soft: '#d5efdf' },
+        warn: { DEFAULT: '#6b4e00', soft: '#fbefc4' },
+        bad: { DEFAULT: '#a81220', soft: '#fbdfe2' }
       },
       boxShadow: {
-        soft: '0 18px 45px rgba(27, 36, 84, 0.10)',
-        // Enhanced Glow for the Red Button
-        glow: '0 0 20px rgba(216, 27, 42, 0.4), 0 0 40px rgba(216, 27, 42, 0.2)',
-        luxury: '0 25px 60px rgba(27, 36, 84, 0.2), 0 8px 20px rgba(27, 36, 84, 0.05)',
-        glass: '0 8px 32px rgba(27, 36, 84, 0.15), inset 0 1px 0 rgba(255,255,255,0.2)',
+        out: `10px 10px 22px ${shade}, -10px -10px 22px ${light}`,
+        'out-sm': `6px 6px 13px ${shade}, -6px -6px 13px ${light}`,
+        in: `inset 5px 5px 10px ${shade}, inset -5px -5px 10px ${light}`,
+        'in-sm': `inset 3px 3px 6px ${shade}, inset -3px -3px 6px ${light}`,
+        /** A groove in the page. */
+        rail: 'inset 1px 1px 3px rgba(120, 132, 176, 0.5)',
+        main: `7px 7px 16px #b9c2dc, -7px -7px 16px ${light}, inset 1px 1px 2px rgba(255, 255, 255, 0.35), inset -2px -2px 6px rgba(110, 8, 20, 0.3)`,
+        'main-in': 'inset 5px 5px 10px #8f0e1a, inset -4px -4px 9px #ec4a58',
+        /** The bar at the bottom of a phone. Lines of a list pass below it, so its edge has to be seen. */
+        dock: `0 6px 20px rgba(27, 36, 84, 0.22), 0 0 0 1px ${shade}`,
+        /** Above the page, for example an open box. */
+        over: '0 24px 60px rgba(15, 21, 48, 0.4)'
       },
-      backgroundImage: {
-        // Optimized Shimmer for the glossy sweep
-        'shimmer': 'linear-gradient(105deg, transparent 35%, rgba(255,255,255,0.4) 50%, transparent 65%)',
-        'gradient-navy': 'linear-gradient(135deg, #0f1530 0%, #1B2454 50%, #243070 100%)',
-      },
+      borderRadius: { btn: '1.125rem' },
+      /** The next step, and news that has to be seen. */
+      backgroundImage: { main: 'linear-gradient(145deg, #df2a39, #bf1322)' },
       keyframes: {
-        'shimmer-sweep': {
-          '0%': { backgroundPosition: '-200% center' },
-          '100%': { backgroundPosition: '200% center' }
-        },
-        'float': {
-          '0%, 100%': { transform: 'translateY(0px)' },
-          '50%': { transform: 'translateY(-10px)' }
-        }
+        float: { '50%': { transform: 'translateY(-12px) rotate(-1.5deg)' } },
+        rise: { '50%': { transform: 'translateY(-16px)' } },
+        appear: { from: { opacity: '0', transform: 'translateY(14px)' } },
+        fill: { from: { transform: 'scaleX(0)' } }
       },
       animation: {
-        'shimmer-sweep': 'shimmer-sweep 2.5s linear infinite',
-        'float-luxury': 'float 5s ease-in-out infinite',
-      },
-      backdropBlur: {
-        glass: '24px'
+        float: 'float 7s ease-in-out infinite',
+        rise: 'rise 9s ease-in-out infinite',
+        appear: 'appear .45s cubic-bezier(.16, 1, .3, 1)',
+        /** A box that somebody waits for. */
+        pop: 'appear .2s ease-out',
+        /** How long a slide of the landing page stays. */
+        fill: 'fill 7s linear'
       }
     }
   },

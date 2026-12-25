@@ -85,13 +85,13 @@ export function AddressEditor({ address, first = false, path = '/users/me/addres
         </select>
       </Field>
       {draft.areaId === OTHER ? (
-        <p role="status" className="rounded-lg bg-yellow-50 px-3 py-3 text-yellow-900">
+        <p role="status" className="note-warn">
           Thank you for asking. We do not come to your area yet, so please do not book with this address.
           {phone ? (
             <>
               {' '}
               If you live at the edge of one of our areas, please call us:{' '}
-              <a className="focus-ring font-bold underline" href={`tel:${phone}`}>
+              <a className="font-bold underline" href={`tel:${phone}`}>
                 {localPhone(phone)}
               </a>
             </>
@@ -129,18 +129,13 @@ export function AddressEditor({ address, first = false, path = '/users/me/addres
           placeholder="Mina, the guard Karim"
           onChange={(e) => setPeople(e.target.value)}
         />
-        <span className="mt-1 block text-xs text-gray-600">Names, with a comma between them. The delivery man sees them at your door. They can say yes to the count and pay for you.</span>
+        <span className="mt-1 block text-xs text-muted">Names, with a comma between them. The delivery man sees them at your door. They can say yes to the count and pay for you.</span>
       </Field>
       <Field label="Postal code (optional)">
         <input className={inputStyle} value={draft.postalCode ?? ''} onChange={(e) => setDraft({ ...draft, postalCode: e.target.value })} />
       </Field>
-      <label className="tap-target flex items-center gap-2 text-sm text-ironman-navy">
-        <input
-          type="checkbox"
-          checked={draft.defaultAddress}
-          onChange={(e) => setDraft({ ...draft, defaultAddress: e.target.checked })}
-          className="h-5 w-5 accent-ironman-red"
-        />
+      <label className="tap-target flex items-center gap-3 font-bold">
+        <input type="checkbox" checked={draft.defaultAddress} onChange={(e) => setDraft({ ...draft, defaultAddress: e.target.checked })} />
         My usual address
       </label>
       <div>

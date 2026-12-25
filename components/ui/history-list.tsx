@@ -12,16 +12,16 @@ type HistoryListProps = {
 /** Who did what, when and why. Nobody can change or delete an entry. */
 export function HistoryList({ entries, ofOrder = false }: HistoryListProps) {
   return (
-    <ul className="divide-y divide-ironman-navy-100 text-sm text-gray-700">
+    <ul className="lines text-sm">
       {entries.map((entry, index) => {
         const about = aboutText(entry)
         const [before, after] = [valueText(entry, entry.oldValue), valueText(entry, entry.newValue)]
         return (
           <li key={index} className="py-3">
-            <p className="text-ironman-navy">
+            <p>
               {!ofOrder && entry.orderNumber ? (
                 <>
-                  <Link href={`/admin/orders/${entry.orderId}`} className="font-semibold text-ironman-red">
+                  <Link href={`/admin/orders/${entry.orderId}`} className="link">
                     {entry.orderNumber}
                   </Link>{' '}
                 </>
@@ -29,7 +29,7 @@ export function HistoryList({ entries, ofOrder = false }: HistoryListProps) {
               {about ? <strong>{about}</strong> : <strong>{subjectName(entry.subject)}</strong>}
               <span>: {whatText(entry)}</span>
               {before || after ? (
-                <span className="font-semibold">
+                <span className="font-bold">
                   {' '}
                   {before ? <span>{before}</span> : null}
                   {before && after ? ' → ' : null}
@@ -37,8 +37,8 @@ export function HistoryList({ entries, ofOrder = false }: HistoryListProps) {
                 </span>
               ) : null}
             </p>
-            {entry.reason ? <p>{entry.reason}</p> : null}
-            <p className="text-xs text-gray-600">
+            {entry.reason ? <p className="text-muted">{entry.reason}</p> : null}
+            <p className="text-xs text-muted">
               {entry.by ?? 'The system'}, {momentText(entry.at)}
             </p>
           </li>

@@ -1,8 +1,7 @@
 'use client'
 
 import { useState } from 'react'
-import { Field, inputStyle } from '@/components/ui/form'
-import { cn } from '@/lib/utils'
+import { Field, inputStyle, plainButton } from '@/components/ui/form'
 import type { StopResponse } from '@/types'
 
 /** The names that the customer wrote down for this address. */
@@ -18,7 +17,7 @@ export function PersonChoice({ question, people, name, onName }: PersonChoicePro
   return (
     <fieldset className="min-w-0">
       <legend className="font-bold">{question}</legend>
-      <div className="mt-2 flex flex-wrap gap-2">
+      <div className="mt-2 flex flex-wrap gap-3">
         {people.map((one) => (
           <BigChoice key={one} label={one} active={!isOther && one === name} onClick={() => (onName(one), setOther(false))} />
         ))}
@@ -37,12 +36,7 @@ export function PersonChoice({ question, people, name, onName }: PersonChoicePro
 
 export function BigChoice({ label, active, onClick }: { label: string; active: boolean; onClick: () => void }) {
   return (
-    <button
-      type="button"
-      aria-pressed={active}
-      onClick={onClick}
-      className={cn('tap-target focus-ring rounded-lg border-2 px-4 py-2 text-lg font-semibold', active ? 'border-ironman-red bg-ironman-red-50' : 'border-ironman-navy-100')}
-    >
+    <button type="button" aria-pressed={active} onClick={onClick} className={`${plainButton} min-h-12 border-soft-edge text-lg`}>
       {label}
     </button>
   )

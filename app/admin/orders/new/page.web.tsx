@@ -7,7 +7,7 @@ export const metadata: Metadata = { title: 'Order by phone' }
 
 export default function OrderByPhonePage() {
   return (
-    <PortalShell title="Order by phone" subtitle="Management panel" right="BOOK_FOR_CALLER">
+    <PortalShell title="Order by phone" right="BOOK_FOR_CALLER">
       <Suspense>
         <OrderByPhone />
       </Suspense>

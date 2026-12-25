@@ -1,5 +1,68 @@
-import type { ReactNode } from 'react'
+'use client'
+
+import { useEffect, useRef, useState, type KeyboardEvent, type ReactNode } from 'react'
 import { X } from 'lucide-react'
+import { cn } from '@/lib/utils'
+
+const reachable = 'a[href], button:not(:disabled), input:not(:disabled), select:not(:disabled), textarea:not(:disabled), [tabindex="0"]'
+
+type OverlayProps = {
+  label: string
+  onClose: () => void
+  /** A tap beside the box closes it too. Not for forms, there it would throw away what was typed. */
+  closeOutside?: boolean
+  className?: string
+  children: ReactNode
+}
+
+/** Something that has to be closed before the page goes on. The keyboard stays inside, and Escape closes it. */
+export function Overlay({ label, onClose, closeOutside = false, className, children }: OverlayProps) {
+  const box = useRef<HTMLDivElement>(null)
+  const [before] = useState(() => (typeof document === 'undefined' ? null : document.activeElement))
+
+  useEffect(() => {
+    if (!box.current?.contains(document.activeElement)) box.current?.focus()
+    return () => {
+      if (before instanceof HTMLElement) before.focus()
+    }
+  }, [before])
+
+  function onKeyDown(event: KeyboardEvent) {
+    if (event.key === 'Escape') {
+      event.stopPropagation()
+      onClose()
+    }
+    if (event.key !== 'Tab' || !box.current) return
+    const all = box.current.querySelectorAll<HTMLElement>(reachable)
+    const [first, last] = [all[0], all[all.length - 1]]
+    const now = document.activeElement
+    if (event.shiftKey ? now === first || now === box.current : now === last) {
+      event.preventDefault()
+      const next = event.shiftKey ? last : first
+      next?.focus()
+    }
+  }
+
+  return (
+    <div
+      // Without a margin, also where it stands in a list of boxes with space between them
+      className="fixed inset-0 z-50 !m-0 flex items-end justify-center bg-ironman-navy-dark/50 p-3 sm:items-center sm:p-6"
+      onMouseDown={(event) => closeOutside && event.target === event.currentTarget && onClose()}
+    >
+      <div
+        ref={box}
+        role="dialog"
+        aria-modal="true"
+        aria-label={label}
+        tabIndex={-1}
+        onKeyDown={onKeyDown}
+        className={cn('flex max-h-full w-full max-w-md animate-pop flex-col overflow-hidden rounded-3xl bg-soft shadow-over outline-none', className)}
+      >
+        {children}
+      </div>
+    </div>
+  )
+}
 
 type ModalProps = {
   title: string
@@ -10,16 +73,20 @@ type ModalProps = {
 /** A box above the page. At the bottom of a phone, in the middle of a big screen. */
 export function Modal({ title, onClose, children }: ModalProps) {
   return (
-    <div className="fixed inset-0 z-50 flex items-end justify-center bg-black/40 p-3 sm:items-center" role="dialog" aria-modal="true" aria-label={title}>
-      <div className="flex max-h-full w-full max-w-md flex-col overflow-hidden rounded-lg bg-white shadow-2xl">
-        <div className="flex items-center justify-between border-b border-ironman-navy-100 px-5 py-3">
-          <h3 className="text-lg font-bold text-ironman-navy">{title}</h3>
-          <button type="button" onClick={onClose} aria-label="Close" className="focus-ring rounded-full p-1 text-ironman-navy">
-            <X className="h-5 w-5" aria-hidden />
-          </button>
-        </div>
-        <div className="overflow-y-auto p-5">{children}</div>
+    <Overlay label={title} onClose={onClose}>
+      <div className="flex items-center justify-between gap-3 py-3 pl-5 pr-3">
+        <h2 className="text-xl font-bold">{title}</h2>
+        <CloseButton onClose={onClose} />
       </div>
-    </div>
+      <div className="overflow-y-auto overscroll-contain px-5 pb-5 pt-1">{children}</div>
+    </Overlay>
+  )
+}
+
+export function CloseButton({ onClose, className }: { onClose: () => void; className?: string }) {
+  return (
+    <button type="button" onClick={onClose} aria-label="Close" className={cn('btn-round', className)}>
+      <X className="h-5 w-5" aria-hidden />
+    </button>
   )
 }

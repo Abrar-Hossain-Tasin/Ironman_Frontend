@@ -4,7 +4,7 @@ import { useCallback, useEffect, useMemo, useState } from 'react'
 import { mainButton } from '@/components/ui/form'
 import { TableSkeleton } from '@/components/ui/skeleton'
 import { apiFetch } from '@/lib/api'
-import { clockText, dayText } from '@/lib/days'
+import { clockText, dayInside } from '@/lib/days'
 import { pieces } from '@/lib/orders'
 import { useAction } from '@/lib/use-action'
 import { useRefresh } from '@/lib/use-refresh'
@@ -47,30 +47,30 @@ export function BagsIn() {
   }
 
   return (
-    <section className="rounded-lg bg-white p-4 shadow-soft" aria-label="Bags in">
-      <h2 className="text-lg font-bold text-ironman-navy">Bags in</h2>
-      <p className="text-sm text-gray-600">Tap “Received” for every bag, in front of the delivery man. The pieces are counted later.</p>
-      {error ? <p className="mt-3 font-semibold text-ironman-red">{error}</p> : null}
+    <section className="card p-5" aria-label="Bags in">
+      <h2 className="heading">Bags in</h2>
+      <p className="text-sm text-muted">Tap “Received” for every bag, in front of the delivery man. The pieces are counted later.</p>
+      {error ? <p className="note-bad font-bold">{error}</p> : null}
       {!bags && !error ? <TableSkeleton rows={3} /> : null}
-      {bags?.length === 0 ? <p className="mt-3 font-semibold text-ironman-navy">No bag is on its way.</p> : null}
+      {bags?.length === 0 ? <p className="mt-3 font-bold">No bag is on its way.</p> : null}
       {byMan.map(([man, his]) => (
         <div key={man} className="mt-4">
-          <h3 className="font-semibold text-ironman-navy">
+          <h3 className="font-bold">
             {man}, {his.length === 1 ? '1 order' : `${his.length} orders`}
           </h3>
-          <ul className="mt-1 divide-y divide-ironman-navy-100">
+          <ul className="lines mt-1">
             {his.map((bag) => (
               <li key={bag.orderId} className="flex items-center justify-between gap-3 py-3">
                 <div>
-                  <p className="text-2xl font-bold text-ironman-navy">
+                  <p className="text-2xl font-bold">
                     {bag.bagNumber}
                     {bag.bagCount > 1 ? <span className="text-base"> × {bag.bagCount} bags</span> : null}
                   </p>
-                  <p className="text-sm text-gray-700">
-                    {bag.orderNumber}, {pieces(bag.pieces)}, collected {clockText(bag.collectedAt)}, back on {dayText(bag.promisedDay)}
+                  <p className="text-sm text-muted">
+                    {bag.orderNumber}, {pieces(bag.pieces)}, collected {clockText(bag.collectedAt)}, back {dayInside(bag.promisedDay)}
                   </p>
                 </div>
-                <button type="button" disabled={busy} className={`${mainButton} shrink-0`} aria-label={`Received: bag ${bag.bagNumber}`} onClick={() => receive(bag)}>
+                <button type="button" disabled={busy} className={`${mainButton} flex-none`} aria-label={`Received: bag ${bag.bagNumber}`} onClick={() => receive(bag)}>
                   Received
                 </button>
               </li>

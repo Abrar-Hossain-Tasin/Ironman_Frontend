@@ -1,68 +1,74 @@
 import {
-  AlertOctagon,
   Banknote,
-  BriefcaseBusiness,
-  Check,
+  ChartColumn,
   Circle,
+  CircleCheck,
   Clock3,
-  Droplets,
-  Footprints,
+  CreditCard,
+  HandCoins,
   History,
   LayoutDashboard,
   ListChecks,
   Mail,
-  Menu,
+  MapPin,
+  MessageSquareWarning,
   PackageCheck,
+  PackagePlus,
   PanelTop,
-  Phone,
-  RefreshCw,
-  Rows3,
-  Search,
+  PhoneCall,
+  Receipt,
+  Scale,
   Send,
   Shirt,
   Smartphone,
-  Sparkle,
-  Sparkles,
-  MapPin,
+  Store,
+  Tags,
+  TicketPercent,
+  TriangleAlert,
   Truck,
+  Undo2,
   UserRound,
-  WalletCards,
-  Waves,
-  X
+  UserRoundCog,
+  UsersRound,
+  Wallet
 } from 'lucide-react'
-import type { LucideIcon } from 'lucide-react'
+import type { ComponentType, SVGProps } from 'react'
+import { IronIcon } from '@/components/ui/iron-icon'
 
-const icons: Record<string, LucideIcon> = {
-  AlertOctagon,
+/** For the menu and the figures. */
+const icons: Record<string, ComponentType<SVGProps<SVGSVGElement>>> = {
   Banknote,
-  BriefcaseBusiness,
-  Check,
-  Circle,
+  ChartColumn,
+  CircleCheck,
   Clock3,
-  Droplets,
-  Footprints,
+  CreditCard,
+  HandCoins,
   History,
+  Iron: IronIcon,
   LayoutDashboard,
   ListChecks,
   Mail,
-  Menu,
+  MapPin,
+  MessageSquareWarning,
   PackageCheck,
+  PackagePlus,
   PanelTop,
-  Phone,
-  RefreshCw,
-  Rows3,
-  Search,
+  PhoneCall,
+  Receipt,
+  Scale,
   Send,
   Shirt,
   Smartphone,
-  Sparkle,
-  Sparkles,
-  MapPin,
+  Store,
+  Tags,
+  TicketPercent,
+  TriangleAlert,
   Truck,
+  Undo2,
   UserRound,
-  WalletCards,
-  Waves,
-  X
+  UserRoundCog,
+  UsersRound,
+  Wallet
 }
 
 type IconProps = {
@@ -71,7 +77,7 @@ type IconProps = {
   'aria-hidden'?: boolean
 }
 
-export function Icon({ name, className, ...props }: IconProps) {
+export function Icon({ name, ...props }: IconProps) {
   const Component = icons[name] ?? Circle
-  return <Component className={className} {...props} />
+  return <Component {...props} />
 }

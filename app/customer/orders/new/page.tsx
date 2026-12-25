@@ -4,7 +4,7 @@ import { OrderWizard } from '@/components/orders/order-wizard'
 
 export default function NewOrderPage() {
   return (
-    <PortalShell title="Place New Order" subtitle="Customer portal" right="BOOK">
+    <PortalShell title="Place a new order" right="BOOK" back="/customer/dashboard" ownBar>
       <Suspense>
         <OrderWizard />
       </Suspense>

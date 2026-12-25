@@ -4,11 +4,15 @@
   "webDir": "out-app",
   "loggingBehavior": "debug",
   "zoomEnabled": false,
+  "backgroundColor": "#e6eaf5",
   "server": {
     "androidScheme": "https",
     "hostname": "localhost"
   },
   "plugins": {
+    "SystemBars": {
+      "style": "LIGHT"
+    },
     "PushNotifications": {
       "presentationOptions": [
         "banner",

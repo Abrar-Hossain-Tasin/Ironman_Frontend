@@ -2,45 +2,81 @@
 @tailwind components;
 @tailwind utilities;
 
-:root {
-  color: #374151;
-  background: #ffffff;
-}
+/* The Soft look. The colours, shadows and sizes are in tailwind.config.ts, here are the things that are made of them. */
 
-* {
-  box-sizing: border-box;
-}
-
-html {
-  scroll-behavior: smooth;
-}
-
-body {
-  margin: 0;
-  min-height: 100vh;
-  background: #ffffff;
-  color: #374151;
-}
-
-a {
-  color: inherit;
-  text-decoration: none;
-}
-
-button,
-input,
-select,
-textarea {
-  font: inherit;
-}
-
-@layer components {
-  .container-page {
-    @apply mx-auto w-full max-w-7xl px-4 sm:px-6 lg:px-8;
+@layer base {
+  html {
+    scroll-behavior: smooth;
+    -webkit-tap-highlight-color: transparent;
   }
 
-  .tap-target {
-    @apply min-h-11 min-w-11;
+  /* In the app the page reaches below the clock and the line at the bottom of the phone */
+  body {
+    @apply min-h-dvh bg-soft font-sans text-base text-ironman-navy antialiased;
+    padding: env(safe-area-inset-top) env(safe-area-inset-right) 0 env(safe-area-inset-left);
+  }
+
+  h1,
+  h2,
+  h3 {
+    text-wrap: balance;
+  }
+
+  /* What stands out in a quieter text has the full colour. Any colour of its own wins */
+  :where(.text-muted) :where(strong, .font-bold) {
+    color: theme('colors.ironman.navy');
+  }
+
+  /* Where the keyboard is, the same for everything that can be tapped or typed into */
+  :focus-visible {
+    outline: 3px solid theme('colors.ironman.navy');
+    outline-offset: 2px;
+  }
+
+  input[type='checkbox'],
+  input[type='radio'] {
+    @apply h-5 w-5 flex-none accent-ironman-red;
+  }
+
+  /* Behind an open box the page stands still. On a phone only: with a mouse the page would jump, because its scroll bar goes away */
+  @media (pointer: coarse) {
+    body:has([aria-modal='true']) {
+      overflow: hidden;
+    }
+  }
+
+  /* The slides of the landing page wait until the box in front of them is closed */
+  body:has([aria-modal='true']) .animate-fill {
+    animation-play-state: paused;
+  }
+
+  /* The short messages of sonner in the same look. Its own style comes later, so these need to be stronger */
+  html [data-sonner-toaster][data-sonner-theme] {
+    font-family: inherit;
+    --border-radius: theme('borderRadius.2xl');
+    --success-bg: theme('colors.good.soft');
+    --success-border: theme('colors.good.DEFAULT / 30%');
+    --success-text: theme('colors.good.DEFAULT');
+    --warning-bg: theme('colors.warn.soft');
+    --warning-border: theme('colors.warn.DEFAULT / 30%');
+    --warning-text: theme('colors.warn.DEFAULT');
+    --error-bg: theme('colors.bad.soft');
+    --error-border: theme('colors.bad.DEFAULT / 30%');
+    --error-text: theme('colors.bad.DEFAULT');
+  }
+
+  html [data-sonner-toaster] [data-sonner-toast][data-styled='true'] {
+    font-size: 1rem;
+    box-shadow: 0 10px 30px rgba(15, 21, 48, 0.25);
+  }
+
+  html [data-sonner-toaster] [data-sonner-toast][data-styled='true'] [data-title] {
+    font-weight: 700;
+  }
+
+  html [data-sonner-toaster] [data-sonner-toast][data-styled='true'] [data-close-button] {
+    width: 1.75rem;
+    height: 1.75rem;
   }
 
   /* Edge has an eye of its own, and ours is there already */
@@ -48,7 +84,142 @@ textarea {
     display: none;
   }
 
-  .focus-ring {
-    @apply focus:outline-none focus:ring-2 focus:ring-ironman-red focus:ring-offset-2;
+  /* Somebody has told the phone that moving things make them dizzy */
+  @media (prefers-reduced-motion: reduce) {
+    html {
+      scroll-behavior: auto;
+    }
+
+    *,
+    ::before,
+    ::after {
+      animation: none !important;
+      transition: none !important;
+    }
+  }
+}
+
+@layer components {
+  .container-page {
+    @apply mx-auto w-full max-w-7xl px-4 sm:px-6 lg:px-8;
+  }
+
+  /* Big enough for a thumb */
+  .tap-target {
+    @apply min-h-11 min-w-11;
+  }
+
+  /* Lifted out of the page */
+  .card {
+    @apply rounded-3xl bg-soft shadow-out;
+  }
+
+  /* Pressed into the page: something inside a card */
+  .well {
+    @apply rounded-2xl bg-soft shadow-in-sm;
+  }
+
+  /* Comes up while the page is scrolled to it. A browser that cannot do that just shows it */
+  @supports (animation-timeline: view()) {
+    .reveal {
+      animation: appear linear both;
+      animation-timeline: view();
+      animation-range: entry 0% entry 70%;
+    }
+  }
+
+  /* A drawing that stands out of the page */
+  .raised {
+    filter: drop-shadow(10px 12px 12px #b4bdd8) drop-shadow(-9px -9px 11px #ffffff);
+  }
+
+  /* Lines of a list */
+  .lines {
+    @apply divide-y divide-soft-line;
+  }
+
+  /* An icon on a small raised square */
+  .tile {
+    @apply grid h-11 w-11 flex-none place-items-center rounded-2xl bg-soft text-ironman-red shadow-out-sm;
+  }
+
+  /* A state or a small number */
+  .pill {
+    @apply inline-flex items-center gap-1.5 whitespace-nowrap rounded-full bg-soft px-3 py-1 text-xs font-bold shadow-in-sm;
+  }
+
+  /* Something that has to be read: wrong, to watch, or done */
+  .note-bad {
+    @apply rounded-2xl border border-bad/30 bg-bad-soft px-4 py-3 text-ironman-navy;
+  }
+
+  .note-warn {
+    @apply rounded-2xl border border-warn/30 bg-warn-soft px-4 py-3 text-ironman-navy;
+  }
+
+  .note-good {
+    @apply rounded-2xl border border-good/30 bg-good-soft px-4 py-3 text-ironman-navy;
+  }
+
+  .btn {
+    @apply inline-flex min-h-11 min-w-11 select-none items-center justify-center gap-2 rounded-btn px-5 py-2 text-center text-sm font-bold leading-tight transition duration-150 active:scale-[0.98] disabled:pointer-events-none disabled:opacity-50;
+  }
+
+  /* The next step, once on a page */
+  .btn-main {
+    @apply btn bg-main text-white shadow-main hover:brightness-105 active:shadow-main-in;
+  }
+
+  .btn-plain {
+    @apply btn border border-soft-line bg-soft text-ironman-navy shadow-out-sm hover:text-ironman-red-dark active:shadow-in;
+  }
+
+  /* One of several things to choose from, with more than a word in it */
+  .option {
+    @apply min-h-11 rounded-btn border border-soft-line bg-soft p-4 text-left shadow-out-sm transition duration-150 hover:text-ironman-red-dark disabled:pointer-events-none disabled:opacity-50;
+  }
+
+  /* The chosen one is pressed in. The red edge is there for the sun, where nobody sees the shadow */
+  .btn-plain[aria-pressed='true'],
+  .option[aria-pressed='true'] {
+    @apply border-ironman-red text-ironman-red-dark shadow-in-sm;
+  }
+
+  /* Only an icon */
+  .btn-round {
+    @apply grid h-11 w-11 flex-none place-items-center rounded-full bg-soft text-ironman-navy shadow-out-sm transition duration-150 hover:text-ironman-red-dark active:shadow-in disabled:pointer-events-none disabled:opacity-50;
+  }
+
+  /* An action that is only a word */
+  .btn-text {
+    @apply inline-flex min-h-11 items-center gap-1.5 rounded-lg px-1 text-sm font-bold text-ironman-red-dark underline-offset-4 hover:underline disabled:opacity-50;
+  }
+
+  /* In the middle of a sentence, for example a phone number */
+  .link {
+    @apply rounded-sm font-bold text-ironman-red-dark underline decoration-ironman-red/40 underline-offset-4 hover:decoration-ironman-red;
+  }
+
+  .field {
+    @apply mt-1 block min-h-12 w-full rounded-2xl border border-soft-edge bg-soft px-4 py-2 text-base text-ironman-navy shadow-in-sm placeholder:text-muted disabled:opacity-60;
+  }
+
+  select.field {
+    @apply cursor-pointer appearance-none bg-no-repeat pr-11;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='20' height='20' fill='none' stroke='%231B2454' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m5 8 5 5 5-5'/%3E%3C/svg%3E");
+    background-position: right 0.9rem center;
+  }
+
+  .label {
+    @apply text-sm font-bold text-muted;
+  }
+
+  /* From … until: side by side, also on a phone. A very narrow one puts them under each other */
+  .dates {
+    @apply grid basis-full grid-cols-[repeat(auto-fit,minmax(9rem,1fr))] gap-3 sm:flex sm:basis-auto sm:flex-wrap;
+  }
+
+  .heading {
+    @apply text-lg font-bold text-ironman-navy;
   }
 }

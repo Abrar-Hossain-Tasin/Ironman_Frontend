@@ -18,13 +18,13 @@ export function ClothTypes({ onPrices }: { onPrices: () => void }) {
     apiFetch<ClothTypeResponse[]>('/admin/pricing/clothes').then(setTypes, (err) => setError(err instanceof Error ? err.message : 'The cloth types could not be loaded.'))
   }, [])
 
-  if (!types) return error ? <p className="font-semibold text-ironman-red">{error}</p> : <TableSkeleton rows={6} />
+  if (!types) return error ? <p className="note-bad font-bold">{error}</p> : <TableSkeleton rows={6} />
   return (
     <section aria-label="Cloth types">
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <p className="text-sm text-gray-600">
+        <p className="text-sm text-muted">
           A new cloth type can be booked as soon as it has a price.{' '}
-          <button type="button" className="focus-ring min-h-11 rounded font-semibold text-ironman-red" onClick={onPrices}>
+          <button type="button" className="btn-text" onClick={onPrices}>
             To the prices
           </button>
         </p>
@@ -32,12 +32,12 @@ export function ClothTypes({ onPrices }: { onPrices: () => void }) {
           Add a cloth type
         </button>
       </div>
-      <ul className="mt-3 divide-y divide-ironman-navy-100 rounded-lg border border-ironman-navy-100 bg-white">
+      <ul className="card lines mt-3">
         {types.map((type) => (
           <li key={type.id} className="flex flex-wrap items-center justify-between gap-3 px-4 py-3">
-            <p className="font-bold text-ironman-navy">
-              {type.name} <span className="font-normal text-gray-600">{type.nameBn}</span>
-              {type.alwaysPhoto ? <span className="block text-sm font-normal text-gray-700">Always a photo before the work</span> : null}
+            <p className="font-bold">
+              {type.name} <span className="font-normal text-muted">{type.nameBn}</span>
+              {type.alwaysPhoto ? <span className="block text-sm font-normal text-muted">Always a photo before the work</span> : null}
             </p>
             <div className="flex items-center gap-3">
               {type.offered ? null : <Badge label="Not offered" tone="gray" />}
@@ -81,12 +81,12 @@ function OneType({ type, place, onSaved, onClose }: { type: ClothTypeResponse | 
       <Field label="Place in the list, 1 stands first">
         <input type="number" inputMode="numeric" min={0} max={1000} required className={inputStyle} value={displayOrder} onChange={(event) => setDisplayOrder(event.target.value)} />
       </Field>
-      <label className="tap-target flex items-center gap-3 text-ironman-navy">
-        <input type="checkbox" className="h-5 w-5 accent-ironman-red" checked={alwaysPhoto} onChange={(event) => setAlwaysPhoto(event.target.checked)} />
+      <label className="tap-target flex items-center gap-3">
+        <input type="checkbox" checked={alwaysPhoto} onChange={(event) => setAlwaysPhoto(event.target.checked)} />
         Delicate: always a photo before the work
       </label>
-      <label className="tap-target flex items-center gap-3 text-ironman-navy">
-        <input type="checkbox" className="h-5 w-5 accent-ironman-red" checked={offered} onChange={(event) => setOffered(event.target.checked)} />
+      <label className="tap-target flex items-center gap-3">
+        <input type="checkbox" checked={offered} onChange={(event) => setOffered(event.target.checked)} />
         Customers can book it
       </label>
       <ReasonField value={reason} onChange={setReason} often={['Customers ask for it', 'Name corrected', 'We do not take it any more']} />

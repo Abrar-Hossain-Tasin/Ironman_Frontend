@@ -1,17 +1,19 @@
 'use client'
 
-import { FormEvent, useEffect, useMemo, useState } from 'react'
+import { FormEvent, useEffect, useState } from 'react'
 import { toast } from '@/lib/toast'
 import { Dialog, Field, inputStyle, ReasonField } from '@/components/ui/form'
 import { PricingTable } from '@/components/ui/pricing-table'
 import { apiFetch, endpoints } from '@/lib/api'
-import { decorateCategories, decorateClothingTypes } from '@/lib/catalog'
 import { useAction } from '@/lib/use-action'
 import { dateAndTime, formatBdt } from '@/lib/utils'
 import type { ClothingType, PriceHistoryResponse, PricingCell, ServiceCategory } from '@/types'
 
 /** One field of the price list. Without a price the service is not offered for this cloth type. */
 type Choice = { clothingTypeId: string; serviceCategoryId: string }
+
+/** The newest ones. The others come with one tap. */
+const FIRST = 8
 
 const REASONS = ['New price list', 'Costs went up', 'Typed by mistake']
 
@@ -20,6 +22,7 @@ export function AdminPricing() {
   const [clothingTypes, setClothingTypes] = useState<ClothingType[]>([])
   const [pricing, setPricing] = useState<PricingCell[]>([])
   const [history, setHistory] = useState<PriceHistoryResponse[] | null>(null)
+  const [showsAll, setShowsAll] = useState(false)
   const [choice, setChoice] = useState<Choice | null>(null)
   const [price, setPrice] = useState('')
   const [reason, setReason] = useState('')
@@ -42,9 +45,6 @@ export function AdminPricing() {
   useEffect(() => {
     load().catch((err) => toast.error(err instanceof Error ? err.message : 'Could not load the prices'))
   }, [])
-
-  const decoratedCategories = useMemo(() => decorateCategories(categories, pricing), [categories, pricing])
-  const decoratedClothingTypes = useMemo(() => decorateClothingTypes(clothingTypes), [clothingTypes])
 
   const today = choice
     ? pricing.find((cell) => cell.clothingTypeId === choice.clothingTypeId && cell.serviceCategoryId === choice.serviceCategoryId)
@@ -78,40 +78,45 @@ export function AdminPricing() {
   return (
     <div className="space-y-6">
       <section>
-        <p className="mb-3 text-sm text-gray-600">
+        <p className="mb-3 text-sm text-muted">
           Tap a price to change it. A new price counts from now on, orders that are booked keep theirs. An empty field means: not offered.
         </p>
         <PricingTable
-          categories={decoratedCategories}
-          clothingTypes={decoratedClothingTypes}
+          categories={categories}
+          clothingTypes={clothingTypes}
           pricing={pricing}
           onChoose={(clothingTypeId, serviceCategoryId) => open({ clothingTypeId, serviceCategoryId })}
         />
       </section>
 
       <section>
-        <h2 className="text-lg font-bold text-ironman-navy">Every change</h2>
-        <ul className="mt-3 divide-y divide-ironman-navy-100 rounded-lg border border-ironman-navy-100 bg-white">
-          {history?.map((row) => (
+        <h2 className="heading">Every change</h2>
+        <ul className="card lines mt-3">
+          {history?.slice(0, showsAll ? undefined : FIRST).map((row) => (
             <li key={row.id} className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1 px-4 py-3 text-sm">
-              <span className="font-semibold text-ironman-navy">
+              <span className="font-bold text-ironman-navy">
                 {row.clothingTypeName}, {row.serviceCategoryName}: {formatBdt(row.price)}
               </span>
-              <span className="text-gray-600">
+              <span className="text-muted">
                 {dateAndTime(row.effectiveFrom)} {row.effectiveTo ? `to ${dateAndTime(row.effectiveTo)}` : 'until today'}
               </span>
-              <span className="basis-full text-gray-600">
+              <span className="basis-full text-muted">
                 “{row.reason}”{row.setBy ? `, ${row.setBy}` : ''}
               </span>
             </li>
           ))}
         </ul>
-        {history?.length === 0 ? <p className="mt-3 text-sm text-gray-600">No prices yet.</p> : null}
+        {!showsAll && history && history.length > FIRST ? (
+          <button type="button" onClick={() => setShowsAll(true)} className="btn-plain mt-4">
+            Show all
+          </button>
+        ) : null}
+        {history?.length === 0 ? <p className="mt-3 text-sm text-muted">No prices yet.</p> : null}
       </section>
 
       {choice ? (
         <Dialog title={name} save={busy ? 'Saving…' : 'Save'} busy={busy} onSubmit={save} onClose={() => setChoice(null)}>
-          <p className="text-sm text-gray-700">{today ? `Today: ${formatBdt(today.price)}` : 'Not offered today.'}</p>
+          <p className="text-sm text-muted">{today ? `Today: ${formatBdt(today.price)}` : 'Not offered today.'}</p>
           {offered ? (
             <Field label="New price in taka">
               <input
@@ -128,8 +133,8 @@ export function AdminPricing() {
             </Field>
           ) : null}
           {today ? (
-            <label className="tap-target flex items-center gap-2 text-sm text-ironman-navy">
-              <input type="checkbox" className="h-5 w-5 accent-ironman-red" checked={!offered} onChange={(e) => setOffered(!e.target.checked)} />
+            <label className="tap-target flex items-center gap-2 text-sm">
+              <input type="checkbox" checked={!offered} onChange={(e) => setOffered(!e.target.checked)} />
               Do not offer this any more
             </label>
           ) : null}

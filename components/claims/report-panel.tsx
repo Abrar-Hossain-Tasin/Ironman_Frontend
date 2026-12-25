@@ -46,16 +46,16 @@ export function ReportPanel({ order, forOffice = false }: ReportPanelProps) {
   const put = (issue: IssueResponse) => setIssues((now) => [issue, ...(now ?? []).filter((one) => one.id !== issue.id)])
 
   return (
-    <section className="rounded-lg border border-ironman-navy-100 bg-white p-5 shadow-soft" aria-label="Something is wrong">
-      <h2 className="text-lg font-bold text-ironman-navy">Something is wrong?</h2>
+    <section className="card p-5 sm:p-6" aria-label="Something is wrong">
+      <h2 className="heading">Something is wrong?</h2>
       {until ? (
         isOver && !forOffice ? (
-          <p className="mt-1 text-gray-700">
+          <p className="mt-1">
             The {numbers?.claimHours ?? 48} hours for a report here are over.{' '}
             {numbers?.shopPhone ? (
               <>
                 Please call us:{' '}
-                <a href={`tel:${numbers.shopPhone}`} className="font-bold text-ironman-red">
+                <a href={`tel:${numbers.shopPhone}`} className="link">
                   {localPhone(numbers.shopPhone)}
                 </a>
               </>
@@ -65,7 +65,7 @@ export function ReportPanel({ order, forOffice = false }: ReportPanelProps) {
           </p>
         ) : (
           <>
-            <p className="mt-1 text-gray-700">
+            <p className="mt-1">
               {forOffice ? 'Write it down for a customer who calls.' : `Damaged, missing or not yours: tell us until ${momentText(until)}.`} The answer comes in writing within 48 hours.
             </p>
             {open ? null : (
@@ -112,20 +112,20 @@ function ReportForm({ order, onSaved, onClose }: { order: OrderResponse; onSaved
   }
 
   return (
-    <form onSubmit={save} className="mt-4 space-y-4 rounded-lg bg-ironman-navy-50 p-4">
+    <form onSubmit={save} className="well mt-4 space-y-4 p-4">
       <Choice label="What is it?" options={types} chosen={[type]} onChoose={setType} />
       {isAboutPiece ? <Choice label="Which piece?" options={order.items.map((item) => [item.id, `${item.clothingTypeName}, ${item.serviceCategoryName}`])} chosen={[itemId]} onChoose={setItemId} /> : null}
       <Field label="What happened?">
-        <textarea className={`${inputStyle} bg-white`} rows={3} required maxLength={1000} value={description} onChange={(event) => setDescription(event.target.value)} />
+        <textarea className={inputStyle} rows={3} required maxLength={1000} value={description} onChange={(event) => setDescription(event.target.value)} />
       </Field>
       {isAboutPiece ? (
         <div>
           <WorthFields worth={worth} onChange={setWorth} />
-          <p className="mt-1 text-sm text-gray-600">If you do not know it exactly, write what you think. You can also tell us later: we need it only if we have to pay for the piece.</p>
+          <p className="mt-1 text-sm text-muted">If you do not know it exactly, write what you think. You can also tell us later: we need it only if we have to pay for the piece.</p>
         </div>
       ) : null}
-      <p className="text-sm font-semibold text-ironman-navy">After “Send” you can add photos.</p>
-      <div className="flex flex-wrap gap-2">
+      <p className="text-sm font-bold">After “Send” you can add photos.</p>
+      <div className="flex flex-wrap gap-3">
         <button type="submit" className={mainButton} disabled={busy || !description.trim()}>
           {busy ? 'Sending…' : 'Send'}
         </button>
@@ -149,8 +149,8 @@ function Report({ issue, onChanged }: { issue: IssueResponse; onChanged: (issue:
   }
 
   return (
-    <article className={`rounded-lg border p-3 text-gray-700 ${isOpen ? 'border-yellow-400 bg-yellow-50' : 'border-ironman-navy-100'}`}>
-      <p className="font-bold text-ironman-navy">
+    <article className={isOpen ? 'note-warn' : 'well px-4 py-3'}>
+      <p className="font-bold">
         {issue.reportedBy ? issueNames[issue.type] : 'We could not find it'}
         {issue.piece ? `: ${issue.piece}` : ''}
       </p>
@@ -168,8 +168,8 @@ function Report({ issue, onChanged }: { issue: IssueResponse; onChanged: (issue:
         </p>
       ) : null}
       {mayBePaid && issue.customerPrice === null ? (
-        <form onSubmit={saveWorth} className="mt-3 space-y-2 rounded-lg bg-white p-3">
-          <p className="font-semibold text-ironman-navy">We need this from you to answer. If you do not know it exactly, write what you think:</p>
+        <form onSubmit={saveWorth} className="mt-3 space-y-3 border-t border-soft-line pt-3">
+          <p className="font-bold">We need this from you to answer. If you do not know it exactly, write what you think:</p>
           <WorthFields worth={worth} onChange={setWorth} required />
           <button type="submit" className={mainButton} disabled={busy || !worthOf(worth)}>
             Save
@@ -178,21 +178,21 @@ function Report({ issue, onChanged }: { issue: IssueResponse; onChanged: (issue:
       ) : null}
       {isOpen ? (
         <>
-          <p className="mt-2 font-semibold text-ironman-navy">Our answer comes by {momentText(issue.answerDueAt)}.</p>
+          <p className="mt-2 font-bold">Our answer comes by {momentText(issue.answerDueAt)}.</p>
           <div className="mt-2">
             <AddPhoto issue={issue} onAdded={onChanged} />
           </div>
         </>
       ) : (
-        <div className="mt-3 rounded-lg bg-ironman-navy-50 p-3">
-          <p className="font-bold text-ironman-navy">
+        <div className="mt-3 border-t border-soft-line pt-3">
+          <p className="font-bold">
             Our answer: {solutionNames[issue.solution ?? 'nothing']}
             {issue.amount ? `, ${formatBdt(issue.amount)}` : ''}
           </p>
           <p>{issue.answer}</p>
           {issue.answeredAt ? <p className="text-sm">{momentText(issue.answeredAt)}</p> : null}
-          {issue.amount && !issue.withdrawn ? <p className="mt-1 text-sm font-semibold">{issue.work ? `${formatBdt(issue.amount)} for the piece and ${formatBdt(issue.work)} for the work, together ${formatBdt(issue.amount + issue.work)}. ` : ''}{(issue.paid ?? 0) >= issue.amount ? 'The money is sent.' : 'The money comes within 5 working days, with bKash or in cash.'}</p> : null}
-          {issue.withdrawn ? <p className="mt-1 font-semibold">This does not count any more: {issue.withdrawn}</p> : null}
+          {issue.amount && !issue.withdrawn ? <p className="mt-1 text-sm font-bold">{issue.work ? `${formatBdt(issue.amount)} for the piece and ${formatBdt(issue.work)} for the work, together ${formatBdt(issue.amount + issue.work)}. ` : ''}{(issue.paid ?? 0) >= issue.amount ? 'The money is sent.' : 'The money comes within 5 working days, with bKash or in cash.'}</p> : null}
+          {issue.withdrawn ? <p className="mt-1 font-bold">This does not count any more: {issue.withdrawn}</p> : null}
           <p className="mt-1 text-sm">You do not agree? Please call us, or answer us with a new report as long as it is possible.</p>
         </div>
       )}

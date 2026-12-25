@@ -10,7 +10,7 @@ import { useAction } from '@/lib/use-action'
 import { localPhone } from '@/lib/utils'
 import type { BkashKind, NumbersResponse } from '@/types'
 
-const card = 'rounded-lg border border-ironman-navy-100 bg-white p-5 shadow-soft'
+const card = 'card p-5 sm:p-6'
 
 /** Delivery charge and the like. Orders that are booked keep the numbers they were booked with. */
 export function ShopNumbers() {
@@ -21,7 +21,7 @@ export function ShopNumbers() {
     apiFetch<NumbersResponse>('/admin/numbers').then(setNumbers, (err) => setError(err instanceof Error ? err.message : 'The numbers could not be loaded.'))
   }, [])
 
-  if (!numbers) return error ? <p className="font-semibold text-ironman-red">{error}</p> : <TableSkeleton rows={6} />
+  if (!numbers) return error ? <p className="note-bad font-bold">{error}</p> : <TableSkeleton rows={6} />
   return (
     <div className="space-y-6">
       <NumbersForm key={numbers.changes[0]?.at ?? 'first'} numbers={numbers} onSaved={setNumbers} />
@@ -60,18 +60,18 @@ function NumbersForm({ numbers, onSaved }: { numbers: NumbersResponse; onSaved: 
 
   const number = (key: keyof typeof draft, label: string, off = false, step = '0.01') => (
     <Field label={label}>
-      <input type="number" inputMode="decimal" min={0} step={step} required disabled={off} className={`${inputStyle} disabled:opacity-60`} value={draft[key]} onChange={(event) => setDraft({ ...draft, [key]: event.target.value })} />
+      <input type="number" inputMode="decimal" min={0} step={step} required disabled={off} className={inputStyle} value={draft[key]} onChange={(event) => setDraft({ ...draft, [key]: event.target.value })} />
     </Field>
   )
   const text = (key: keyof typeof draft, label: string, type: string) => (
     <Field label={label}>
-      <input type={type} maxLength={200} disabled={!isOwner} className={`${inputStyle} disabled:opacity-60`} value={draft[key]} onChange={(event) => setDraft({ ...draft, [key]: event.target.value })} />
+      <input type={type} maxLength={200} disabled={!isOwner} className={inputStyle} value={draft[key]} onChange={(event) => setDraft({ ...draft, [key]: event.target.value })} />
     </Field>
   )
   return (
     <form onSubmit={save} className="space-y-6">
       <section className={card} aria-label="Delivery">
-        <h2 className="text-lg font-bold text-ironman-navy">Delivery and change</h2>
+        <h2 className="heading">Delivery and change</h2>
         <div className="mt-3 grid gap-4 sm:grid-cols-2">
           {number('deliveryCharge', 'Pickup and return together, in taka')}
           {number('freeDeliveryFrom', 'Free from so much work, in taka')}
@@ -80,11 +80,11 @@ function NumbersForm({ numbers, onSaved }: { numbers: NumbersResponse; onSaved: 
         </div>
       </section>
       <section className={card} aria-label="Only the owner">
-        <h2 className="text-lg font-bold text-ironman-navy">Only the owner changes these</h2>
+        <h2 className="heading">Only the owner changes these</h2>
         <div className="mt-3 grid gap-4 sm:grid-cols-2">
           {text('bkashNumber', 'bKash number that customers pay to', 'tel')}
           <Field label="What customers choose in the bKash app">
-            <select disabled={!isOwner} className={`${inputStyle} disabled:opacity-60`} value={draft.bkashKind} onChange={(event) => setDraft({ ...draft, bkashKind: event.target.value as BkashKind })}>
+            <select disabled={!isOwner} className={inputStyle} value={draft.bkashKind} onChange={(event) => setDraft({ ...draft, bkashKind: event.target.value as BkashKind })}>
               <option value="send_money">Send Money, for a personal number</option>
               <option value="payment">Payment, for a merchant number</option>
             </select>
@@ -95,7 +95,7 @@ function NumbersForm({ numbers, onSaved }: { numbers: NumbersResponse; onSaved: 
           {number('creditLimit', 'Credit that the operations admin may give for one order, in taka', !isOwner)}
           {number('creditDays', 'Days that a credit can be used', !isOwner, '1')}
           <Field label="Cuts from a pay, for damage or missing money">
-            <select disabled={!isOwner} className={`${inputStyle} disabled:opacity-60`} value={draft.payCuts} onChange={(event) => setDraft({ ...draft, payCuts: event.target.value })}>
+            <select disabled={!isOwner} className={inputStyle} value={draft.payCuts} onChange={(event) => setDraft({ ...draft, payCuts: event.target.value })}>
               <option value="off">Off. The shop bears the loss</option>
               <option value="on">On. A lawyer has said what is allowed</option>
             </select>

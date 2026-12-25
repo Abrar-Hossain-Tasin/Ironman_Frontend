@@ -11,12 +11,12 @@ import { DetailSkeleton } from '@/components/ui/skeleton'
 import { StatusBadge } from '@/components/ui/status-badge'
 import { addressText } from '@/components/customer/address-editor'
 import { apiFetch } from '@/lib/api'
-import { activeStatuses, pieces, visitText } from '@/lib/orders'
+import { activeStatuses, pieces, visitInside } from '@/lib/orders'
 import { useAction } from '@/lib/use-action'
 import { formatBdt, latinDigits, localPhone, phoneNumber } from '@/lib/utils'
 import type { CustomerDetailResponse, CustomerListResponse, OrderResponse } from '@/types'
 
-const card = 'rounded-lg border border-ironman-navy-100 bg-white p-5 shadow-soft'
+const card = 'card p-5 sm:p-6'
 
 /** Somebody calls and wants to give clothes: find the person, book, and read the order back. Everything on one page. */
 export function OrderByPhone() {
@@ -43,14 +43,14 @@ export function OrderByPhone() {
   if (booked && caller) return <ReadBack order={booked} caller={caller} onNext={nextCall} />
   if (!caller) return asked ? <DetailSkeleton /> : <FindCaller onFound={open} onOpened={setCaller} />
   return (
-    <div className="mx-auto max-w-3xl space-y-4">
+    <div className="max-w-3xl space-y-6">
       <section className={card}>
         <div className="flex flex-wrap items-start justify-between gap-3">
           <div>
-            <h2 className="text-xl font-bold text-ironman-navy" translate="no">
+            <h2 className="text-xl font-bold" translate="no">
               {caller.fullName}
             </h2>
-            <p className="mt-1 text-gray-700">
+            <p className="mt-1">
               {localPhone(caller.phone)}, {caller.orderCount === 0 ? 'no order yet' : caller.orderCount === 1 ? '1 order until now' : `${caller.orderCount} orders until now`}
             </p>
           </div>
@@ -59,7 +59,7 @@ export function OrderByPhone() {
           </button>
         </div>
         {caller.openIssues > 0 ? (
-          <p className="mt-3 rounded-lg bg-yellow-50 px-3 py-2 text-sm font-semibold text-yellow-900">This customer waits for an answer to a report.</p>
+          <p className="note-warn mt-3 text-sm font-bold">This customer waits for an answer to a report.</p>
         ) : null}
         <OpenOrders orders={caller.orders} />
       </section>
@@ -110,22 +110,22 @@ function FindCaller({ onFound, onOpened }: { onFound: (id: string) => void; onOp
   }
 
   return (
-    <section className={`${card} mx-auto max-w-3xl`}>
+    <section className={`${card} max-w-3xl`}>
       <Field label="Phone number of the caller, or the name">
         <span className="relative block">
-          <Phone className="pointer-events-none absolute left-3 top-1/2 h-5 w-5 -translate-y-1/2 text-gray-500" aria-hidden />
-          <input className={`${inputStyle} pl-11 text-xl`} value={typed} onChange={(event) => setTyped(event.target.value)} placeholder="01712345678" autoFocus autoComplete="off" />
+          <Phone className="pointer-events-none absolute left-4 top-1/2 h-5 w-5 -translate-y-1/2 text-muted" aria-hidden />
+          <input className={`${inputStyle} min-h-14 pl-12 text-xl`} value={typed} onChange={(event) => setTyped(event.target.value)} placeholder="01712345678" autoFocus autoComplete="off" />
         </span>
       </Field>
       {people?.length ? (
-        <ul className="mt-4 space-y-2">
+        <ul className="mt-4 space-y-3">
           {people.map((person) => (
             <li key={person.id}>
-              <button type="button" onClick={() => onFound(person.id)} className="focus-ring flex min-h-14 w-full flex-wrap items-center justify-between gap-2 rounded-lg border border-ironman-navy-100 px-4 py-2 text-left hover:bg-ironman-navy-50">
-                <strong className="text-ironman-navy" translate="no">
+              <button type="button" onClick={() => onFound(person.id)} className="option flex w-full flex-wrap items-center justify-between gap-2">
+                <strong translate="no">
                   {person.fullName}
                 </strong>
-                <span className="text-sm text-gray-700">
+                <span className="text-sm text-muted">
                   {localPhone(person.phone)}, {person.orderCount === 1 ? '1 order' : `${person.orderCount} orders`}
                 </span>
               </button>
@@ -135,17 +135,17 @@ function FindCaller({ onFound, onOpened }: { onFound: (id: string) => void; onOp
       ) : null}
       {people && !people.length && phone ? (
         <form onSubmit={openAccount} className="mt-4 space-y-3">
-          <p className="font-semibold text-ironman-navy">This number is new. What is the name?</p>
+          <p className="font-bold">This number is new. What is the name?</p>
           <Field label="Name">
             <input className={inputStyle} value={name} maxLength={120} onChange={(event) => setName(event.target.value)} required autoFocus />
           </Field>
           <button type="submit" disabled={busy || !name.trim()} className={mainButton}>
             Go on
           </button>
-          <p className="text-sm text-gray-600">No password is needed. Who wants to use the website or the app later signs up with this number, and finds the orders there.</p>
+          <p className="text-sm text-muted">No password is needed. Who wants to use the website or the app later signs up with this number, and finds the orders there.</p>
         </form>
       ) : null}
-      {people && !people.length && !phone ? <p className="mt-4 text-gray-700">Nobody has this name. Please type the whole phone number.</p> : null}
+      {people && !people.length && !phone ? <p className="mt-4">Nobody has this name. Please type the whole phone number.</p> : null}
     </section>
   )
 }
@@ -156,15 +156,15 @@ function OpenOrders({ orders }: { orders: OrderResponse[] }) {
   if (!open.length) return null
   return (
     <div className="mt-4">
-      <h3 className="font-bold text-ironman-navy">On the way now</h3>
-      <ul className="mt-2 divide-y divide-ironman-navy-100">
+      <h3 className="heading">On the way now</h3>
+      <ul className="lines mt-2">
         {open.map((order) => (
-          <li key={order.id} className="flex flex-wrap items-center justify-between gap-2 py-2 text-sm text-gray-700">
+          <li key={order.id} className="flex flex-wrap items-center justify-between gap-2 py-2 text-sm text-muted">
             <span>
-              <Link href={`/admin/orders/${order.id}`} className="font-semibold text-ironman-red">
+              <Link href={`/admin/orders/${order.id}`} className="link py-2">
                 {order.orderNumber}
               </Link>
-              , {pieces(order.pieces)}, return {visitText(order.delivery)}
+              , {pieces(order.pieces)}, return {visitInside(order.delivery)}
             </span>
             <StatusBadge status={order.status} />
           </li>
@@ -180,16 +180,20 @@ function WhatToBook({ caller, onChoose }: { caller: CustomerDetailResponse; onCh
     <section className={card}>
       {last ? (
         <>
-          <h3 className="font-bold text-ironman-navy">The last order</h3>
+          <h3 className="heading">The last order</h3>
           <ItemLines items={last.items} />
-          <button type="button" onClick={() => onChoose(last)} className={`${mainButton} mt-4 inline-flex items-center gap-2`}>
-            <RotateCcw className="h-4 w-4" aria-hidden /> The same again
-          </button>{' '}
         </>
       ) : null}
-      <button type="button" onClick={() => onChoose(null)} className={last ? `${plainButton} mt-4` : mainButton}>
-        {last ? 'Something else' : 'Choose the clothes'}
-      </button>
+      <div className={last ? 'mt-5 flex flex-wrap gap-3' : undefined}>
+        {last ? (
+          <button type="button" onClick={() => onChoose(last)} className={mainButton}>
+            <RotateCcw className="h-5 w-5" aria-hidden /> The same again
+          </button>
+        ) : null}
+        <button type="button" onClick={() => onChoose(null)} className={last ? plainButton : mainButton}>
+          {last ? 'Something else' : 'Choose the clothes'}
+        </button>
+      </div>
     </section>
   )
 }
@@ -199,17 +203,17 @@ function ReadBack({ order, caller, onNext }: { order: OrderResponse; caller: Cus
   const place = order.pickup.place
   const placeBack = order.delivery.place
   return (
-    <section className={`${card} mx-auto max-w-3xl`} aria-label="Read this to the caller">
-      <p className="text-sm font-semibold uppercase tracking-wide text-ironman-red">Booked. Please read this to the caller</p>
-      <div className="mt-3 space-y-3 text-lg text-ironman-navy">
+    <section className={`${card} max-w-3xl`} aria-label="Read this to the caller">
+      <p className="note-good font-bold">Booked. Please read this to the caller</p>
+      <div className="mt-4 space-y-3 text-lg">
         <p translate="no">{caller.fullName}</p>
         <ItemLines items={order.items} />
         <p>
-          We collect them on <strong>{visitText(order.pickup)}</strong>
+          We collect them <strong>{visitInside(order.pickup)}</strong>
           {place ? `, ${addressText({ ...place, area: place.area })}` : ''}.
         </p>
         <p>
-          We bring them back on <strong>{visitText(order.delivery)}</strong>
+          We bring them back <strong>{visitInside(order.delivery)}</strong>
           {placeBack && place && placeBack.addressLine1 !== place.addressLine1 ? `, ${addressText({ ...placeBack, area: placeBack.area })}` : ''}.
         </p>
         <p>
@@ -219,11 +223,11 @@ function ReadBack({ order, caller, onNext }: { order: OrderResponse; caller: Cus
           The number of the order is <strong>{order.orderNumber}</strong>.
         </p>
       </div>
-      <div className="mt-5 flex flex-wrap gap-2">
+      <div className="mt-6 flex flex-wrap gap-3">
         <button type="button" onClick={onNext} className={mainButton}>
           Next call
         </button>
-        <Link href={`/admin/orders/${order.id}`} className={`${plainButton} inline-flex items-center`}>
+        <Link href={`/admin/orders/${order.id}`} className={plainButton}>
           Something is wrong, open the order
         </Link>
       </div>

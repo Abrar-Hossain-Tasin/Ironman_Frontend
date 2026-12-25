@@ -36,36 +36,36 @@ export function AllPlaces() {
   }, [load])
   useRefresh(load, 30)
 
-  if (!places) return error ? <p className="font-semibold text-ironman-red">{error}</p> : <TableSkeleton rows={5} />
+  if (!places) return error ? <p className="note-bad font-bold">{error}</p> : <TableSkeleton rows={5} />
   const order = Object.keys(placeNames)
   const rows = [...places.places].sort((one, other) => order.indexOf(one.place) - order.indexOf(other.place))
 
   return (
-    <section aria-label="Where everything is" className="rounded-lg bg-white p-4 shadow-soft">
-      <p className="text-3xl font-bold text-ironman-navy">{pieces(places.total)}</p>
-      <p className="text-sm text-gray-700">collected and not yet returned. {loadedAt ? `This list is from ${momentText(loadedAt)}.` : ''}</p>
-      {error ? <p className="mt-2 font-semibold text-ironman-red">{error}</p> : null}
-      <ul className="mt-3 divide-y divide-ironman-navy-100">
+    <section aria-label="Where everything is" className="card p-5">
+      <p className="text-3xl font-bold">{pieces(places.total)}</p>
+      <p className="text-sm text-muted">collected and not yet returned. {loadedAt ? `This list is from ${momentText(loadedAt)}.` : ''}</p>
+      {error ? <p className="note-bad mt-3 font-bold">{error}</p> : null}
+      <ul className="lines mt-3">
         {rows.map((row) => {
           const key = `${row.place}-${row.personId}`
           const isBad = row.place === 'missing'
           return (
             <li key={key}>
-              <button type="button" aria-expanded={open === key} className="focus-ring flex min-h-14 w-full items-center justify-between gap-3 py-2 text-left" onClick={() => setOpen(open === key ? null : key)}>
+              <button type="button" aria-expanded={open === key} className="flex min-h-14 w-full items-center justify-between gap-3 py-2 text-left" onClick={() => setOpen(open === key ? null : key)}>
                 <span>
-                  <strong className={isBad ? 'text-ironman-red' : 'text-ironman-navy'}>{placeNames[row.place] ?? row.place}</strong>
-                  {row.person ? <span className="block text-sm text-gray-700">{isBad ? `${row.person} had it last` : row.person}</span> : null}
+                  <strong className={isBad ? 'text-ironman-red-dark' : undefined}>{placeNames[row.place] ?? row.place}</strong>
+                  {row.person ? <span className="block text-sm text-muted">{isBad ? `${row.person} had it last` : row.person}</span> : null}
                 </span>
-                <span className={cn('text-xl font-bold', isBad ? 'text-ironman-red' : 'text-ironman-navy')}>{row.pieces}</span>
+                <span className={cn('text-xl font-bold', isBad && 'text-ironman-red-dark')}>{row.pieces}</span>
               </button>
               {open === key ? (
-                <ul className="mb-3 space-y-1 rounded-lg bg-ironman-navy-50 p-3 text-sm text-gray-700">
+                <ul className="well mb-3 space-y-1 p-3 text-sm text-muted">
                   {row.orders.map((one) => (
                     <li key={one.id} className="flex justify-between gap-3">
                       <span>
-                        {opensOrders ? <OrderLink id={one.id} number={one.number} /> : <strong className="text-ironman-navy">{one.number}</strong>}: {one.what}
+                        {opensOrders ? <OrderLink id={one.id} number={one.number} /> : <strong>{one.number}</strong>}: {one.what}
                       </span>
-                      <span className="font-semibold text-ironman-navy">{one.pieces}</span>
+                      <span className="font-bold">{one.pieces}</span>
                     </li>
                   ))}
                 </ul>
@@ -80,7 +80,7 @@ export function AllPlaces() {
 
 function OrderLink({ id, number }: { id: string; number: string }) {
   return (
-    <Link href={`/admin/orders/${id}`} className="font-semibold text-ironman-red">
+    <Link href={`/admin/orders/${id}`} className="link">
       {number}
     </Link>
   )

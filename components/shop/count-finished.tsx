@@ -42,20 +42,20 @@ export function CountFinished({ order, onCounted, onClose }: { order: ShopOrder;
 
   return (
     <Dialog title={`${order.orderNumber.slice(-4)}: what is finished?`} save={busy ? 'Saving…' : `${pieces(finished)} finished`} busy={busy} onSubmit={save} onClose={onClose}>
-      <p className="text-gray-700">The customer cancels and pays only for what is finished. Look at the pieces and count them.</p>
+      <p>The customer cancels and pays only for what is finished. Look at the pieces and count them.</p>
       <ul className="space-y-4">
         {lines.map((line) => (
-          <li key={line.itemId} className="rounded-lg border border-ironman-navy-100 p-3 text-gray-700">
+          <li key={line.itemId} className="well p-4">
             <p>
-              {countable(line).length} × <strong className="text-ironman-navy">{line.clothing}</strong>, {line.service}
+              {countable(line).length} × <strong>{line.clothing}</strong>, {line.service}
             </p>
             <div className="mt-2 flex items-center justify-between gap-3">
-              <span className="font-semibold">Finished</span>
+              <span className="font-bold">Finished</span>
               <Stepper label={`finished: ${line.clothing}, ${line.service}`} value={counts[line.itemId].finished} onChange={(value) => put(line, 'finished', value)} />
             </div>
             {line.canBeWashedOnly ? (
               <div className="mt-2 flex items-center justify-between gap-3">
-                <span className="font-semibold">Washed, not ironed</span>
+                <span className="font-bold">Washed, not ironed</span>
                 <Stepper label={`washed: ${line.clothing}, ${line.service}`} value={counts[line.itemId].washed} onChange={(value) => put(line, 'washed', value)} />
               </div>
             ) : null}

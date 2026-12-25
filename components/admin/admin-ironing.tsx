@@ -31,20 +31,20 @@ export function AdminIroning() {
   return (
     <div className="grid gap-6 xl:grid-cols-2">
       <IroningCounts key={version} />
-      <section aria-label="Rates" className="rounded-lg bg-white p-4 shadow-soft">
-        <h2 className="text-lg font-bold text-ironman-navy">Rates per piece</h2>
-        <p className="text-sm text-gray-700">
+      <section aria-label="Rates" className="card p-5 sm:p-6">
+        <h2 className="heading">Rates per piece</h2>
+        <p className="text-sm text-muted">
           What an ironer gets for one good piece. A new rate counts from now on, and what was ironed before keeps the old one.{setsRates ? '' : ' Only the owner can change them.'}
         </p>
-        {missing ? <p className="mt-2 font-semibold text-yellow-800">{missing} cloth types have no rate yet.</p> : null}
+        {missing ? <p className="mt-2 font-bold text-warn">{missing} cloth types have no rate yet.</p> : null}
         {!rates ? <TableSkeleton rows={5} /> : null}
-        <ul className="mt-2 divide-y divide-ironman-navy-100">
+        <ul className="lines mt-2">
           {rates?.map((rate) => (
             <li key={rate.clothingTypeId} className="py-2">
               <div className="flex items-center justify-between gap-3">
-                <span className="font-semibold text-ironman-navy">{rate.clothing}</span>
+                <span className="font-bold text-ironman-navy">{rate.clothing}</span>
                 <span className="flex items-center gap-3">
-                  <strong className={rate.rate === null ? 'text-yellow-800' : 'text-ironman-navy'}>{rate.rate === null ? 'No rate' : formatBdt(rate.rate)}</strong>
+                  <strong className={rate.rate === null ? 'text-warn' : 'text-ironman-navy'}>{rate.rate === null ? 'No rate' : formatBdt(rate.rate)}</strong>
                   {setsRates ? (
                     <button type="button" className={plainButton} aria-label={`Change the rate: ${rate.clothing}`} onClick={() => setChanging(rate)}>
                       Change
@@ -53,9 +53,8 @@ export function AdminIroning() {
                 </span>
               </div>
               {rate.before.map((old) => (
-                <p key={old.from} className="text-sm text-gray-700">
-                  {formatBdt(old.rate)} from {dayText(dayOf(old.from), false)}
-                  {old.until ? ` to ${dayText(dayOf(old.until), false)}` : ''}: “{old.reason}”, {old.setBy}
+                <p key={old.from} className="mt-1 text-sm text-muted">
+                  {old.until ? `${formatBdt(old.rate)} from ${dayText(dayOf(old.from), false)} to ${dayText(dayOf(old.until), false)}` : `Since ${dayText(dayOf(old.from), false)}`}: “{old.reason}”, {old.setBy}
                 </p>
               ))}
             </li>
@@ -96,7 +95,7 @@ function ChangeRate({ rate, onSaved, onClose }: { rate: IroningRate; onSaved: (r
 
   return (
     <Dialog title={`${rate.clothing}: pay for one piece`} save={busy ? 'Saving…' : 'Save'} busy={busy || !amount || !reason.trim()} onSubmit={save} onClose={onClose}>
-      <p className="text-sm text-gray-700">{isFirst ? 'There is no rate yet. The first one can also count for days that are over.' : `Today: ${formatBdt(rate.rate ?? 0)}. What was ironed under it keeps it.`}</p>
+      <p className="text-sm text-muted">{isFirst ? 'There is no rate yet. The first one can also count for days that are over.' : `Today: ${formatBdt(rate.rate ?? 0)}. What was ironed under it keeps it.`}</p>
       <Field label="Taka for one piece">
         <input className={inputStyle} type="number" inputMode="decimal" min="0.5" step="any" value={amount} onChange={(event) => setAmount(event.target.value)} autoFocus required />
       </Field>

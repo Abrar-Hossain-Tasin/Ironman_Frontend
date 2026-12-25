@@ -39,19 +39,19 @@ export function MoneyBack({ order, onChanged }: { order: OrderResponse; onChange
   if (!back.refunds.length && !back.credits.length && !refundButton && !givesCredit) return null
 
   return (
-    <div className="mt-4 border-t border-ironman-navy-100 pt-3" role="group" aria-label="Money back and credits">
+    <div className="mt-4 border-t border-soft-line pt-3" role="group" aria-label="Money back and credits">
       {back.refunds.length || back.credits.length ? (
-        <ul className="divide-y divide-ironman-navy-100 text-sm text-gray-700">
+        <ul className="lines text-sm text-muted">
           {back.refunds.map((one) => (
             <li key={one.id} className="flex flex-wrap items-start justify-between gap-3 py-2">
               <div>
-                <p className={cn('font-semibold text-ironman-navy', one.struck && 'line-through')}>
+                <p className={cn('font-bold text-ironman-navy', one.struck && 'line-through')}>
                   {formatBdt(one.amount)} given back {one.method === 'bkash' ? `with bKash, ${one.proof}` : `in cash, signed by ${one.proof}`}
                 </p>
                 <p>
                   {momentText(one.at)}: “{one.reason}”{givesCredit && one.paidBy ? `, ${one.paidBy}` : ''}
                 </p>
-                {one.struck ? <p className="font-semibold">Does not count: “{one.struck}”</p> : null}
+                {one.struck ? <p className="font-bold">Does not count: “{one.struck}”</p> : null}
               </div>
               {givesBack && !one.struck ? (
                 <button type="button" className={plainButton} aria-label={`Strike out the refund of ${formatBdt(one.amount)}`} onClick={() => setOpen({ what: `${formatBdt(one.amount)} given back`, path: `/admin/refunds/${one.id}/strike-out`, text: 'The amount is due to the customer again. Then write down the right one.' })}>
@@ -63,7 +63,7 @@ export function MoneyBack({ order, onChanged }: { order: OrderResponse; onChange
           {back.credits.map((one) => (
             <li key={one.id} className="flex flex-wrap items-start justify-between gap-3 py-2">
               <div>
-                <p className={cn('font-semibold text-ironman-navy', one.struck && 'line-through')}>{formatBdt(one.amount)} credit for the next order</p>
+                <p className={cn('font-bold text-ironman-navy', one.struck && 'line-through')}>{formatBdt(one.amount)} credit for the next order</p>
                 <p>
                   “{one.reason}”{one.givenBy ? `, given by ${one.givenBy}` : ''}.{' '}
                   {one.state === 'open' ? `It is used by itself at the next booking, until ${dayText(one.expiresOn, false)}.` : one.usedOn ? `${formatBdt(one.usedAmount ?? 0)} used on ${one.usedOn}.` : ''}
@@ -129,7 +129,7 @@ function GiveCredit({ order, onDone, onClose }: { order: OrderResponse; onDone: 
 
   return (
     <Dialog title={`Credit for ${order.customer.fullName}`} save={busy ? 'Saving…' : 'Give the credit'} busy={busy || !reason.trim()} onSubmit={save} onClose={onClose}>
-      <p className="text-gray-700">
+      <p>
         It is taken off the next order by itself. No money goes out. {hasLimit ? 'You have a limit for each order. For more, ask the accounts admin.' : ''}
       </p>
       <Field label="Amount in taka">

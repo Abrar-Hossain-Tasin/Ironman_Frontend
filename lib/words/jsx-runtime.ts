@@ -12,5 +12,5 @@ export function jsx(type: ElementType, props: Record<string, unknown>, key?: Key
 
 export function jsxs(type: ElementType, props: Record<string, unknown>, key?: Key) {
   const [what, given] = spoken(type, props)
-  return what === type ? plainMany(type, given, key) : plain(what as ElementType, given, key)
+  return plainMany(what as ElementType, given, key)
 }

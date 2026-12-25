@@ -5,7 +5,7 @@ export default async function AdminCustomerDetailPage({ params }: { params: Prom
   const { id } = await params
 
   return (
-    <PortalShell title="Customer 360" subtitle="Management panel" right="CUSTOMERS">
+    <PortalShell title="Customer" right="CUSTOMERS" back="/admin/customers">
       <AdminCustomerDetail customerId={id} />
     </PortalShell>
   )

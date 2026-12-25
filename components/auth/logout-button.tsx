@@ -1,12 +1,14 @@
 'use client'
 
 import { useRouter } from 'next/navigation'
+import { LogOut } from 'lucide-react'
 import { toast } from '@/lib/toast'
 import { apiFetch } from '@/lib/api'
 import { useAuthStore } from '@/lib/auth-store'
 import { sendWaiting, useTapList, waitingOf } from '@/lib/tap-list'
+import { cn } from '@/lib/utils'
 
-export function LogoutButton() {
+export function LogoutButton({ className }: { className?: string }) {
   const router = useRouter()
   const user = useAuthStore((state) => state.user)
   const clearAuth = useAuthStore((state) => state.clearAuth)
@@ -14,7 +16,7 @@ export function LogoutButton() {
   return (
     <button
       type="button"
-      className="tap-target rounded-lg border border-ironman-navy px-3 py-2 text-sm font-semibold text-ironman-navy"
+      className={cn('btn-plain px-4', className)}
       onClick={() => {
         void (async () => {
           if (user) {
@@ -34,7 +36,8 @@ export function LogoutButton() {
         })()
       }}
     >
-      Logout
+      <LogOut className="h-4 w-4" aria-hidden />
+      Sign out
     </button>
   )
 }

@@ -15,7 +15,8 @@ RUN npm run build
 
 FROM node:24-alpine
 WORKDIR /app
-ENV NODE_ENV=production HOSTNAME=0.0.0.0 PORT=3000
+ARG BACKEND_URL
+ENV NODE_ENV=production HOSTNAME=0.0.0.0 PORT=3000 BACKEND_URL=$BACKEND_URL
 COPY --from=build /app/.next/standalone ./
 COPY --from=build /app/.next/static ./.next/static
 COPY --from=build /app/public ./public

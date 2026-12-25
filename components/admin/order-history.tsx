@@ -16,9 +16,9 @@ export function OrderHistory({ orderId }: { orderId: string }) {
   }, [open, orderId])
 
   return (
-    <section className="rounded-lg border border-ironman-navy-100 bg-white p-5 shadow-soft">
+    <section className="card p-5 sm:p-6">
       <div className="flex items-center justify-between gap-3">
-        <h2 className="font-bold text-ironman-navy">Who did what</h2>
+        <h2 className="heading">Who did what</h2>
         <button type="button" className={plainButton} aria-expanded={open} onClick={() => setOpen(!open)}>
           {open ? 'Close' : 'Show'}
         </button>

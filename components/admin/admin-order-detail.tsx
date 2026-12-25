@@ -36,7 +36,7 @@ import { useRefresh } from '@/lib/use-refresh'
 import { localPhone } from '@/lib/utils'
 import type { OrderResponse, PlanResponse, StopResponse, TrackingEvent } from '@/types'
 
-const card = 'rounded-lg border border-ironman-navy-100 bg-white p-5 shadow-soft'
+const card = 'card p-5 sm:p-6'
 
 export function AdminOrderDetail({ id }: { id: string }) {
   const plansWork = useRight('PLAN_WORK')
@@ -74,7 +74,7 @@ export function AdminOrderDetail({ id }: { id: string }) {
     if (plansWork) apiFetch<PlanResponse>('/admin/stops').then((plan) => setDeliveryMen(plan.deliveryMen), () => {})
   }, [plansWork])
 
-  if (!order) return error ? <p className={`${card} font-semibold text-ironman-red`}>{error}</p> : <DetailSkeleton />
+  if (!order) return error ? <p className="note-bad font-bold">{error}</p> : <DetailSkeleton />
 
   const { customer } = order
   const canGive = (visit: StopResponse) =>
@@ -86,10 +86,10 @@ export function AdminOrderDetail({ id }: { id: string }) {
         <section className={card}>
           <div className="flex flex-wrap items-start justify-between gap-3">
             <div>
-              <h2 className="text-xl font-bold text-ironman-navy">{order.orderNumber}</h2>
-              <p className="mt-1 text-gray-700">
+              <h2 className="text-xl font-bold">{order.orderNumber}</h2>
+              <p>
                 {seesCustomers ? (
-                  <Link href={`/admin/customers/${customer.id}`} className="font-semibold text-ironman-red">
+                  <Link href={`/admin/customers/${customer.id}`} className="link py-2">
                     {customer.fullName}
                   </Link>
                 ) : (
@@ -98,13 +98,13 @@ export function AdminOrderDetail({ id }: { id: string }) {
                 {customer.phone ? (
                   <>
                     ,{' '}
-                    <a href={`tel:${customer.phone}`} className="font-semibold text-ironman-red">
+                    <a href={`tel:${customer.phone}`} className="link py-2">
                       {localPhone(customer.phone)}
                     </a>
                   </>
                 ) : null}
               </p>
-              <p className="mt-1 text-sm text-gray-700">
+              <p className="text-sm text-muted">
                 {pieces(order.pieces)}, promised for {dayText(order.promisedDay, false)}
                 {order.bagNumber ? `, bag ${order.bagNumber}` : ''}
                 {order.parcelWith ? `. The parcel is with ${order.parcelWith}` : ''}
@@ -113,7 +113,7 @@ export function AdminOrderDetail({ id }: { id: string }) {
             <StatusBadge status={order.status} />
           </div>
           {order.parts.length > 1 ? (
-            <ul className="mt-3 flex flex-wrap gap-x-6 gap-y-2 text-sm font-semibold text-ironman-navy">
+            <ul className="mt-3 flex flex-wrap gap-x-6 gap-y-2 text-sm font-bold">
               {order.parts.map((part) => (
                 <li key={part.id} className="flex items-center gap-2">
                   {partNames[part.kind]} <PartBadge step={part.step} />
@@ -121,10 +121,10 @@ export function AdminOrderDetail({ id }: { id: string }) {
               ))}
             </ul>
           ) : null}
-          {order.cancelReason ? <p className="mt-3 rounded-lg bg-ironman-red-50 px-3 py-2 text-sm text-ironman-navy">Cancelled: “{order.cancelReason}”</p> : null}
-          <div className="mt-4 grid gap-3 md:grid-cols-2">
+          {order.cancelReason ? <p className="note-bad mt-3 text-sm">Cancelled: “{order.cancelReason}”</p> : null}
+          <div className="mt-5 grid gap-4 md:grid-cols-2">
             {[order.pickup, order.delivery].map((visit) => (
-              <VisitCard key={visit.id} visit={visit} forOffice>
+              <VisitCard key={visit.id} visit={visit} other={visit === order.delivery ? order.pickup : undefined} customerPhone={customer.phone} forOffice>
                 {canGive(visit) ? (
                   <button type="button" className={`${plainButton} mt-3`} onClick={() => setGiving(visit)}>
                     {visit.deliveryMan ? 'Give to somebody else' : 'Give to a delivery man'}
@@ -142,7 +142,7 @@ export function AdminOrderDetail({ id }: { id: string }) {
             ) : null}
           </MissedVisits>
           {plansWork ? (
-            <div className="mt-4 flex flex-wrap gap-2">
+            <div className="mt-5 flex flex-wrap gap-3">
               {(order.canMovePickup || order.canMoveDelivery) && !needsNewTime(order) ? (
                 <button type="button" onClick={() => setMoving(true)} className={plainButton}>
                   Change time or address
@@ -155,13 +155,13 @@ export function AdminOrderDetail({ id }: { id: string }) {
         </section>
 
         <section className={card}>
-          <h2 className="font-bold text-ironman-navy">Clothes</h2>
+          <h2 className="heading">Clothes</h2>
           <ItemLines items={order.items} />
           <CountLine order={order} forOffice />
           <MissingPieces order={order} />
           <PieceNotes order={order} forOffice onChanged={plansWork ? setOrder : undefined} />
           {plansWork && order.waitingPieces > 0 ? <ExtraPieces order={order} onAnswered={() => void load()} /> : null}
-          {order.specialInstructions ? <p className="mt-2 rounded-lg bg-ironman-navy-50 px-3 py-2 text-sm text-gray-700">“{order.specialInstructions}”</p> : null}
+          {order.specialInstructions ? <p className="well mt-3 px-4 py-3 text-sm">“{order.specialInstructions}”</p> : null}
           <div className="mt-4">
             <Bill
               services={order.servicesTotal}
@@ -173,7 +173,7 @@ export function AdminOrderDetail({ id }: { id: string }) {
               total={order.totalAmount}
             />
           </div>
-          {order.money.due > 0 ? <p className="mt-2 text-sm text-gray-600">The customer wants to pay {order.paymentMethod === 'cod' ? 'in cash' : 'with bKash'}.</p> : null}
+          {order.money.due > 0 ? <p className="mt-2 text-sm text-muted">The customer wants to pay {order.paymentMethod === 'cod' ? 'in cash' : 'with bKash'}.</p> : null}
         </section>
 
         <PaymentPanel order={order} forOffice onChanged={setOrder}>

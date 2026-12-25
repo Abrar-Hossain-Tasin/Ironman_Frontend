@@ -11,17 +11,17 @@ export const wayNames: Record<MessageWay, string> = { push: 'App', sms: 'SMS', e
 export function MessageLine({ message, withOrder = false, children }: { message: MessageResponse; withOrder?: boolean; children?: ReactNode }) {
   const byPhone = message.way === 'sms' || message.way === 'call'
   return (
-    <li className="py-3 text-sm text-gray-700">
+    <li className="py-3 text-sm text-muted">
       <div className="flex flex-wrap items-start justify-between gap-x-4 gap-y-1">
-        <p className="font-semibold text-ironman-navy">
+        <p className="font-bold">
           {message.person}
-          <span className="font-normal text-gray-600">
+          <span className="font-normal text-muted">
             , {wayNames[message.way]}
             {message.sendTo ? (
               <>
                 {', '}
                 {byPhone ? (
-                  <a href={`tel:${message.sendTo}`} className="font-semibold text-ironman-red">
+                  <a href={`tel:${message.sendTo}`} className="link">
                     {localPhone(message.sendTo)}
                   </a>
                 ) : (
@@ -34,15 +34,15 @@ export function MessageLine({ message, withOrder = false, children }: { message:
         <MessageBadge message={message} />
       </div>
       <p className="mt-1 whitespace-pre-line" translate="no">
-        {message.title ? <strong className="font-semibold" translate="no">{message.title}. </strong> : null}
+        {message.title ? <strong className="font-bold" translate="no">{message.title}. </strong> : null}
         {message.body}
       </p>
-      <p className="mt-1 text-xs text-gray-600">
+      <p className="mt-1 text-xs text-muted">
         {momentText(message.createdAt)}
         {withOrder && message.orderId ? (
           <>
             ,{' '}
-            <Link href={`/admin/orders/${message.orderId}`} className="font-semibold text-ironman-red">
+            <Link href={`/admin/orders/${message.orderId}`} className="link">
               {message.orderNumber}
             </Link>
           </>

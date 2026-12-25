@@ -2,14 +2,13 @@
 
 import dynamic from 'next/dynamic'
 import { useEffect, useState } from 'react'
-import { RadioTower } from 'lucide-react'
 import { apiFetch } from '@/lib/api'
 import { useAuthStore } from '@/lib/auth-store'
 import type { DeliveryLocation } from '@/types'
 
 const LocationMap = dynamic(() => import('@/components/tracking/location-map'), {
   ssr: false,
-  loading: () => <div className="h-80 animate-pulse rounded-lg bg-ironman-navy-50" />
+  loading: () => <div className="well h-80 animate-pulse" />
 })
 
 export function AdminLiveLocations() {
@@ -45,21 +44,9 @@ export function AdminLiveLocations() {
   }, [token])
 
   return (
-    <section className="mb-6 rounded-lg border border-ironman-navy-100 bg-white p-5 shadow-soft">
-      <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
-        <div>
-          <h2 className="flex items-center gap-2 text-lg font-bold text-ironman-navy">
-            <RadioTower className="h-5 w-5 text-ironman-red" aria-hidden />
-            Live delivery map
-          </h2>
-          <p className="mt-1 text-sm text-gray-600">
-            {error ?? (locations.length === 1 ? '1 delivery man shows where he is' : `${locations.length} delivery men show where they are`)}
-          </p>
-        </div>
-        <span className="rounded-full bg-ironman-navy-50 px-3 py-1 text-xs font-semibold text-ironman-navy">
-          Refreshes every 5s
-        </span>
-      </div>
+    <section className="card mb-6 p-5 sm:p-6">
+      <h2 className="heading">Live delivery map</h2>
+      <p className="mb-4 mt-1 text-sm text-muted">{error ?? (locations.length === 0 ? 'Nobody shows a place at the moment.' : locations.length === 1 ? '1 delivery man shows where he is' : `${locations.length} delivery men show where they are`)}</p>
       <LocationMap locations={locations} heightClassName="h-80" />
     </section>
   )

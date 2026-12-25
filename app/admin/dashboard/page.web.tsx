@@ -3,7 +3,7 @@ import { PortalShell } from '@/components/layout/portal-shell'
 
 export default function AdminDashboardPage() {
   return (
-    <PortalShell title="Admin Dashboard" subtitle="Management panel" right="SEE_ALL_ORDERS">
+    <PortalShell title="Dashboard" right="SEE_ALL_ORDERS">
       <AdminDashboard />
     </PortalShell>
   )

@@ -3,7 +3,7 @@ import { ShopFloor } from '@/components/shop/shop-floor'
 
 export default function WorkerDashboardPage() {
   return (
-    <PortalShell title="Shop" subtitle="Work in the shop" right="SHOP_WORK">
+    <PortalShell title="Shop" right="SHOP_WORK">
       <ShopFloor />
     </PortalShell>
   )

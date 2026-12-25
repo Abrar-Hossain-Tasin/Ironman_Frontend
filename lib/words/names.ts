@@ -1,3 +1,4 @@
+import { recall, remember } from '../memory'
 import { learnNames } from './words'
 
 const KEPT = 'ironman-names'
@@ -20,16 +21,16 @@ function learn(names: [string, string][]) {
 /** Bangla names of clothes, work and areas. The phone keeps them, so they are there without internet too. */
 export function keepNames(names: [string, string][]) {
   const text = JSON.stringify(names)
-  if (localStorage.getItem(KEPT) === text) return
-  localStorage.setItem(KEPT, text)
+  if (recall(KEPT) === text) return
+  remember(KEPT, text)
   learn(names)
 }
 
 export function readKeptNames() {
   try {
-    const names = JSON.parse(localStorage.getItem(KEPT) ?? '[]')
+    const names = JSON.parse(recall(KEPT) ?? '[]')
     if (names.length) learn(names)
   } catch {
-    localStorage.removeItem(KEPT)
+    // Not readable. The next answer of the backend takes its place
   }
 }

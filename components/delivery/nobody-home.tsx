@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from 'react'
 import { Check, Phone } from 'lucide-react'
-import { bigMain, bigPlain } from '@/components/delivery/door-card'
+import { bigMain, bigPlain } from '@/components/ui/form'
 import { clockText } from '@/lib/days'
 import { useDoorAction, useSaved, whereAmI } from '@/lib/door'
 import { localPhone } from '@/lib/utils'
@@ -40,8 +40,7 @@ export function NobodyHome({ door, onDone, onBack }: NobodyHomeProps) {
   }
 
   return (
-    <section className="mx-auto max-w-xl space-y-4 rounded-lg bg-white p-4 text-ironman-navy shadow-soft" aria-label="Nobody opens">
-      <h2 className="text-2xl font-bold">Nobody opens</h2>
+    <section className="card max-w-xl space-y-5 p-5" aria-label="Nobody opens">
       <p className="text-lg">{stop.place?.contactName}: call twice and wait five minutes.</p>
 
       <a href={`tel:${stop.place?.contactPhone}`} className={calls.length < 2 ? bigMain : bigPlain} onClick={() => saveCalls(calls.length < 2 ? [...calls, new Date().toISOString()] : calls)}>
@@ -49,7 +48,7 @@ export function NobodyHome({ door, onDone, onBack }: NobodyHomeProps) {
         {calls.length === 0 ? 'Call' : calls.length === 1 ? 'Call again' : 'Call once more'} {localPhone(stop.place?.contactPhone)}
       </a>
 
-      <ul className="space-y-2 text-lg">
+      <ul className="space-y-3 text-lg">
         <Point done={calls.length > 0} text={calls[0] ? `Called at ${clockText(calls[0])}` : 'First call'} />
         <Point done={calls.length > 1} text={calls[1] ? `Called at ${clockText(calls[1])}` : 'Second call'} />
         <Point
@@ -71,7 +70,7 @@ export function NobodyHome({ door, onDone, onBack }: NobodyHomeProps) {
 function Point({ done, text }: { done: boolean; text: string }) {
   return (
     <li className="flex items-center gap-3">
-      <span className={`flex h-7 w-7 shrink-0 items-center justify-center rounded-full border-2 ${done ? 'border-green-700 bg-green-700 text-white' : 'border-gray-400'}`}>
+      <span className={`grid h-7 w-7 flex-none place-items-center rounded-full border-2 ${done ? 'border-good bg-good text-white' : 'border-soft-edge'}`}>
         {done ? <Check className="h-4 w-4" aria-hidden /> : null}
       </span>
       {text}

@@ -3,7 +3,7 @@ import { PortalShell } from '@/components/layout/portal-shell'
 
 export default function AdminCashPage() {
   return (
-    <PortalShell title="Cash and closing the day" subtitle="Office" right="CASH">
+    <PortalShell title="Cash" right="CASH">
       <AdminCash />
     </PortalShell>
   )

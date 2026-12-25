@@ -1,6 +1,6 @@
 // Lists every sentence of the pages, and of the backend's answers, that has no Bangla yet in messages/pages.bn.json.
 //   node scripts/texts.mjs [folder or file …]   only these, for example components/shop
-//   node scripts/texts.mjs --unused             Bangla that no page needs any more
+//   node scripts/texts.mjs --unused             Bangla that stands in no page. Words from the backend, such as steps and rights, are in this list too
 // Every run also tries the examples of word-examples.json. Something missing or wrong ends with 1, so the whole check sees it.
 import fs from 'node:fs'
 import path from 'node:path'
@@ -13,12 +13,16 @@ const bangla = JSON.parse(fs.readFileSync(path.join(root, 'messages/pages.bn.jso
 // Icons, cookies and the like: they look like words, but nobody reads them
 const notShown = new Set(JSON.parse(fs.readFileSync(path.join(import.meta.dirname, 'texts-not-shown.json'), 'utf8')))
 const found = new Map()
+/** Also what is known in pieces. Plain words do not depend on capital letters. */
+const said = new Set()
+const note = (text) => said.add(text.replace(/\s+/g, ' ').trim().toLowerCase())
 
 // The pages put many sentences together from known parts. So the translator of the pages itself says what stays English
 const translator = ts.transpileModule(fs.readFileSync(path.join(root, 'lib/words/words.ts'), 'utf8'), { compilerOptions: { module: 'esnext', target: 'es2022' } }).outputText
   .replace(/^import bangla .*$/m, `const bangla = ${JSON.stringify(bangla)}`)
 const { say, learnNames } = await import(`data:text/javascript;base64,${Buffer.from(translator).toString('base64')}`)
-const hasBangla = (text) => Boolean(bangla[text]) || !/\b[A-Za-z]?[a-z]{2,}\b/.test(say(text.replace(/([.!?])(\{\d\})+$/, '$1').replace(/\{\d\}/g, '7'), 'bn'))
+// What stands right before a word is an icon or another element, and the page says it with a mark
+const hasBangla = (text) => Boolean(bangla[text]) || !/\b[A-Za-z]?[a-z]{2,}\b/.test(say(text.replace(/([.!?])(\{\d\})+$/, '$1').replace(/\{(\d)\}(?=[A-Za-z])/g, '\u0001$1\u0002').replace(/\{\d\}/g, '7'), 'bn'))
 
 // Not shown to anybody, or never to be translated
 const silentProps = /^(className|.*ClassName|href|src|type|name|id|key|role|variant|size|tone|autoComplete|inputMode|target|rel|method|d|viewBox|fill|stroke.*|style|as|htmlFor|accept|capture|sizes|pattern|step|min|max|value|defaultValue|icon|right|translate|kind|color|data-.*|aria-(?!label$).*)$/
@@ -67,7 +71,9 @@ const inPieces = (form) => form.split(VALUE).every((one) => hasBangla(one.trim()
 
 /** The sentence as a whole is enough if its words have Bangla too. If not, every form of it needs its own. */
 function addForms(sentence, forms, words, where, inPage = false) {
+  words.forEach(note)
   if (forms.length > 24) return add(sentence, where)
+  forms.forEach((form) => [numbered(form), ...form.split(VALUE)].forEach(note))
   forms.filter((form) => !inPage || !inPieces(form)).forEach((form) => add(numbered(form), where))
 }
 
@@ -177,7 +183,7 @@ for (const folder of only.length ? only.filter((one) => one !== 'backend') : ['a
   files(path.resolve(root, folder), /\.tsx?$/).filter((file) => !/words[\\/]/.test(file)).forEach(read)
 if (!only.length || only.includes('backend')) files(backend, /\.java$/).forEach(readJava)
 
-if (args.includes('--unused')) Object.keys(bangla).filter((text) => !found.has(text)).forEach((text) => console.log(text))
+if (args.includes('--unused')) Object.keys(bangla).filter((text) => !found.has(text) && !said.has(text.toLowerCase())).forEach((text) => console.log(text))
 else {
   const missing = [...found].filter(([text]) => !hasBangla(text))
   let last = ''

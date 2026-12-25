@@ -33,25 +33,25 @@ export function PaymentPanel({ order, forOffice = false, onChanged, children }: 
   }, [order])
 
   return (
-    <section className="rounded-lg border border-ironman-navy-100 bg-white p-5 shadow-soft" aria-label="Payment">
+    <section className="card p-5 sm:p-6" aria-label="Payment">
       <div className="flex flex-wrap items-baseline justify-between gap-2">
-        <h2 className="font-bold text-ironman-navy">Payment</h2>
-        <p className={cn('text-xl font-bold', money.due > 0 ? 'text-ironman-red' : money.notChecked > 0 ? 'text-yellow-800' : 'text-green-700')}>
+        <h2 className="heading">Payment</h2>
+        <p className={cn('text-xl font-bold', money.due > 0 ? 'text-ironman-red-dark' : money.notChecked > 0 ? 'text-warn' : 'text-good')}>
           {money.due > 0 ? `Due ${formatBdt(money.due)}` : money.due < 0 ? `${formatBdt(-money.due)} to give back` : money.notChecked > 0 ? 'Not checked yet' : money.paid > 0 ? 'Paid' : 'Nothing due'}
         </p>
       </div>
       {money.due !== money.dueNow && money.dueNow >= 0 && order.status !== 'cancelled' ? (
-        <p className="mt-1 text-sm text-gray-700">At the door {formatBdt(money.dueNow)}, because a piece is missing. {forOffice ? '' : 'You do not pay for what we do not bring.'}</p>
+        <p className="mt-1 text-sm text-muted">At the door {formatBdt(money.dueNow)}, because a piece is missing. {forOffice ? '' : 'You do not pay for what we do not bring.'}</p>
       ) : null}
-      {money.notChecked > 0 && !forOffice ? <p className="mt-1 text-sm text-gray-700">We look up your bKash number by the next morning, and you get a message. If it is not in our list, the amount is due again.</p> : null}
-      {money.due < 0 && !forOffice ? <p className="mt-1 text-sm text-gray-700">You get it back within 5 working days.</p> : null}
+      {money.notChecked > 0 && !forOffice ? <p className="mt-1 text-sm text-muted">We look up your bKash number by the next morning, and you get a message. If it is not in our list, the amount is due again.</p> : null}
+      {money.due < 0 && !forOffice ? <p className="mt-1 text-sm text-muted">You get it back within 5 working days.</p> : null}
 
       {shown.length ? (
-        <ul className="mt-3 divide-y divide-ironman-navy-100 text-sm text-gray-700">
+        <ul className="lines mt-3 text-sm text-muted">
           {shown.map((payment) => (
             <li key={payment.id} className="flex items-start justify-between gap-3 py-2">
               <div>
-                <p className="font-semibold text-ironman-navy">
+                <p className="font-bold">
                   {formatBdt(payment.amount)} {payment.method === 'cash' ? 'in cash' : `with bKash, ${payment.transactionId}`}
                 </p>
                 <p>
@@ -72,13 +72,13 @@ export function PaymentPanel({ order, forOffice = false, onChanged, children }: 
       <MoneyBack order={order} onChanged={onChanged} />
 
       {hasReceipt ? (
-        <div className="mt-4 flex flex-wrap gap-2">
-          <button type="button" disabled={busy} className={`${plainButton} inline-flex items-center gap-2`} onClick={() => void run(async () => saveFile(await loadFile(`/orders/${order.id}/receipt`), `Receipt ${order.orderNumber}.pdf`))}>
+        <div className="mt-4 flex flex-wrap gap-3">
+          <button type="button" disabled={busy} className={plainButton} onClick={() => void run(async () => saveFile(await loadFile(`/orders/${order.id}/receipt`), `Receipt ${order.orderNumber}.pdf`))}>
             <Download className="h-4 w-4" aria-hidden />
             Receipt
           </button>
           {order.customer.email ? (
-            <button type="button" disabled={busy} className={`${plainButton} inline-flex items-center gap-2`} onClick={() => void run(() => apiFetch(`/orders/${order.id}/send-receipt`, { method: 'POST' }), `The receipt goes to ${order.customer.email}`)}>
+            <button type="button" disabled={busy} className={plainButton} onClick={() => void run(() => apiFetch(`/orders/${order.id}/send-receipt`, { method: 'POST' }), `The receipt goes to ${order.customer.email}`)}>
               <Mail className="h-4 w-4" aria-hidden />
               {forOffice ? 'Send it to the customer' : 'Send it by e-mail'}
             </button>
