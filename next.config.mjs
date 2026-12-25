@@ -17,6 +17,18 @@ const website = {
   pageExtensions: ['web.tsx', 'web.ts', 'tsx', 'ts'],
   env: { NEXT_PUBLIC_BUILD_FOR: 'website', NEXT_PUBLIC_APP_VERSION: version },
   output: process.env.FOR_CONTAINER ? 'standalone' : undefined, // see the Dockerfile
+  /** Here and not in vercel.json, so that they come along on every host. */
+  async headers() {
+    return [{
+      source: '/:path*',
+      headers: [
+        { key: 'X-Content-Type-Options', value: 'nosniff' },
+        { key: 'Referrer-Policy', value: 'strict-origin-when-cross-origin' },
+        { key: 'X-Frame-Options', value: 'DENY' },
+        { key: 'Permissions-Policy', value: 'camera=(), microphone=(), geolocation=(self)' }
+      ]
+    }]
+  },
   /**
    * With BACKEND_URL the website passes /api/v1 on to the backend, so that both have one web address. Without a web
    * address of the shop this is the only way for iPhones: they refuse the cookie of the sign-in from a second address.

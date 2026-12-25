@@ -8,7 +8,9 @@ RUN npm ci --no-audit --no-fund
 COPY . .
 ARG NEXT_PUBLIC_API_URL
 ARG BACKEND_URL
-ENV FOR_CONTAINER=true STRICT_ENV_VALIDATION=true NEXT_TELEMETRY_DISABLED=1
+# "false" only to try the container on the own computer, where the address is localhost
+ARG STRICT_ENV_VALIDATION=true
+ENV FOR_CONTAINER=true NEXT_TELEMETRY_DISABLED=1
 RUN npm run build
 
 FROM node:24-alpine
