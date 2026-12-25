@@ -50,7 +50,7 @@ export function Stains() {
       {groups.map((group) => (
         <section key={group.title} aria-label={group.title}>
           <h2 className="mb-3 text-lg font-bold text-ironman-navy">
-            {group.title}, {group.rows.length} {group.rows.length === 1 ? 'order' : 'orders'}
+            {group.title}, {group.rows.length === 1 ? '1 order' : `${group.rows.length} orders`}
           </h2>
           <ul className="space-y-3">
             {group.rows.map(({ order, part }) => (

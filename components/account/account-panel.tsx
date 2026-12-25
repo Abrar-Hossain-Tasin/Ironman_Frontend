@@ -5,6 +5,7 @@ import Link from 'next/link'
 import { toast } from '@/lib/toast'
 import { CodeField } from '@/components/auth/code-field'
 import { PasswordField } from '@/components/ui/password-field'
+import { DeleteAccount } from '@/components/account/delete-account'
 import { MessagesOnPhone } from '@/components/account/messages-on-phone'
 import { apiFetch } from '@/lib/api'
 import { useAuthStore } from '@/lib/auth-store'
@@ -42,6 +43,12 @@ export function AccountPanel() {
       <PasswordForm />
       <hr className="my-6 border-ironman-navy-100" />
       <SignIns />
+      {user.rights?.includes('DELETE_ACCOUNT') ? (
+        <>
+          <hr className="my-6 border-ironman-navy-100" />
+          <DeleteAccount />
+        </>
+      ) : null}
     </section>
   )
 }

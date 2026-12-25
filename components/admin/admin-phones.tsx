@@ -110,7 +110,7 @@ export function AdminPhones() {
               <div className="text-sm text-gray-700">
                 <p className="text-base font-semibold text-ironman-navy">{phone.name}</p>
                 <p>
-                  {phone.openVisits} open {phone.openVisits === 1 ? 'visit' : 'visits'}
+                  {phone.openVisits === 1 ? '1 open visit' : `${phone.openVisits} open visits`}
                   {phone.appVersion ? `, app ${phone.appVersion}` : ''}
                   {phone.toCheck ? <strong className="text-ironman-red">, {phone.toCheck} to settle</strong> : null}
                 </p>

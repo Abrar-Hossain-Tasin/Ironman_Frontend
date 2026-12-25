@@ -53,7 +53,7 @@ export function AdminLiveLocations() {
             Live delivery map
           </h2>
           <p className="mt-1 text-sm text-gray-600">
-            {error ?? `${locations.length} delivery ${locations.length === 1 ? 'agent' : 'agents'} reporting GPS`}
+            {error ?? (locations.length === 1 ? '1 delivery man shows where he is' : `${locations.length} delivery men show where they are`)}
           </p>
         </div>
         <span className="rounded-full bg-ironman-navy-50 px-3 py-1 text-xs font-semibold text-ironman-navy">

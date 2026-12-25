@@ -125,7 +125,7 @@ export function MoneyDay() {
             {money.due.map((one) => (
               <li key={one.state} className="flex justify-between gap-3 py-2 text-gray-700">
                 <span>
-                  {dueNames[one.state]}, {one.orders} {one.orders === 1 ? 'order' : 'orders'}
+                  {dueNames[one.state]}, {one.orders === 1 ? '1 order' : `${one.orders} orders`}
                 </span>
                 <strong className="whitespace-nowrap text-ironman-navy">{formatBdt(one.amount)}</strong>
               </li>

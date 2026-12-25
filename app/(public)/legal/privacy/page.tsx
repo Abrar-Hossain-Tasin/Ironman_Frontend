@@ -27,7 +27,7 @@ export default function PrivacyPage() {
         <p>We use a cookie so that you stay signed in, and one for your language.</p>
       </LegalSection>
       <LegalSection title="6. Deleting your account">
-        <p>You can delete it yourself: “My account”, then “Delete my account”. It is possible as soon as no order is open and nothing is due.</p>
+        <p>You can delete it yourself: “Profile”, then “Delete my account”. It is possible as soon as no order is open and nothing is due.</p>
         <p>Your name, phone number, e-mail address and addresses are removed at once, everywhere. Orders, payments, reports and the photos of the clothes stay without your name, because our books must add up. Credits end. Nobody can bring the account back.</p>
         <p>You can also call us, and we help you with it.</p>
       </LegalSection>

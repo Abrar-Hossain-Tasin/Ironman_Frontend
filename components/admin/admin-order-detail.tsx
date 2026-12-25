@@ -7,6 +7,7 @@ import { GiveVisits } from '@/components/admin/give-visits'
 import { OfficePayment } from '@/components/admin/office-payment'
 import { StopWork } from '@/components/admin/stop-work'
 import { OrderMessages } from '@/components/admin/order-messages'
+import { OrderHistory } from '@/components/admin/order-history'
 import { OrderNotes } from '@/components/admin/order-notes'
 import { OrderCancelPanel } from '@/components/customer/order-cancel-panel'
 import { Bill } from '@/components/orders/bill'
@@ -187,6 +188,7 @@ export function AdminOrderDetail({ id }: { id: string }) {
         <section className={card}>
           <TrackingTimeline events={tracking} />
         </section>
+        <OrderHistory orderId={order.id} />
         <OrderMessages orderId={order.id} customer={customer.fullName} />
       </div>
 

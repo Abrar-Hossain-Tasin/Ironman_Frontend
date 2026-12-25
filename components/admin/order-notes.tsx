@@ -33,7 +33,7 @@ export function OrderNotes({ orderId, canWrite }: { orderId: string; canWrite: b
       <ul className="mt-2 space-y-2 text-sm text-gray-700">
         {notes.map((note, index) => (
           <li key={index} className="rounded-lg bg-ironman-navy-50 px-3 py-2">
-            <p className="whitespace-pre-line">{note.body}</p>
+            <p className="whitespace-pre-line" translate="no">{note.body}</p>
             <p className="mt-1 text-xs text-gray-600">
               {note.writtenBy}, {momentText(note.createdAt)}
             </p>

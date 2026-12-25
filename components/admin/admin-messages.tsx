@@ -82,7 +82,7 @@ export function AdminMessages() {
 
       <section className={card} aria-label="Messages of the day">
         <h2 className="text-lg font-bold text-ironman-navy">
-          {dayText(day)}: {found.length} {found.length === 1 ? 'message' : 'messages'}
+          {dayText(day)}: {found.length === 1 ? '1 message' : `${found.length} messages`}
         </h2>
         <div className="mt-3 grid gap-3 sm:grid-cols-[auto_1fr]">
           <Field label="Day">

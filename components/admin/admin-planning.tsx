@@ -146,7 +146,7 @@ export function AdminPlanning() {
                 {areas.map(([area, visits]) => (
                   <div key={area}>
                     <h3 className="mb-1 text-sm font-semibold text-gray-600">
-                      {area}, {visits.length} {visits.length === 1 ? 'visit' : 'visits'}
+                      {area}, {visits.length === 1 ? '1 visit' : `${visits.length} visits`}
                     </h3>
                     <ul className="space-y-2">
                       {visits.map((row) => (

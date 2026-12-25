@@ -4,6 +4,7 @@ import { NextIntlClientProvider } from 'next-intl'
 import { Toaster } from 'sonner'
 import { useEffect, type ReactNode } from 'react'
 import { useRouter } from 'next/navigation'
+import { NamesInBangla } from '@/components/names-in-bangla'
 import { CookieConsentBanner } from '@/components/cookie-consent-banner'
 import { PwaRegister } from '@/components/pwa-register'
 import { whenLanguageChanges } from '@/lib/language'
@@ -21,6 +22,7 @@ export function AppProviders({ children, locale, messages }: AppProvidersProps) 
 
   return (
     <NextIntlClientProvider locale={locale} messages={messages}>
+      <NamesInBangla />
       {children}
       <CookieConsentBanner />
       <PwaRegister />

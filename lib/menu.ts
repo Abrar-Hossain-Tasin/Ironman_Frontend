@@ -19,6 +19,7 @@ const shopMenu: MenuItem[] = [{ href: '/worker/dashboard', label: 'Dashboard', i
 const officeMenu: MenuItem[] = [
   { href: '/admin/dashboard', label: 'Dashboard', icon: 'LayoutDashboard' },
   { href: '/decisions', label: 'To decide', icon: 'ListChecks', right: 'DECIDE' },
+  { href: '/admin/orders/new', label: 'Order by phone', icon: 'Phone', right: 'BOOK_FOR_CALLER' },
   { href: '/admin/problems', label: 'Problems', icon: 'AlertOctagon', right: 'PROBLEMS' },
   { href: '/money', label: 'Money', icon: 'Banknote', right: 'SEE_MONEY' },
   { href: '/admin/orders', label: 'Orders', icon: 'ListChecks' },
@@ -39,6 +40,7 @@ const officeMenu: MenuItem[] = [
   { href: '/admin/pricing', label: 'Prices', icon: 'WalletCards', right: 'PRICES' },
   { href: '/admin/ironing', label: 'Ironing', icon: 'Shirt', right: 'SEE_PAY' },
   { href: '/admin/reports', label: 'Reports', icon: 'PackageCheck', right: 'REPORTS' },
+  { href: '/admin/history', label: 'Who changed what', icon: 'History', right: 'HISTORY' },
   { href: '/admin/messages', label: 'Messages', icon: 'Mail', right: 'CUSTOMERS' },
   { href: '/admin/broadcasts', label: 'Broadcasts', icon: 'Send', right: 'NEWS' },
   account

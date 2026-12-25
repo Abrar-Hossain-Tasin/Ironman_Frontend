@@ -130,10 +130,10 @@ export function NotificationsView() {
                 />
                 <div className="flex-1">
                   <div className="flex flex-wrap items-baseline justify-between gap-2">
-                    <p className="text-sm font-bold text-ironman-navy">{item.title}</p>
+                    <p className="text-sm font-bold text-ironman-navy" translate="no">{item.title}</p>
                     <p className="text-xs text-gray-500">{formatDate(item.createdAt)}</p>
                   </div>
-                  <p className="mt-1 text-sm text-gray-700">{item.body}</p>
+                  <p className="mt-1 text-sm text-gray-700" translate="no">{item.body}</p>
                   <p className="mt-2 text-[11px] font-semibold uppercase tracking-wide text-ironman-navy-200">
                     {item.type.replace(/_/g, ' ')}
                   </p>

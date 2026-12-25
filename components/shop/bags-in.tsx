@@ -56,7 +56,7 @@ export function BagsIn() {
       {byMan.map(([man, his]) => (
         <div key={man} className="mt-4">
           <h3 className="font-semibold text-ironman-navy">
-            {man}, {his.length} {his.length === 1 ? 'order' : 'orders'}
+            {man}, {his.length === 1 ? '1 order' : `${his.length} orders`}
           </h3>
           <ul className="mt-1 divide-y divide-ironman-navy-100">
             {his.map((bag) => (

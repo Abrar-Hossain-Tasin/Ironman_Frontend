@@ -75,7 +75,7 @@ export function ClaimCard({ issue, onChanged }: { issue: IssueResponse; onChange
               </p>
               {note.foundInWork.map((text) => <p key={text}>Found during the work: {text}</p>)}
               {note.photos.length ? <div className="mt-1"><p className="font-semibold">Photo from before the work</p><PhotoRow photos={note.photos} of={note.clothing} /></div> : null}
-              {hands.length ? <p>{hands.map((person) => `${person.name} ${person.what}`).join(', ')}.</p> : null}
+              {hands.map((person) => <p key={person.what}>{`${person.name} ${person.what}`}</p>)}
             </div>
           ))}
         </div>

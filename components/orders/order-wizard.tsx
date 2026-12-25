@@ -45,9 +45,12 @@ type Catalog = {
   coupons: CouponResponse[]
 }
 
-async function loadCatalog(): Promise<Catalog> {
+/** Somebody on the phone. The office books for them. */
+type Caller = { id: string; addresses: AddressResponse[]; again: OrderResponse | null }
+
+async function loadCatalog(caller?: Caller): Promise<Catalog> {
   const [addresses, categories, clothingTypes, pricing, numbers, coupons] = await Promise.all([
-    apiFetch<AddressResponse[]>('/users/me/addresses'),
+    caller ? caller.addresses : apiFetch<AddressResponse[]>('/users/me/addresses'),
     apiFetch<ServiceCategory[]>(endpoints.categories),
     apiFetch<ClothingType[]>(endpoints.clothingTypes),
     apiFetch<PricingCell[]>(endpoints.pricing),
@@ -58,17 +61,25 @@ async function loadCatalog(): Promise<Catalog> {
   return { addresses, categories, clothingTypes, pricing, numbers, coupons }
 }
 
+type OrderWizardProps = {
+  caller?: Caller
+  /** Without it the page of the order opens. */
+  onBooked?: (order: OrderResponse) => void
+}
+
 /** A booking in four steps. The total stands on every one of them. */
-export function OrderWizard() {
+export function OrderWizard({ caller, onBooked }: OrderWizardProps) {
   const reorderOrderId = useSearchParams().get('reorder')
   const user = useAuthStore((state) => state.user)
   const [catalog, setCatalog] = useState<Catalog | null>(null)
   const [again, setAgain] = useState<OrderResponse | null>(null)
   const [error, setError] = useState<string | null>(null)
 
+  // The caller stays the same as long as this is open
+  const [person] = useState(caller)
   useEffect(() => {
     let old = false
-    Promise.all([loadCatalog(), reorderOrderId ? apiFetch<OrderResponse>(`/orders/${reorderOrderId}`) : null])
+    Promise.all([loadCatalog(person), person ? person.again : reorderOrderId ? apiFetch<OrderResponse>(`/orders/${reorderOrderId}`) : null])
       .then(([next, order]) => {
         if (old) return
         setAgain(order)
@@ -78,11 +89,11 @@ export function OrderWizard() {
     return () => {
       old = true
     }
-  }, [reorderOrderId])
+  }, [reorderOrderId, person])
 
   if (error) return <p className="rounded-lg bg-white p-5 font-semibold text-ironman-red shadow-soft">{error}</p>
   if (!catalog || !user) return <DetailSkeleton />
-  return <Booking userId={user.id} catalog={catalog} again={again} onCatalog={setCatalog} />
+  return <Booking userId={person?.id ?? user.id} caller={person} catalog={catalog} again={again} onCatalog={setCatalog} onBooked={onBooked} />
 }
 
 /** The lines of an old order that the shop still offers. */
@@ -104,10 +115,11 @@ function sameAddress(addresses: AddressResponse[], visit?: StopResponse) {
   return addresses.find((address) => address.addressLine1 === visit?.place?.addressLine1 && address.areaId === visit.place.areaId)?.id
 }
 
-type BookingProps = { userId: string; catalog: Catalog; again: OrderResponse | null; onCatalog: (catalog: Catalog) => void }
+type BookingProps = OrderWizardProps & { userId: string; catalog: Catalog; again: OrderResponse | null; onCatalog: (catalog: Catalog) => void }
 
-function Booking({ userId, catalog, again, onCatalog }: BookingProps) {
+function Booking({ userId, caller, catalog, again, onCatalog, onBooked }: BookingProps) {
   const router = useRouter()
+  const office = caller ? `/admin/customers/${caller.id}` : null
   const { addresses, categories, clothingTypes, pricing, numbers, coupons } = catalog
   const [draft] = useState(() => (again ? {} : readDraft(userId)))
   const known = (id?: string) => (addresses.some((address) => address.id === id) ? id! : '')
@@ -158,7 +170,7 @@ function Booking({ userId, catalog, again, onCatalog }: BookingProps) {
   const services = servicesTotal(priced)
   const offer = coupons.find((coupon) => coupon.code === couponCode)
   const ownBill = billOf(services, numbers, 0, offer ? couponDiscount(services, offer) : 0)
-  const { quote, last, checking, forget } = useQuote(priced, couponCode, useCredit, (message) => {
+  const { quote, last, checking, forget } = useQuote(office ? `${office}/quote` : '/orders/quote', priced, couponCode, useCredit, (message) => {
     toast.error(message)
     setCouponCode(null)
   })
@@ -188,7 +200,7 @@ function Booking({ userId, catalog, again, onCatalog }: BookingProps) {
   async function book() {
     if (!wantedPickup || !wantedReturn || !quote) return
     const booked = await run(async () => {
-      const order = await apiFetch<OrderResponse>('/orders', {
+      const order = await apiFetch<OrderResponse>(office ? `${office}/orders` : '/orders', {
         method: 'POST',
         body: {
           pickupAddressId,
@@ -206,13 +218,14 @@ function Booking({ userId, catalog, again, onCatalog }: BookingProps) {
         }
       })
       dropDraft()
-      router.push(orderPage(order.id))
-    }, 'Booked. Thank you!')
+      if (onBooked) onBooked(order)
+      else router.push(orderPage(order.id))
+    }, office ? 'Booked.' : 'Booked. Thank you!')
     if (!booked) {
       // The room, the price or the coupon can have changed in the meantime
       forget()
       reloadDays()
-      loadCatalog().then(onCatalog, () => {})
+      loadCatalog(caller && { ...caller, addresses }).then(onCatalog, () => {})
     }
   }
 
@@ -282,7 +295,7 @@ function Booking({ userId, catalog, again, onCatalog }: BookingProps) {
                 <div>
                   <VisitPicker title="When do we bring them back?" days={days} value={wantedReturn} onChange={setBack} from={earliestReturn} forPieces={count} later={later} />
                   <p className="mt-2 text-sm text-gray-600">
-                    The work on these clothes takes {serviceDays} {serviceDays === 1 ? 'day' : 'days'}.
+                    The work on these clothes takes {serviceDays === 1 ? '1 day' : `${serviceDays} days`}.
                   </p>
                 </div>
               </>
@@ -343,6 +356,7 @@ function Booking({ userId, catalog, again, onCatalog }: BookingProps) {
       {newAddressFor ? (
         <AddressEditor
           first={!addresses.length}
+          path={office ? `${office}/addresses` : undefined}
           onSaved={(saved) => {
             onCatalog({ ...catalog, addresses: [...addresses, saved] })
             if (newAddressFor === 'pickup') setPickupAddressId(saved.id)
@@ -366,7 +380,7 @@ function requestOf(lines: CartLine[]) {
 }
 
 /** The price of the backend, a moment after the last tap. Null, while it does not fit to what is chosen. */
-function useQuote(lines: CartLine[], couponCode: string | null, useCredit: boolean, onRefused: (message: string) => void) {
+function useQuote(path: string, lines: CartLine[], couponCode: string | null, useCredit: boolean, onRefused: (message: string) => void) {
   const asked = lines.length ? JSON.stringify({ items: requestOf(lines).map((line) => ({ ...line, notes: null })), couponCode, useCredit }) : null
   const [answer, setAnswer] = useState<{ asked: string; quote: QuoteResponse } | null>(null)
   const refused = useRef(onRefused)
@@ -380,7 +394,7 @@ function useQuote(lines: CartLine[], couponCode: string | null, useCredit: boole
     if (!wanted) return
     let old = false
     const timer = window.setTimeout(() => {
-      apiFetch<QuoteResponse>('/orders/quote', { method: 'POST', body: JSON.parse(wanted) as Record<string, unknown> })
+      apiFetch<QuoteResponse>(path, { method: 'POST', body: JSON.parse(wanted) as Record<string, unknown> })
         .then((next) => !old && setAnswer({ asked: wanted, quote: next }))
         .catch((err) => !old && refused.current(err instanceof Error ? err.message : 'The price could not be checked.'))
     }, 300)
@@ -388,7 +402,7 @@ function useQuote(lines: CartLine[], couponCode: string | null, useCredit: boole
       old = true
       window.clearTimeout(timer)
     }
-  }, [wanted])
+  }, [wanted, path])
 
   // The box of the credits stays on the screen while the price is asked again
   return { quote, last: answer?.quote ?? null, checking: Boolean(wanted), forget: () => setAnswer(null) }

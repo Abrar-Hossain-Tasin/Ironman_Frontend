@@ -14,6 +14,8 @@ type AddressEditorProps = {
   address?: AddressResponse
   /** The first address is always the usual one. */
   first?: boolean
+  /** Where a new address belongs. Without it to the person who is signed in. */
+  path?: string
   onSaved: (address: AddressResponse) => void
   onClose: () => void
 }
@@ -41,7 +43,7 @@ export function addressBody(address: Omit<AddressResponse, 'id' | 'area'>) {
 
 const OTHER = 'other'
 
-export function AddressEditor({ address, first = false, onSaved, onClose }: AddressEditorProps) {
+export function AddressEditor({ address, first = false, path = '/users/me/addresses', onSaved, onClose }: AddressEditorProps) {
   const [areas, setAreas] = useState<AreaResponse[] | null>(null)
   const [draft, setDraft] = useState<Omit<AddressResponse, 'id' | 'area'>>(
     address ?? { label: first ? 'Home' : 'Other', addressLine1: '', areaId: '', city: 'Dhaka', contactWay: 'message', people: [], defaultAddress: first }
@@ -61,8 +63,7 @@ export function AddressEditor({ address, first = false, onSaved, onClose }: Addr
   function save(event: FormEvent) {
     event.preventDefault()
     void run(async () => {
-      const path = address ? `/users/me/addresses/${address.id}` : '/users/me/addresses'
-      onSaved(await apiFetch<AddressResponse>(path, { method: address ? 'PUT' : 'POST', body: addressBody({ ...draft, people: people.split(/[,،;\n]/).map((name) => name.trim()).filter(Boolean) }) }))
+      onSaved(await apiFetch<AddressResponse>(address ? `${path}/${address.id}` : path, { method: address ? 'PUT' : 'POST', body: addressBody({ ...draft, people: people.split(/[,،;\n]/).map((name) => name.trim()).filter(Boolean) }) }))
       onClose()
     }, address ? 'Address changed' : 'Address added')
   }

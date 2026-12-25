@@ -48,7 +48,7 @@ export function CustomerOrders() {
         <>
           <OrderTable orders={found.content} />
           <Pager page={page} totalPages={found.totalPages} busy={busy} onPage={setPage}>
-            , {found.totalElements} {found.totalElements === 1 ? 'order' : 'orders'}
+            , {found.totalElements === 1 ? '1 order' : `${found.totalElements} orders`}
           </Pager>
         </>
       )}

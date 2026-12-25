@@ -19,7 +19,7 @@ export function MessageLine({ message, withOrder = false, children }: { message:
             , {wayNames[message.way]}
             {message.sendTo ? (
               <>
-                {' to '}
+                {', '}
                 {byPhone ? (
                   <a href={`tel:${message.sendTo}`} className="font-semibold text-ironman-red">
                     {localPhone(message.sendTo)}
@@ -33,8 +33,8 @@ export function MessageLine({ message, withOrder = false, children }: { message:
         </p>
         <MessageBadge message={message} />
       </div>
-      <p className="mt-1 whitespace-pre-line">
-        {message.title ? <strong className="font-semibold">{message.title}. </strong> : null}
+      <p className="mt-1 whitespace-pre-line" translate="no">
+        {message.title ? <strong className="font-semibold" translate="no">{message.title}. </strong> : null}
         {message.body}
       </p>
       <p className="mt-1 text-xs text-gray-600">

@@ -65,6 +65,9 @@ export type Right =
   | 'PROBLEMS'
   | 'DECIDE'
   | 'ASK_PAY_LATER'
+  | 'BOOK_FOR_CALLER'
+  | 'HISTORY'
+  | 'DELETE_ACCOUNT'
 
 /** Section 2 of docs/REQUIREMENTS.md. While the clothes are in the shop, it is the step of the slowest part. */
 export type OrderStatus =
@@ -303,6 +306,11 @@ export type BkashKind = 'send_money' | 'payment'
 
 /** One change of what the shop decides about itself. about: a day, or the name of what was changed. */
 export type ChangeResponse = { at: string; by: string; subject: string; about: string | null; what: string; oldValue: string | null; newValue: string | null; reason: string }
+
+/** An entry of the history. about: the name of what was changed, if it is not an order. */
+export type HistoryEntry = Omit<ChangeResponse, 'by' | 'reason'> & { by: string | null; orderId: string | null; orderNumber: string | null; reason: string | null }
+
+export type HistoryResponse = { entries: HistoryEntry[]; page: number; size: number; total: number }
 
 /** What the shop can finish. weeklyDayOff: 0 is Sunday, null means open every day. */
 export type LimitsResponse = {

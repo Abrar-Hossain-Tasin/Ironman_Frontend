@@ -56,9 +56,9 @@ export const problemKinds: Record<string, ProblemKind> = {
   total_differs: { title: 'Phone showed another total', todo: 'Look at the page Phones', href: () => '/admin/phones' }
 }
 
-/** "2 years and 3 months" */
+/** "2 years, 3 months" */
 export function ageText(months: number) {
   const years = Math.floor(months / 12)
   const rest = months % 12
-  return [years ? `${years} ${years === 1 ? 'year' : 'years'}` : '', rest || !years ? `${rest} ${rest === 1 ? 'month' : 'months'}` : ''].filter(Boolean).join(' and ')
+  return [years ? `${years} ${years === 1 ? 'year' : 'years'}` : '', rest || !years ? `${rest} ${rest === 1 ? 'month' : 'months'}` : ''].filter(Boolean).join(', ')
 }

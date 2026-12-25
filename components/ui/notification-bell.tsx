@@ -186,8 +186,8 @@ export function NotificationBell() {
                       <Icon className="h-3.5 w-3.5" />
                     </div>
                     <div className="flex-1">
-                      <p className="text-sm font-semibold text-ironman-navy">{item.title}</p>
-                      <p className="mt-0.5 line-clamp-2 text-xs text-gray-600">{item.body}</p>
+                      <p className="text-sm font-semibold text-ironman-navy" translate="no">{item.title}</p>
+                      <p className="mt-0.5 line-clamp-2 text-xs text-gray-600" translate="no">{item.body}</p>
                       <p className="mt-1 text-[11px] uppercase tracking-wide text-gray-400">
                         {timeAgo(item.createdAt)}
                       </p>

@@ -4,13 +4,14 @@ import Link from 'next/link'
 import { useEffect, useState } from 'react'
 import { AlertOctagon, ArrowLeft, ListChecks, MapPin } from 'lucide-react'
 import { toast } from '@/lib/toast'
+import { plainButton } from '@/components/ui/form'
 import { MetricCard } from '@/components/ui/metric-card'
 import { DashboardSkeleton } from '@/components/ui/skeleton'
 import { Badge, StatusBadge } from '@/components/ui/status-badge'
 import { apiFetch, ApiError } from '@/lib/api'
-import { useAuthStore } from '@/lib/auth-store'
+import { useAuthStore, useRight } from '@/lib/auth-store'
 import { issueNames, solutionNames } from '@/lib/claims'
-import { momentText } from '@/lib/days'
+import { dayOf, dayText, momentText } from '@/lib/days'
 import { pieces } from '@/lib/orders'
 import { formatBdt, localPhone, statusLabel } from '@/lib/utils'
 import type { CustomerDetailResponse } from '@/types'
@@ -21,6 +22,7 @@ type Props = {
 
 export function AdminCustomerDetail({ customerId }: Props) {
   const token = useAuthStore((state) => state.accessToken)
+  const books = useRight('BOOK_FOR_CALLER')
   const [data, setData] = useState<CustomerDetailResponse | null>(null)
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState<string | null>(null)
@@ -91,9 +93,14 @@ export function AdminCustomerDetail({ customerId }: Props) {
                   <p className="mt-1 text-xs font-semibold text-amber-700">Email not verified</p>
                 ) : null}
                 <p className="mt-1 text-xs text-gray-500">
-                  Joined {new Date(data.createdAt).toLocaleDateString()}
+                  Joined {dayText(dayOf(data.createdAt), false)}
                 </p>
               </div>
+              {books && data.active ? (
+                <Link href={`/admin/orders/new?customer=${data.id}`} className={`${plainButton} inline-flex items-center`}>
+                  Book for this customer
+                </Link>
+              ) : null}
             </div>
           </header>
 
