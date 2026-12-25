@@ -17,7 +17,7 @@ const found = new Map()
 // The pages put many sentences together from known parts. So the translator of the pages itself says what stays English
 const translator = ts.transpileModule(fs.readFileSync(path.join(root, 'lib/words/words.ts'), 'utf8'), { compilerOptions: { module: 'esnext', target: 'es2022' } }).outputText
   .replace(/^import bangla .*$/m, `const bangla = ${JSON.stringify(bangla)}`)
-const { say } = await import(`data:text/javascript;base64,${Buffer.from(translator).toString('base64')}`)
+const { say, learnNames } = await import(`data:text/javascript;base64,${Buffer.from(translator).toString('base64')}`)
 const hasBangla = (text) => Boolean(bangla[text]) || !/\b[A-Za-z]?[a-z]{2,}\b/.test(say(text.replace(/([.!?])(\{\d\})+$/, '$1').replace(/\{\d\}/g, '7'), 'bn'))
 
 // Not shown to anybody, or never to be translated
@@ -188,6 +188,8 @@ else {
   console.log(`\n${missing.length} of ${found.size} sentences have no Bangla yet, ${missing.reduce((sum, [text]) => sum + text.length, 0)} letters`)
 }
 
+// Names that an owner could write in the settings
+learnNames([['Bed sheet', 'বিছানার চাদর'], ['Sector 4, Block A to D', 'সেক্টর 4, ব্লক এ থেকে ডি']])
 const examples = JSON.parse(fs.readFileSync(path.join(import.meta.dirname, 'word-examples.json'), 'utf8'))
 const wrong = examples.filter(([english, says]) => say(english, 'bn') !== says)
 wrong.forEach(([english, says]) => console.log(`WRONG  ${english}\n  is:        ${say(english, 'bn')}\n  should be: ${says}`))

@@ -86,9 +86,10 @@ function listInBangla(text: string, depth: number): string | null {
       answer += quoted(pieces[first])
       continue
     }
-    // "Low heat, one dot" is one word of the list
+    // "Low heat, one dot" is one word of the list, and so is an area "Sector 4, Block A to D"
     let last = Math.min(first + 6, pieces.length - 1)
-    while (last > first && !small.has(pieces.slice(first, last + 1).join('').replace(/ BDT [\d.,-]+$/, '').toLowerCase())) last--
+    const isOne = (words: string) => names.has(words) || small.has(words.replace(/ BDT [\d.,-]+$/, '').toLowerCase())
+    while (last > first && !isOne(pieces.slice(first, last + 1).join(''))) last--
     const piece = pieces.slice(first, last + 1).join('')
     const spoken = part(piece, depth + 1)
     if (spoken === piece && isSentence(piece)) return null
@@ -116,6 +117,12 @@ function part(text: string, depth: number) {
   return before + inBangla(words, depth) + after
 }
 
+/** "Shirt, Iron" with an element right behind it, that often shows nothing. */
+function beforeElement(text: string, depth: number) {
+  const found = /^([^]*[^\s\u0002])((?:\u0001\d+\u0002)+)$/.exec(text)
+  return found ? part(found[1], depth + 1) + found[2] : null
+}
+
 /** The Bangla of a word or a sentence without places. */
 const exactly = (text: string) => (/[A-Za-z]/.test(text) ? sentences[text] ?? names.get(text) ?? small.get(text.toLowerCase()) ?? dayInBangla(text) : text)
 
@@ -140,7 +147,7 @@ function inBangla(text: string, depth: number): string {
       return pattern.says.replace(/\{(\d)\}/g, (_, place) => values.get(Number(place)) ?? '')
     }
   }
-  return sentencesInBangla(text, depth) ?? listInBangla(text, depth) ?? text
+  return sentencesInBangla(text, depth) ?? listInBangla(text, depth) ?? beforeElement(text, depth) ?? text
 }
 
 /** The sentence in the language of the person. What has no Bangla yet stays as it is. */
