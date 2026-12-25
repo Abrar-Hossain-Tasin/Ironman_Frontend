@@ -2680,5 +2680,8 @@
   "Forgotten? Sign out first, then use “Forgot password?” on the sign-in page.": "ভুলে গেছেন? আগে লগআউট করুন, তারপর লগইন পাতায় “পাসওয়ার্ড ভুলে গেছেন?” চাপুন।",
   "This list is from {0}.": "এই তালিকা {0}-এর।",
   "version {0}": "{0} নম্বর সংস্করণ",
-  "First numbers, from REQUIREMENTS.md": "প্রথম সংখ্যাগুলো, প্রজেক্ট থেকে"
+  "First numbers, from REQUIREMENTS.md": "প্রথম সংখ্যাগুলো, প্রজেক্ট থেকে",
+  "The office knows your password. Please choose one that only you know.": "আপনার পাসওয়ার্ড অফিস জানে। এমন একটা বেছে নিন, যা শুধু আপনি জানেন।",
+  "Choose a password": "পাসওয়ার্ড বেছে নিন",
+  "Still uses the password from the office": "এখনো অফিসের দেওয়া পাসওয়ার্ডই চলছে"
 }

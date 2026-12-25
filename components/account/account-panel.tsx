@@ -171,6 +171,8 @@ function ProfileForm({ user }: { user: UserSummary }) {
 }
 
 function PasswordForm() {
+  const user = useAuthStore((state) => state.user)
+  const setUser = useAuthStore((state) => state.setUser)
   const [currentPassword, setCurrentPassword] = useState('')
   const [newPassword, setNewPassword] = useState('')
   const [saving, setSaving] = useState(false)
@@ -183,6 +185,7 @@ function PasswordForm() {
       toast.success('Password updated. All other phones and browsers are signed out.')
       setCurrentPassword('')
       setNewPassword('')
+      if (user) setUser({ ...user, passwordFromOffice: false })
     } catch (err) {
       say(err)
     } finally {
@@ -192,7 +195,7 @@ function PasswordForm() {
 
   return (
     <>
-      <h3 className="text-lg font-bold text-ironman-navy">Change password</h3>
+      <h3 id="password" className="scroll-mt-4 text-lg font-bold text-ironman-navy">Change password</h3>
       <form className="mt-3 space-y-3" onSubmit={submit}>
         <PasswordField
           label="Current password"

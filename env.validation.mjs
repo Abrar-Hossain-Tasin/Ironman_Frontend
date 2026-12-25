@@ -8,8 +8,6 @@ const PLACEHOLDER_PATTERNS = [
 
 const REQUIRED_PRODUCTION_ENV = [
   { key: 'NEXT_PUBLIC_API_URL', label: 'frontend API base URL', type: 'url', allowLocalhost: false },
-  { key: 'NEXT_PUBLIC_BKASH_MERCHANT_NAME', label: 'bKash merchant name' },
-  { key: 'NEXT_PUBLIC_BKASH_MERCHANT_NUMBER', label: 'bKash merchant number' },
   { key: 'NEXT_PUBLIC_SENTRY_DSN', label: 'Sentry browser DSN', type: 'url', allowLocalhost: false, optional: true }
 ]
 

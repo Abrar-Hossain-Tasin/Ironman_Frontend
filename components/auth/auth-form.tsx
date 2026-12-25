@@ -163,6 +163,12 @@ export function AuthForm({ mode }: { mode: 'login' | 'register' }) {
   return mode === 'login' ? <SignInForm /> : <SignUpForm />
 }
 
+/** Where somebody wanted to go before the sign-in. Only a page of our own: "//elsewhere" would lead to another website. */
+function wantedPage() {
+  const next = new URLSearchParams(window.location.search).get('next')
+  return next && /^\/[a-z][\w/-]*$/.test(next) ? next : null
+}
+
 function SignInForm() {
   const router = useRouter()
   const setAuth = useAuthStore((state) => state.setAuth)
@@ -176,7 +182,7 @@ function SignInForm() {
       const auth = await apiFetch<AuthResponse>('/auth/login', { method: 'POST', body: { login, password } })
       await setAuth(auth)
       toast.success(`Welcome back, ${auth.user.fullName}.`)
-      router.push(homeOf(auth.user))
+      router.push(wantedPage() ?? homeOf(auth.user))
     })
   }
 

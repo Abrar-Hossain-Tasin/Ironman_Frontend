@@ -3,6 +3,7 @@
 import Link from 'next/link'
 import { usePathname } from 'next/navigation'
 import type { ReactNode } from 'react'
+import { OwnPasswordBar } from '@/components/account/own-password-bar'
 import { LogoutButton } from '@/components/auth/logout-button'
 import { WaitingBar } from '@/components/delivery/waiting-bar'
 import { RequireAuth } from '@/components/auth/require-auth'
@@ -96,6 +97,7 @@ export function PortalShell({ title, subtitle, right, children }: PortalShellPro
             })}
           </nav>
         </header>
+        <OwnPasswordBar />
         {user?.rights?.includes('DELIVER') ? <WaitingBar userId={user.id} /> : null}
         <main className="container-page py-6">
           <RequireAuth right={right}>{children}</RequireAuth>

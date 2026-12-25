@@ -160,6 +160,8 @@ export type UserSummary = {
   emailVerified?: boolean
   phoneVerified?: boolean
   language?: 'bn' | 'en'
+  /** The office typed it, and this person has not chosen an own one yet. */
+  passwordFromOffice?: boolean
   /** Only in the answer about oneself. */
   rights?: Right[]
 }

@@ -246,6 +246,7 @@ export function AdminStaff() {
                     <p className="mt-1 text-sm text-gray-600">{localPhone(person.phone)}</p>
                     <p className="break-all text-xs text-gray-500">{person.email}</p>
                     {person.role === 'washer' ? <p className="text-xs text-gray-500">No screen, so no password</p> : null}
+                    {person.passwordFromOffice ? <p className="text-xs font-semibold text-ironman-red">Still uses the password from the office</p> : null}
                   </div>
                   <StatusBadge status={person.active ? 'active' : 'switched_off'} />
                 </div>
