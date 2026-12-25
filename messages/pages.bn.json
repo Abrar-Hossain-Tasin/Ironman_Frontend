@@ -115,7 +115,7 @@
   "On the way to collect": "কাপড় নিতে আসছে",
   "Picked up": "কাপড় নেওয়া হয়েছে",
   "In the shop": "দোকানে আছে",
-  "Sorted": "বাছাই হয়েছে",
+  "Sorted": "মিলিয়ে বাছাই হয়েছে",
   "Cleaning": "পরিষ্কার হচ্ছে",
   "Final check": "শেষ দেখা",
   "Ready": "তৈরি",
@@ -340,7 +340,7 @@
   "One more: {0}": "একটা বেশি: {0}",
   "Note for {0}": "{0} নিয়ে কথা",
   "For example: old stain, left sleeve": "যেমন: পুরোনো দাগ, বাঁ হাতায়",
-  "Add a note": "কিছু লিখে দিন",
+  "Add a note": "কিছু বলার থাকলে লিখুন",
   "One of them is different": "এর একটা আলাদা",
   "Clothes": "কাপড়",
   "How do you want to pay?": "টাকা কীভাবে দেবেন?",
@@ -1841,7 +1841,7 @@
   "Page {0} of {1}": "পাতা {0}, মোট {1}",
   "{0} Prev": "{0} আগের",
   "Orders not finished": "যেসব অর্ডার শেষ হয়নি",
-  "Visits today": "আজ যেতে হবে",
+  "Visits today": "আজ যত জায়গায় যেতে হবে",
   "Today without a delivery man": "আজকের কাজ, ডেলিভারি ম্যান ঠিক হয়নি",
   "On the way now": "এখন পথে",
   "{0} not done on the planned day. Look at them now.": "{0} ঠিক করা দিনে হয়নি। এখনই দেখুন।",
@@ -2683,5 +2683,6 @@
   "First numbers, from REQUIREMENTS.md": "প্রথম সংখ্যাগুলো, প্রজেক্ট থেকে",
   "The office knows your password. Please choose one that only you know.": "আপনার পাসওয়ার্ড অফিস জানে। এমন একটা বেছে নিন, যা শুধু আপনি জানেন।",
   "Choose a password": "পাসওয়ার্ড বেছে নিন",
-  "Still uses the password from the office": "এখনো অফিসের দেওয়া পাসওয়ার্ডই চলছে"
+  "Still uses the password from the office": "এখনো অফিসের দেওয়া পাসওয়ার্ডই চলছে",
+  "{0}: Ironing": "{0}: ইস্ত্রি হচ্ছে"
 }
