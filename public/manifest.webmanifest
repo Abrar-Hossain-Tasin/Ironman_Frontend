@@ -2,7 +2,7 @@
   "name": "IRONMAN Laundry",
   "short_name": "IRONMAN",
   "description": "Customer, delivery, and staff portal for IRONMAN Laundry.",
-  "start_url": "/delivery/dashboard",
+  "start_url": "/dashboard",
   "scope": "/",
   "display": "standalone",
   "background_color": "#f8fafc",

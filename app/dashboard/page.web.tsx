@@ -1,5 +1,2 @@
-import { redirect } from 'next/navigation'
-
-export default function DashboardRedirectPage() {
-  redirect('/customer/dashboard')
-}
+/** Opened from the home screen of a phone, the website goes on to the first page of the person, as the app does. */
+export { default } from '../page.app'

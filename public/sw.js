@@ -1,12 +1,12 @@
-const CACHE_NAME = 'ironman-offline-v1'
+const CACHE_NAME = 'ironman-offline-v2'
 const OFFLINE_URL = '/offline'
+const FILES = ['/Ironman-logo.png', '/manifest.webmanifest']
 const SHELL_URLS = [
   OFFLINE_URL,
   '/',
   '/delivery/dashboard',
   '/customer/dashboard',
-  '/Ironman-logo.png',
-  '/manifest.webmanifest'
+  ...FILES
 ]
 
 self.addEventListener('install', (event) => {
@@ -47,6 +47,10 @@ self.addEventListener('fetch', (event) => {
     )
     return
   }
+
+  // Only files that are the same for everybody. An answer of the backend, or a part of a page, would never become new
+  // again on this phone, and the next person who signs in on it would see it too.
+  if (!url.pathname.startsWith('/_next/static/') && !FILES.includes(url.pathname)) return
 
   event.respondWith(
     caches.match(request).then((cached) => cached || fetch(request).then((response) => {

@@ -15,7 +15,16 @@ validateFrontendEnv()
 const website = {
   reactStrictMode: true,
   pageExtensions: ['web.tsx', 'web.ts', 'tsx', 'ts'],
-  env: { NEXT_PUBLIC_BUILD_FOR: 'website', NEXT_PUBLIC_APP_VERSION: version }
+  env: { NEXT_PUBLIC_BUILD_FOR: 'website', NEXT_PUBLIC_APP_VERSION: version },
+  output: process.env.FOR_CONTAINER ? 'standalone' : undefined, // see the Dockerfile
+  /**
+   * With BACKEND_URL the website passes /api/v1 on to the backend, so that both have one web address. Without a web
+   * address of the shop this is the only way for iPhones: they refuse the cookie of the sign-in from a second address.
+   */
+  async rewrites() {
+    const backend = process.env.BACKEND_URL
+    return backend ? [{ source: '/api/v1/:path*', destination: `${backend}/api/v1/:path*` }] : []
+  }
 }
 
 /** Plain files that lie inside the app, so a page opens without internet. The admin panel is not in it. */
