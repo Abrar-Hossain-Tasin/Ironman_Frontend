@@ -48,7 +48,7 @@ export function DeliveryDay() {
   if (!list) return <DetailSkeleton />
 
   if (next && step === 'count') return <DoorCount door={next} onDone={() => (changed(), router.replace(HERE))} onBack={() => router.back()} />
-  if (next && step === 'handover') return <DoorHandover door={next} onDone={() => (changed(), router.replace(HERE))} onBack={() => router.back()} />
+  if (next && step === 'handover') return <DoorHandover door={next} onReload={changed} onDone={() => (changed(), router.replace(HERE))} onBack={() => router.back()} />
   if (next && step === 'nobody') return <NobodyHome door={next} onDone={() => (changed(), router.replace(HERE))} onBack={() => router.back()} />
 
   return (

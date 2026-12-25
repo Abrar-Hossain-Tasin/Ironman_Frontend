@@ -18,6 +18,8 @@ const shopMenu: MenuItem[] = [{ href: '/worker/dashboard', label: 'Dashboard', i
 
 const officeMenu: MenuItem[] = [
   { href: '/admin/dashboard', label: 'Dashboard', icon: 'LayoutDashboard' },
+  { href: '/decisions', label: 'To decide', icon: 'ListChecks', right: 'DECIDE' },
+  { href: '/admin/problems', label: 'Problems', icon: 'AlertOctagon', right: 'PROBLEMS' },
   { href: '/money', label: 'Money', icon: 'Banknote', right: 'SEE_MONEY' },
   { href: '/admin/orders', label: 'Orders', icon: 'ListChecks' },
   { href: '/admin/assignments', label: 'Plan visits', icon: 'Truck', right: 'PLAN_WORK' },
@@ -28,7 +30,7 @@ const officeMenu: MenuItem[] = [
   { href: '/admin/customers', label: 'Customers', icon: 'UserRound', right: 'CUSTOMERS' },
   { href: '/admin/staff', label: 'Staff', icon: 'UserRound', right: 'STAFF_ACCOUNTS' },
   { href: '/admin/coupons', label: 'Coupons', icon: 'WalletCards', right: 'COUPONS' },
-  { href: '/admin/issues', label: 'Issues', icon: 'AlertOctagon', right: 'CLAIMS' },
+  { href: '/admin/issues', label: 'Customer reports', icon: 'AlertOctagon', right: 'CLAIMS' },
   { href: '/admin/payments', label: 'Payments', icon: 'WalletCards', right: 'CHECK_PAYMENTS' },
   { href: '/admin/cash', label: 'Cash', icon: 'Banknote', right: 'CASH' },
   { href: '/admin/expenses', label: 'Expenses', icon: 'WalletCards', right: 'EXPENSES' },

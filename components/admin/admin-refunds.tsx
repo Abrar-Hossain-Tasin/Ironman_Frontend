@@ -11,7 +11,7 @@ import { dayText, momentText } from '@/lib/days'
 import { creditStates } from '@/lib/money'
 import { useRefresh } from '@/lib/use-refresh'
 import { cn, formatBdt, localPhone } from '@/lib/utils'
-import type { RefundsResponse, ToGiveBack } from '@/types/money'
+import type { RefundsResponse, ToGiveBack, ToPay } from '@/types/money'
 
 const card = 'rounded-lg border border-ironman-navy-100 bg-white p-5 shadow-soft'
 
@@ -20,6 +20,7 @@ export function AdminRefunds() {
   const [data, setData] = useState<RefundsResponse | null>(null)
   const [error, setError] = useState<string | null>(null)
   const [open, setOpen] = useState<ToGiveBack | null>(null)
+  const [paying, setPaying] = useState<ToPay | null>(null)
 
   const load = useCallback(async () => {
     try {
@@ -32,7 +33,7 @@ export function AdminRefunds() {
   useEffect(() => {
     void load()
   }, [load])
-  useRefresh(load, 60, !open)
+  useRefresh(load, 60, !open && !paying)
 
   if (!data) return error ? <p className="font-semibold text-ironman-red">{error}</p> : <TableSkeleton rows={6} />
 
@@ -58,6 +59,28 @@ export function AdminRefunds() {
           ))}
         </ul>
       </section>
+
+      {data.toPay.length ? (
+        <section className={card} aria-label="Lost and damaged pieces">
+          <h2 className="text-lg font-bold text-ironman-navy">Lost and damaged pieces, {data.toPay.length}</h2>
+          <p className="text-sm text-gray-600">The owner has decided these amounts. The customers were told: within 5 working days.</p>
+          <ul className="mt-2 divide-y divide-ironman-navy-100">
+            {data.toPay.map((one) => (
+              <li key={one.issueId} className="flex flex-wrap items-center justify-between gap-3 py-3">
+                <div className="text-sm text-gray-700">
+                  <p className="text-xl font-bold text-ironman-navy">{formatBdt(one.amount)}</p>
+                  <p>
+                    {one.piece}, <OrderLink id={one.orderId} number={one.orderNumber} />, {one.customer}, {localPhone(one.phone)}. {one.bkash ? `Paid with bKash from ${localPhone(one.bkash)}.` : ''}
+                  </p>
+                </div>
+                <button type="button" className={mainButton} aria-label={`Pay for ${one.piece}, ${one.orderNumber}`} onClick={() => setPaying(one)}>
+                  Pay it
+                </button>
+              </li>
+            ))}
+          </ul>
+        </section>
+      ) : null}
 
       <section className={card} aria-label="Given back">
         <h2 className="text-lg font-bold text-ironman-navy">Given back in the last 60 days</h2>
@@ -103,6 +126,7 @@ export function AdminRefunds() {
           {data.credits.length === 0 ? <li className="py-2">None.</li> : null}
         </ul>
       </section>
+      {paying ? <GiveBack orderId={paying.orderId} issueId={paying.issueId} orderNumber={paying.orderNumber} customer={paying.customer} tooMuch={paying.amount} bkash={paying.bkash} phone={paying.phone} reason={`For a lost or damaged piece: ${paying.piece}`} onDone={() => (setPaying(null), void load())} onClose={() => setPaying(null)} /> : null}
       {open ? <GiveBack orderId={open.orderId} orderNumber={open.orderNumber} customer={open.customer} tooMuch={open.amount} bkash={open.bkash} phone={open.phone} reason={open.cancelled ? 'The order was cancelled' : ''} onDone={() => (setOpen(null), void load())} onClose={() => setOpen(null)} /> : null}
     </div>
   )

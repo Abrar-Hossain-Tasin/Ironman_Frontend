@@ -1,6 +1,7 @@
 'use client'
 
 import { useCallback, useEffect, useState, type FormEvent } from 'react'
+import { PayCuts } from '@/components/claims/pay-cuts'
 import { PaidFrom } from '@/components/admin/admin-expenses'
 import { Dialog, Field, inputStyle, mainButton } from '@/components/ui/form'
 import { TableSkeleton } from '@/components/ui/skeleton'
@@ -74,6 +75,7 @@ export function AdminWages() {
                   {pieces(wage.pieces)} accepted, that is <strong className="text-ironman-navy">{formatBdt(wage.earned)}</strong>
                 </p>
               ) : null}
+              {wage.cut ? <p className="font-semibold text-ironman-navy">{formatBdt(wage.cut)} less, the owner has decided it.</p> : null}
               {wage.withoutRate ? <p className="font-semibold text-yellow-800">No rate yet for {pieces(wage.withoutRate)}. The owner sets the rates first.</p> : null}
               {wage.paid.map((paid) => (
                 <p key={paid.at}>
@@ -95,6 +97,7 @@ export function AdminWages() {
           </li>
         ))}
       </ul>
+      <PayCuts />
       {paying ? <PayWage wage={paying} from={from} until={until} onDone={(next) => (setWages(next), setPaying(null))} onClose={() => setPaying(null)} /> : null}
     </section>
   )

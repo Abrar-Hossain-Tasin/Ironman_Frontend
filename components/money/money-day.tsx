@@ -2,6 +2,7 @@
 
 import Link from 'next/link'
 import { useCallback, useEffect, useState } from 'react'
+import { AskAboutEnvelope } from '@/components/claims/ask-about-envelope'
 import { EnvelopeCard } from '@/components/money/envelope-card'
 import { Places } from '@/components/money/places'
 import { plainButton } from '@/components/ui/form'
@@ -61,6 +62,7 @@ export function MoneyDay() {
             {red.map((envelope) => (
               <EnvelopeCard key={envelope.id} envelope={envelope} title={envelope.man}>
                 {envelope.answer ? null : <p className="mt-1 text-sm text-gray-700">{envelope.man} has not written anything about it yet.</p>}
+                <AskAboutEnvelope envelope={envelope} />
               </EnvelopeCard>
             ))}
           </ul>

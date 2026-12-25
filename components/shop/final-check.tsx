@@ -6,6 +6,8 @@ import { FinishPicture } from '@/components/orders/finish-picture'
 import { PieceButtons, PieceWords } from '@/components/shop/piece-buttons'
 import { SendBack } from '@/components/shop/send-back'
 import { OrderHeading } from '@/components/shop/shop-order'
+import { MissingList } from '@/components/shop/missing-list'
+import { StopNote } from '@/components/shop/stop-note'
 import { SinglePieces } from '@/components/shop/single-pieces'
 import { mainButton, plainButton } from '@/components/ui/form'
 import { Modal } from '@/components/ui/modal'
@@ -47,6 +49,7 @@ export function FinalCheck() {
       {orders.map((order) => (
         <article key={order.orderId} className="rounded-lg border border-ironman-navy-100 bg-white p-4 shadow-soft" aria-label={order.orderNumber}>
           <OrderHeading order={order} />
+          <StopNote order={order} />
           {order.specialInstructions ? <p className="mt-2 rounded-lg bg-yellow-50 px-3 py-2 text-sm text-gray-700">“{order.specialInstructions}”</p> : null}
           {order.parts.map((part) =>
             part.step === 'final_check' ? (
@@ -62,6 +65,7 @@ export function FinalCheck() {
           )}
         </article>
       ))}
+      <MissingList orders={orders} onChanged={() => void load()} />
     </section>
   )
 }
@@ -80,7 +84,8 @@ function PartCheck({ order, part, isOnly, onChanged }: PartCheckProps) {
   const { busy, run } = useAction()
   const isThere = (id: string) => tapped[id] ?? all.find((piece) => piece.id === id)?.arrived ?? false
   const arrived = all.filter((piece) => isThere(piece.id)).map((piece) => piece.id)
-  const isComplete = arrived.length === all.length && away === 0
+  const isHeld = order.stopped === 'count' || order.stopped === 'wait'
+  const isComplete = arrived.length === all.length && away === 0 && !isHeld
   const isChanged = all.some((piece) => piece.arrived !== isThere(piece.id))
 
   const put = (ids: string[], there: boolean) => setTapped((old) => ({ ...old, ...Object.fromEntries(ids.map((id) => [id, there])) }))
@@ -118,7 +123,7 @@ function PartCheck({ order, part, isOnly, onChanged }: PartCheckProps) {
           const now = together(line)
           const special = here(line).map((piece, index) => ({ piece, name: pieceName(piece, index) }))
           const open = now.filter((piece) => !isThere(piece.id))
-          const lost = line.pieces.filter((piece) => piece.mark === 'missing')
+          const lost = line.pieces.filter((piece) => piece.mark === 'missing' || piece.mark === 'lost')
           const name = `${line.clothing}, ${line.service}`
           return (
             <li key={line.itemId}>

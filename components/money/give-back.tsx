@@ -10,10 +10,22 @@ import { useAction } from '@/lib/use-action'
 import { formatBdt, latinDigits, localPhone } from '@/lib/utils'
 import type { OrderResponse, PaidWith } from '@/types'
 
-type GiveBackProps = { orderId: string; orderNumber: string; customer: string; tooMuch: number; bkash?: string | null; phone?: string | null; reason?: string; onDone: (order: OrderResponse) => void; onClose: () => void }
+type GiveBackProps = {
+  orderId: string
+  /** For a lost or damaged piece, what the owner has decided. */
+  issueId?: string
+  orderNumber: string
+  customer: string
+  tooMuch: number
+  bkash?: string | null
+  phone?: string | null
+  reason?: string
+  onDone: (order: OrderResponse) => void
+  onClose: () => void
+}
 
 /** Written down after the money was sent. This page does not move any money. */
-export function GiveBack({ orderId, orderNumber, customer, tooMuch, bkash, phone, reason: known = '', onDone, onClose }: GiveBackProps) {
+export function GiveBack({ orderId, issueId, orderNumber, customer, tooMuch, bkash, phone, reason: known = '', onDone, onClose }: GiveBackProps) {
   const [method, setMethod] = useState<PaidWith>('bkash')
   const [amount, setAmount] = useState(String(tooMuch))
   const [transactionId, setTransactionId] = useState('')
@@ -27,7 +39,7 @@ export function GiveBack({ orderId, orderNumber, customer, tooMuch, bkash, phone
     void run(async () => {
       if (method === 'bkash' && !bkashNumber.test(transactionId)) throw new Error('The transaction number has 6 to 20 letters and digits.')
       onDone(
-        await apiFetch<OrderResponse>(`/admin/orders/${orderId}/refunds`, {
+        await apiFetch<OrderResponse>(issueId ? `/admin/issues/${issueId}/payments` : `/admin/orders/${orderId}/refunds`, {
           method: 'POST',
           body: { amount: Number(amount), method, transactionId: method === 'bkash' ? transactionId : null, signedBy: method === 'cash' ? signedBy.trim() : null, reason: reason.trim() }
         })
@@ -54,7 +66,7 @@ export function GiveBack({ orderId, orderNumber, customer, tooMuch, bkash, phone
           <input className={inputStyle} required maxLength={120} value={signedBy} onChange={(event) => setSignedBy(event.target.value)} />
         </Field>
       )}
-      <ReasonField label="Reason" value={reason} onChange={setReason} often={['The order was cancelled', 'Paid twice', 'A piece went back unwashed']} />
+      <ReasonField label="Reason" value={reason} onChange={setReason} often={issueId ? [] : ['The order was cancelled', 'Paid twice', 'A piece went back unwashed']} />
     </Dialog>
   )
 }

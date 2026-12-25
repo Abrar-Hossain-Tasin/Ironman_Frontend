@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useState } from 'react'
 import { PieceButtons } from '@/components/shop/piece-buttons'
 import { OrderHeading, ShopLines } from '@/components/shop/shop-order'
+import { StopNote } from '@/components/shop/stop-note'
 import { SinglePieces } from '@/components/shop/single-pieces'
 import { plainButton } from '@/components/ui/form'
 import { Modal } from '@/components/ui/modal'
@@ -37,7 +38,7 @@ export function MyIroning() {
 
   if (!orders) return error ? <p className="font-semibold text-ironman-red">{error}</p> : <TableSkeleton rows={4} />
   const parts = orders.flatMap((order) => order.parts.filter((part) => part.step === 'ironing').map((part) => ({ order, part })))
-  const total = parts.reduce((sum, { part }) => sum + part.lines.flatMap(together).length, 0)
+  const total = parts.filter(({ order }) => !order.stopped).reduce((sum, { part }) => sum + part.lines.flatMap(together).length, 0)
   const looked = parts.find(({ part }) => part.id === looking)
 
   function done(partId: string, number: string) {
@@ -62,15 +63,20 @@ export function MyIroning() {
               <ShopLines lines={part.lines} big />
             </div>
             {order.specialInstructions ? <p className="mt-2 rounded-lg bg-yellow-50 px-3 py-2 text-gray-700">“{order.specialInstructions}”</p> : null}
-            <button
-              type="button"
-              disabled={busy}
-              aria-label={`Done: ${order.orderNumber}`}
-              onClick={() => done(part.id, order.orderNumber)}
-              className="focus-ring mt-4 min-h-16 w-full rounded-lg bg-ironman-red px-4 text-lg font-bold text-white disabled:opacity-60"
-            >
-              Done, all {part.lines.flatMap(together).length}
-            </button>
+            <StopNote order={order} />
+            {order.stopped ? (
+              <p className="mt-2 font-semibold text-ironman-navy">What you have ironed is paid.</p>
+            ) : (
+              <button
+                type="button"
+                disabled={busy}
+                aria-label={`Done: ${order.orderNumber}`}
+                onClick={() => done(part.id, order.orderNumber)}
+                className="focus-ring mt-4 min-h-16 w-full rounded-lg bg-ironman-red px-4 text-lg font-bold text-white disabled:opacity-60"
+              >
+                Done, all {part.lines.flatMap(together).length}
+              </button>
+            )}
             <button type="button" className={`${plainButton} mt-2 w-full`} aria-label={`Something is wrong: ${order.orderNumber}`} onClick={() => setLooking(part.id)}>
               I found a stain or a hole
             </button>

@@ -1,10 +1,10 @@
-import { AdminIssues } from '@/components/admin/admin-issues'
+import { Claims } from '@/components/claims/claims'
 import { PortalShell } from '@/components/layout/portal-shell'
 
 export default function AdminIssuesPage() {
   return (
-    <PortalShell title="Issue queue" subtitle="Management panel" right="CLAIMS">
-      <AdminIssues />
+    <PortalShell title="Reports of customers" subtitle="Damaged, lost or wrong" right="CLAIMS">
+      <Claims />
     </PortalShell>
   )
 }

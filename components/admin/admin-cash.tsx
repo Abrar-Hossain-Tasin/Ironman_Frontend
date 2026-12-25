@@ -2,6 +2,7 @@
 
 import Link from 'next/link'
 import { useCallback, useEffect, useState, type FormEvent } from 'react'
+import { AskAboutEnvelope } from '@/components/claims/ask-about-envelope'
 import { EnvelopeCard } from '@/components/money/envelope-card'
 import { Places } from '@/components/money/places'
 import { Dialog, Field, inputStyle, mainButton, plainButton, ReasonField } from '@/components/ui/form'
@@ -85,6 +86,7 @@ export function AdminCash() {
                       </button>
                     ) : null}
                     <OrdersInIt envelope={envelope} />
+                    <AskAboutEnvelope envelope={envelope} />
                   </div>
                 </EnvelopeCard>
               ))}

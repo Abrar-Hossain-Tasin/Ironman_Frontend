@@ -6,9 +6,10 @@ import { AlertOctagon, ArrowLeft, ListChecks, MapPin } from 'lucide-react'
 import { toast } from 'sonner'
 import { MetricCard } from '@/components/ui/metric-card'
 import { DashboardSkeleton } from '@/components/ui/skeleton'
-import { StatusBadge } from '@/components/ui/status-badge'
+import { Badge, StatusBadge } from '@/components/ui/status-badge'
 import { apiFetch, ApiError } from '@/lib/api'
 import { useAuthStore } from '@/lib/auth-store'
+import { issueNames, solutionNames } from '@/lib/claims'
 import { momentText } from '@/lib/days'
 import { pieces } from '@/lib/orders'
 import { formatBdt, localPhone, statusLabel } from '@/lib/utils'
@@ -100,7 +101,7 @@ export function AdminCustomerDetail({ customerId }: Props) {
             <MetricCard label="Orders" value={String(data.orderCount)} icon="ListChecks" tone="red" />
             <MetricCard label="Ordered for" value={formatBdt(Number(data.totalSpent))} icon="WalletCards" tone="navy" />
             <MetricCard
-              label="Open issues"
+              label="Open reports"
               value={String(data.openIssues)}
               icon="AlertOctagon"
               tone={data.openIssues > 0 ? 'red' : 'navy'}
@@ -167,30 +168,31 @@ export function AdminCustomerDetail({ customerId }: Props) {
           <section className="rounded-lg border border-ironman-navy-100 bg-white p-5 shadow-soft">
             <h3 className="flex items-center gap-2 text-lg font-bold text-ironman-navy">
               <AlertOctagon className="h-5 w-5 text-ironman-red" aria-hidden />
-              Issues
+              Reports
             </h3>
             {data.issues.length === 0 ? (
-              <p className="mt-3 text-sm text-gray-500">No complaints recorded.</p>
+              <p className="mt-3 text-sm text-gray-500">This customer has reported nothing.</p>
             ) : (
               <ul className="mt-3 space-y-2">
                 {data.issues.map((issue) => (
                   <li key={issue.id} className="rounded-lg border border-ironman-navy-100 p-3 text-sm">
                     <div className="flex flex-wrap items-center justify-between gap-2">
-                      <span className="font-semibold text-ironman-navy">{statusLabel(issue.type)}</span>
-                      <span
-                        className={`rounded-md px-2 py-0.5 text-xs font-semibold ${
-                          issue.status === 'open'
-                            ? 'bg-ironman-red-50 text-ironman-red'
-                            : issue.status === 'resolved'
-                              ? 'bg-emerald-100 text-emerald-700'
-                              : 'bg-amber-100 text-amber-800'
-                        }`}
-                      >
-                        {statusLabel(issue.status)}
+                      <span className="font-semibold text-ironman-navy">
+                        {issueNames[issue.type]}
+                        {issue.piece ? `: ${issue.piece}` : ''}
                       </span>
+                      <Badge label={issue.solution ? 'Answered' : 'No answer yet'} tone={issue.solution ? 'gray' : 'red'} />
                     </div>
-                    <p className="mt-1 text-xs text-gray-500">{new Date(issue.createdAt).toLocaleString()}</p>
+                    <p className="mt-1 text-xs text-gray-600">
+                      {issue.orderNumber}, {momentText(issue.createdAt)}
+                    </p>
                     <p className="mt-1 text-gray-700">{issue.description}</p>
+                    {issue.solution ? (
+                      <p className="mt-1 text-gray-700">
+                        {solutionNames[issue.solution]}
+                        {issue.amount ? `, ${formatBdt(issue.amount)}` : ''}: “{issue.answer}”
+                      </p>
+                    ) : null}
                   </li>
                 ))}
               </ul>

@@ -25,7 +25,7 @@ export function PhotoRow({ photos, of }: { photos: PhotoResponse[]; of: string }
         <Modal title={of} onClose={() => setBig(null)}>
           <Picture id={big.id} big />
           <p className="mt-3 text-sm text-gray-700">
-            {big.purpose === 'found' ? 'Found during the work' : 'Before the work'}, {momentText(big.takenAt)}
+            {big.purpose === 'found' ? 'Found during the work' : big.purpose === 'claim' ? 'With the report' : 'Before the work'}, {momentText(big.takenAt)}
             {big.takenBy ? `, ${big.takenBy}` : ''}
           </p>
         </Modal>

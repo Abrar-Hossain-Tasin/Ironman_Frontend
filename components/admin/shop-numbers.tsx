@@ -8,7 +8,7 @@ import { apiFetch } from '@/lib/api'
 import { useAuthStore } from '@/lib/auth-store'
 import { useAction } from '@/lib/use-action'
 import { localPhone } from '@/lib/utils'
-import type { NumbersResponse } from '@/types'
+import type { BkashKind, NumbersResponse } from '@/types'
 
 const card = 'rounded-lg border border-ironman-navy-100 bg-white p-5 shadow-soft'
 
@@ -41,6 +41,7 @@ function NumbersForm({ numbers, onSaved }: { numbers: NumbersResponse; onSaved: 
     creditDays: String(numbers.creditDays),
     lossFactor: String(numbers.lossFactor),
     bkashNumber: localPhone(numbers.bkashNumber),
+    bkashKind: numbers.bkashKind,
     shopPhone: localPhone(numbers.shopPhone),
     shopEmail: numbers.shopEmail ?? ''
   }))
@@ -50,9 +51,9 @@ function NumbersForm({ numbers, onSaved }: { numbers: NumbersResponse; onSaved: 
   function save(event: FormEvent) {
     event.preventDefault()
     void run(async () => {
-      const { bkashNumber, shopPhone, shopEmail, ...rest } = draft
+      const { bkashNumber, bkashKind, shopPhone, shopEmail, ...rest } = draft
       const amounts = Object.fromEntries(Object.entries(rest).map(([key, value]) => [key, Number(value)]))
-      onSaved(await apiFetch<NumbersResponse>('/admin/numbers', { method: 'PUT', body: { ...amounts, bkashNumber, shopPhone, shopEmail, reason: reason.trim() } }))
+      onSaved(await apiFetch<NumbersResponse>('/admin/numbers', { method: 'PUT', body: { ...amounts, bkashNumber, bkashKind, shopPhone, shopEmail, reason: reason.trim() } }))
     }, 'Saved. It counts for new orders')
   }
 
@@ -81,6 +82,12 @@ function NumbersForm({ numbers, onSaved }: { numbers: NumbersResponse; onSaved: 
         <h2 className="text-lg font-bold text-ironman-navy">Only the owner changes these</h2>
         <div className="mt-3 grid gap-4 sm:grid-cols-2">
           {text('bkashNumber', 'bKash number that customers pay to', 'tel')}
+          <Field label="What customers choose in the bKash app">
+            <select disabled={!isOwner} className={`${inputStyle} disabled:opacity-60`} value={draft.bkashKind} onChange={(event) => setDraft({ ...draft, bkashKind: event.target.value as BkashKind })}>
+              <option value="send_money">Send Money, for a personal number</option>
+              <option value="payment">Payment, for a merchant number</option>
+            </select>
+          </Field>
           {text('shopPhone', 'Phone number of the shop', 'tel')}
           {text('shopEmail', 'E-mail address of the shop', 'email')}
           {number('lossFactor', 'Lost or ruined piece: at most so many times its price', !isOwner, '1')}

@@ -1,6 +1,7 @@
 // Auto-aligned with backend DTOs in com.ironman.dto.*.
 // When the backend evolves, mirror the change here in the same PR.
 
+import type { IssueResponse } from '@/types/claims'
 import type { CreditResponse, WagePaid } from '@/types/money'
 
 export type UserRole =
@@ -60,6 +61,10 @@ export type Right =
   | 'SEE_IRONING'
   | 'SEE_PAY'
   | 'IRONING_RATES'
+  | 'REPORT'
+  | 'PROBLEMS'
+  | 'DECIDE'
+  | 'ASK_PAY_LATER'
 
 /** Section 2 of docs/REQUIREMENTS.md. While the clothes are in the shop, it is the step of the slowest part. */
 export type OrderStatus =
@@ -286,8 +291,14 @@ export type ShopNumbersResponse = {
   /** A lost piece is paid with at most so many times its price. */
   lossFactor: number
   bkashNumber: string | null
+  bkashKind: BkashKind
   shopPhone: string | null
+  /** So long after the return something can be reported on the page of the order. */
+  claimHours: number
 }
+
+/** What the customer has to choose in the bKash app: a personal number, or one of a merchant. */
+export type BkashKind = 'send_money' | 'payment'
 
 /** One change of what the shop decides about itself. about: a day, or the name of what was changed. */
 export type ChangeResponse = { at: string; by: string; subject: string; about: string | null; what: string; oldValue: string | null; newValue: string | null; reason: string }
@@ -319,6 +330,7 @@ export type NumbersResponse = {
   creditDays: number
   lossFactor: number
   bkashNumber: string | null
+  bkashKind: BkashKind
   shopPhone: string | null
   shopEmail: string | null
   changes: ChangeResponse[]
@@ -473,6 +485,25 @@ export type OrderResponse = {
   money: Money
   /** Why the owner lets the customer pay later. Only for the office. */
   payLater: string | null
+  /** Somebody asked the owner. Null as long as nobody did, and for customers. answer: null is not answered yet. */
+  payLaterAsked: { question: string; by: string; at: string; answer: boolean | null } | null
+  /** The customer cancels after the pickup. The costs are null until the shop has counted what is finished. */
+  stopped: {
+    reason: string
+    by: string
+    at: string
+    countedAt: string | null
+    countedBy: string | null
+    finished: number
+    washed: number
+    untouched: number
+    services: number | null
+    delivery: number | null
+    total: number | null
+    agreedAt: string | null
+  } | null
+  /** Until then the customer can report something. Null before the clothes are back. */
+  reportUntil: string | null
   /** Who has the parcel, while it is out. */
   parcelWith: string | null
   items: OrderItemResponse[]
@@ -674,6 +705,8 @@ export type ShopOrder = {
   dueTime: string
   late: boolean
   specialInstructions: string | null
+  /** The customer cancels: count what is finished, wait for the yes, or pack everything as it is. */
+  stopped: 'count' | 'wait' | 'pack' | null
   parts: ShopPart[]
 }
 
@@ -697,6 +730,8 @@ export type ShopLine = {
   service: string
   finish: Finish
   notes: string | null
+  /** Washed and ironed, so a cancelled order can stop in between. */
+  canBeWashedOnly: boolean
   pieces: ShopPiece[]
 }
 
@@ -723,6 +758,8 @@ export type ShopPiece = {
   /** Who ironed it, or shall do it. */
   ironerId: string | null
   ironer: string | null
+  /** How far it was when the customer cancelled. */
+  done: 'finished' | 'washed' | 'nothing' | null
 }
 
 export type ConditionMark = 'old_stain' | 'burn' | 'hole' | 'missing_button' | 'tear' | 'faded' | 'other'
@@ -835,22 +872,6 @@ export type CouponResponse = {
 }
 
 // ── Issues & reviews ─────────────────────────────────────────────────────
-export type IssueResponse = {
-  id: string
-  orderId: string
-  reportedBy: string
-  reportedByName: string
-  type: IssueType
-  description: string
-  photoUrls: string[]
-  status: IssueStatus
-  resolutionNotes?: string | null
-  refundAmount?: number | null
-  resolvedBy?: string | null
-  createdAt: string
-  resolvedAt?: string | null
-}
-
 export type ReviewResponse = {
   id: string
   orderId: string

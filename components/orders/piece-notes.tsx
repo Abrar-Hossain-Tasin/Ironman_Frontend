@@ -20,7 +20,10 @@ type PieceNotesProps = {
 export function PieceNotes({ order, forOffice = false, onChanged }: PieceNotesProps) {
   const { busy, run } = useAction()
   const isOpen = (note: PieceNote) => Boolean(note.question && !note.question.answer)
-  const notes = [...order.pieceNotes].sort((one, other) => Number(isOpen(other)) - Number(isOpen(one)))
+  // What was not begun when the customer cancelled stands in the box of the cancelling already
+  const isCancelled = Boolean(order.stopped?.agreedAt)
+  const says = (note: PieceNote) => !isCancelled || note.photos.length + note.marks.length + note.notes.length + note.foundInWork.length > 0 || note.question
+  const notes = order.pieceNotes.filter(says).sort((one, other) => Number(isOpen(other)) - Number(isOpen(one)))
   const canSplit = order.canComeInTwo && onChanged
   if (notes.length === 0 && !canSplit) return null
 
@@ -47,7 +50,7 @@ export function PieceNotes({ order, forOffice = false, onChanged }: PieceNotesPr
                 Found during the work: {text}. Please talk to the customer.
               </p>
             ))}
-            {note.refused ? <p className="mt-1 font-semibold text-ironman-navy">We cannot do this piece: {note.refused}. It comes back untouched and costs nothing.</p> : null}
+            {note.refused && !isCancelled ? <p className="mt-1 font-semibold text-ironman-navy">We cannot do this piece: {note.refused}. It comes back untouched and costs nothing.</p> : null}
             {note.question ? (
               <div className="mt-2">
                 <p className="text-base font-bold text-ironman-navy">{note.question.question}</p>

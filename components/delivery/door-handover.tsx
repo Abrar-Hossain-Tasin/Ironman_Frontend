@@ -3,25 +3,27 @@
 import { useEffect, useState } from 'react'
 import { bigMain, bigPlain } from '@/components/delivery/door-card'
 import { BigChoice, peopleAt, PersonChoice } from '@/components/delivery/person-choice'
-import { Field, inputStyle } from '@/components/ui/form'
-import { endpoints } from '@/lib/api'
+import { Field, inputStyle, ReasonField } from '@/components/ui/form'
+import { apiFetch, endpoints } from '@/lib/api'
 import { useDoorAction, useSaved, whereAmI } from '@/lib/door'
-import { bkashNumber, pieces } from '@/lib/orders'
+import { bkashKinds, bkashNumber, pieces } from '@/lib/orders'
 import { loadWithCopy } from '@/lib/saved-copy'
+import { useAction } from '@/lib/use-action'
+import { useRefresh } from '@/lib/use-refresh'
 import { formatBdt, latinDigits, localPhone } from '@/lib/utils'
 import type { DoorStop, ShopNumbersResponse } from '@/types'
 
 type How = 'cash' | 'bkash' | 'both' | 'later'
-type Draft = { how: How | null; cash: string; transactionId: string; receivedBy: string; isAsking: boolean }
+type Draft = { how: How | null; cash: string; transactionId: string; receivedBy: string; isAsking: boolean; isAsked?: boolean }
 
-type DoorHandoverProps = { door: DoorStop; onDone: () => void; onBack: () => void }
+type DoorHandoverProps = { door: DoorStop; onReload: () => void; onDone: () => void; onBack: () => void }
 
 /** First the money and the name, then one more question. One wrong touch delivers nothing. */
-export function DoorHandover({ door, onDone, onBack }: DoorHandoverProps) {
+export function DoorHandover({ door, onReload, onDone, onBack }: DoorHandoverProps) {
   const { stop, due } = door
   const people = peopleAt(stop)
   const [draft, save] = useSaved<Draft>(`ironman-handover-${stop.id}`, { how: null, cash: '', transactionId: '', receivedBy: people[0] ?? '', isAsking: false })
-  const [shopNumber, setShopNumber] = useState<string | null>(null)
+  const [numbers, setNumbers] = useState<ShopNumbersResponse | null>(null)
   const [isNotPaid, setNotPaid] = useState(false)
   const { busy, send } = useDoorAction(door, () => {
     save(null)
@@ -29,8 +31,11 @@ export function DoorHandover({ door, onDone, onBack }: DoorHandoverProps) {
   })
 
   useEffect(() => {
-    loadWithCopy<ShopNumbersResponse>(endpoints.shopNumbers).then((numbers) => setShopNumber(numbers.bkashNumber), () => {})
+    loadWithCopy<ShopNumbersResponse>(endpoints.shopNumbers).then(setNumbers, () => {})
   }, [])
+
+  // He waits at the door for the owner's answer
+  useRefresh(onReload, 10, Boolean(draft.isAsked) && !door.payLater)
 
   const change = (part: Partial<Draft>) => save({ ...draft, ...part })
   const { how, transactionId } = draft
@@ -55,6 +60,7 @@ export function DoorHandover({ door, onDone, onBack }: DoorHandoverProps) {
       <section className={box} aria-label="Not paid">
         <h2 className="text-2xl font-bold">The customer cannot pay {formatBdt(due)}?</h2>
         <p className="text-lg">Then keep the parcel and bring it back to the shop. The office, the owner and the customer get a message, and the customer chooses a new time.</p>
+        <AskOwner door={door} asked={draft.isAsked ?? false} onAsked={() => change({ isAsked: true })} onLater={() => (change({ how: 'later' }), setNotPaid(false))} />
         <button type="button" className={bigMain} disabled={busy} onClick={() => void send('not-paid', {}, 'Saved. Please bring the parcel back to the shop.')}>
           Not paid, I keep the parcel
         </button>
@@ -128,7 +134,11 @@ export function DoorHandover({ door, onDone, onBack }: DoorHandoverProps) {
           {how === 'both' && typed > 0 && typed < due ? <p className="text-xl font-bold">{formatBdt(due - typed)} with bKash</p> : null}
           {how === 'bkash' || how === 'both' ? (
             <>
-              {shopNumber ? <p className="text-lg">The shop’s bKash number: {localPhone(shopNumber)}</p> : null}
+              {numbers?.bkashNumber ? (
+                <p className="text-lg">
+                  The shop’s bKash number: {localPhone(numbers.bkashNumber)}, “{bkashKinds[numbers.bkashKind]}”
+                </p>
+              ) : null}
               <Field label="Transaction number of bKash">
                 <input
                   className={`${inputStyle} text-2xl font-bold uppercase`}
@@ -158,6 +168,39 @@ export function DoorHandover({ door, onDone, onBack }: DoorHandoverProps) {
         </button>
       ) : null}
     </section>
+  )
+}
+
+/** He waits at the door for the answer. When it is yes, "Pays later" stands in the choice of the money. */
+function AskOwner({ door, asked, onAsked, onLater }: { door: DoorStop; asked: boolean; onAsked: () => void; onLater: () => void }) {
+  const [question, setQuestion] = useState('')
+  const { busy, run } = useAction()
+
+  if (door.payLater) {
+    return (
+      <button type="button" className={bigMain} onClick={onLater}>
+        The owner says yes: pays later
+      </button>
+    )
+  }
+  if (asked) return <p className="rounded-lg bg-yellow-50 px-3 py-3 text-lg font-semibold">The owner has your question. Please wait here. You get a message, and after a yes a button for “Pays later” stands here.</p>
+  return (
+    <div className="space-y-3 rounded-lg border border-ironman-navy-100 p-3">
+      <ReasonField label="Or ask the owner: may they pay later?" value={question} onChange={setQuestion} often={['Pays tomorrow', 'Has only a part of it', 'Pays at the end of the month']} />
+      <button
+        type="button"
+        className={bigPlain}
+        disabled={busy || !question.trim()}
+        onClick={() =>
+          void run(async () => {
+            await apiFetch(`/orders/${door.orderId}/pay-later-question`, { method: 'POST', body: { text: question.trim() } })
+            onAsked()
+          }, 'The owner has the question now')
+        }
+      >
+        {busy ? 'Sending…' : 'Ask the owner'}
+      </button>
+    </div>
   )
 }
 

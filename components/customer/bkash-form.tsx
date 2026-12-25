@@ -3,7 +3,7 @@
 import { useEffect, useState, type FormEvent } from 'react'
 import { Field, inputStyle, mainButton, plainButton } from '@/components/ui/form'
 import { apiFetch, endpoints } from '@/lib/api'
-import { bkashNumber } from '@/lib/orders'
+import { bkashKinds, bkashNumber } from '@/lib/orders'
 import { useAction } from '@/lib/use-action'
 import { formatBdt, latinDigits, localPhone } from '@/lib/utils'
 import type { OrderResponse, ShopNumbersResponse } from '@/types'
@@ -11,13 +11,14 @@ import type { OrderResponse, ShopNumbersResponse } from '@/types'
 /** The customer has sent the money already and types the number from the message. The backend knows how much it has to be. */
 export function BkashForm({ order, onPaid }: { order: OrderResponse; onPaid: (order: OrderResponse) => void }) {
   const [open, setOpen] = useState(false)
-  const [shopNumber, setShopNumber] = useState<string | null>(null)
+  const [numbers, setNumbers] = useState<ShopNumbersResponse | null>(null)
+  const shopNumber = numbers?.bkashNumber
   const [transactionId, setTransactionId] = useState('')
   const { busy, run } = useAction()
   const amount = order.money.dueNow
 
   useEffect(() => {
-    if (open) apiFetch<ShopNumbersResponse>(endpoints.shopNumbers).then((numbers) => setShopNumber(numbers.bkashNumber), () => {})
+    if (open) apiFetch<ShopNumbersResponse>(endpoints.shopNumbers).then(setNumbers, () => {})
   }, [open])
 
   if (amount <= 0 || order.status === 'cancelled') return null
@@ -45,7 +46,7 @@ export function BkashForm({ order, onPaid }: { order: OrderResponse; onPaid: (or
   return (
     <form onSubmit={save} className="mt-3 space-y-3 rounded-lg bg-ironman-navy-50 p-4">
       <p className="text-gray-700">
-        1. Send <strong className="text-ironman-navy">{formatBdt(amount)}</strong> with bKash
+        1. Send <strong className="text-ironman-navy">{formatBdt(amount)}</strong> with bKash{numbers ? <>, choose “{bkashKinds[numbers.bkashKind]}”</> : null}
         {shopNumber ? (
           <>
             {' '}

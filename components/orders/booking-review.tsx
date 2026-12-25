@@ -7,6 +7,7 @@ import { ItemLines } from '@/components/orders/item-lines'
 import { Field, inputStyle, labelStyle, plainButton } from '@/components/ui/form'
 import { dayText, timeText } from '@/lib/days'
 import type { Bill as BillNumbers } from '@/lib/price-rule'
+import { bkashKinds } from '@/lib/orders'
 import { cn, formatBdt, localPhone } from '@/lib/utils'
 import type { AddressResponse, CouponResponse, DayResponse, Finish, PaymentMethod, QuoteResponse, ShopNumbersResponse } from '@/types'
 
@@ -55,7 +56,7 @@ export function BookingReview(props: BookingReviewProps) {
             active={paymentMethod === 'bkash'}
             onChoose={() => onPaymentMethod('bkash')}
             title="bKash"
-            text={`You send the money${numbers.bkashNumber ? ` to ${localPhone(numbers.bkashNumber)}` : ' to our number'} before we bring the clothes, or at the door.`}
+            text={`You send the money${numbers.bkashNumber ? ` to ${localPhone(numbers.bkashNumber)}, “${bkashKinds[numbers.bkashKind]}”,` : ' to our number'} before we bring the clothes, or at the door.`}
           />
         </div>
       </fieldset>

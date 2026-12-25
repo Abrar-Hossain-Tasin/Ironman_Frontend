@@ -89,6 +89,8 @@ export type WageResponse = {
   pieces: number | null
   earned: number | null
   withoutRate: number
+  /** What the owner decided in these days to cut. */
+  cut: number
   left: number | null
   paid: WagePaid[]
 }
@@ -127,7 +129,10 @@ export type CreditResponse = {
 
 export type ToGiveBack = { orderId: string; orderNumber: string; customer: string; phone: string | null; amount: number; cancelled: boolean; bkash: string | null }
 
-export type RefundsResponse = { toGiveBack: ToGiveBack[]; refunds: RefundResponse[]; credits: CreditResponse[] }
+/** What the owner has decided for a lost or damaged piece, and is not paid yet. */
+export type ToPay = { issueId: string; orderId: string; orderNumber: string; customer: string; phone: string; piece: string; amount: number; bkash: string | null }
+
+export type RefundsResponse = { toGiveBack: ToGiveBack[]; toPay: ToPay[]; refunds: RefundResponse[]; credits: CreditResponse[] }
 
 export type BackResponse = { refunds: RefundResponse[]; credits: CreditResponse[] }
 

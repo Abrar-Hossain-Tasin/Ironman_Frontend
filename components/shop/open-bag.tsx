@@ -1,9 +1,9 @@
 'use client'
 
 import { useEffect, useState, type FormEvent } from 'react'
-import { Minus, Plus } from 'lucide-react'
 import { FinishPicture } from '@/components/orders/finish-picture'
-import { Dialog, Field, inputStyle, mainButton, plainButton } from '@/components/ui/form'
+import { Stepper } from '@/components/shop/stepper'
+import { Dialog, Field, inputStyle, mainButton } from '@/components/ui/form'
 import { Modal } from '@/components/ui/modal'
 import { apiFetch, endpoints } from '@/lib/api'
 import { pieces } from '@/lib/orders'
@@ -125,19 +125,5 @@ function Tags({ order, onClose }: { order: ShopOrder; onClose: () => void }) {
         All tags are on
       </button>
     </Modal>
-  )
-}
-
-function Stepper({ label, value, onChange }: { label: string; value: number; onChange: (value: number) => void }) {
-  return (
-    <div className="flex shrink-0 items-center gap-2">
-      <button type="button" className={plainButton} aria-label={`One less: ${label}`} onClick={() => onChange(Math.max(0, value - 1))}>
-        <Minus className="h-5 w-5" aria-hidden />
-      </button>
-      <span className="w-8 text-center text-xl font-bold text-ironman-navy">{value}</span>
-      <button type="button" className={plainButton} aria-label={`One more: ${label}`} onClick={() => onChange(value + 1)}>
-        <Plus className="h-5 w-5" aria-hidden />
-      </button>
-    </div>
   )
 }

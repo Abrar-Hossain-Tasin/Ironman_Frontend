@@ -1,6 +1,7 @@
 'use client'
 
 import { useCallback, useEffect, useState, type FormEvent } from 'react'
+import { MyPayCuts } from '@/components/claims/my-pay-cuts'
 import { MyPay } from '@/components/money/my-pay'
 import { ChooseIroner } from '@/components/shop/choose-ironer'
 import { Choice } from '@/components/ui/choice'
@@ -81,7 +82,12 @@ export function IroningCounts({ onlyMine = false }: { onlyMine?: boolean }) {
           </ul>
         </article>
       ))}
-      {onlyMine ? <MyPay /> : null}
+      {onlyMine ? (
+        <>
+          <MyPayCuts />
+          <MyPay />
+        </>
+      ) : null}
     </section>
   )
 }

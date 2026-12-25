@@ -1,5 +1,5 @@
 import { dayText, timeText } from '@/lib/days'
-import type { OrderResponse, OrderStatus, PartKind, PartStep, StopKind, StopResponse, StopState } from '@/types'
+import type { BkashKind, OrderResponse, OrderStatus, PartKind, PartStep, StopKind, StopResponse, StopState } from '@/types'
 
 /** The colours that a badge can have. */
 export type Tone = 'gray' | 'navy' | 'blue' | 'cyan' | 'purple' | 'orange' | 'yellow' | 'green' | 'red'
@@ -72,6 +72,12 @@ export function isMissed(stop: Pick<StopResponse, 'state'>) {
 export function needsNewTime(order: OrderResponse) {
   return order.status !== 'cancelled' && (order.restNeedsTime || [order.pickup, order.delivery].some(isMissed))
 }
+
+/** The clothes are here and not all finished, so the rest of the work can still be stopped. */
+export const inWork: OrderStatus[] = ['picked_up', 'in_shop', 'sorted', 'cleaning', 'ironing', 'final_check']
+
+/** The words in the bKash app. */
+export const bkashKinds: Record<BkashKind, string> = { send_money: 'Send Money', payment: 'Payment' }
 
 /** The transaction number in the message of bKash. */
 export const bkashNumber = /^[A-Za-z0-9]{6,20}$/

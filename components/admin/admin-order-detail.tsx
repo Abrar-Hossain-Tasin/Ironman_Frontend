@@ -5,6 +5,7 @@ import { useCallback, useEffect, useState } from 'react'
 import { toast } from 'sonner'
 import { GiveVisits } from '@/components/admin/give-visits'
 import { OfficePayment } from '@/components/admin/office-payment'
+import { StopWork } from '@/components/admin/stop-work'
 import { OrderMessages } from '@/components/admin/order-messages'
 import { OrderNotes } from '@/components/admin/order-notes'
 import { OrderCancelPanel } from '@/components/customer/order-cancel-panel'
@@ -17,6 +18,8 @@ import { MissingPieces } from '@/components/orders/missing-pieces'
 import { MoveVisits } from '@/components/orders/move-visits'
 import { PieceNotes } from '@/components/orders/piece-notes'
 import { PaymentPanel } from '@/components/orders/payment-panel'
+import { StoppedWork } from '@/components/orders/stopped-work'
+import { ReportPanel } from '@/components/claims/report-panel'
 import { VisitCard } from '@/components/orders/visit-card'
 import { LiveLocationPanel } from '@/components/tracking/live-location-panel'
 import { plainButton } from '@/components/ui/form'
@@ -37,6 +40,7 @@ const card = 'rounded-lg border border-ironman-navy-100 bg-white p-5 shadow-soft
 export function AdminOrderDetail({ id }: { id: string }) {
   const plansWork = useRight('PLAN_WORK')
   const seesCustomers = useRight('CUSTOMERS')
+  const reports = useRight('REPORT')
   const [order, setOrder] = useState<OrderResponse | null>(null)
   const [tracking, setTracking] = useState<TrackingEvent[]>([])
   const [deliveryMen, setDeliveryMen] = useState<PlanResponse['deliveryMen']>([])
@@ -128,6 +132,7 @@ export function AdminOrderDetail({ id }: { id: string }) {
               </VisitCard>
             ))}
           </div>
+          <StoppedWork order={order} forOffice onChanged={plansWork ? setOrder : undefined} />
           <MissedVisits order={order} forOffice>
             {plansWork ? (
               <button type="button" onClick={() => setMoving(true)} className={`${plainButton} mt-3`}>
@@ -143,6 +148,7 @@ export function AdminOrderDetail({ id }: { id: string }) {
                 </button>
               ) : null}
               <OrderCancelPanel order={order} forOffice onCancelled={() => void load()} />
+              <StopWork order={order} onChanged={setOrder} />
             </div>
           ) : null}
         </section>
@@ -172,6 +178,7 @@ export function AdminOrderDetail({ id }: { id: string }) {
         <PaymentPanel order={order} forOffice onChanged={setOrder}>
           <OfficePayment order={order} onChanged={setOrder} />
         </PaymentPanel>
+        {reports ? <ReportPanel order={order} forOffice /> : null}
       </div>
 
       <div className="space-y-6">

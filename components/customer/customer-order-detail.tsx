@@ -4,8 +4,8 @@ import Link from 'next/link'
 import { useCallback, useEffect, useState } from 'react'
 import { RefreshCw } from 'lucide-react'
 import { BkashForm } from '@/components/customer/bkash-form'
+import { ReportPanel } from '@/components/claims/report-panel'
 import { OrderCancelPanel } from '@/components/customer/order-cancel-panel'
-import { OrderIssuesPanel } from '@/components/customer/order-issues-panel'
 import { OrderReviewPanel } from '@/components/customer/order-review-panel'
 import { Bill } from '@/components/orders/bill'
 import { CountLine } from '@/components/orders/count-line'
@@ -15,6 +15,7 @@ import { MissingPieces } from '@/components/orders/missing-pieces'
 import { MoveVisits } from '@/components/orders/move-visits'
 import { PieceNotes } from '@/components/orders/piece-notes'
 import { PaymentPanel } from '@/components/orders/payment-panel'
+import { StoppedWork } from '@/components/orders/stopped-work'
 import { VisitCard } from '@/components/orders/visit-card'
 import { LiveLocationPanel } from '@/components/tracking/live-location-panel'
 import { mainButton, plainButton } from '@/components/ui/form'
@@ -22,16 +23,36 @@ import { SavedNote } from '@/components/ui/saved-note'
 import { DetailSkeleton } from '@/components/ui/skeleton'
 import { StatusBadge } from '@/components/ui/status-badge'
 import { TrackingTimeline } from '@/components/ui/tracking-timeline'
-import { apiFetch } from '@/lib/api'
+import { apiFetch, endpoints } from '@/lib/api'
 import { dayText } from '@/lib/days'
 import { keptOrder } from '@/lib/my-orders'
 import { useAuthStore } from '@/lib/auth-store'
-import { isOnTheRoad, needsNewTime, pieces } from '@/lib/orders'
+import { inWork, isOnTheRoad, needsNewTime, pieces } from '@/lib/orders'
 import { useOrderLiveLocation } from '@/lib/use-live-location'
 import { useRefresh } from '@/lib/use-refresh'
-import type { OrderResponse, TrackingEvent } from '@/types'
+import { localPhone } from '@/lib/utils'
+import type { OrderResponse, ShopNumbersResponse, TrackingEvent } from '@/types'
 
 const card = 'rounded-lg border border-ironman-navy-100 bg-white p-5 shadow-soft'
+
+/** The office stops the work, because the shop has to put down the iron at once. */
+function CallToCancel() {
+  const [phone, setPhone] = useState<string | null>(null)
+  useEffect(() => {
+    apiFetch<ShopNumbersResponse>(endpoints.shopNumbers).then((numbers) => setPhone(numbers.shopPhone), () => {})
+  }, [])
+  return (
+    <p className="mt-3 text-sm text-gray-700">
+      Do you want to cancel now? Please call us{phone ? ': ' : '. '}
+      {phone ? (
+        <a href={`tel:${phone}`} className="font-semibold text-ironman-red">
+          {localPhone(phone)}
+        </a>
+      ) : null}
+      {phone ? '. ' : ''}You pay only for what is finished, and you see the cost before you say yes.
+    </p>
+  )
+}
 
 export function CustomerOrderDetail({ id }: { id: string }) {
   const [order, setOrder] = useState<OrderResponse | null>(null)
@@ -72,6 +93,7 @@ export function CustomerOrderDetail({ id }: { id: string }) {
 
   const cancelled = order.status === 'cancelled'
   const isBack = order.status === 'delivered' || order.status === 'closed'
+  const isWithUs = inWork.includes(order.status)
 
   return (
     <div className="grid grid-cols-1 gap-6 lg:grid-cols-[minmax(0,1fr)_360px]">
@@ -98,11 +120,13 @@ export function CustomerOrderDetail({ id }: { id: string }) {
               <VisitCard visit={order.delivery} />
             </div>
           )}
+          <StoppedWork order={order} onChanged={savedAt ? undefined : setOrder} />
           <MissedVisits order={order}>
             <button type="button" onClick={() => setMoving(true)} className={`${mainButton} mt-3`}>
               Choose a new time
             </button>
           </MissedVisits>
+          {isWithUs && !order.stopped && !order.canCancel ? <CallToCancel /> : null}
           <div className="mt-4 flex flex-wrap gap-2">
             {(order.canMovePickup || order.canMoveDelivery) && !needsNewTime(order) ? (
               <button type="button" onClick={() => setMoving(true)} className={plainButton}>
@@ -148,8 +172,8 @@ export function CustomerOrderDetail({ id }: { id: string }) {
           </PaymentPanel>
         )}
 
+        <ReportPanel order={order} />
         {isBack ? <OrderReviewPanel order={order} token={null} /> : null}
-        <OrderIssuesPanel order={order} token={null} />
       </div>
 
       <div className="space-y-6">
