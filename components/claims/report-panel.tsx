@@ -121,9 +121,10 @@ function ReportForm({ order, onSaved, onClose }: { order: OrderResponse; onSaved
       {isAboutPiece ? (
         <div>
           <WorthFields worth={worth} onChange={setWorth} />
-          <p className="mt-1 text-sm text-gray-600">You can also tell us this later. We need it only if we have to pay for the piece.</p>
+          <p className="mt-1 text-sm text-gray-600">If you do not know it exactly, write what you think. You can also tell us later: we need it only if we have to pay for the piece.</p>
         </div>
       ) : null}
+      <p className="text-sm font-semibold text-ironman-navy">After “Send” you can add photos.</p>
       <div className="flex flex-wrap gap-2">
         <button type="submit" className={mainButton} disabled={busy || !description.trim()}>
           {busy ? 'Sending…' : 'Send'}
@@ -168,7 +169,7 @@ function Report({ issue, onChanged }: { issue: IssueResponse; onChanged: (issue:
       ) : null}
       {mayBePaid && issue.customerPrice === null ? (
         <form onSubmit={saveWorth} className="mt-3 space-y-2 rounded-lg bg-white p-3">
-          <p className="font-semibold text-ironman-navy">We need this from you to answer:</p>
+          <p className="font-semibold text-ironman-navy">We need this from you to answer. If you do not know it exactly, write what you think:</p>
           <WorthFields worth={worth} onChange={setWorth} required />
           <button type="submit" className={mainButton} disabled={busy || !worthOf(worth)}>
             Save
@@ -177,7 +178,7 @@ function Report({ issue, onChanged }: { issue: IssueResponse; onChanged: (issue:
       ) : null}
       {isOpen ? (
         <>
-          <p className="mt-2 font-semibold text-ironman-navy">Our answer comes until {momentText(issue.answerDueAt)}.</p>
+          <p className="mt-2 font-semibold text-ironman-navy">Our answer comes by {momentText(issue.answerDueAt)}.</p>
           <div className="mt-2">
             <AddPhoto issue={issue} onAdded={onChanged} />
           </div>
@@ -190,8 +191,9 @@ function Report({ issue, onChanged }: { issue: IssueResponse; onChanged: (issue:
           </p>
           <p>{issue.answer}</p>
           {issue.answeredAt ? <p className="text-sm">{momentText(issue.answeredAt)}</p> : null}
-          {issue.amount && !issue.withdrawn ? <p className="mt-1 text-sm font-semibold">{(issue.paid ?? 0) >= issue.amount ? 'The money is sent.' : 'The money comes within 5 working days.'}</p> : null}
+          {issue.amount && !issue.withdrawn ? <p className="mt-1 text-sm font-semibold">{issue.work ? `${formatBdt(issue.amount)} for the piece and ${formatBdt(issue.work)} for the work, together ${formatBdt(issue.amount + issue.work)}. ` : ''}{(issue.paid ?? 0) >= issue.amount ? 'The money is sent.' : 'The money comes within 5 working days, with bKash or in cash.'}</p> : null}
           {issue.withdrawn ? <p className="mt-1 font-semibold">This does not count any more: {issue.withdrawn}</p> : null}
+          <p className="mt-1 text-sm">You do not agree? Please call us, or answer us with a new report as long as it is possible.</p>
         </div>
       )}
     </article>

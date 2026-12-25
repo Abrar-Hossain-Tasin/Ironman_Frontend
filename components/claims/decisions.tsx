@@ -85,7 +85,8 @@ export function Decisions() {
 }
 
 function LaterDialog({ asked, allowed, onDone, onClose }: { asked: Asked; allowed: boolean; onDone: () => void; onClose: () => void }) {
-  const [reason, setReason] = useState('')
+  // Mostly it is what the other person has said
+  const [reason, setReason] = useState(allowed ? asked.question : '')
   const { busy, run } = useAction()
 
   function save(event: FormEvent) {

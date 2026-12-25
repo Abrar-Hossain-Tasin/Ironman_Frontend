@@ -20,8 +20,9 @@ export default function RefundPolicyPage() {
             original payment method, typically within 3–5 business days.
           </li>
           <li>
-            <strong>After pickup</strong> — Self-service cancellation is unavailable. Please contact support; if no processing has
-            begun, a full refund is usually still possible. Otherwise, a partial refund may apply for unprocessed items.
+            <strong>After pickup</strong> — Please call us. We stop the work at once and count what is finished. You pay only for the
+            finished work and for the pickup and return, you see the cost before you say yes, and anything you have paid above that
+            is refunded.
           </li>
           <li>
             <strong>Cancellation by us</strong> — If we cancel because of unavailable service or a pricing error, you receive a full
@@ -40,7 +41,7 @@ export default function RefundPolicyPage() {
 
       <LegalSection title="3. Damaged, lost, or wrong items">
         <p>
-          Please raise an issue from your order page within <strong>48 hours</strong> of delivery. The faster you report, the easier
+          Please report it on your order page within <strong>48 hours</strong> of delivery. The faster you report, the easier
           it is to investigate.
         </p>
         <ul className="list-disc space-y-2 pl-5">
@@ -87,9 +88,13 @@ export default function RefundPolicyPage() {
       <LegalSection title="7. How to raise a refund request">
         <ol className="list-decimal space-y-2 pl-5">
           <li>Open the affected order from your account.</li>
-          <li>Use “Report an issue” to describe what happened. Attach photos if you can — they speed up resolution.</li>
           <li>
-            We will respond within <strong>2 business days</strong> with next steps. Most cases are closed within 5 business days.
+            Press “Report something” in the box “Something is wrong?”, choose the piece and describe what happened. After sending you
+            can add photos.
+          </li>
+          <li>
+            Our written answer stands on the same page within <strong>48 hours</strong>. If we owe you money, it is sent within 5
+            working days.
           </li>
         </ol>
       </LegalSection>

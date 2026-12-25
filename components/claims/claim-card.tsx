@@ -74,7 +74,7 @@ export function ClaimCard({ issue, onChanged }: { issue: IssueResponse; onChange
                 {lost ? ' It is lost.' : ''}
               </p>
               {note.foundInWork.map((text) => <p key={text}>Found during the work: {text}</p>)}
-              {note.photos.length ? <div className="mt-1"><PhotoRow photos={note.photos} of={note.clothing} /></div> : null}
+              {note.photos.length ? <div className="mt-1"><p className="font-semibold">Photo from before the work</p><PhotoRow photos={note.photos} of={note.clothing} /></div> : null}
               {hands.length ? <p>{hands.map((person) => `${person.name} ${person.what}`).join(', ')}.</p> : null}
             </div>
           ))}
@@ -85,7 +85,7 @@ export function ClaimCard({ issue, onChanged }: { issue: IssueResponse; onChange
         <p className="mt-3 text-gray-700">
           At most <strong className="text-xl text-ironman-navy">{formatBdt(issue.limit)}</strong>
           {issue.work ? <> and the <strong className="text-ironman-navy">{formatBdt(issue.work)}</strong> for the work</> : null}.{' '}
-          {issue.customerPrice === null ? <span className="font-semibold text-ironman-red">The customer has not said yet what it cost and how old it is.</span> : `The customer paid ${formatBdt(issue.customerPrice)} for it, ${ageText(issue.ageMonths ?? 0)} ago.`}
+          {issue.customerPrice === null ? <span className="font-semibold text-ironman-red">The customer has not said yet what it cost and how old it is.</span> : `The customer says: it did cost ${formatBdt(issue.customerPrice)}, ${ageText(issue.ageMonths ?? 0)} ago.`}
         </p>
       ) : null}
 
@@ -132,7 +132,7 @@ export function ClaimCard({ issue, onChanged }: { issue: IssueResponse; onChange
       </div>
       {open === 'answer' ? <AnswerDialog issue={issue} decides={decides} onDone={done} onClose={() => setOpen(null)} /> : null}
       {open === 'withdraw' ? <WithdrawDialog issue={issue} onDone={done} onClose={() => setOpen(null)} /> : null}
-      {open === 'cut' ? <AskWorker issueId={issue.id} people={people} loss={(issue.amount ?? 0) + (issue.work ?? 0)} about={`${issue.piece}, ${issue.orderNumber}`} onDone={done} onClose={() => setOpen(null)} /> : null}
+      {open === 'cut' ? <AskWorker issueId={issue.id} people={people} loss={(issue.amount ?? office?.proposedAmount ?? 0) + (issue.work ?? 0)} about={`${issue.piece}, ${issue.orderNumber}`} onDone={done} onClose={() => setOpen(null)} /> : null}
     </article>
   )
 }
@@ -178,7 +178,7 @@ function AnswerDialog({ issue, decides, onDone, onClose }: { issue: IssueRespons
       <Field label="What the customer reads">
         <textarea className={inputStyle} rows={5} required maxLength={1000} value={answer} onChange={(event) => setAnswer(event.target.value)} />
       </Field>
-      {decides ? <p className="text-sm font-semibold text-ironman-navy">A decision stays as it is.</p> : null}
+      {decides ? <p className="text-sm font-semibold text-ironman-navy">A decision stays as it is. {solution === 'money' ? 'The accounts admin gets a message and pays it within 5 working days.' : ''}</p> : null}
     </Dialog>
   )
 }

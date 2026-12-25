@@ -69,7 +69,7 @@ function DecideDialog({ cut, onDone, onClose }: { cut: PayCut; onDone: () => voi
       <Field label={`Why? ${cut.worker} reads it`}>
         <textarea className={inputStyle} rows={3} required maxLength={1000} value={text} onChange={(event) => setText(event.target.value)} />
       </Field>
-      <p className="text-sm font-semibold text-ironman-navy">A decision stays as it is.</p>
+      <p className="text-sm font-semibold text-ironman-navy">A decision stays as it is. What you cut comes off the pay for the days around today.</p>
     </Dialog>
   )
 }

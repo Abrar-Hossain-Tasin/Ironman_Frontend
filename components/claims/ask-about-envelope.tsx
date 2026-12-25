@@ -7,7 +7,7 @@ import { useRight } from '@/lib/auth-store'
 import { dayText } from '@/lib/days'
 import type { EnvelopeResponse } from '@/types/money'
 
-/** Money was missing in the envelope. Only the owner can ask somebody to pay for it. */
+/** Money was missing in the envelope. Only the owner can ask for an answer that may end in a cut. */
 export function AskAboutEnvelope({ envelope }: { envelope: EnvelopeResponse }) {
   const decides = useRight('DECIDE')
   const [open, setOpen] = useState(false)
@@ -15,8 +15,8 @@ export function AskAboutEnvelope({ envelope }: { envelope: EnvelopeResponse }) {
   if (!decides || missing <= 0) return null
   return (
     <>
-      <button type="button" className={`${plainButton} mt-2`} aria-label={`Shall ${envelope.man} pay for it?`} onClick={() => setOpen(true)}>
-        Shall {envelope.man} pay for it?
+      <button type="button" className={`${plainButton} mt-2`} onClick={() => setOpen(true)}>
+        Ask {envelope.man} about it
       </button>
       {open ? <AskWorker envelopeId={envelope.id} people={[{ id: envelope.manId, name: envelope.man }]} loss={missing} about={`the money of ${dayText(envelope.day, false)}`} onDone={() => setOpen(false)} onClose={() => setOpen(false)} /> : null}
     </>
