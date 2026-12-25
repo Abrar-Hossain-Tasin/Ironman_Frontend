@@ -56,7 +56,7 @@ export function BookingReview(props: BookingReviewProps) {
             active={paymentMethod === 'bkash'}
             onChoose={() => onPaymentMethod('bkash')}
             title="bKash"
-            text={`You send the money${numbers.bkashNumber ? ` to ${localPhone(numbers.bkashNumber)}, “${bkashKinds[numbers.bkashKind]}”,` : ' to our number'} before we bring the clothes, or at the door.`}
+            text={`You send the money${numbers.bkashNumber ? ` to ${localPhone(numbers.bkashNumber)}${numbers.bkashKind ? `, “${bkashKinds[numbers.bkashKind]}”,` : ''}` : ' to our number'} before we bring the clothes, or at the door.`}
           />
         </div>
       </fieldset>

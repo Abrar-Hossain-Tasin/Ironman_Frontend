@@ -294,7 +294,7 @@ export type ShopNumbersResponse = {
   /** A lost piece is paid with at most so many times its price. */
   lossFactor: number
   bkashNumber: string | null
-  bkashKind: BkashKind
+  bkashKind: BkashKind | null
   shopPhone: string | null
   shopEmail: string | null
   /** So long after the return something can be reported on the page of the order. */
@@ -339,7 +339,7 @@ export type NumbersResponse = {
   creditDays: number
   lossFactor: number
   bkashNumber: string | null
-  bkashKind: BkashKind
+  bkashKind: BkashKind | null
   shopPhone: string | null
   shopEmail: string | null
   changes: ChangeResponse[]

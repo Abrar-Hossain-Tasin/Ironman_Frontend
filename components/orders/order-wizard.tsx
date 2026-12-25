@@ -56,7 +56,7 @@ async function loadCatalog(caller?: Caller): Promise<Catalog> {
     apiFetch<PricingCell[]>(endpoints.pricing),
     apiFetch<ShopNumbersResponse>(endpoints.shopNumbers),
     // Nobody has to miss a booking because of an offer
-    apiFetch<CouponResponse[]>('/coupons/active').catch(() => [])
+    caller ? [] : apiFetch<CouponResponse[]>('/coupons/active').catch(() => [])
   ])
   return { addresses, categories, clothingTypes, pricing, numbers, coupons }
 }

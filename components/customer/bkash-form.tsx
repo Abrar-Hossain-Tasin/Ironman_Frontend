@@ -46,7 +46,7 @@ export function BkashForm({ order, onPaid }: { order: OrderResponse; onPaid: (or
   return (
     <form onSubmit={save} className="mt-3 space-y-3 rounded-lg bg-ironman-navy-50 p-4">
       <p className="text-gray-700">
-        1. Send <strong className="text-ironman-navy">{formatBdt(amount)}</strong> with bKash{numbers ? <>, choose “{bkashKinds[numbers.bkashKind]}”</> : null}
+        1. Send <strong className="text-ironman-navy">{formatBdt(amount)}</strong> with bKash{numbers?.bkashKind ? <>, choose “{bkashKinds[numbers.bkashKind]}”</> : null}
         {shopNumber ? (
           <>
             {' '}

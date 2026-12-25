@@ -12,7 +12,7 @@
     "start": "next start",
     "lint": "eslint .",
     "types": "next typegen && tsc --noEmit",
-    "test": "node --test scripts/",
+    "test": "node --test scripts/ && node scripts/texts.mjs",
     "check": "npm test && npm run types && npm run lint && npm run build"
   },
   "//scripts": {

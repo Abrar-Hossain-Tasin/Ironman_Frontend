@@ -109,11 +109,7 @@ export function AuthCard({ mode }: { mode: 'login' | 'register' }) {
 
           <AuthForm mode={mode} />
 
-          <motion.p 
-            initial={{ opacity: 0 }}
-            animate={{ opacity: 1 }}
-            className="mt-12 text-center font-body text-sm text-gray-500"
-          >
+          <p className="mt-12 text-center font-body text-sm text-gray-500">
             {isLogin ? "New to the experience?" : "Already a member?"}{' '}
             <Link 
               href={isLogin ? '/register' : '/login'} 
@@ -121,7 +117,7 @@ export function AuthCard({ mode }: { mode: 'login' | 'register' }) {
             >
               {isLogin ? 'Register Your Account' : 'Access Member Portal'}
             </Link>
-          </motion.p>
+          </p>
         </div>
       </section>
     </main>

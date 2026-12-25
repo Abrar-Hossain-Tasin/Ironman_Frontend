@@ -41,7 +41,7 @@ function NumbersForm({ numbers, onSaved }: { numbers: NumbersResponse; onSaved: 
     creditDays: String(numbers.creditDays),
     lossFactor: String(numbers.lossFactor),
     bkashNumber: localPhone(numbers.bkashNumber),
-    bkashKind: numbers.bkashKind,
+    bkashKind: numbers.bkashKind ?? 'send_money',
     shopPhone: localPhone(numbers.shopPhone),
     shopEmail: numbers.shopEmail ?? ''
   }))

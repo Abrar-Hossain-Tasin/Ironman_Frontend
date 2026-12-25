@@ -136,7 +136,8 @@ export function DoorHandover({ door, onReload, onDone, onBack }: DoorHandoverPro
             <>
               {numbers?.bkashNumber ? (
                 <p className="text-lg">
-                  The shop’s bKash number: {localPhone(numbers.bkashNumber)}, “{bkashKinds[numbers.bkashKind]}”
+                  The shop’s bKash number: {localPhone(numbers.bkashNumber)}
+                  {numbers.bkashKind ? `, “${bkashKinds[numbers.bkashKind]}”` : ''}
                 </p>
               ) : null}
               <Field label="Transaction number of bKash">

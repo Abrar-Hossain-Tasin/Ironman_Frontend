@@ -1,5 +1,6 @@
 import { dayText, momentText } from '@/lib/days'
-import type { ChangeResponse } from '@/types'
+import { bkashKinds } from '@/lib/orders'
+import type { BkashKind, ChangeResponse } from '@/types'
 
 const names: Record<string, string> = {
   piece_limit: 'Pieces a day',
@@ -21,6 +22,8 @@ const names: Record<string, string> = {
   credit_days: 'Days a credit counts',
   loss_factor: 'Lost piece, times the price',
   bkash_number: 'bKash number',
+  bkash_kind: 'Kind of the bKash number',
+  claim_hours: 'Hours for a report',
   shop_phone: 'Phone number of the shop',
   shop_email: 'E-mail address of the shop'
 }
@@ -28,6 +31,7 @@ const weekdays = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Frida
 
 function valueText(what: string, value: string | null) {
   if (value === null) return 'none'
+  if (what === 'bkash_kind') return bkashKinds[value as BkashKind] ?? value
   if (what === 'weekly_day_off') return weekdays[Number(value)]
   return value === 'true' ? 'yes' : value === 'false' ? 'no' : value
 }
