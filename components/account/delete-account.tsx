@@ -40,6 +40,7 @@ export function DeleteAccount() {
             <p>Your orders, payments and photos of clothes stay without your name. You cannot see them any more, and credits end.</p>
             <p className="font-semibold text-ironman-navy">Nobody can bring the account back.</p>
             <PasswordField label="Your password" className={inputStyle} autoComplete="current-password" value={password} onChange={(event) => setPassword(event.target.value)} required />
+            <p className="text-sm">Forgotten? Sign out first, then use “Forgot password?” on the sign-in page.</p>
             <div className="flex flex-wrap gap-2">
               <button type="button" onClick={() => setOpen(false)} className="tap-target focus-ring rounded-lg bg-ironman-navy px-4 py-2 font-semibold text-white">
                 Keep my account

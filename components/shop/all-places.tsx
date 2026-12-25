@@ -43,7 +43,7 @@ export function AllPlaces() {
   return (
     <section aria-label="Where everything is" className="rounded-lg bg-white p-4 shadow-soft">
       <p className="text-3xl font-bold text-ironman-navy">{pieces(places.total)}</p>
-      <p className="text-sm text-gray-700">collected and not yet returned. {loadedAt ? `As of ${momentText(loadedAt)}.` : ''}</p>
+      <p className="text-sm text-gray-700">collected and not yet returned. {loadedAt ? `This list is from ${momentText(loadedAt)}.` : ''}</p>
       {error ? <p className="mt-2 font-semibold text-ironman-red">{error}</p> : null}
       <ul className="mt-3 divide-y divide-ironman-navy-100">
         {rows.map((row) => {

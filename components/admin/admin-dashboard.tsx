@@ -7,24 +7,27 @@ import { MetricCard } from '@/components/ui/metric-card'
 import { TableSkeleton } from '@/components/ui/skeleton'
 import { apiFetch } from '@/lib/api'
 import { useRight } from '@/lib/auth-store'
+import { momentText } from '@/lib/days'
 import { activeStatuses } from '@/lib/orders'
 import { useOrderSearch } from '@/lib/use-order-search'
 import { useRefresh } from '@/lib/use-refresh'
-import type { PlanResponse } from '@/types'
+import type { OrderNoteResponse, PlanResponse } from '@/types'
 
 export function AdminDashboard() {
   const plansWork = useRight('PLAN_WORK')
   const [plan, setPlan] = useState<PlanResponse | null>(null)
+  const [notes, setNotes] = useState<OrderNoteResponse[]>([])
   const recent = useOrderSearch({}, 10)
   const active = useOrderSearch({ status: activeStatuses }, 1)
 
   const load = useCallback(async () => {
+    apiFetch<OrderNoteResponse[]>('/admin/orders/notes').then(setNotes, () => {})
     if (plansWork) await apiFetch<PlanResponse>('/admin/stops').then(setPlan, () => {})
   }, [plansWork])
   useEffect(() => {
     void load()
   }, [load])
-  useRefresh(load, 30, plansWork)
+  useRefresh(load, 30)
 
   const count = (states: string[]) => String(plan?.stops.filter((row) => states.includes(row.stop.state)).length ?? '–')
 
@@ -44,6 +47,23 @@ export function AdminDashboard() {
         <Link href="/admin/assignments" className="mt-4 block rounded-lg border border-ironman-red bg-ironman-red-50 px-4 py-3 font-semibold text-ironman-red">
           {plan.leftOver.length === 1 ? 'One visit was' : `${plan.leftOver.length} visits were`} not done on the planned day. Look at them now.
         </Link>
+      ) : null}
+      {notes.length ? (
+        <section className="mt-6 rounded-lg border border-ironman-navy-100 bg-white p-5 shadow-soft">
+          <h2 className="font-bold text-ironman-navy">Notes of the last 24 hours</h2>
+          <ul className="mt-2 divide-y divide-ironman-navy-100 text-sm">
+            {notes.map((note, index) => (
+              <li key={index}>
+                <Link href={`/admin/orders/${note.orderId}`} className="focus-ring block py-2 hover:bg-ironman-navy-50">
+                  <span className="block whitespace-pre-line text-gray-700" translate="no">{note.body}</span>
+                  <span className="block text-xs text-gray-600">
+                    {note.orderNumber}, {note.writtenBy}, {momentText(note.createdAt)}
+                  </span>
+                </Link>
+              </li>
+            ))}
+          </ul>
+        </section>
       ) : null}
       <div className="mt-6 flex flex-wrap items-center justify-between gap-3">
         <h2 className="text-xl font-bold text-ironman-navy">Newest orders</h2>

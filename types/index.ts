@@ -536,7 +536,7 @@ export type OrderSearchResponse = {
   totalPages: number
 }
 
-export type OrderNoteResponse = { body: string; writtenBy: string; createdAt: string }
+export type OrderNoteResponse = { body: string; writtenBy: string; createdAt: string; orderId: string; orderNumber: string }
 
 /** Pieces that get the same treatment. One shirt with a stain and three without are two lines. */
 export type OrderItemRequest = {

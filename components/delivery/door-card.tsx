@@ -29,7 +29,7 @@ export function DoorCard({ door, sharing, onChanged, onStep }: DoorCardProps) {
   if (!place) return null
 
   return (
-    <article className="rounded-lg bg-white shadow-soft" aria-label={`${doorVerbs[stop.kind]} ${door.orderNumber}`}>
+    <article className="rounded-lg bg-white shadow-soft" aria-label={`${doorVerbs[stop.kind]}: ${door.orderNumber}`}>
       <div className={cn('flex items-center justify-between gap-3 rounded-t-lg px-4 py-3 text-white', toCollect ? 'bg-ironman-navy' : 'bg-green-700')}>
         <p className="text-2xl font-bold uppercase">{doorVerbs[stop.kind]}</p>
         <p className="text-lg font-bold">{timeText(stop)}</p>
