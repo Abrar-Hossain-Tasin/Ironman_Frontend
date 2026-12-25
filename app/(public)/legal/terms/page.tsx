@@ -1,127 +1,42 @@
 import type { Metadata } from 'next'
 import { LegalSection, LegalShell } from '@/components/layout/legal-shell'
+import { ShopFact } from '@/components/layout/shop-facts'
 
 export const metadata: Metadata = {
   title: 'Terms of Service · IRONMAN Laundry',
-  description: 'The terms that govern your use of IRONMAN Laundry services.'
+  description: 'The rules for orders at IRONMAN Laundry.'
 }
 
 export default function TermsPage() {
   return (
-    <LegalShell
-      title="Terms of Service"
-      effectiveDate="1 January 2026"
-      intro="These Terms of Service (the “Terms”) are a binding agreement between you and IRONMAN Laundry (“we”, “us”, “our”). By creating an account or placing an order, you confirm that you have read, understood, and agree to be bound by these Terms."
-    >
-      <LegalSection title="1. Eligibility">
-        <p>
-          You must be at least 18 years old and capable of forming a legally binding contract to use our services. By using IRONMAN
-          Laundry, you represent that the information you provide is accurate and that you are using the service for personal,
-          non-commercial purposes unless we have agreed otherwise in writing.
-        </p>
+    <LegalShell title="Terms of Service" effectiveDate="1 January 2027" intro="These rules hold for every order, on the website, in the app and by phone.">
+      <LegalSection title="1. Booking and price">
+        <p>You see the price before you book. It counts for this order, also if our prices change later.</p>
+        <p>At your door the delivery man counts the clothes with you. If the number is another one than you booked, the total changes, and you say yes to it first. If we find more pieces in the shop, we ask you before we do anything with them.</p>
+        <p>Pickup and return cost <ShopFact of="deliveryCharge" /> together. From <ShopFact of="freeDeliveryFrom" /> of work on they are free.</p>
       </LegalSection>
-
-      <LegalSection title="2. Your account">
-        <p>
-          You are responsible for safeguarding your login credentials and for all activity that occurs under your account. Notify us
-          immediately at <a className="text-ironman-red underline" href="mailto:support@ironman.local">support@ironman.local</a> if
-          you suspect any unauthorized access. We may suspend or terminate an account that we reasonably believe has been used in
-          breach of these Terms.
-        </p>
+      <LegalSection title="2. Pickup and return">
+        <p>You choose the day and the time. If we are late, we call you. You can choose who else may give and take the clothes for you.</p>
+        <p>If nobody is at home, the delivery man calls twice and waits five minutes. The second trip is free. A third one costs <ShopFact of="extraTripCharge" />. If we came outside the promised time, the next trip is free.</p>
+        <p>Please take money, keys and phones out of the pockets before you give us the clothes.</p>
       </LegalSection>
-
-      <LegalSection title="3. Orders and pricing">
-        <p>
-          Prices shown in the app are quoted in Bangladeshi Taka (BDT) and are inclusive of applicable taxes unless stated otherwise.
-          The final invoice is calculated based on the actual count and weight of items at our facility. If there is a meaningful
-          difference between the quoted and final amount, we will contact you for confirmation before processing.
-        </p>
-        <p>
-          We reserve the right to refuse or cancel any order — for example, if pricing has been incorrectly listed, if the requested
-          service is not available in your area, or if we reasonably suspect fraud. In such cases, any amounts paid will be refunded
-          in full to the original payment method.
-        </p>
+      <LegalSection title="3. The work on your clothes">
+        <p>Before the work we write down old stains, holes and burn marks, with a photo for delicate pieces. You see it on the page of your order.</p>
+        <p>If a stain is risky, we ask you first. Without an answer we clean the piece gently, and the stain can stay. If we cannot do a piece, it comes back untouched and costs nothing.</p>
       </LegalSection>
-
-      <LegalSection title="4. Pickup, processing, and delivery">
-        <p>
-          Pickup and delivery windows are estimates. While we work hard to honor scheduled slots, factors outside our control —
-          including weather, traffic, and address access — may cause delays. If we are unable to attempt pickup or delivery after
-          two reasonable tries, the order may be cancelled and any advance refunded, net of any work already performed.
-        </p>
-        <p>
-          You agree to make items available in a reasonable, sortable condition. Please remove valuables, cash, jewellery, and
-          electronics from pockets before handover. We are not responsible for items left in pockets or for damage caused by
-          undeclared items (for example, a pen left in a shirt pocket).
-        </p>
+      <LegalSection title="4. Lost or ruined pieces">
+        <p>We pay what the piece is worth today, at most <ShopFact of="lossFactor" /> times the price of the work on it. You get the price of the work back on top. A piece that nobody finds for 48 hours counts as lost.</p>
+        <p>Is a piece worth more than that? Then please do not send it with us.</p>
+        <p>Please report it on the page of your order within <ShopFact of="claimHours" /> hours after the return. Our written answer comes within 48 hours.</p>
       </LegalSection>
-
-      <LegalSection title="5. Care and liability">
-        <p>
-          We treat your items with reasonable care and follow the care instructions on garment labels. If a care label is missing,
-          illegible, or contradictory, we will use the cleaning method we judge to be most appropriate.
-        </p>
-        <p>
-          Where an item is lost or damaged due to our fault, our maximum aggregate liability per affected item is capped at the
-          lesser of (a) the depreciated market value of the item, or (b) ten (10) times the service charge paid for that item. We do
-          not accept liability for normal wear, pre-existing damage, color fastness failure on items not labelled colorfast, or
-          loose embellishments (buttons, beads, sequins).
-        </p>
+      <LegalSection title="5. Paying">
+        <p>You pay when the clothes are back, in cash or with bKash. You can also pay with bKash earlier. We look up every bKash number and tell you when the money has arrived.</p>
       </LegalSection>
-
-      <LegalSection title="6. Payments">
-        <p>
-          You may pay via cash on delivery, bKash, Nagad, Rocket, or supported card networks. All cash handovers require
-          confirmation in-app by both you and the delivery person. Online payment partners may apply their own terms and fees; we
-          are not a party to those agreements.
-        </p>
+      <LegalSection title="6. Your account">
+        <p>Please keep your password to yourself. Tell us if somebody else uses your account. You can delete your account yourself, see the Privacy Policy.</p>
       </LegalSection>
-
-      <LegalSection title="7. Cancellation and refunds">
-        <p>
-          Cancellation is free until our delivery person arrives at your pickup location. After pickup, please contact support to
-          discuss your options. Refunds are governed by our{' '}
-          <a className="text-ironman-red underline" href="/legal/refund-policy">Refund Policy</a>.
-        </p>
-      </LegalSection>
-
-      <LegalSection title="8. Acceptable use">
-        <p>
-          You agree not to use the service to (i) submit items prohibited by law, (ii) attempt to defraud us or other customers,
-          (iii) reverse-engineer the platform, or (iv) interfere with the platform’s normal operation. Violations may result in
-          immediate suspension and, where appropriate, referral to law enforcement.
-        </p>
-      </LegalSection>
-
-      <LegalSection title="9. Intellectual property">
-        <p>
-          The IRONMAN name, logo, design system, and software are our property and are protected by copyright, trademark, and other
-          laws. You receive a limited, revocable, non-transferable licence to use the service for its intended purpose. No other
-          rights are granted.
-        </p>
-      </LegalSection>
-
-      <LegalSection title="10. Changes to the service or to these Terms">
-        <p>
-          We may update the service and these Terms from time to time. If a change materially affects your rights, we will provide
-          reasonable notice via the app or by email. Continued use after the effective date of an update means you accept the
-          updated Terms.
-        </p>
-      </LegalSection>
-
-      <LegalSection title="11. Governing law and disputes">
-        <p>
-          These Terms are governed by the laws of the People’s Republic of Bangladesh. The courts located in Dhaka have exclusive
-          jurisdiction over any dispute that cannot be resolved through good-faith negotiation.
-        </p>
-      </LegalSection>
-
-      <LegalSection title="12. Contact">
-        <p>
-          IRONMAN Laundry, Dhaka, Bangladesh.{' '}
-          <a className="text-ironman-red underline" href="mailto:support@ironman.local">support@ironman.local</a>{' '}
-          · +880 1700-000000.
-        </p>
+      <LegalSection title="7. If we do not agree">
+        <p>Please call us first. The owner looks at it again. The laws of Bangladesh apply, and your rights as a customer under these laws stay as they are.</p>
       </LegalSection>
     </LegalShell>
   )

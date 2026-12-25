@@ -2,6 +2,7 @@ import type { ReactNode } from 'react'
 import Link from 'next/link'
 import { SiteFooter } from '@/components/layout/site-footer'
 import { SiteHeader } from '@/components/layout/site-header'
+import { ShopContact } from '@/components/layout/shop-facts'
 
 type LegalShellProps = {
   title: string
@@ -43,13 +44,12 @@ export function LegalShell({ title, effectiveDate, intro, children }: LegalShell
             {children}
           </article>
 
-          <p className="mt-8 max-w-3xl text-xs text-gray-500">
-            This document is provided as a general template and is not a substitute for legal advice. For questions, write to{' '}
-            <a href="mailto:legal@ironman.local" className="font-semibold text-ironman-red underline">
-              legal@ironman.local
-            </a>
-            .
-          </p>
+          <div className="mt-8 max-w-3xl text-ironman-navy">
+            <p className="font-semibold">A question? Please call or write to us.</p>
+            <ul className="mt-2 space-y-2">
+              <ShopContact className="font-semibold underline" />
+            </ul>
+          </div>
         </section>
       </main>
       <SiteFooter />
@@ -61,7 +61,7 @@ export function LegalSection({ title, children }: { title: string; children: Rea
   return (
     <section>
       <h2 className="text-lg font-bold text-ironman-navy">{title}</h2>
-      <div className="mt-2 space-y-3 text-sm leading-7 text-gray-700">{children}</div>
+      <div className="mt-2 space-y-3 leading-7 text-gray-800">{children}</div>
     </section>
   )
 }

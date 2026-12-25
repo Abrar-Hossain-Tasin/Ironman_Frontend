@@ -293,6 +293,7 @@ export type ShopNumbersResponse = {
   bkashNumber: string | null
   bkashKind: BkashKind
   shopPhone: string | null
+  shopEmail: string | null
   /** So long after the return something can be reported on the page of the order. */
   claimHours: number
 }

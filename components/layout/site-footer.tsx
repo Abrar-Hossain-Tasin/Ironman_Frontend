@@ -1,7 +1,8 @@
 
 
 import Link from 'next/link'
-import { MapPin, Mail, Clock, Phone, Instagram, Facebook, Twitter } from 'lucide-react'
+import { MapPin, Instagram, Facebook, Twitter } from 'lucide-react'
+import { ShopContact } from '@/components/layout/shop-facts'
 
 const footerLinks = {
   services: [
@@ -112,30 +113,7 @@ export function SiteFooter() {
                   Dhaka, Bangladesh
                 </span>
               </li>
-              <li className="flex items-center gap-3">
-                <Mail className="h-4 w-4 text-ironman-red flex-shrink-0" aria-hidden />
-                <a href="mailto:support@ironman.local" className="font-body text-sm text-white/60 hover:text-white transition-colors">
-                  support@ironman.local
-                </a>
-              </li>
-              <li className="flex items-center gap-3">
-                <Phone className="h-4 w-4 text-ironman-red flex-shrink-0" aria-hidden />
-                <span className="font-body text-sm text-white/60">+880 1700-000000</span>
-              </li>
-              <li>
-                <div className="mt-2 rounded-xl border border-white/8 p-4"
-                  style={{ background: 'rgba(255,255,255,0.04)' }}
-                >
-                  <div className="flex items-center gap-2 mb-2">
-                    <Clock className="h-3.5 w-3.5 text-ironman-red" aria-hidden />
-                    <span className="font-body text-xs font-semibold uppercase tracking-wide text-white/40">Hours</span>
-                  </div>
-                  <p className="font-body text-xs text-white/55 leading-relaxed">
-                    Pickup: 9:00 AM – 8:00 PM<br />
-                    Delivery: 10:00 AM – 9:00 PM
-                  </p>
-                </div>
-              </li>
+              <ShopContact className="font-body text-sm text-white/80 hover:text-white transition-colors" />
             </ul>
           </div>
         </div>
