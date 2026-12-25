@@ -9,6 +9,8 @@ const root = path.resolve(import.meta.dirname, '..')
 const backend = path.resolve(root, '../Ironman_Backend/src/main/java')
 const args = process.argv.slice(2)
 const bangla = JSON.parse(fs.readFileSync(path.join(root, 'messages/pages.bn.json'), 'utf8'))
+// Icons, cookies and the like: they look like words, but nobody reads them
+const notShown = new Set(JSON.parse(fs.readFileSync(path.join(import.meta.dirname, 'texts-not-shown.json'), 'utf8')))
 const found = new Map()
 
 // Not shown to anybody, or never to be translated
@@ -18,7 +20,7 @@ const silentCalls = /^(require|import|apiFetch|fetch|getItem|setItem|removeItem|
 function add(text, where) {
   const words = text.replace(/\s+/g, ' ').trim()
   const fixed = words.replace(/\{\d\}/g, '')
-  if (/[A-Za-z]{2}/.test(fixed) || /^[A-Z]$/.test(fixed)) found.set(words, found.get(words) ?? where)
+  if (/[A-Za-z]{2}/.test(fixed) && !notShown.has(words)) found.set(words, found.get(words) ?? where)
 }
 
 /** The text of an expression, with {0} for every value. Null: it is no text. */
