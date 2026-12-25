@@ -2395,5 +2395,13 @@
   "Checking for the latest GPS point": "নতুন জায়গা দেখা হচ্ছে",
   "No live GPS point yet": "এখনো কোনো জায়গা জানা যায়নি",
   "Not attached to an order": "কোনো অর্ডারের সঙ্গে নেই",
-  "Accuracy {0} m": "{0} মিটারের মধ্যে ঠিক"
+  "Accuracy {0} m": "{0} মিটারের মধ্যে ঠিক",
+  "The shop pays for this piece, so the work costs nothing": "এই কাপড়ের দাম দোকান দিচ্ছে, তাই কাজের টাকা লাগবে না",
+  "We mixed up a piece: {0}": "আমরা একটা কাপড় অদলবদল করেছি: {0}",
+  "It was cleaned again": "আবার পরিষ্কার করা হয়েছে",
+  "Nobody found it for 48 hours": "48 ঘণ্টায় কেউ খুঁজে পাননি",
+  "The order was cancelled after the pickup": "কাপড় নেওয়ার পর অর্ডার বাতিল হয়েছে",
+  "We have found it. It comes back to you, and the work on it costs nothing.": "আমরা এটা খুঁজে পেয়েছি। এটা আপনার কাছে ফেরত আসবে, কাজের টাকা লাগবে না।",
+  "We have found it, and it comes back to you. The work on it costs nothing.": "আমরা এটা খুঁজে পেয়েছি, আপনার কাছে ফেরত আসবে। এর কাজের টাকা লাগবে না।",
+  "This e-mail address is not confirmed yet. The receipt can be downloaded instead.": "এই ইমেইল এখনো নিশ্চিত করা হয়নি। রসিদটা ডাউনলোড করতে পারেন।"
 }

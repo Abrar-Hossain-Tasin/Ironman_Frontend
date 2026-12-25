@@ -2,9 +2,11 @@
 
 import { NextIntlClientProvider } from 'next-intl'
 import { Toaster } from 'sonner'
-import type { ReactNode } from 'react'
+import { useEffect, type ReactNode } from 'react'
+import { useRouter } from 'next/navigation'
 import { CookieConsentBanner } from '@/components/cookie-consent-banner'
 import { PwaRegister } from '@/components/pwa-register'
+import { whenLanguageChanges } from '@/lib/language'
 
 type AppProvidersProps = {
   children: ReactNode
@@ -13,6 +15,10 @@ type AppProvidersProps = {
 }
 
 export function AppProviders({ children, locale, messages }: AppProvidersProps) {
+  const router = useRouter()
+  // The texts come from the server, so it has to send the page again
+  useEffect(() => whenLanguageChanges(router.refresh), [router])
+
   return (
     <NextIntlClientProvider locale={locale} messages={messages}>
       {children}

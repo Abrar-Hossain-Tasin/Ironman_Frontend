@@ -1,19 +1,23 @@
 'use client'
 
-import { useRouter } from 'next/navigation'
 import { Languages } from 'lucide-react'
 import { useLocale, useTranslations } from 'next-intl'
+import { apiFetch } from '@/lib/api'
+import { useAuthStore } from '@/lib/auth-store'
 import { chooseLanguage } from '@/lib/language'
 
 export function LanguageToggle({ compact = false }: { compact?: boolean }) {
   const locale = useLocale()
-  const router = useRouter()
+  const { user, setUser } = useAuthStore()
   const t = useTranslations('language')
   const nextLocale = locale === 'bn' ? 'en' : 'bn'
 
   function switchLanguage() {
     chooseLanguage(nextLocale)
-    router.refresh()
+    if (!user) return
+    // Messages and the receipt come in the same language, and the other phones know it too
+    setUser({ ...user, language: nextLocale })
+    apiFetch('/users/me/language', { method: 'PUT', body: { language: nextLocale } }).catch(() => {})
   }
 
   return (

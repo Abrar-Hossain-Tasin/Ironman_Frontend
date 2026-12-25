@@ -15,7 +15,7 @@ const texts = { en: english, bn: bangla }
 
 /** What stands around every page of the app: language, messages on the screen and Android's back button. */
 export function AppFrame({ children }: { children: ReactNode }) {
-  const [language, setLanguage] = useState<'en' | 'bn'>('en')
+  const [language, setLanguage] = useState<'en' | 'bn'>('bn')
   const user = useAuthStore((state) => state.user)
   const router = useRouter()
 

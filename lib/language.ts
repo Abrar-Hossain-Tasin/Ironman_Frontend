@@ -1,7 +1,8 @@
 const CHANGED = 'ironman-language'
 
+/** Bangla, unless somebody has chosen English. */
 export function languageNow(): 'en' | 'bn' {
-  return document.cookie.includes('IRONMAN_LOCALE=bn') ? 'bn' : 'en'
+  return document.cookie.includes('IRONMAN_LOCALE=en') ? 'en' : 'bn'
 }
 
 /** The website's server reads the cookie, the app listens to the event. */

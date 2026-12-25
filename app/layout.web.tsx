@@ -28,7 +28,7 @@ async function getMessages(locale: SupportedLocale) {
 
 async function getLocale(): Promise<SupportedLocale> {
   const value = (await cookies()).get('IRONMAN_LOCALE')?.value
-  return supportedLocales.includes(value as SupportedLocale) ? (value as SupportedLocale) : 'en'
+  return supportedLocales.includes(value as SupportedLocale) ? (value as SupportedLocale) : 'bn'
 }
 
 export default async function RootLayout({ children }: { children: ReactNode }) {

@@ -5,6 +5,7 @@ import { createJSONStorage, persist } from 'zustand/middleware'
 import { ApiError, apiFetch, configureAuthRefresh } from '@/lib/api'
 import { forgetDays } from '@/lib/my-day'
 import { forgetOrders } from '@/lib/my-orders'
+import { chooseLanguage, languageNow } from '@/lib/language'
 import { isApp, phoneStorage } from '@/lib/phone'
 import { forgetSignIn, keepSignIn } from '@/lib/session'
 import type { AuthResponse, Right, UserSummary } from '@/types'
@@ -32,6 +33,8 @@ function writeSessionMarker(active: boolean) {
 
 function setSessionUser(set: (state: Partial<AuthState>) => void, user: UserSummary) {
   writeSessionMarker(true)
+  // The pages speak like the messages: in the language of the account
+  if (user.language && user.language !== languageNow()) chooseLanguage(user.language)
   set({
     accessToken: COOKIE_SESSION_TOKEN,
     refreshToken: null,
