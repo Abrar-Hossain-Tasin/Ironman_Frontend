@@ -114,9 +114,9 @@ export function AdminPlanning() {
       {!plan && !error ? <TableSkeleton rows={6} /> : null}
 
       {plan?.leftOver.length ? (
-        <section className="mb-8" aria-label="Not done">
+        <section className="mb-8" aria-label="Not completed">
           <div className="note-bad mb-4">
-            <h2 className="font-bold">Not done on the day they were planned</h2>
+            <h2 className="font-bold">Not completed on the scheduled day</h2>
             <p className="text-sm">Call the customer, then open the order and choose a new time.</p>
           </div>
           <ul className="card lines px-5">
@@ -129,7 +129,7 @@ export function AdminPlanning() {
 
       {plan ? (
         <>
-          <div className="mb-5 flex flex-wrap items-center gap-3" role="group" aria-label="Show the visits of">
+          <div className="mb-5 flex flex-wrap items-center gap-3" role="group" aria-label="Show visits for">
             <button type="button" aria-pressed={!who} onClick={() => setWho(null)} className={plainButton}>
               All {plan.stops.length}
             </button>
@@ -178,7 +178,7 @@ export function AdminPlanning() {
               None
             </button>
             <button type="button" className={mainButton} onClick={() => setGiving(selected)}>
-              Give to a delivery man
+              Assign a delivery man
             </button>
           </div>
         </div>
@@ -241,10 +241,10 @@ function VisitRow({ row, withBoxes, chosen, withDay = false, onChoose, onGive }:
           {row.bagNumber ? `, bag ${row.bagNumber}` : ''}
         </p>
         <div className="mt-1 flex flex-wrap items-center justify-between gap-2">
-          <p className={cn('font-bold', stop.deliveryMan ? 'text-ironman-navy' : 'text-ironman-red-dark')}>{stop.deliveryMan ?? 'Nobody has it'}</p>
+          <p className={cn('font-bold', stop.deliveryMan ? 'text-ironman-navy' : 'text-ironman-red-dark')}>{stop.deliveryMan ?? 'Unassigned'}</p>
           {canGive(row) ? (
-            <button type="button" onClick={onGive} className={plainButton} aria-label={`${stop.deliveryMan ? 'Give to somebody else' : 'Give to a delivery man'}: ${name}`}>
-              {stop.deliveryMan ? 'Somebody else' : 'Give'}
+            <button type="button" onClick={onGive} className={plainButton} aria-label={`${stop.deliveryMan ? 'Reassign' : 'Assign a delivery man'}: ${name}`}>
+              {stop.deliveryMan ? 'Reassign' : 'Assign'}
             </button>
           ) : null}
         </div>

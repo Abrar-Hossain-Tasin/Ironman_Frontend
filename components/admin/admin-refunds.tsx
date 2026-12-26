@@ -39,9 +39,9 @@ export function AdminRefunds() {
 
   return (
     <div className="space-y-6">
-      <section className={card} aria-label="To give back">
-        <h2 className="heading">To give back{data.toGiveBack.length ? `, ${data.toGiveBack.length}` : ''}</h2>
-        <p className="text-sm text-muted">{data.toGiveBack.length ? 'These customers have paid more than their order costs. They were told: within 5 working days.' : 'Nobody has paid too much.'}</p>
+      <section className={card} aria-label="Refunds due">
+        <h2 className="heading">Refunds due{data.toGiveBack.length ? `, ${data.toGiveBack.length}` : ''}</h2>
+        <p className="text-sm text-muted">{data.toGiveBack.length ? 'These customers have paid more than the cost of their order. They were promised a refund within 5 working days.' : 'No refunds are due.'}</p>
         <ul className="lines mt-2">
           {data.toGiveBack.map((one) => (
             <li key={one.orderId} className="flex flex-wrap items-center justify-between gap-3 py-3">
@@ -53,7 +53,7 @@ export function AdminRefunds() {
                 </p>
               </div>
               <button type="button" className={mainButton} aria-label={`Give back for ${one.orderNumber}`} onClick={() => setOpen(one)}>
-                Give it back
+                Refund
               </button>
             </li>
           ))}
@@ -61,9 +61,9 @@ export function AdminRefunds() {
       </section>
 
       {data.toPay.length ? (
-        <section className={card} aria-label="Lost and damaged pieces">
-          <h2 className="heading">Lost and damaged pieces, {data.toPay.length}</h2>
-          <p className="text-sm text-muted">The owner has decided these amounts. The customers were told: within 5 working days.</p>
+        <section className={card} aria-label="Lost and damaged items">
+          <h2 className="heading">Lost and damaged items, {data.toPay.length}</h2>
+          <p className="text-sm text-muted">The owner has approved these amounts. The customers were promised payment within 5 working days.</p>
           <ul className="lines mt-2">
             {data.toPay.map((one) => (
               <li key={one.issueId} className="flex flex-wrap items-center justify-between gap-3 py-3">
@@ -83,7 +83,7 @@ export function AdminRefunds() {
       ) : null}
 
       <section className={card} aria-label="Given back">
-        <h2 className="heading">Given back in the last 60 days</h2>
+        <h2 className="heading">Refunded in the last 60 days</h2>
         {data.refunds.length === 0 ? <p className="mt-2">Nothing.</p> : null}
         <ul className="lines mt-2 text-sm text-muted">
           {data.refunds.map((one) => (
@@ -101,8 +101,8 @@ export function AdminRefunds() {
       </section>
 
       <section className={card} aria-label="Credits">
-        <h2 className="heading">Credits of the last 60 days</h2>
-        <p className="text-sm text-muted">A credit is given on the page of the order. It is taken off the next order by itself.</p>
+        <h2 className="heading">Credits from the last 60 days</h2>
+        <p className="text-sm text-muted">Credits are given on the order page and deducted automatically from the next order.</p>
         <ul className="lines mt-2 text-sm text-muted">
           {data.credits.map((one) => (
             <li key={one.id} className="flex flex-wrap items-start justify-between gap-3 py-2">

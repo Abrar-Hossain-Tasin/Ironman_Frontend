@@ -98,7 +98,7 @@ export function DoorCard({ door, sharing, onChanged, onStep }: DoorCardProps) {
           </button>
         ) : null}
         {stop.state === 'on_the_way' && sharing !== 'off' ? (
-          <p className="text-sm text-muted">{sharing === 'on' ? 'The customer sees on the map where you are.' : 'This phone does not tell where you are, so the customer sees no map.'}</p>
+          <p className="text-sm text-muted">{sharing === 'on' ? 'The customer can see your location on the map.' : 'This phone is not sharing its location, so the customer cannot see the map.'}</p>
         ) : null}
 
         <ul className="space-y-1 border-t border-soft-line pt-4">

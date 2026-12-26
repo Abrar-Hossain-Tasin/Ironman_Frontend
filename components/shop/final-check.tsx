@@ -45,7 +45,7 @@ export function FinalCheck() {
   return (
     <section aria-label="Final check" className="space-y-5">
       <SinglePieces only="final_check" title="Come after the parcel" onChanged={() => void load()} />
-      {orders.length === 0 ? <p className="card p-5 font-bold">Nothing waits for the final check.</p> : null}
+      {orders.length === 0 ? <p className="card p-5 font-bold">Nothing is waiting for the final check.</p> : null}
       {orders.map((order) => (
         <article key={order.orderId} className="card p-5" aria-label={order.orderNumber}>
           <OrderHeading order={order} />

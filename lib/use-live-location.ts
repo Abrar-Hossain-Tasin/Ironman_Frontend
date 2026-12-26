@@ -48,7 +48,7 @@ export function useOrderLiveLocation(
       } catch (err) {
         if (!cancelled) {
           setState('waiting')
-          setError(err instanceof Error ? err.message : 'Waiting for live GPS')
+          setError(err instanceof Error ? err.message : 'Waiting for the live location')
         }
       }
     }
@@ -101,7 +101,7 @@ export function useOrderLiveLocation(
         }
       } catch (err) {
         if (!cancelled && !controller.signal.aborted) {
-          setError(err instanceof Error ? err.message : 'Live stream unavailable')
+          setError(err instanceof Error ? err.message : 'The live location is currently unavailable')
           startPolling()
         }
       }

@@ -33,7 +33,7 @@ export function AdminCustomers() {
           setFound(next)
           setError(null)
         })
-        .catch((err) => !old && setError(err instanceof Error ? err.message : 'Could not load customers'))
+        .catch((err) => !old && setError(err instanceof Error ? err.message : 'The customers could not be loaded.'))
         .finally(() => !old && setBusy(false))
     }, 200)
     return () => {
@@ -53,7 +53,7 @@ export function AdminCustomers() {
       {!found ? (
         error ? null : <TableSkeleton rows={8} />
       ) : !found.content.length ? (
-        <p className="card p-6 font-bold">{words.trim() ? 'No customers match that search.' : 'No customers yet.'}</p>
+        <p className="card p-6 font-bold">{words.trim() ? 'No customers match your search.' : 'No customers yet.'}</p>
       ) : (
         <>
           <ul className="card lines overflow-hidden">

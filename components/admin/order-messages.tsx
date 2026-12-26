@@ -26,7 +26,7 @@ export function OrderMessages({ orderId, customer }: { orderId: string; customer
       <h2 className="heading">Messages</h2>
       <label className="tap-target flex items-center gap-3 text-sm text-muted">
         <input type="checkbox" checked={all} onChange={(event) => setAll(event.target.checked)} />
-        Also those to our own people
+        Include messages to staff
       </label>
       {shown.length === 0 ? <p className="mt-2 text-sm text-muted">{all ? 'No messages.' : `No message went to ${customer}.`}</p> : null}
       <ul className="lines mt-1">

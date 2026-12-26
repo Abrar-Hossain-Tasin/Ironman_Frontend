@@ -26,9 +26,9 @@ export function CookieConsentBanner() {
     <section className="sticky bottom-0 z-30 px-3 pb-3 [body:has([data-portal])_&]:hidden" aria-label="Cookies">
       <div className="mx-auto flex max-w-3xl items-center justify-between gap-4 rounded-3xl bg-soft py-3 pl-5 pr-3 shadow-dock">
         <p className="text-sm">
-          We only use the cookies that this website needs.{' '}
+          This website uses essential cookies only.{' '}
           <Link href="/legal/privacy" className="font-bold text-ironman-red-dark underline underline-offset-4">
-            Read more
+            Learn more
           </Link>
         </p>
         <button type="button" onClick={accept} className="btn-plain flex-none whitespace-nowrap">

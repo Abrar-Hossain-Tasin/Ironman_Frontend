@@ -32,7 +32,7 @@ export function LiveLocationPanel({ title, location, path = [], state, error }: 
           <LocationMap locations={[location]} path={path} />
         </>
       ) : (
-        <p className="mt-1 text-sm text-muted">{state === 'error' && error ? error : 'The map comes by itself, as soon as his phone tells the place.'}</p>
+        <p className="mt-1 text-sm text-muted">{state === 'error' && error ? error : 'The map will appear as soon as the delivery man’s location is available.'}</p>
       )}
     </section>
   )

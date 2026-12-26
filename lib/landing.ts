@@ -29,11 +29,11 @@ export async function loadLanding(ask: <T>(path: string) => Promise<T>): Promise
 /** The top of the page while the backend is away, or if the office has switched every slide off. */
 export const firstSlide: HeroSlide = {
   id: 'first',
-  title: 'Your clothes, washed and ironed,',
+  title: 'Professional laundry care,',
   titleBn: 'আপনার কাপড় ধুয়ে, ইস্ত্রি করে',
-  titleEnd: 'back at your door',
+  titleEnd: 'delivered to your door',
   titleEndBn: 'আবার আপনার দরজায়',
-  text: 'You only book, we do the rest. And you always see where your clothes are.',
+  text: 'Book a pickup online. We collect, clean, press and return your clothes, and you can follow your order at every step.',
   textBn: 'আপনি শুধু বুক করুন, বাকি কাজ আমাদের। কাপড় কোথায় আছে, সব সময় দেখতে পাবেন।',
   drawing: 'iron',
   pictureId: null

@@ -8,7 +8,7 @@ export const metadata = {
 /** What the browser shows when it cannot reach the website, see public/sw.js. */
 export default function OfflinePage() {
   return (
-    <MessagePage title="No internet" text="Pages that you opened a short time ago may still work. Please try again when you are connected.">
+    <MessagePage title="No internet connection" text="Recently opened pages may still be available. Please try again when you are back online.">
       <TryAgain />
     </MessagePage>
   )

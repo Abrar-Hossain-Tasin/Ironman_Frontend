@@ -36,7 +36,7 @@ function Addresses() {
     let old = false
     apiFetch<AddressResponse[]>('/users/me/addresses')
       .then((next) => !old && setAddresses(next))
-      .catch((err) => !old && setError(err instanceof Error ? err.message : 'Could not load addresses'))
+      .catch((err) => !old && setError(err instanceof Error ? err.message : 'The addresses could not be loaded.'))
     return () => {
       old = true
     }
@@ -76,13 +76,13 @@ function Addresses() {
         ) : null}
       </div>
       {error ? <p className="note-bad mt-4 font-bold">{error}</p> : null}
-      {addresses && !addresses.length ? <p className="mt-3 text-muted">There is no address yet. We need one to collect your clothes.</p> : null}
+      {addresses && !addresses.length ? <p className="mt-3 text-muted">You have not added an address yet. We need one to collect your clothes.</p> : null}
       <ul className="lines mt-2">
         {addresses?.map((address) => (
           <li key={address.id} className="py-3">
             <p className="flex flex-wrap items-center gap-2 font-bold">
               {address.label}
-              {address.defaultAddress ? <span className="pill text-good">Usual address</span> : null}
+              {address.defaultAddress ? <span className="pill text-good">Default address</span> : null}
             </p>
             <p className="mt-0.5 text-sm text-muted">{addressText(address)}</p>
             <div className="mt-1 flex flex-wrap gap-x-5">
@@ -93,7 +93,7 @@ function Addresses() {
               {address.defaultAddress ? null : (
                 <button type="button" disabled={busy} onClick={() => makeDefault(address)} className="btn-text">
                   <Star className="h-4 w-4" aria-hidden />
-                  Set as usual
+                  Set as default
                 </button>
               )}
               <button type="button" onClick={() => setDeleting(address)} className="btn-text">

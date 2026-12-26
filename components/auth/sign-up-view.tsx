@@ -31,10 +31,10 @@ export function SignUpView() {
   const [code, setCode] = useState('')
 
   function whatIsWrong() {
-    if (!fullName.trim()) return 'Please type your name.'
-    if (!phoneNumber(phone)) return 'Enter a valid Bangladesh phone number (e.g. 01XXXXXXXXX).'
-    if (email.trim() && !/^\S+@\S+\.\S+$/.test(email.trim())) return 'This email address is not complete. You can also leave it empty.'
-    if (password.length < 8 || !/[A-Za-z]/.test(password) || !/\d/.test(password)) return 'Password must be at least 8 characters and include a letter and a digit.'
+    if (!fullName.trim()) return 'Please enter your name.'
+    if (!phoneNumber(phone)) return 'Please enter a valid Bangladeshi phone number (e.g. 01XXXXXXXXX).'
+    if (email.trim() && !/^\S+@\S+\.\S+$/.test(email.trim())) return 'Please enter a complete email address, or leave this field empty.'
+    if (password.length < 8 || !/[A-Za-z]/.test(password) || !/\d/.test(password)) return 'Your password must have at least 8 characters, including a letter and a digit.'
     if (!acceptedTerms) return 'Please accept the Terms of Service and Privacy Policy to continue.'
     return null
   }
@@ -63,7 +63,7 @@ export function SignUpView() {
       title="Create an account"
       below={
         <>
-          You have an account already?{' '}
+          Already have an account?{' '}
           <Link href="/login" className="btn-text">
             Sign in
           </Link>
@@ -89,13 +89,13 @@ export function SignUpView() {
             className={inputStyle}
           />
         </Field>
-        <Field label="Email (you can leave it empty)">
+        <Field label="Email (optional)">
           <input type="email" name="email" autoComplete="email" value={email} onChange={(event) => setEmail(event.target.value)} className={inputStyle} />
         </Field>
         <div>
           <PasswordField label="Password" name="password" autoComplete="new-password" required value={password} onChange={(event) => setPassword(event.target.value)} aria-describedby="password-rule" />
           <p id="password-rule" className="mt-1 text-sm text-muted">
-            At least 8 characters, with a letter and a digit.
+            At least 8 characters, including a letter and a digit.
           </p>
         </div>
         <label className="flex items-start gap-3 py-3 text-sm">
@@ -116,14 +116,14 @@ export function SignUpView() {
         {sent ? (
           <div className="well p-4">
             <p className="mb-3 text-sm">
-              {sent.message} It went to <strong>{phone}</strong>.
+              {sent.message} We sent it to <strong>{phone}</strong>.
             </p>
             <CodeField value={code} onChange={setCode} testCode={sent.testCode} onSendAgain={async () => void (await run(sendCode))} />
           </div>
         ) : null}
 
         <button type="submit" disabled={busy} className={`${mainButton} w-full`}>
-          {busy ? 'Please wait…' : sent ? 'Create an account' : 'Send me a code'}
+          {busy ? 'Please wait…' : sent ? 'Create an account' : 'Send code'}
         </button>
       </form>
     </AuthShell>

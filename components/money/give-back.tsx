@@ -44,7 +44,7 @@ export function GiveBack({ orderId, issueId, orderNumber, customer, tooMuch, bka
           body: { amount: Number(amount), method, transactionId: method === 'bkash' ? transactionId : null, signedBy: method === 'cash' ? signedBy.trim() : null, reason: reason.trim() }
         })
       )
-    }, `Written down. ${customer} gets a message.`)
+    }, `Recorded. ${customer} will receive a message.`)
   }
 
   return (
@@ -53,7 +53,7 @@ export function GiveBack({ orderId, issueId, orderNumber, customer, tooMuch, bka
         First send {formatBdt(tooMuch)} to {customer}
         {to ? `, bKash ${localPhone(to)}` : ''}, then write it down here. This page does not move any money.
       </p>
-      <Choice label="How did it go back?" options={[['bkash', 'With bKash'], ['cash', 'In cash']]} chosen={[method]} onChoose={setMethod} />
+      <Choice label="Refund method" options={[['bkash', 'With bKash'], ['cash', 'In cash']]} chosen={[method]} onChoose={setMethod} />
       <Field label={`Amount in taka, at most ${formatBdt(tooMuch)}`}>
         <input {...amountInput} min={0.01} max={tooMuch} className={inputStyle} value={amount} onChange={(event) => setAmount(event.target.value)} />
       </Field>

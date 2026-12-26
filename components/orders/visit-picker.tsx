@@ -26,7 +26,7 @@ export function useDays() {
         setDays(next)
         setError(null)
       })
-      .catch((err) => !old && setError(err instanceof Error ? err.message : 'The days could not be loaded.'))
+      .catch((err) => !old && setError(err instanceof Error ? err.message : 'The available days could not be loaded.'))
     return () => {
       old = true
     }
@@ -99,13 +99,13 @@ export function VisitPicker({ title, days, value, onChange, from, forPieces = 0,
           return (
             <button key={day.day} type="button" aria-pressed={active} disabled={!free} onClick={() => choose(day)} className="btn-plain flex-none flex-col gap-0.5 px-4">
               {dayText(day.day)}
-              {free ? null : <span className="block text-xs font-normal">{day.open ? 'Full' : (day.note ?? 'Closed')}</span>}
+              {free ? null : <span className="block text-xs font-normal">{day.open ? 'Fully booked' : (day.note ?? 'Closed')}</span>}
             </button>
           )
         })}
         {later ? (
           <button type="button" onClick={later} className="btn-text shrink-0">
-            Later days
+            Later dates
           </button>
         ) : null}
       </div>
@@ -117,7 +117,7 @@ export function VisitPicker({ title, days, value, onChange, from, forPieces = 0,
             return (
               <button key={window.id} type="button" aria-pressed={active} disabled={!free} onClick={() => onChange({ day: chosen.day, windowId: window.id })} className="btn-plain min-h-14 flex-col gap-0.5 px-3">
                 {timeText(window)}
-                {window.left === 0 && !active ? <span className="block text-xs font-normal">Full</span> : null}
+                {window.left === 0 && !active ? <span className="block text-xs font-normal">Fully booked</span> : null}
                 {window.left > 0 && window.left < FEW ? <span className="block text-xs font-normal">Only {window.left} left</span> : null}
               </button>
             )
@@ -125,7 +125,7 @@ export function VisitPicker({ title, days, value, onChange, from, forPieces = 0,
         </div>
       ) : null}
       {forPieces > 0 && shown.length > 0 && !shown.some((day) => hasRoom(day, forPieces)) ? (
-        <p className="note-warn mt-3 text-sm font-bold">No day in this list has room for {pieces(forPieces)}. Please look at later days or call us.</p>
+        <p className="note-warn mt-3 text-sm font-bold">No day in this list has room for {pieces(forPieces)}. Please check later dates or call us.</p>
       ) : null}
     </fieldset>
   )

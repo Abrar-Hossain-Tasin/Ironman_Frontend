@@ -59,7 +59,7 @@ export function Hero({ slides, data }: { slides: HeroSlide[]; data: LandingData 
             Book a pickup
           </Link>
           <Link href="/track" className={`${plainButton} min-h-14 flex-1 whitespace-nowrap px-3 sm:flex-none sm:px-7 sm:text-base`}>
-            Where is my order?
+            Track your order
             <ArrowRight className="hidden h-5 w-5 sm:block" aria-hidden />
           </Link>
         </div>
@@ -77,7 +77,7 @@ export function Hero({ slides, data }: { slides: HeroSlide[]; data: LandingData 
         </div>
         {moves ? (
           <div className="mt-5 flex items-center justify-center">
-            <button type="button" onClick={() => setIsStopped(!isStopped)} aria-label={isStopped ? 'Let the pictures change' : 'Stop the pictures'} className="btn-round mr-3 motion-reduce:hidden">
+            <button type="button" onClick={() => setIsStopped(!isStopped)} aria-label={isStopped ? 'Resume the slideshow' : 'Pause the slideshow'} className="btn-round mr-3 motion-reduce:hidden">
               {isStopped ? <Play className="h-4 w-4" aria-hidden /> : <Pause className="h-4 w-4" aria-hidden />}
             </button>
             {slides.map((slide, index) => (
@@ -176,7 +176,7 @@ function OrderExample() {
         <StatusBadge status="ironing" />
       </div>
       <OrderTrack status="ironing" />
-      <p className="mt-1 text-sm text-muted">Return Tomorrow, 10 am – 12 pm</p>
+      <p className="mt-1 text-sm text-muted">Return: tomorrow, 10 am – 12 pm</p>
     </div>
   )
 }

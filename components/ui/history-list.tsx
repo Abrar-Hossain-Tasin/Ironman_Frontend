@@ -39,7 +39,7 @@ export function HistoryList({ entries, ofOrder = false }: HistoryListProps) {
             </p>
             {entry.reason ? <p className="text-muted">{entry.reason}</p> : null}
             <p className="text-xs text-muted">
-              {entry.by ?? 'The system'}, {momentText(entry.at)}
+              {entry.by ?? 'System'}, {momentText(entry.at)}
             </p>
           </li>
         )

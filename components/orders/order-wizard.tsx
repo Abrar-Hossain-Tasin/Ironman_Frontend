@@ -33,7 +33,7 @@ import type {
   StopResponse
 } from '@/types'
 
-const steps = ['Clothes', 'Address', 'Time', 'Check'] as const
+const steps = ['Clothes', 'Address', 'Time', 'Review'] as const
 const CHECK = steps.length
 
 type Catalog = {
@@ -148,7 +148,7 @@ function Booking({ userId, caller, catalog, again, onCatalog, onBooked }: Bookin
     if (!again) return
     const gone = again.items.length - linesOf(again, pricing).length
     if (gone > 0) toast.warning(`${gone === 1 ? 'One line' : `${gone} lines`} of ${again.orderNumber} cannot be booked any more. Please look at the clothes.`)
-    else toast.success(`The same as ${again.orderNumber}, with the prices of today. Please look at the times.`)
+    else toast.success(`Copied from ${again.orderNumber} at today’s prices. Please check the times.`)
     // Only once, when the page opens
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [])
@@ -185,9 +185,9 @@ function Booking({ userId, caller, catalog, again, onCatalog, onBooked }: Bookin
   const wantedReturn = days && isPossible(days, back, earliestReturn, count) ? back : days && firstVisit(days, earliestReturn, count, again?.delivery.windowId)
 
   const missing: (string | null)[] = [
-    count === 0 ? 'Please choose at least one piece.' : null,
-    addresses.length === 0 || !pickupAddressId ? 'Please add the address where we collect the clothes.' : null,
-    !wantedPickup || !wantedReturn ? 'Please choose a time for the pickup and for the return.' : null
+    count === 0 ? 'Please select at least one item.' : null,
+    addresses.length === 0 || !pickupAddressId ? 'Please add a pickup address.' : null,
+    !wantedPickup || !wantedReturn ? 'Please choose a pickup time and a return time.' : null
   ]
 
   function goTo(target: number) {
@@ -220,7 +220,7 @@ function Booking({ userId, caller, catalog, again, onCatalog, onBooked }: Bookin
       dropDraft()
       if (onBooked) onBooked(order)
       else router.push(orderPage(order.id))
-    }, office ? 'Booked.' : 'Booked. Thank you!')
+    }, office ? 'Booked.' : 'Your pickup is booked. Thank you!')
     if (!booked) {
       // The room, the price or the coupon can have changed in the meantime
       forget()
@@ -233,7 +233,7 @@ function Booking({ userId, caller, catalog, again, onCatalog, onBooked }: Bookin
 
   return (
     <div className="mx-auto max-w-3xl scroll-mt-4" ref={top}>
-      <ol className="mb-6 grid grid-cols-4 gap-2" aria-label="Steps of the booking">
+      <ol className="mb-6 grid grid-cols-4 gap-2" aria-label="Booking steps">
         {steps.map((label, index) => (
           <li key={label}>
             <button
@@ -257,7 +257,7 @@ function Booking({ userId, caller, catalog, again, onCatalog, onBooked }: Bookin
         {step === 2 ? (
           <div className="space-y-6">
             <AddressChoice
-              title="Where do we collect the clothes?"
+              title="Where should we collect your clothes?"
               addresses={addresses}
               selectedId={pickupAddressId}
               onSelect={setPickupAddressId}
@@ -265,11 +265,11 @@ function Booking({ userId, caller, catalog, again, onCatalog, onBooked }: Bookin
             />
             <label className="tap-target flex items-center gap-3 font-bold">
               <input type="checkbox" checked={!returnAddressId} onChange={(event) => setReturnAddressId(event.target.checked ? '' : pickupAddressId)} />
-              Bring them back to the same address
+              Return to the same address
             </label>
             {returnAddressId ? (
               <AddressChoice
-                title="Where do we bring them back?"
+                title="Where should we return them?"
                 addresses={addresses}
                 selectedId={returnAddressId}
                 onSelect={setReturnAddressId}
@@ -284,9 +284,9 @@ function Booking({ userId, caller, catalog, again, onCatalog, onBooked }: Bookin
             {daysError ? <p className="note-bad font-bold">{daysError}</p> : null}
             {days ? (
               <>
-                <VisitPicker title="When do we collect?" days={days} value={wantedPickup} onChange={setPickup} from={today()} later={later} />
+                <VisitPicker title="When should we collect?" days={days} value={wantedPickup} onChange={setPickup} from={today()} later={later} />
                 <div>
-                  <VisitPicker title="When do we bring them back?" days={days} value={wantedReturn} onChange={setBack} from={earliestReturn} forPieces={count} later={later} />
+                  <VisitPicker title="When should we return them?" days={days} value={wantedReturn} onChange={setBack} from={earliestReturn} forPieces={count} later={later} />
                   <p className="mt-2 text-sm text-muted">
                     The work on these clothes takes {serviceDays === 1 ? '1 day' : `${serviceDays} days`}.
                   </p>
@@ -322,7 +322,7 @@ function Booking({ userId, caller, catalog, again, onCatalog, onBooked }: Bookin
 
       <div className="sticky bottom-[calc(0.75rem+env(safe-area-inset-bottom))] z-20 mt-8 flex items-center gap-3 rounded-3xl bg-soft py-2.5 pl-5 pr-2.5 shadow-dock">
         <div className="min-w-0 flex-1" aria-live="polite">
-          <p className="text-sm text-muted">{count ? `Total for ${pieces(count)}` : 'Nothing chosen yet'}</p>
+          <p className="text-sm text-muted">{count ? `Total for ${pieces(count)}` : 'Nothing selected yet'}</p>
           <p className="text-xl font-bold">{formatBdt(count ? bill.total : 0)}</p>
         </div>
         {step > 1 ? (
@@ -337,7 +337,7 @@ function Booking({ userId, caller, catalog, again, onCatalog, onBooked }: Bookin
         ) : (
           <button type="button" onClick={() => void book()} disabled={busy || !quote || missing.some(Boolean)} className={`${mainButton} min-h-14 px-7 text-base`}>
             {busy || checking ? <Loader2 className="h-5 w-5 animate-spin" aria-hidden /> : null}
-            Book now
+            Confirm booking
           </button>
         )}
       </div>
@@ -385,7 +385,7 @@ function useQuote(path: string, lines: CartLine[], couponCode: string | null, us
     const timer = window.setTimeout(() => {
       apiFetch<QuoteResponse>(path, { method: 'POST', body: JSON.parse(wanted) as Record<string, unknown> })
         .then((next) => !old && setAnswer({ asked: wanted, quote: next }))
-        .catch((err) => !old && refused.current(err instanceof Error ? err.message : 'The price could not be checked.'))
+        .catch((err) => !old && refused.current(err instanceof Error ? err.message : 'The price could not be calculated.'))
     }, 300)
     return () => {
       old = true

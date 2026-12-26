@@ -29,15 +29,15 @@ export function BkashForm({ order, onPaid }: { order: OrderResponse; onPaid: (or
       onPaid(await apiFetch<OrderResponse>(`/orders/${order.id}/payments/bkash`, { method: 'POST', body: { transactionId } }))
       setTransactionId('')
       setOpen(false)
-    }, 'Thank you. We look up the number and tell you.')
+    }, 'Thank you. We will verify the transaction and notify you.')
   }
 
   if (!open) {
     return (
       <div className="mt-3">
-        <p className="text-sm text-muted">Pay the delivery man in cash or with bKash when the clothes are back, or pay with bKash now.</p>
+        <p className="text-sm text-muted">Pay the delivery man in cash or by bKash when your clothes are returned, or pay by bKash now.</p>
         <button type="button" className={`${plainButton} mt-3`} onClick={() => setOpen(true)}>
-          I pay with bKash now
+          Pay by bKash now
         </button>
       </div>
     )
@@ -46,19 +46,19 @@ export function BkashForm({ order, onPaid }: { order: OrderResponse; onPaid: (or
   return (
     <form onSubmit={save} className="well mt-3 space-y-3 p-4">
       <p>
-        1. Send <strong>{formatBdt(amount)}</strong> with bKash{numbers?.bkashKind ? <>, choose “{bkashKinds[numbers.bkashKind]}”</> : null}
+        1. Send <strong>{formatBdt(amount)}</strong> by bKash{numbers?.bkashKind ? <>, choose “{bkashKinds[numbers.bkashKind]}”</> : null}
         {shopNumber ? (
           <>
             {' '}
             to <strong>{localPhone(shopNumber)}</strong>
           </>
         ) : (
-          ' to the number of the shop. It is not here yet, please ask us'
+          ' to our bKash number. It is not available here yet, so please ask us for it'
         )}
         .
       </p>
-      {order.count ? null : <p className="text-sm text-muted">The amount can change when we count the clothes at your door.</p>}
-      <Field label="2. The transaction number from the message of bKash">
+      {order.count ? null : <p className="text-sm text-muted">The amount may change once your clothes are counted at your door.</p>}
+      <Field label="2. Enter the transaction ID (TrxID) from the bKash message">
         <input
           className={`${inputStyle} font-bold uppercase`}
           autoComplete="off"
@@ -69,7 +69,7 @@ export function BkashForm({ order, onPaid }: { order: OrderResponse; onPaid: (or
       </Field>
       <div className="flex flex-wrap gap-3">
         <button type="submit" className={mainButton} disabled={busy || !bkashNumber.test(transactionId)}>
-          {busy ? 'Saving…' : 'I have paid'}
+          {busy ? 'Saving…' : 'Confirm payment'}
         </button>
         <button type="button" className={plainButton} onClick={() => setOpen(false)}>
           Not now

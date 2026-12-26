@@ -4,13 +4,13 @@ import { PublicPage } from '@/components/layout/public-page'
 import { PublicTracker } from '@/components/orders/public-tracker'
 
 export const metadata: Metadata = {
-  title: 'Where is my order? · IRONMAN Laundry',
-  description: 'See where your order at IRONMAN Laundry is, with its number and your phone number.'
+  title: 'Track your order · IRONMAN Laundry',
+  description: 'Check the status of your IRONMAN Laundry order with your order number and phone number.'
 }
 
 export default function TrackPage() {
   return (
-    <PublicPage title="Where is my order?" text="You need the order number and the phone number that you gave us when you booked.">
+    <PublicPage title="Track your order" text="Enter your order number and the phone number you used when booking.">
       <Suspense>
         <PublicTracker />
       </Suspense>

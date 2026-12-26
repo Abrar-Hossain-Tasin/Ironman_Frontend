@@ -7,7 +7,7 @@ import { ClothTypes } from '@/components/admin/cloth-types'
 import { ShopNumbers } from '@/components/admin/shop-numbers'
 import { mainButton, plainButton } from '@/components/ui/form'
 
-const pages = ['Price per piece', 'Cloth types', 'Delivery and other numbers'] as const
+const pages = ['Price per piece', 'Clothing types', 'Delivery charges and settings'] as const
 
 /** Everything that decides what an order costs. */
 export function Prices() {
@@ -21,10 +21,10 @@ export function Prices() {
           </button>
         ))}
         <Link href="/admin/pricing/print" className={`${plainButton} sm:ml-auto`}>
-          Price list in Bangla to print
+          Printable price list in Bangla
         </Link>
       </div>
-      {shown === 'Price per piece' ? <AdminPricing /> : shown === 'Cloth types' ? <ClothTypes onPrices={() => setShown('Price per piece')} /> : <ShopNumbers />}
+      {shown === 'Price per piece' ? <AdminPricing /> : shown === 'Clothing types' ? <ClothTypes onPrices={() => setShown('Price per piece')} /> : <ShopNumbers />}
     </>
   )
 }

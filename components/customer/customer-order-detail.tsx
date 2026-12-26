@@ -44,13 +44,13 @@ function CallToCancel() {
   }, [])
   return (
     <p className="mt-3 text-sm text-muted">
-      Do you want to cancel now? Please call us{phone ? ': ' : '. '}
+      Would you like to cancel now? Please call us{phone ? ': ' : '. '}
       {phone ? (
         <a href={`tel:${phone}`} className="link">
           {localPhone(phone)}
         </a>
       ) : null}
-      {phone ? '. ' : ''}You pay only for what is finished, and you see the cost before you say yes.
+      {phone ? '. ' : ''}You pay only for completed work, and we show you the cost before you confirm.
     </p>
   )
 }
@@ -113,7 +113,7 @@ export function CustomerOrderDetail({ id }: { id: string }) {
           </div>
           {cancelled ? (
             <p className="note-bad mt-3 text-sm font-bold">
-              This order is cancelled. {order.money.paid > 0 ? 'You get your money back.' : 'Nothing has to be paid.'}{order.cancelReason ? ` Reason: ${order.cancelReason}` : ''}
+              This order is cancelled. {order.money.paid > 0 ? 'Your payment will be refunded.' : 'No payment is required.'}{order.cancelReason ? ` Reason: ${order.cancelReason}` : ''}
             </p>
           ) : (
             <>
@@ -155,7 +155,7 @@ export function CustomerOrderDetail({ id }: { id: string }) {
           <PieceNotes order={order} onChanged={savedAt ? undefined : setOrder} />
           {order.waitingPieces > 0 ? (
             <p className="note-warn mt-3 text-sm">
-              In your bag {order.waitingPieces === 1 ? 'was 1 piece' : `were ${order.waitingPieces} pieces`} more than we counted at the door. We call you before we do anything with {order.waitingPieces === 1 ? 'it' : 'them'}.
+              {`Your bag contained ${order.waitingPieces} more than we counted at the door. We will call you before doing anything with the extra items.`}
             </p>
           ) : null}
           {order.specialInstructions ? <p className="well mt-3 px-4 py-3 text-sm">“{order.specialInstructions}”</p> : null}
@@ -183,7 +183,7 @@ export function CustomerOrderDetail({ id }: { id: string }) {
       </div>
 
       <div className="space-y-6">
-        {onTheRoad ? <LiveLocationPanel title="Where the delivery man is" location={live.location} path={live.path} state={live.state} error={live.error} /> : null}
+        {onTheRoad ? <LiveLocationPanel title="Delivery man’s location" location={live.location} path={live.path} state={live.state} error={live.error} /> : null}
         <section className={card}>
           <TrackingTimeline events={tracking} />
         </section>

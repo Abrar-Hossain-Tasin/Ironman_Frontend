@@ -37,14 +37,14 @@ export function PaymentPanel({ order, forOffice = false, onChanged, children }: 
       <div className="flex flex-wrap items-baseline justify-between gap-2">
         <h2 className="heading">Payment</h2>
         <p className={cn('text-xl font-bold', money.due > 0 ? 'text-ironman-red-dark' : money.notChecked > 0 ? 'text-warn' : 'text-good')}>
-          {money.due > 0 ? `Due ${formatBdt(money.due)}` : money.due < 0 ? `${formatBdt(-money.due)} to give back` : money.notChecked > 0 ? 'Not checked yet' : money.paid > 0 ? 'Paid' : 'Nothing due'}
+          {money.due > 0 ? `Due ${formatBdt(money.due)}` : money.due < 0 ? `${formatBdt(-money.due)} to be refunded` : money.notChecked > 0 ? 'Not verified yet' : money.paid > 0 ? 'Paid' : 'No balance due'}
         </p>
       </div>
       {money.due !== money.dueNow && money.dueNow >= 0 && order.status !== 'cancelled' ? (
-        <p className="mt-1 text-sm text-muted">At the door {formatBdt(money.dueNow)}, because a piece is missing. {forOffice ? '' : 'You do not pay for what we do not bring.'}</p>
+        <p className="mt-1 text-sm text-muted">{formatBdt(money.dueNow)} is due at the door, because a piece is missing. {forOffice ? '' : 'You pay only for the items we return.'}</p>
       ) : null}
-      {money.notChecked > 0 && !forOffice ? <p className="mt-1 text-sm text-muted">We look up your bKash number by the next morning, and you get a message. If it is not in our list, the amount is due again.</p> : null}
-      {money.due < 0 && !forOffice ? <p className="mt-1 text-sm text-muted">You get it back within 5 working days.</p> : null}
+      {money.notChecked > 0 && !forOffice ? <p className="mt-1 text-sm text-muted">We will verify your bKash transaction by the next morning and send you a message. If we cannot find it, the amount will be due again.</p> : null}
+      {money.due < 0 && !forOffice ? <p className="mt-1 text-sm text-muted">You will receive your refund within 5 working days.</p> : null}
 
       {shown.length ? (
         <ul className="lines mt-3 text-sm text-muted">
@@ -78,9 +78,9 @@ export function PaymentPanel({ order, forOffice = false, onChanged, children }: 
             Receipt
           </button>
           {order.customer.email ? (
-            <button type="button" disabled={busy} className={plainButton} onClick={() => void run(() => apiFetch(`/orders/${order.id}/send-receipt`, { method: 'POST' }), `The receipt goes to ${order.customer.email}`)}>
+            <button type="button" disabled={busy} className={plainButton} onClick={() => void run(() => apiFetch(`/orders/${order.id}/send-receipt`, { method: 'POST' }), `The receipt will be sent to ${order.customer.email}`)}>
               <Mail className="h-4 w-4" aria-hidden />
-              {forOffice ? 'Send it to the customer' : 'Send it by e-mail'}
+              {forOffice ? 'Send it to the customer' : 'Send by email'}
             </button>
           ) : null}
         </div>

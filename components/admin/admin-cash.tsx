@@ -46,7 +46,7 @@ export function AdminCash() {
   return (
     <div className="grid gap-6 xl:grid-cols-[minmax(0,1fr)_380px]">
       <div className="space-y-6">
-        {office.days.length === 0 ? <p className={`${card} font-bold text-ironman-navy`}>Every day is closed.</p> : null}
+        {office.days.length === 0 ? <p className={`${card} font-bold text-ironman-navy`}>All days are closed.</p> : null}
         {office.days.map((day) => (
           <section key={day.day} className={card} aria-label={`Day ${dayText(day.day)}`}>
             <div className="flex flex-wrap items-center justify-between gap-3">
@@ -64,11 +64,11 @@ export function AdminCash() {
                 ))}
               </ul>
             ) : (
-              <p className="mt-2 text-sm font-bold text-good">Everything is counted, checked and explained.</p>
+              <p className="mt-2 text-sm font-bold text-good">All cash is counted, verified and explained.</p>
             )}
             {day.bkashToCheck > 0 ? (
               <Link href="/admin/payments" className="btn-text mt-2">
-                Check the bKash numbers
+                Verify the bKash transactions
               </Link>
             ) : null}
             <ul className="mt-3 space-y-3">
@@ -82,7 +82,7 @@ export function AdminCash() {
                     ) : null}
                     {envelope.red ? (
                       <button type="button" className={mainButton} aria-label={`Explain the difference of ${envelope.man}`} onClick={() => setOpen({ what: 'explain', envelope })}>
-                        Write the explanation
+                        Add an explanation
                       </button>
                     ) : null}
                     <OrdersInIt envelope={envelope} />
@@ -96,8 +96,8 @@ export function AdminCash() {
       </div>
 
       <div className="space-y-6">
-        <section className={card} aria-label="Where the money is">
-          <h2 className="heading">Where the money is now</h2>
+        <section className={card} aria-label="Location of the money">
+          <h2 className="heading">Current location of the money</h2>
           <Places places={office.places} men={office.men} />
           <button type="button" className={`${plainButton} mt-3`} onClick={() => setOpen({ what: 'move' })}>
             Move money
@@ -114,15 +114,15 @@ export function AdminCash() {
                 </p>
                 <p className="text-sm text-muted">
                   {man.change > 0 ? `${formatBdt(man.change)} of it is change. ` : ''}
-                  {man.before > 0 ? `${formatBdt(man.before)} are missing since an earlier envelope. When the money is found, it goes into the next envelope.` : man.before < 0 ? `${formatBdt(-man.before)} were too much in an earlier envelope.` : ''}
+                  {man.before > 0 ? `${formatBdt(man.before)} is still missing from an earlier envelope. If the money is found, it goes into the next envelope.` : man.before < 0 ? `An earlier envelope contained ${formatBdt(-man.before)} too much.` : ''}
                 </p>
                 <div className="mt-2 flex flex-wrap gap-3">
                   <button type="button" className={plainButton} aria-label={`Give change to ${man.name}`} onClick={() => setOpen({ what: 'change', man })}>
                     Give change
                   </button>
                   {forgives && man.before !== 0 ? (
-                    <button type="button" className={plainButton} aria-label={`Take it off the name of ${man.name}`} onClick={() => setOpen({ what: 'take-off', man })}>
-                      Take it off the name
+                    <button type="button" className={plainButton} aria-label={`Clear the amount for ${man.name}`} onClick={() => setOpen({ what: 'take-off', man })}>
+                      Clear the amount
                     </button>
                   ) : null}
                 </div>
@@ -132,8 +132,8 @@ export function AdminCash() {
         </section>
 
         {office.transfers.length ? (
-          <section className={card} aria-label="Moved in the last days">
-            <h2 className="heading">Moved in the last 7 days</h2>
+          <section className={card} aria-label="Recent transfers">
+            <h2 className="heading">Transfers in the last 7 days</h2>
             <ul className="lines mt-2 text-sm text-muted">
               {office.transfers.map((one) => (
                 <li key={one.id} className="py-2">
@@ -200,14 +200,14 @@ function CashDialog({ open, usualChange, onDone, onClose }: { open: Open; usualC
     return (
       <Dialog title={`Envelope of ${envelope.man}`} save={busy ? 'Saving…' : 'I have counted it'} busy={busy} onSubmit={send(`envelopes/${envelope.id}/count`, 'PUT', { amount: Number(amount) }, 'Counted. The delivery man gets the receipt.')} onClose={onClose}>
         <p>
-          {formatBdt(envelope.amount)} are written on it. Please count what is really in it. It is saved with your name and cannot be changed afterwards.
+          The amount written on it is {formatBdt(envelope.amount)}. Please count the actual contents. The count is saved under your name and cannot be changed later.
         </p>
         <Field label="Counted">
           <input {...amountInput} min={0} autoFocus className={`${inputStyle} text-xl font-bold`} value={amount} onChange={(event) => setAmount(event.target.value)} />
         </Field>
         {amount !== '' && Number(amount) !== envelope.expected ? (
           <p className="note-warn font-bold" role="status">
-            {formatBdt(envelope.expected)} should be in it. Please count once more before you save.
+            It should contain {formatBdt(envelope.expected)}. Please count again before saving.
           </p>
         ) : null}
       </Dialog>
@@ -217,8 +217,8 @@ function CashDialog({ open, usualChange, onDone, onClose }: { open: Open; usualC
     const { envelope } = open
     return (
       <Dialog title={`${formatBdt(Math.abs(envelope.difference ?? 0))} ${(envelope.difference ?? 0) < 0 ? 'are missing' : 'are too much'}: ${envelope.man}`} save={busy ? 'Saving…' : 'Save the explanation'} busy={busy || !reason.trim()} onSubmit={send(`envelopes/${envelope.id}/explain`, 'PUT', { reason: reason.trim() }, 'Explained')} onClose={onClose}>
-        <p>First count it together with {envelope.man}. With an explanation the day can be closed. The amount stays on the name until it is found, or until the owner takes it off. Nothing is cut from the pay.</p>
-        <ReasonField label="What happened?" value={reason} onChange={setReason} often={['Too much change was given back', 'Counted together, nobody can find it', 'The customer paid less than was typed']} />
+        <p>First count it together with {envelope.man}. The day can be closed once an explanation is recorded. The amount remains outstanding until it is found or the owner clears it. Nothing is deducted from wages.</p>
+        <ReasonField label="What happened?" value={reason} onChange={setReason} often={['Too much change was given back', 'Counted together, cause not found', 'The customer paid less than recorded']} />
       </Dialog>
     )
   }
@@ -235,9 +235,9 @@ function CashDialog({ open, usualChange, onDone, onClose }: { open: Open; usualC
   if (open.what === 'take-off') {
     const { man } = open
     return (
-      <Dialog title={`Take ${formatBdt(Math.abs(man.before))} off the name of ${man.name}?`} save={busy ? 'Saving…' : 'Take it off'} busy={busy || !reason.trim()} onSubmit={send(`men/${man.id}/take-off`, 'POST', { reason: reason.trim() }, 'It does not stand on the name any more')} onClose={onClose}>
-        <p>{man.before > 0 ? 'The shop carries it as an expense, “Missing cash”. If the money turns up later, write it down as money of the owner.' : 'It was too much, so it stays with the shop.'}</p>
-        <ReasonField label="Reason, the delivery man reads it" value={reason} onChange={setReason} often={['Nobody can find it', 'A mistake at the door']} />
+      <Dialog title={`Clear ${formatBdt(Math.abs(man.before))} for ${man.name}?`} save={busy ? 'Saving…' : 'Clear it'} busy={busy || !reason.trim()} onSubmit={send(`men/${man.id}/take-off`, 'POST', { reason: reason.trim() }, 'The amount has been cleared')} onClose={onClose}>
+        <p>{man.before > 0 ? 'It is recorded as a shop expense under “Missing cash”. If the money is found later, record it as money from the owner.' : 'It was a surplus, so it stays with the shop.'}</p>
+        <ReasonField label="Reason (visible to the delivery man)" value={reason} onChange={setReason} often={['Cause not found', 'A mistake at the door']} />
       </Dialog>
     )
   }
@@ -245,7 +245,7 @@ function CashDialog({ open, usualChange, onDone, onClose }: { open: Open; usualC
     const { day } = open
     return (
       <Dialog title={`Close ${dayText(day.day, false)}?`} save={busy ? 'Saving…' : 'Close the day'} busy={busy} onSubmit={send(`days/${day.day}/close`, 'PUT', { note: reason.trim() || null }, `${dayText(day.day, false)} is closed`)} onClose={onClose}>
-        <p>Afterwards nothing about the money of this day can be changed, by nobody. A mistake is corrected with a new entry on the day you find it.</p>
+        <p>Once closed, the accounts for this day cannot be changed by anyone. Correct any mistake with a new entry on the day it is found.</p>
         <Field label="Note (optional)">
           <input className={inputStyle} maxLength={500} value={reason} onChange={(event) => setReason(event.target.value)} />
         </Field>
@@ -254,8 +254,8 @@ function CashDialog({ open, usualChange, onDone, onClose }: { open: Open; usualC
   }
   return (
     <Dialog title="Move money" save={busy ? 'Saving…' : 'Moved'} busy={busy || !reason.trim()} onSubmit={send('transfers', 'POST', { from: ways[way].from, to: ways[way].to, amount: Number(amount), reason: reason.trim() }, 'Written down')} onClose={onClose}>
-      <p className="text-sm text-muted">Write it down when the money has really moved. This page does not move any money.</p>
-      <Field label="From where to where">
+      <p className="text-sm text-muted">Record this only after the money has actually been moved. This page does not transfer money.</p>
+      <Field label="From and to">
         <select className={inputStyle} value={way} onChange={(event) => setWay(event.target.value)}>
           {Object.entries(ways).map(([key, one]) => (
             <option key={key} value={key}>
@@ -267,7 +267,7 @@ function CashDialog({ open, usualChange, onDone, onClose }: { open: Open; usualC
       <Field label="Amount in taka">
         <input {...amountInput} min={0.01} className={inputStyle} value={amount} onChange={(event) => setAmount(event.target.value)} />
       </Field>
-      <ReasonField label="What for?" value={reason} onChange={setReason} often={['To the bank', 'For small change']} />
+      <ReasonField label="Purpose" value={reason} onChange={setReason} often={['To the bank', 'For small change']} />
     </Dialog>
   )
 }

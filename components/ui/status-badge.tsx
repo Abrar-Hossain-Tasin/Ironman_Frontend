@@ -42,7 +42,7 @@ export function StopBadge({ state }: { state: StopState }) {
 
 const payments: Record<PaymentResponse['state'], { label: string; tone: Tone }> = {
   received: { label: 'Received', tone: 'green' },
-  to_check: { label: 'Not checked yet', tone: 'yellow' },
+  to_check: { label: 'Not verified yet', tone: 'yellow' },
   not_found: { label: 'Not found', tone: 'red' },
   struck_out: { label: 'Struck out', tone: 'gray' }
 }

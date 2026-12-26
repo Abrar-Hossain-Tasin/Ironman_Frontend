@@ -28,25 +28,25 @@ export function StoppedWork({ order, forOffice = false, onChanged }: StoppedWork
   ].join(', ')
 
   function answer(yes: boolean) {
-    void run(async () => onChanged?.(await apiFetch<OrderResponse>(`/orders/${order.id}/stop-answer`, { method: 'POST', body: { yes, total } })), yes ? 'The order is cancelled. The clothes come back' : 'We go on with the work')
+    void run(async () => onChanged?.(await apiFetch<OrderResponse>(`/orders/${order.id}/stop-answer`, { method: 'POST', body: { yes, total } })), yes ? 'The order has been cancelled. The clothes will be returned' : 'We are continuing the work')
   }
 
   if (stopped.agreedAt) {
     return (
       <p className="well mt-3 px-4 py-3">
-        <strong>Cancelled after the pickup:</strong> {parts}. {forOffice ? `The customer said yes to ${formatBdt(total ?? 0)}, ${momentText(stopped.agreedAt)}.` : `It costs ${formatBdt(total ?? 0)}, and your clothes come back.`}
+        <strong>Cancelled after the pickup:</strong> {parts}. {forOffice ? `The customer said yes to ${formatBdt(total ?? 0)}, ${momentText(stopped.agreedAt)}.` : `The cost is ${formatBdt(total ?? 0)}, and your clothes will be returned.`}
       </p>
     )
   }
   return (
-    <section className="note-warn mt-3 p-4" aria-label="The work is stopped">
-      <h3 className="heading">The work is stopped</h3>
+    <section className="note-warn mt-3 p-4" aria-label="The work has been stopped">
+      <h3 className="heading">The work has been stopped</h3>
       <p>
-        {forOffice ? `“${stopped.reason}”, ${stopped.by}, ` : 'You want to cancel this order. Stopped '}
+        {forOffice ? `“${stopped.reason}”, ${stopped.by}, ` : 'You asked to cancel this order. Stopped '}
         {momentText(stopped.at)}.
       </p>
       {total === null ? (
-        <p className="mt-1 font-bold">The shop counts now what is finished. {forOffice ? 'After that the customer sees the cost.' : 'After that you see here what it costs.'}</p>
+        <p className="mt-1 font-bold">The shop is now checking how much work is complete. {forOffice ? 'The customer will then see the cost.' : 'The cost will then be shown here.'}</p>
       ) : (
         <>
           <p className="mt-2">
@@ -54,7 +54,7 @@ export function StoppedWork({ order, forOffice = false, onChanged }: StoppedWork
           </p>
           <dl className="mt-2 max-w-xs space-y-1">
             <div className="flex justify-between gap-3">
-              <dt>Finished work</dt>
+              <dt>Completed work</dt>
               <dd className="font-bold text-ironman-navy">{formatBdt(stopped.services ?? 0)}</dd>
             </div>
             <div className="flex justify-between gap-3">
@@ -63,12 +63,12 @@ export function StoppedWork({ order, forOffice = false, onChanged }: StoppedWork
             </div>
             {(stopped.services ?? 0) + (stopped.delivery ?? 0) !== total ? (
               <div className="flex justify-between gap-3">
-                <dt>Coupon, credit and extra trips</dt>
+                <dt>Coupon, credit and extra visits</dt>
                 <dd className="font-bold text-ironman-navy">{formatBdt(total - (stopped.services ?? 0) - (stopped.delivery ?? 0))}</dd>
               </div>
             ) : null}
             <div className="flex justify-between gap-3 border-t border-warn/30 pt-1 text-xl font-bold">
-              <dt>Together</dt>
+              <dt>Total</dt>
               <dd>{formatBdt(total)}</dd>
             </div>
           </dl>
@@ -80,11 +80,11 @@ export function StoppedWork({ order, forOffice = false, onChanged }: StoppedWork
           <div className="mt-3 flex flex-wrap gap-3">
             {total !== null ? (
               <button type="button" className={mainButton} disabled={busy} onClick={() => answer(true)}>
-                {forOffice ? `The customer says yes to ${formatBdt(total)}` : `Yes, cancel it for ${formatBdt(total)}`}
+                {forOffice ? `The customer says yes to ${formatBdt(total)}` : `Yes, cancel and pay ${formatBdt(total)}`}
               </button>
             ) : null}
             <button type="button" className={plainButton} disabled={busy} onClick={() => answer(false)}>
-              No, please finish it
+              No, please finish the work
             </button>
           </div>
         </>

@@ -33,7 +33,7 @@ export function DayBars({ title, days, text }: DayBarsProps) {
             <strong className="text-lg">{text(shown ? shown.value : most)}</strong> {shown ? nameOf(shown.day) : `most, ${nameOf(bars[best].day)}`}
           </span>
         ) : (
-          <span className="text-sm text-muted">Nothing in this time</span>
+          <span className="text-sm text-muted">No data for this period</span>
         )}
       </figcaption>
       <div className="flex h-36 items-stretch border-b border-soft-edge" onMouseLeave={() => setAt(null)}>

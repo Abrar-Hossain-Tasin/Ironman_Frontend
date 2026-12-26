@@ -14,7 +14,7 @@ import type { NotificationResponse } from '@/types'
 /** What a message is about, by the word of the backend (MessageKind). */
 const about: Record<string, string> = {
   order_created: 'Order', order_status: 'Order', pickup: 'Pickup', delivery_planned: 'Return', delivery: 'On the way', payment: 'Payment',
-  issue_updated: 'Report', stop: 'Visit', bag: 'Bag', ironing: 'Ironing', stain: 'Stain', account: 'Account', broadcast: 'News'
+  issue_updated: 'Report', stop: 'Visit', bag: 'Bag', ironing: 'Ironing', stain: 'Stain', account: 'Account', broadcast: 'Announcements'
 }
 
 export function NotificationsView() {
@@ -56,11 +56,11 @@ export function NotificationsView() {
       {unread.length ? (
         <div className="mb-5 flex flex-wrap gap-3">
           <button type="button" aria-pressed={onlyNew} onClick={() => setOnlyNew(!onlyNew)} className={plainButton}>
-            Only unread ({unread.length})
+            Unread only ({unread.length})
           </button>
           <button type="button" disabled={busy} onClick={() => void markAll()} className={plainButton}>
             <CheckCheck className="h-5 w-5" aria-hidden />
-            Mark all read
+            Mark all as read
           </button>
         </div>
       ) : null}
@@ -82,7 +82,7 @@ export function NotificationsView() {
                   </p>
                   {one.read ? null : (
                     <button type="button" disabled={busy} onClick={() => void markOne(one.id)} className="btn-text -my-2 flex-none">
-                      Mark read
+                      Mark as read
                     </button>
                   )}
                 </div>
@@ -95,7 +95,7 @@ export function NotificationsView() {
           <span className="tile">
             <BellOff className="h-5 w-5" aria-hidden />
           </span>
-          <p className="font-bold">{all.length ? 'You have read everything.' : 'There are no messages yet.'}</p>
+          <p className="font-bold">{all.length ? 'You have no unread notifications.' : 'There are no notifications yet.'}</p>
         </div>
       )}
     </div>

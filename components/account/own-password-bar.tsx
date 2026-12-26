@@ -9,7 +9,7 @@ export function OwnPasswordBar() {
   if (!known) return null
   return (
     <p className="note-warn mb-5 flex flex-wrap items-center justify-between gap-x-4 text-sm font-bold">
-      <span>The office knows your password. Please choose one that only you know.</span>
+      <span>Your password was set by the office. Please choose one that only you know.</span>
       <Link href="/account#password" className="btn-text">
         Choose a password
       </Link>

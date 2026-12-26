@@ -67,7 +67,7 @@ export function AdminHistory() {
               ))}
           </select>
         </Field>
-        <Field label="Name, order or word" className="col-span-full sm:col-auto">
+        <Field label="Name, order or keyword" className="col-span-full sm:col-auto">
           <input className={inputStyle} value={text} placeholder="Shirt" onChange={(event) => ask(() => setText(event.target.value))} />
         </Field>
       </section>
@@ -76,7 +76,7 @@ export function AdminHistory() {
       {!answer && !error ? <TableSkeleton rows={8} /> : null}
       {answer && !error ? (
         <section className="card mt-6 p-5 sm:p-6" aria-live="polite">
-          <p className="text-sm font-bold">{answer.total === 0 ? 'Nothing was changed.' : answer.total === 1 ? '1 entry' : `${answer.total} entries`}</p>
+          <p className="text-sm font-bold">{answer.total === 0 ? 'No changes found.' : answer.total === 1 ? '1 entry' : `${answer.total} entries`}</p>
           <HistoryList entries={answer.entries} />
           {answer.total > answer.size ? (
             <div className="flex items-center justify-between gap-3 py-3">
@@ -90,7 +90,7 @@ export function AdminHistory() {
           ) : null}
         </section>
       ) : null}
-      <p className="mt-3 text-sm text-muted">Nobody can change or delete an entry.</p>
+      <p className="mt-3 text-sm text-muted">Entries cannot be changed or deleted by anyone.</p>
     </div>
   )
 }

@@ -65,32 +65,32 @@ export function AddressEditor({ address, first = false, path = '/users/me/addres
     void run(async () => {
       onSaved(await apiFetch<AddressResponse>(address ? `${path}/${address.id}` : path, { method: address ? 'PUT' : 'POST', body: addressBody({ ...draft, people: people.split(/[,،;\n]/).map((name) => name.trim()).filter(Boolean) }) }))
       onClose()
-    }, address ? 'Address changed' : 'Address added')
+    }, address ? 'Address updated' : 'Address added')
   }
 
   return (
     <Dialog title={address ? 'Change address' : 'Add an address'} save={busy ? 'Saving…' : 'Save address'} busy={busy || draft.areaId === OTHER} onSubmit={save} onClose={onClose}>
-      <Field label="Name of this address">
+      <Field label="Address name">
         <input className={inputStyle} value={draft.label} onChange={(e) => setDraft({ ...draft, label: e.target.value })} />
       </Field>
       <Field label="Area">
         <select className={inputStyle} value={draft.areaId} onChange={(e) => setDraft({ ...draft, areaId: e.target.value })} required>
-          <option value="">{areas ? 'Choose your area' : 'Loading…'}</option>
+          <option value="">{areas ? 'Select your area' : 'Loading…'}</option>
           {areas?.map((area) => (
             <option key={area.id} value={area.id}>
               {area.name}
             </option>
           ))}
-          <option value={OTHER}>My area is not in this list</option>
+          <option value={OTHER}>My area is not listed</option>
         </select>
       </Field>
       {draft.areaId === OTHER ? (
         <p role="status" className="note-warn">
-          Thank you for asking. We do not come to your area yet, so please do not book with this address.
+          Thank you for your interest. We do not serve your area yet, so please do not book with this address.
           {phone ? (
             <>
               {' '}
-              If you live at the edge of one of our areas, please call us:{' '}
+              If you live close to one of our service areas, please call us:{' '}
               <a className="font-bold underline" href={`tel:${phone}`}>
                 {localPhone(phone)}
               </a>
@@ -116,12 +116,12 @@ export function AddressEditor({ address, first = false, path = '/users/me/addres
         />
       </Field>
       <Choice
-        label="When we stand at your door"
-        options={[['message', 'Send a message'], ['call', 'Call me'], ['no_bell', 'Do not ring the bell']]}
+        label="When we arrive at your door"
+        options={[['message', 'Send me a message'], ['call', 'Call me'], ['no_bell', 'Do not ring the bell']]}
         chosen={[draft.contactWay]}
         onChoose={(contactWay) => setDraft({ ...draft, contactWay })}
       />
-      <Field label="Who else may give and take the clothes? (optional)">
+      <Field label="Who else may hand over or receive your clothes? (optional)">
         <input
           className={inputStyle}
           value={people}
@@ -129,17 +129,17 @@ export function AddressEditor({ address, first = false, path = '/users/me/addres
           placeholder="Mina, the guard Karim"
           onChange={(e) => setPeople(e.target.value)}
         />
-        <span className="mt-1 block text-xs text-muted">Names, with a comma between them. The delivery man sees them at your door. They can say yes to the count and pay for you.</span>
+        <span className="mt-1 block text-xs text-muted">Enter names separated by commas. The delivery man will see them at your door. These people can approve the count and pay on your behalf.</span>
       </Field>
       <Field label="Postal code (optional)">
         <input className={inputStyle} value={draft.postalCode ?? ''} onChange={(e) => setDraft({ ...draft, postalCode: e.target.value })} />
       </Field>
       <label className="tap-target flex items-center gap-3 font-bold">
         <input type="checkbox" checked={draft.defaultAddress} onChange={(e) => setDraft({ ...draft, defaultAddress: e.target.checked })} />
-        My usual address
+        Set as default address
       </label>
       <div>
-        <p className={labelStyle}>Your gate on the map (optional)</p>
+        <p className={labelStyle}>Mark your gate on the map (optional)</p>
         <div className="mt-1">
           <AddressMapPicker
             value={{ latitude: draft.latitude ?? null, longitude: draft.longitude ?? null }}

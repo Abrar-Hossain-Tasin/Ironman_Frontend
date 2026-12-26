@@ -29,7 +29,7 @@ type ReasonFieldProps = {
   label?: string
 }
 
-export function ReasonField({ value, onChange, often = [], label = 'Reason, the owner reads it in the history' }: ReasonFieldProps) {
+export function ReasonField({ value, onChange, often = [], label = 'Reason (visible to the owner in the history)' }: ReasonFieldProps) {
   return (
     <div>
       <Field label={label}>

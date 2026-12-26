@@ -23,7 +23,7 @@ export function AddPhoto({ issue, onAdded }: { issue: IssueResponse; onAdded: (i
       const saved = await apiFetch<IssueResponse>(`/orders/issues/${issue.id}/photos`, { method: 'POST', body })
       setUnsent(null)
       onAdded(saved)
-    }, 'The photo is saved')
+    }, 'The photo has been saved')
   }
 
   return (

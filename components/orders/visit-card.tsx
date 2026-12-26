@@ -50,7 +50,7 @@ export function VisitCard({ visit, forOffice = false, other, customerPhone, chil
         </p>
       ) : null}
       <p className="mt-2 text-sm text-muted">
-        {visit.deliveryMan ? `${visit.deliveryMan} ${visit.finishedAt ? 'came' : 'comes'}.` : forOffice ? 'No delivery man has this visit.' : 'We will tell you who comes.'}
+        {visit.deliveryMan ? visit.finishedAt ? `Visited by ${visit.deliveryMan}.` : `Assigned to ${visit.deliveryMan}.` : forOffice ? 'No delivery man is assigned yet.' : 'We will let you know who is coming.'}
       </p>
       {visit.finishedAt ? (
         <p className="mt-1 text-sm text-muted">
@@ -58,7 +58,7 @@ export function VisitCard({ visit, forOffice = false, other, customerPhone, chil
           {visit.receivedByName ? `, taken by ${visit.receivedByName}` : ''}
         </p>
       ) : null}
-      {visit.charge > 0 ? <p className="mt-1 text-sm font-bold">This extra trip costs {formatBdt(visit.charge)}.</p> : null}
+      {visit.charge > 0 ? <p className="mt-1 text-sm font-bold">This extra visit costs {formatBdt(visit.charge)}.</p> : null}
       {children}
     </article>
   )

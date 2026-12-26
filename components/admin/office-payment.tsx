@@ -26,23 +26,23 @@ export function OfficePayment({ order, onChanged }: OfficePaymentProps) {
       {order.payLater ? <p className="note-warn mt-3 text-sm">May pay later: “{order.payLater}”</p> : null}
       {asked && !order.payLater ? (
         <p className="note-warn mt-3 text-sm">
-          {asked.by} asks: “{asked.question}”, {momentText(asked.at)}. {asked.answer === false ? 'The owner says no.' : 'The owner has not answered yet.'}
+          {asked.by} asks: “{asked.question}”, {momentText(asked.at)}. {asked.answer === false ? 'The owner has declined.' : 'The owner has not answered yet.'}
         </p>
       ) : null}
       <div className="mt-3 flex flex-wrap gap-3">
         {checksPayments && order.money.due > 0 && order.status !== 'cancelled' ? (
           <button type="button" className={plainButton} onClick={() => setOpen('payment')}>
-            Write down a payment
+            Record a payment
           </button>
         ) : null}
         {allowsLater && isWithUs && (order.payLater || order.money.due > 0) ? (
           <button type="button" className={plainButton} onClick={() => setOpen('later')}>
-            {order.payLater ? 'Has to pay at the door again' : 'Let the customer pay later'}
+            {order.payLater ? 'Require payment at the door again' : 'Allow payment later'}
           </button>
         ) : null}
         {asksLater && isWithUs && !order.payLater && order.money.due > 0 && (!asked || asked.answer !== null) ? (
           <button type="button" className={plainButton} onClick={() => setOpen('ask')}>
-            Ask the owner: may they pay later?
+            Ask the owner to allow later payment
           </button>
         ) : null}
       </div>
@@ -74,12 +74,12 @@ function PaymentDialog({ order, onChanged, onClose }: DialogProps) {
         })
       )
       onClose()
-    }, method === 'cash' ? 'Saved' : 'Saved. The number is on the list to check.')
+    }, method === 'cash' ? 'Saved' : 'Saved. The transaction has been added to the verification list.')
   }
 
   return (
     <Dialog title={`Payment for ${order.orderNumber}`} save={busy ? 'Saving…' : 'Save'} busy={busy} onSubmit={save} onClose={onClose}>
-      <p className="text-sm text-muted">Only for cash that was paid in the shop, or a bKash number that the customer told you. What a delivery man takes, he writes down himself.</p>
+      <p className="text-sm text-muted">Use this only for cash paid in the shop or a bKash transaction reported by the customer. Delivery men record their own collections.</p>
       <Field label="How">
         <select className={inputStyle} value={method} onChange={(event) => setMethod(event.target.value as PaidWith)}>
           <option value="cash">Cash, in the shop</option>
@@ -114,13 +114,13 @@ function AskDialog({ order, onChanged, onClose }: DialogProps) {
       await apiFetch(`/orders/${order.id}/pay-later-question`, { method: 'POST', body: { text: question.trim() } })
       onChanged(await apiFetch<OrderResponse>(`/orders/${order.id}`))
       onClose()
-    }, 'The owner has the question now')
+    }, 'The owner has been asked')
   }
 
   return (
     <Dialog title="Ask the owner" save={busy ? 'Sending…' : 'Send'} busy={busy || !question.trim()} onSubmit={save} onClose={onClose}>
       <p className="text-sm text-muted">{formatBdt(order.money.due)} are due. The owner answers on the phone.</p>
-      <ReasonField value={question} onChange={setQuestion} often={['Pays at the end of the month', 'Has no money at home today']} label="Why later?" />
+      <ReasonField value={question} onChange={setQuestion} often={['Pays at the end of the month', 'Has no money at home today']} label="Reason for paying later" />
     </Dialog>
   )
 }
@@ -139,11 +139,11 @@ function LaterDialog({ order, onChanged, onClose }: DialogProps) {
   }
 
   return (
-    <Dialog title={allowed ? 'Let the customer pay later?' : 'Pay at the door again?'} save={busy ? 'Saving…' : 'Yes'} busy={busy} onSubmit={save} onClose={onClose}>
+    <Dialog title={allowed ? 'Allow the customer to pay later?' : 'Require payment at the door again?'} save={busy ? 'Saving…' : 'Yes'} busy={busy} onSubmit={save} onClose={onClose}>
       <p className="text-sm text-muted">
-        {allowed ? `The delivery man hands over the parcel although ${formatBdt(order.money.due)} are due. The order stays open until it is paid.` : 'The parcel is handed over only for the whole amount.'}
+        {allowed ? `The delivery man hands over the parcel although ${formatBdt(order.money.due)} are due. The order stays open until it is paid.` : 'The parcel is handed over only against full payment.'}
       </p>
-      <ReasonField value={reason} onChange={setReason} often={allowed ? ['A regular customer', 'Pays at the end of the month'] : ['Changed my mind']} label="Reason, the office reads it" />
+      <ReasonField value={reason} onChange={setReason} often={allowed ? ['A regular customer', 'Pays at the end of the month'] : ['Decision changed']} label="Reason (visible to the office)" />
     </Dialog>
   )
 }

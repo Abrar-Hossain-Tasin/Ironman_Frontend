@@ -18,6 +18,6 @@ export async function smaller(file: Blob, longestSide = LONGEST_SIDE): Promise<B
   }
   picture.close()
   return new Promise((resolve, reject) =>
-    canvas.toBlob((blob) => (blob ? resolve(blob) : reject(new Error('This photo could not be made smaller. Please take it again.'))), 'image/jpeg', 0.8)
+    canvas.toBlob((blob) => (blob ? resolve(blob) : reject(new Error('This photo could not be processed. Please take it again.'))), 'image/jpeg', 0.8)
   )
 }

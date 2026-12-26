@@ -26,7 +26,7 @@ export function AdminCustomerDetail({ customerId }: { customerId: string }) {
     let old = false
     apiFetch<CustomerDetailResponse>(`/admin/customers/${customerId}`)
       .then((next) => !old && setCustomer(next))
-      .catch((err) => !old && setError(err instanceof Error ? err.message : 'Could not load customer'))
+      .catch((err) => !old && setError(err instanceof Error ? err.message : 'The customer could not be loaded.'))
     return () => {
       old = true
     }
@@ -67,7 +67,7 @@ export function AdminCustomerDetail({ customerId }: { customerId: string }) {
               <li key={address.id} className="py-3">
                 <p className="flex flex-wrap items-center gap-2 font-bold">
                   {address.label}
-                  {address.defaultAddress ? <span className="pill text-good">Usual address</span> : null}
+                  {address.defaultAddress ? <span className="pill text-good">Default address</span> : null}
                 </p>
                 <p className="text-sm text-muted">{addressText(address)}</p>
               </li>
@@ -78,7 +78,7 @@ export function AdminCustomerDetail({ customerId }: { customerId: string }) {
 
       <div className="grid gap-4 sm:grid-cols-3">
         <MetricCard label="Orders" value={String(customer.orderCount)} icon="ListChecks" />
-        <MetricCard label="Ordered for" value={formatBdt(customer.totalSpent)} icon="Wallet" />
+        <MetricCard label="Total ordered" value={formatBdt(customer.totalSpent)} icon="Wallet" />
         <MetricCard label="Open reports" value={String(customer.openIssues)} icon="MessageSquareWarning" />
       </div>
 

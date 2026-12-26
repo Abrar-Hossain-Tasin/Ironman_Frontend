@@ -12,8 +12,8 @@ const names: Record<string, string> = {
   service_days: 'Days for the work',
   name: 'Name',
   name_bn: 'Bangla name',
-  usual_delivery_man: 'Usual delivery man',
-  served: 'We come there',
+  usual_delivery_man: 'Regular delivery man',
+  served: 'Service available',
   visits: 'Visits',
   offered: 'Offered',
   always_photo: 'Always a photo',
@@ -27,8 +27,8 @@ const names: Record<string, string> = {
   bkash_number: 'bKash number',
   bkash_kind: 'Kind of the bKash number',
   claim_hours: 'Hours for a report',
-  shop_phone: 'Phone number of the shop',
-  shop_email: 'E-mail address of the shop',
+  shop_phone: 'Shop phone number',
+  shop_email: 'Shop email address',
   pay_cuts: 'Cuts from a pay'
 }
 /** The newest ones. The others come with one tap. */
@@ -49,8 +49,8 @@ export function ChangeList({ changes }: { changes: ChangeResponse[] }) {
   const [showsAll, setShowsAll] = useState(false)
   if (!changes.length) return null
   return (
-    <section aria-label="Last changes">
-      <h2 className="heading">Last changes</h2>
+    <section aria-label="Recent changes">
+      <h2 className="heading">Recent changes</h2>
       <ul className="card lines mt-3 px-5 py-1 text-sm text-muted">
         {changes.slice(0, showsAll ? undefined : FIRST).map((change) => (
           <li key={change.at + change.what + change.about} className="py-3">

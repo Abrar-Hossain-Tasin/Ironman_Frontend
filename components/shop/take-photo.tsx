@@ -25,7 +25,7 @@ export function TakePhoto({ pieceId, name, isNeeded, onTaken }: TakePhotoProps) 
       const order = await apiFetch<ShopOrder>(`/shop/pieces/${pieceId}/photos?takenAt=${encodeURIComponent(takenAt)}`, { method: 'POST', body })
       setUnsent(null)
       onTaken(order)
-    }, 'The photo is saved')
+    }, 'The photo has been saved')
   }
 
   function take(file: File | undefined) {

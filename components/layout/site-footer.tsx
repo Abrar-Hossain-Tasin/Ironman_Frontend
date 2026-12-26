@@ -5,15 +5,15 @@ import { ShopContact } from '@/components/layout/shop-facts'
 
 const groups = [
   {
-    title: 'Pages',
+    title: 'Explore',
     links: [
-      { href: '/', label: 'Home page' },
+      { href: '/', label: 'Home' },
       { href: '/pricing', label: 'Prices' },
-      { href: '/track', label: 'Where is my order?' }
+      { href: '/track', label: 'Track your order' }
     ]
   },
   {
-    title: 'Rules',
+    title: 'Policies',
     links: [
       { href: '/legal/terms', label: 'Terms of Service' },
       { href: '/legal/privacy', label: 'Privacy Policy' },
@@ -29,7 +29,7 @@ export function SiteFooter() {
       <div className="card grid grid-cols-2 gap-8 p-6 sm:p-8 lg:grid-cols-[1.6fr_1fr_1fr_1.2fr]">
         <div className="col-span-2 lg:col-span-1">
           <Logo />
-          <p className="mt-4 max-w-xs text-sm text-muted">We collect your clothes, wash and iron them, and bring them back to your door.</p>
+          <p className="mt-4 max-w-xs text-sm text-muted">Professional laundry, ironing and dry cleaning, with pickup and return at your door.</p>
         </div>
         {groups.map((group) => (
           <nav key={group.title} aria-label={group.title}>

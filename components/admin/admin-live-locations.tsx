@@ -29,7 +29,7 @@ export function AdminLiveLocations() {
         }
       } catch (err) {
         if (!cancelled) {
-          setError(err instanceof Error ? err.message : 'Could not load live locations')
+          setError(err instanceof Error ? err.message : 'The live locations could not be loaded.')
         }
       }
     }
@@ -46,7 +46,7 @@ export function AdminLiveLocations() {
   return (
     <section className="card mb-6 p-5 sm:p-6">
       <h2 className="heading">Live delivery map</h2>
-      <p className="mb-4 mt-1 text-sm text-muted">{error ?? (locations.length === 0 ? 'Nobody shows a place at the moment.' : locations.length === 1 ? '1 delivery man shows where he is' : `${locations.length} delivery men show where they are`)}</p>
+      <p className="mb-4 mt-1 text-sm text-muted">{error ?? (locations.length === 0 ? 'No live locations at the moment.' : locations.length === 1 ? '1 delivery man is sharing his location' : `${locations.length} delivery men are sharing their location`)}</p>
       <LocationMap locations={locations} heightClassName="h-80" />
     </section>
   )

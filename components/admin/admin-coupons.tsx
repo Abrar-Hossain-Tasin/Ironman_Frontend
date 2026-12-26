@@ -64,7 +64,7 @@ export function AdminCoupons() {
               </div>
               <p className="font-bold">
                 {coupon.discountType === 'percent' ? `${coupon.discountValue}% off` : `${formatBdt(coupon.discountValue)} off`}
-                {coupon.maxDiscountAmount ? <span className="block text-sm font-normal text-muted">at most {formatBdt(coupon.maxDiscountAmount)}</span> : null}
+                {coupon.maxDiscountAmount ? <span className="block text-sm font-normal text-muted">up to {formatBdt(coupon.maxDiscountAmount)}</span> : null}
               </p>
               <button type="button" onClick={() => setEditing(coupon)} aria-label={`Edit ${coupon.code}`} className="btn-text">
                 <Pencil className="h-4 w-4" aria-hidden />
@@ -144,23 +144,23 @@ function CouponForm({ coupon, onSaved, onClose }: { coupon: CouponResponse | nul
         <Field label="Value">
           <input {...typed('discountValue')} {...number} min={0.01} step="0.01" required />
         </Field>
-        <Field label="Min order">
+        <Field label="Minimum order">
           <input {...typed('minOrderAmount')} {...number} />
         </Field>
-        <Field label="Max discount">
+        <Field label="Maximum discount">
           <input {...typed('maxDiscountAmount')} {...number} />
         </Field>
-        <Field label="Max uses">
+        <Field label="Maximum uses">
           <input {...typed('maxUses')} {...number} min={1} />
         </Field>
-        <Field label="Per customer">
+        <Field label="Uses per customer">
           <input {...typed('maxUsesPerUser')} {...number} min={1} />
         </Field>
       </div>
       <Field label="Valid from">
         <input {...typed('validFrom')} type="datetime-local" />
       </Field>
-      <Field label="Valid to">
+      <Field label="Valid until">
         <input {...typed('validTo')} type="datetime-local" />
       </Field>
       <label className="tap-target flex items-center gap-3 font-bold">

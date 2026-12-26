@@ -13,15 +13,15 @@ export function MissedVisits({ order, forOffice = false, children }: { order: Or
   return (
     <section className="note-bad mt-4 p-4 text-sm" aria-label="Missed visits">
       {order.restNeedsTime ? (
-        <p className="mb-2 text-base font-bold">The rest of the order is ready. {forOffice ? 'The customer has to choose when it comes.' : 'Please choose when we bring it.'} It is free.</p>
+        <p className="mb-2 text-base font-bold">The rest of the order is ready. {forOffice ? 'The customer needs to choose a return time.' : 'Please choose a return time.'} There is no charge.</p>
       ) : null}
       {waiting ? (
         <p className="mb-2 text-base font-bold">
           {forOffice
-            ? 'The customer has to choose a new time.'
+            ? 'The customer needs to choose a new time.'
             : waiting.state === 'not_paid'
-              ? 'The parcel was not paid in full, so we took it back. Please choose a new time.'
-              : 'We did not meet you. Please choose a new time.'} {cost > 0 ? `One more trip costs ${formatBdt(cost)}.` : 'It is free.'}
+              ? 'The full amount was not paid, so we took the parcel back. Please choose a new time.'
+              : 'We were unable to meet you. Please choose a new time.'} {cost > 0 ? `Another visit costs ${formatBdt(cost)}.` : 'There is no charge.'}
         </p>
       ) : null}
       <ul className="space-y-2">
@@ -32,8 +32,8 @@ export function MissedVisits({ order, forOffice = false, children }: { order: Or
             </strong>
             {visit.deliveryMan} came at {clockText(visit.arrivedAt)}
             {visit.firstCallAt ? `, called at ${clockText(visit.firstCallAt)} and ${clockText(visit.secondCallAt)}` : ''}, and left at {clockText(visit.finishedAt)}.
-            {visit.state === 'not_paid' ? ' It was not paid in full.' : ''}
-            {visit.shopAtFault ? ' That was outside the promised time, so the next trip is free.' : ''}
+            {visit.state === 'not_paid' ? ' The full amount was not paid.' : ''}
+            {visit.shopAtFault ? ' This was outside the agreed time, so the next visit is free.' : ''}
             {forOffice && visit.place?.stoodAtLatitude ? (
               <>
                 {' '}
@@ -47,7 +47,7 @@ export function MissedVisits({ order, forOffice = false, children }: { order: Or
                 </a>
               </>
             ) : forOffice ? (
-              ' His phone did not tell the place.'
+              ' The location was not recorded.'
             ) : null}
           </li>
         ))}

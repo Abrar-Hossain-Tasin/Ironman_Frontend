@@ -31,7 +31,7 @@ export function AdminProblems() {
   useRefresh(load, 30, true)
 
   if (!problems) return error ? <p className="note-bad font-bold">{error}</p> : <TableSkeleton rows={6} />
-  if (problems.length === 0) return <p className="card p-5 text-lg font-bold">No problem now.</p>
+  if (problems.length === 0) return <p className="card p-5 text-lg font-bold">There are no open problems.</p>
 
   const kinds = [...new Set(problems.map((one) => one.kind))].sort((one, other) => place(one) - place(other))
   return (
@@ -39,7 +39,7 @@ export function AdminProblems() {
       {error ? <p className="note-bad font-bold">{error}</p> : null}
       {kinds.map((kind) => {
         const rows = problems.filter((one) => one.kind === kind)
-        const words: (typeof problemKinds)[string] = problemKinds[kind] ?? { title: kind.replaceAll('_', ' '), todo: 'Look at the order', href: (id: string | null) => `/admin/orders/${id ?? ''}` }
+        const words: (typeof problemKinds)[string] = problemKinds[kind] ?? { title: kind.replaceAll('_', ' '), todo: 'View the order', href: (id: string | null) => `/admin/orders/${id ?? ''}` }
         return (
           <section key={kind} className="card p-5 sm:p-6" aria-label={words.title}>
             <h2 className="heading">

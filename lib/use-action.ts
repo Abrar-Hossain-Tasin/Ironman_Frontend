@@ -16,7 +16,7 @@ export function useAction() {
       if (done) toast.success(done)
       return true
     } catch (err) {
-      toast.error(err instanceof Error ? err.message : 'That did not work. Please try again.')
+      toast.error(err instanceof Error ? err.message : 'Something went wrong. Please try again.')
       return false
     } finally {
       setBusy(false)

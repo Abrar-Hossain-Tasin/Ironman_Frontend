@@ -31,7 +31,7 @@ export function Claims() {
   return (
     <div className="space-y-6">
       <section className="space-y-4" aria-label="Without an answer">
-        {open.length ? <h2 className="heading">Without an answer: {open.length}</h2> : <p className="card p-5 font-bold">Every report has its answer.</p>}
+        {open.length ? <h2 className="heading">Without an answer: {open.length}</h2> : <p className="card p-5 font-bold">All reports have been answered.</p>}
         {open.map((issue) => <ClaimCard key={issue.id} issue={issue} onChanged={() => void load()} />)}
       </section>
       {over.length ? (

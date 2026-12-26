@@ -45,8 +45,8 @@ export function AdminAreas() {
             Add an area
           </button>
         </div>
-        <p className="mt-2 text-sm text-muted">Customers choose their area from this list. New visits go to the usual delivery man by themselves.</p>
-        {all.areas.length === 0 ? <p className="mt-3 font-bold text-ironman-red-dark">No area yet, so nobody can book.</p> : null}
+        <p className="mt-2 text-sm text-muted">Customers choose their area from this list. New visits are assigned to the regular delivery man automatically.</p>
+        {all.areas.length === 0 ? <p className="mt-3 font-bold text-ironman-red-dark">No areas have been added yet, so customers cannot book.</p> : null}
         <ul className="lines mt-3">
           {all.areas.map((one) => (
             <li key={one.id} className="flex flex-wrap items-center justify-between gap-3 py-3">
@@ -55,11 +55,11 @@ export function AdminAreas() {
                   {one.name} <span className="font-normal text-muted">{one.nameBn}</span>
                 </p>
                 <p className={gone(one) || !one.usualMan ? 'text-sm font-bold text-warn' : 'text-sm text-muted'}>
-                  {!one.usualMan ? 'No usual delivery man: the office gives out each visit' : gone(one) ? `${one.usualMan} does not deliver any more. Please choose somebody else` : one.usualMan}
+                  {!one.usualMan ? 'No regular delivery man; the office assigns each visit' : gone(one) ? `${one.usualMan} no longer delivers. Please choose someone else` : one.usualMan}
                 </p>
               </div>
               <div className="flex items-center gap-3">
-                <Badge label={one.served ? 'We come there' : 'Switched off'} tone={one.served ? 'green' : 'gray'} />
+                <Badge label={one.served ? 'Service available' : 'Switched off'} tone={one.served ? 'green' : 'gray'} />
                 <button type="button" className={plainButton} aria-label={`Change ${one.name}`} onClick={() => setArea(one)}>
                   Change
                 </button>
@@ -71,7 +71,7 @@ export function AdminAreas() {
 
       <section className={card} aria-label="Times">
         <h2 className="heading">Times</h2>
-        <p className="text-sm text-muted">So many visits fit into each time on one day, pickups and returns together, for all delivery men.</p>
+        <p className="text-sm text-muted">The number of visits, pickups and returns combined, that all delivery men can handle per time slot each day.</p>
         <ul className="lines mt-3">
           {all.windows.map((one) => (
             <li key={one.id} className="flex flex-wrap items-center justify-between gap-3 py-3">
@@ -108,7 +108,7 @@ function OneArea({ area, men, place, onSaved, onClose }: SavedProps & { area: Ar
     void run(async () => {
       const body = { name: name.trim(), nameBn: nameBn.trim(), usualDeliveryManId: man || null, served, displayOrder: area?.displayOrder ?? place, reason: reason.trim() }
       onSaved(await apiFetch<AreasResponse>(area ? `/admin/areas/${area.id}` : '/admin/areas', { method: area ? 'PUT' : 'POST', body }))
-    }, 'Saved. It counts for new orders')
+    }, 'Saved. This applies to new orders')
   }
 
   return (
@@ -119,9 +119,9 @@ function OneArea({ area, men, place, onSaved, onClose }: SavedProps & { area: Ar
       <Field label="Name in Bangla">
         <input className={inputStyle} required maxLength={60} lang="bn" value={nameBn} onChange={(event) => setNameBn(event.target.value)} />
       </Field>
-      <Field label="Usual delivery man">
+      <Field label="Regular delivery man">
         <select className={inputStyle} value={man} onChange={(event) => setMan(event.target.value)}>
-          <option value="">Nobody, the office gives out each visit</option>
+          <option value="">None, the office assigns each visit</option>
           {men.map((one) => (
             <option key={one.id} value={one.id}>
               {one.name}
@@ -131,9 +131,9 @@ function OneArea({ area, men, place, onSaved, onClose }: SavedProps & { area: Ar
       </Field>
       <label className="tap-target flex items-center gap-3">
         <input type="checkbox" checked={served} onChange={(event) => setServed(event.target.checked)} />
-        We come there
+        Service available
       </label>
-      <p className="text-sm text-muted">Visits that are planned already stay as they are.</p>
+      <p className="text-sm text-muted">Visits already scheduled will not change.</p>
       <ReasonField value={reason} onChange={setReason} often={['New area', 'Another delivery man', 'Too far away']} />
     </Dialog>
   )
@@ -149,19 +149,19 @@ function OneWindow({ window, onSaved, onClose }: SavedProps & { window: Window }
     event.preventDefault()
     void run(async () => {
       onSaved(await apiFetch<AreasResponse>(`/admin/windows/${window.id}`, { method: 'PUT', body: { visits: Number(visits), offered, reason: reason.trim() } }))
-    }, 'Saved. It counts for new orders')
+    }, 'Saved. This applies to new orders')
   }
 
   return (
     <Dialog title={timeText(window)} save={busy ? 'Saving…' : 'Save'} busy={busy} onSubmit={save} onClose={onClose}>
-      <Field label="Visits that fit on one day">
+      <Field label="Visits per day">
         <input type="number" inputMode="numeric" min={1} max={1000} required className={inputStyle} value={visits} onChange={(event) => setVisits(event.target.value)} />
       </Field>
       <label className="tap-target flex items-center gap-3">
         <input type="checkbox" checked={offered} onChange={(event) => setOffered(event.target.checked)} />
         Customers can choose this time
       </label>
-      <ReasonField value={reason} onChange={setReason} often={['One man more', 'One man less', 'Too much traffic']} />
+      <ReasonField value={reason} onChange={setReason} often={['One more delivery man', 'One fewer delivery man', 'Heavy traffic']} />
     </Dialog>
   )
 }

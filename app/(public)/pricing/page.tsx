@@ -4,12 +4,12 @@ import { PublicPrices } from '@/components/public/public-prices'
 
 export const metadata: Metadata = {
   title: 'Prices · IRONMAN Laundry',
-  description: 'What washing, ironing and dry cleaning cost for each piece at IRONMAN Laundry.'
+  description: 'Price list for washing, ironing and dry cleaning at IRONMAN Laundry.'
 }
 
 export default function PricingPage() {
   return (
-    <PublicPage title="Prices" text="For each piece. You see the total before you book.">
+    <PublicPage title="Prices" text="Prices are per piece. You see the total before you book.">
       <PublicPrices />
     </PublicPage>
   )

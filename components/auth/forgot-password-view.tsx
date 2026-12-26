@@ -31,7 +31,7 @@ export function ForgotPasswordView({ haveCode = false }: { haveCode?: boolean })
   async function changePassword() {
     if (newPassword.length < 8) throw new Error('Password must be at least 8 characters')
     await apiFetch('/auth/reset-password', { method: 'POST', body: { login, code, newPassword } })
-    toast.success('Password updated. You can now sign in.')
+    toast.success('Your password has been updated. You can now sign in.')
     router.push('/login')
   }
 
@@ -45,8 +45,8 @@ export function ForgotPasswordView({ haveCode = false }: { haveCode?: boolean })
       title={atSecondStep ? 'Set a new password' : 'Forgot your password?'}
       text={
         atSecondStep
-          ? (sent?.message ?? 'Type the code that you got from us, then choose a new password.')
-          : 'Type the phone number or email address of your account. We’ll send you a code.'
+          ? (sent?.message ?? 'Enter the code we sent you, then choose a new password.')
+          : 'Enter the phone number or email address of your account and we will send you a code.'
       }
       below={
         <Link href="/login" className="btn-text">
@@ -65,12 +65,12 @@ export function ForgotPasswordView({ haveCode = false }: { haveCode?: boolean })
           </>
         ) : null}
         <button type="submit" disabled={busy || !login || (atSecondStep && (code.length !== 6 || !newPassword))} className={`${mainButton} w-full`}>
-          {busy ? 'Please wait…' : atSecondStep ? 'Update password' : 'Send me a code'}
+          {busy ? 'Please wait…' : atSecondStep ? 'Update password' : 'Send code'}
         </button>
         <p className="text-center text-sm text-muted">
           {atSecondStep ? 'Didn’t get a code? ' : 'Already have a code? '}
           <button type="button" onClick={() => setAtSecondStep(!atSecondStep)} className="btn-text">
-            {atSecondStep ? 'Request a new one' : 'Type it here'}
+            {atSecondStep ? 'Request a new one' : 'Enter it here'}
           </button>
         </p>
       </form>

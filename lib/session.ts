@@ -80,7 +80,7 @@ async function ensureCsrfToken() {
       cache: 'no-store',
       credentials
     })
-    if (!response.ok) throw new ApiError('Could not initialize the security token.', response.status)
+    if (!response.ok) throw new ApiError('The security check failed. Please reload the page.', response.status)
     const data = (await response.json()) as { csrfToken?: string | null }
     const nextToken = data.csrfToken ?? response.headers.get(CSRF_HEADER)
     setCsrfToken(nextToken)

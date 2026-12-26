@@ -18,7 +18,7 @@ export function OrderHistory({ orderId }: { orderId: string }) {
   return (
     <section className="card p-5 sm:p-6">
       <div className="flex items-center justify-between gap-3">
-        <h2 className="heading">Who did what</h2>
+        <h2 className="heading">Order history</h2>
         <button type="button" className={plainButton} aria-expanded={open} onClick={() => setOpen(!open)}>
           {open ? 'Close' : 'Show'}
         </button>

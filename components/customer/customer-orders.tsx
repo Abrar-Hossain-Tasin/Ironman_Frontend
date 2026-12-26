@@ -45,7 +45,7 @@ export function CustomerOrders() {
       {!found ? (
         error ? null : <TableSkeleton rows={8} />
       ) : found.content.length === 0 ? (
-        <p className="card p-5 font-bold">There is no order like this.</p>
+        <p className="card p-5 font-bold">No matching orders found.</p>
       ) : (
         <>
           <OrderTable orders={found.content} />

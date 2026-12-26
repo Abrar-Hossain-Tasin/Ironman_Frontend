@@ -28,12 +28,12 @@ export function ExtraPieces({ order, onAnswered }: { order: OrderResponse; onAns
         await apiFetch(path, { method: 'POST', body: { doThem, agreedName: name.trim(), total } })
         onAnswered()
       },
-      doThem ? 'They are on the bill now' : 'They come back as they are'
+      doThem ? 'Added to the bill' : 'They will be returned as they are'
     )
   }
 
   return (
-    <section className="note-warn mt-3 p-4" aria-label="More than at the door">
+    <section className="note-warn mt-3 p-4" aria-label="Extra pieces">
       <h3 className="font-bold">{pieces(order.waitingPieces)} more than at the door</h3>
       <ul className="mt-1 text-sm text-muted">
         {extras.lines.map((line) => (
@@ -50,7 +50,7 @@ export function ExtraPieces({ order, onAnswered }: { order: OrderResponse; onAns
         . With {order.waitingPieces === 1 ? 'it' : 'them'} the total is <strong>{formatBdt(total)}</strong>, now it is {formatBdt(order.totalAmount)}. The work waits for the answer.
       </p>
       <div className="mt-3 max-w-xs">
-        <Field label="Who gave the answer?">
+        <Field label="Who answered?">
           <input className={inputStyle} value={name} maxLength={120} onChange={(event) => setName(event.target.value)} />
         </Field>
       </div>
@@ -59,7 +59,7 @@ export function ExtraPieces({ order, onAnswered }: { order: OrderResponse; onAns
           Yes, {formatBdt(total)}
         </button>
         <button type="button" className={plainButton} disabled={busy || !name.trim()} onClick={() => answer(false)}>
-          No, bring back as it is
+          No, return as it is
         </button>
       </div>
     </section>

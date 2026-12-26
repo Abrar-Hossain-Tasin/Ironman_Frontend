@@ -4,17 +4,17 @@ import type { IssueType } from '@/types'
 export const issueNames: Record<IssueType, string> = {
   damage: 'Damaged',
   missing: 'Missing',
-  wrong_item: 'Not my piece',
-  late: 'Too late',
+  wrong_item: 'Not my item',
+  late: 'Late',
   other: 'Something else'
 }
 
 export const solutionNames: Record<ClaimSolution, string> = {
-  repair: 'We repair it',
-  replacement: 'We buy a new one',
-  exchange: 'We exchange it',
-  money: 'We pay for it',
-  nothing: 'We cannot accept it'
+  repair: 'We will repair it',
+  replacement: 'We will replace it',
+  exchange: 'We will exchange it',
+  money: 'We will compensate you',
+  nothing: 'We cannot accept this claim'
 }
 
 /** One of these is about a single piece, so the page asks which one. */
@@ -36,13 +36,13 @@ const orderPage = (id: string | null) => (id ? `/admin/orders/${id}` : '/admin/o
 
 /** What stands in the list of problems, in the order in which it hurts. */
 export const problemKinds: Record<string, ProblemKind> = {
-  late: { title: 'Late, or it will be', todo: 'Call the customer before they call us', href: orderPage },
+  late: { title: 'Late or at risk', todo: 'Call the customer proactively', href: orderPage },
   claim: { title: 'Report without an answer', todo: 'Propose an answer, the owner decides', href: () => '/admin/issues', who: (one) => (one.isCustomer || !one.person ? 'Operations admin: propose' : `Owner: decide. ${one.person} has proposed`) },
-  missing_piece: { title: 'Piece is missing', todo: 'Look for it. After 48 hours it counts as lost', href: orderPage },
-  waiting_for_cancel_yes: { title: 'Stopped, no yes yet', todo: 'Tell the customer the cost', href: orderPage },
+  missing_piece: { title: 'Missing item', todo: 'Look for it. After 48 hours it counts as lost', href: orderPage },
+  waiting_for_cancel_yes: { title: 'Stopped, awaiting approval', todo: 'Tell the customer the cost', href: orderPage },
   found_not_told: { title: 'Found during the work', todo: 'Call the customer, then write down what you said', href: orderPage },
   stain_without_answer: { title: 'Question about a stain', todo: 'Call the customer for a yes or no', href: orderPage },
-  counts_differ: { title: 'Counts differ', todo: 'Ask the customer and both people who counted', href: orderPage },
+  counts_differ: { title: 'Count mismatch', todo: 'Ask the customer and both people who counted', href: orderPage },
   nobody_home: { title: 'Nobody was home', todo: 'Agree on a new time', href: orderPage },
   not_paid: { title: 'Parcel came back, not paid', todo: 'Agree on the payment and a new time', href: orderPage },
   delivered_not_paid: { title: 'Brought back, not paid', todo: 'Call the customer', href: orderPage },
@@ -51,12 +51,12 @@ export const problemKinds: Record<string, ProblemKind> = {
   message_not_sent: { title: 'Message not sent', todo: 'Tell the customer by phone', href: () => '/admin/messages' },
   compensation_to_pay: { title: 'Decided, not paid yet', todo: 'The accounts admin pays it', href: orderPage, oneDoesIt: true },
   money_to_give_back: { title: 'Money to give back', todo: 'The accounts admin pays it', href: orderPage, oneDoesIt: true },
-  cash_difference: { title: 'Money of an evening does not match', todo: 'The accounts admin writes down why', href: () => '/admin/problems' },
-  cash_to_check: { title: 'Payment that did not fit', todo: 'The accounts admin looks at it', href: orderPage },
+  cash_difference: { title: 'Evening cash does not match', todo: 'The accounts admin writes down why', href: () => '/admin/problems' },
+  cash_to_check: { title: 'Unmatched payment', todo: 'The accounts admin looks at it', href: orderPage },
   cut_to_decide: { title: 'Cut from a pay', todo: 'The owner decides', href: () => '/admin/problems' },
-  stop_was_moved: { title: 'Tap for a visit that was moved', todo: 'Look at the page Phones', href: () => '/admin/phones' },
-  not_possible: { title: 'Tap that did not fit', todo: 'Look at the page Phones', href: () => '/admin/phones' },
-  total_differs: { title: 'Phone showed another total', todo: 'Look at the page Phones', href: () => '/admin/phones' }
+  stop_was_moved: { title: 'Entry for a reassigned visit', todo: 'Open the “Phones” page', href: () => '/admin/phones' },
+  not_possible: { title: 'Offline entry to review', todo: 'Open the “Phones” page', href: () => '/admin/phones' },
+  total_differs: { title: 'Phone showed another total', todo: 'Open the “Phones” page', href: () => '/admin/phones' }
 }
 
 /** "2 years, 3 months" */

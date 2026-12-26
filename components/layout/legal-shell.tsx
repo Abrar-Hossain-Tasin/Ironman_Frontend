@@ -18,7 +18,7 @@ export function LegalShell({ title, effectiveDate, intro, children }: LegalShell
           <p className="text-sm text-muted">Effective {effectiveDate}</p>
         </article>
         <div className="well mt-6 p-6">
-          <p className="font-bold">A question? Please call or write to us.</p>
+          <p className="font-bold">Questions? Please call us or send us an email.</p>
           <ul>
             <ShopContact className="inline-flex min-h-11 items-center font-bold underline underline-offset-4" />
           </ul>

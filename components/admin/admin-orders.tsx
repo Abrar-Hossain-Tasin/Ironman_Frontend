@@ -108,7 +108,7 @@ export function AdminOrders() {
       {!found ? (
         <TableSkeleton rows={8} />
       ) : found.content.length === 0 ? (
-        <p className="card p-6 font-bold">There is no order like this.</p>
+        <p className="card p-6 font-bold">No matching orders found.</p>
       ) : (
         <>
           <OrderTable orders={found.content} withCustomer />

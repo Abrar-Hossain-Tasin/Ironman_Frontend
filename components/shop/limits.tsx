@@ -188,7 +188,7 @@ function OneService({ service, onSaved, onClose }: DialogProps & { service: Limi
     event.preventDefault()
     void run(async () => {
       onSaved(await apiFetch<LimitsResponse>(`/shop/limits/services/${service.id}`, { method: 'PUT', body: { days: Number(days), reason: reason.trim() } }))
-    }, 'Saved. It counts for new orders')
+    }, 'Saved. This applies to new orders')
   }
 
   return (

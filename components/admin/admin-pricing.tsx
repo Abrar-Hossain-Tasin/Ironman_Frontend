@@ -15,7 +15,7 @@ type Choice = { clothingTypeId: string; serviceCategoryId: string }
 /** The newest ones. The others come with one tap. */
 const FIRST = 8
 
-const REASONS = ['New price list', 'Costs went up', 'Typed by mistake']
+const REASONS = ['New price list', 'Costs have increased', 'Entered by mistake']
 
 export function AdminPricing() {
   const [categories, setCategories] = useState<ServiceCategory[]>([])
@@ -43,7 +43,7 @@ export function AdminPricing() {
   }
 
   useEffect(() => {
-    load().catch((err) => toast.error(err instanceof Error ? err.message : 'Could not load the prices'))
+    load().catch((err) => toast.error(err instanceof Error ? err.message : 'The prices could not be loaded.'))
   }, [])
 
   const today = choice
@@ -68,7 +68,7 @@ export function AdminPricing() {
       }
       setChoice(null)
       await load()
-    }, 'Saved. It counts from now on')
+    }, 'Saved. This applies from now on')
   }
 
   const name = choice
@@ -79,7 +79,7 @@ export function AdminPricing() {
     <div className="space-y-6">
       <section>
         <p className="mb-3 text-sm text-muted">
-          Tap a price to change it. A new price counts from now on, orders that are booked keep theirs. An empty field means: not offered.
+          Tap a price to change it. New prices apply from now on; existing orders keep their price. An empty field means the service is not offered.
         </p>
         <PricingTable
           categories={categories}
@@ -135,7 +135,7 @@ export function AdminPricing() {
           {today ? (
             <label className="tap-target flex items-center gap-2 text-sm">
               <input type="checkbox" checked={!offered} onChange={(e) => setOffered(!e.target.checked)} />
-              Do not offer this any more
+              Stop offering this service
             </label>
           ) : null}
           <ReasonField value={reason} onChange={setReason} often={REASONS} />

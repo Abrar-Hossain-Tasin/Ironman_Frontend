@@ -24,13 +24,13 @@ export function OrderReviewPanel({ order }: { order: OrderResponse }) {
 
   function save() {
     if (!overall) {
-      toast.error('Tap an overall rating to continue.')
+      toast.error('Please select an overall rating to continue.')
       return
     }
     void run(async () => {
       const body = { overallRating: overall, serviceRating: service || null, deliveryRating: delivery || null, comment: comment.trim() || null }
       setReview(await apiFetch<ReviewResponse>(`/orders/${order.id}/review`, { method: 'POST', body }))
-    }, 'Thanks for the feedback!')
+    }, 'Thank you for your feedback.')
   }
 
   if (!review) return null

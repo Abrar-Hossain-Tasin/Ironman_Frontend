@@ -18,7 +18,7 @@ export function ShopNumbers() {
   const [error, setError] = useState<string | null>(null)
 
   useEffect(() => {
-    apiFetch<NumbersResponse>('/admin/numbers').then(setNumbers, (err) => setError(err instanceof Error ? err.message : 'The numbers could not be loaded.'))
+    apiFetch<NumbersResponse>('/admin/numbers').then(setNumbers, (err) => setError(err instanceof Error ? err.message : 'The settings could not be loaded.'))
   }, [])
 
   if (!numbers) return error ? <p className="note-bad font-bold">{error}</p> : <TableSkeleton rows={6} />
@@ -55,7 +55,7 @@ function NumbersForm({ numbers, onSaved }: { numbers: NumbersResponse; onSaved: 
       const { bkashNumber, bkashKind, shopPhone, shopEmail, payCuts, ...rest } = draft
       const amounts = Object.fromEntries(Object.entries(rest).map(([key, value]) => [key, Number(value)]))
       onSaved(await apiFetch<NumbersResponse>('/admin/numbers', { method: 'PUT', body: { ...amounts, bkashNumber, bkashKind, shopPhone, shopEmail, payCutsAllowed: payCuts === 'on', reason: reason.trim() } }))
-    }, 'Saved. It counts for new orders')
+    }, 'Saved. This applies to new orders')
   }
 
   const number = (key: keyof typeof draft, label: string, off = false, step = '0.01') => (
@@ -71,39 +71,39 @@ function NumbersForm({ numbers, onSaved }: { numbers: NumbersResponse; onSaved: 
   return (
     <form onSubmit={save} className="space-y-6">
       <section className={card} aria-label="Delivery">
-        <h2 className="heading">Delivery and change</h2>
+        <h2 className="heading">Delivery charges and change</h2>
         <div className="mt-3 grid gap-4 sm:grid-cols-2">
-          {number('deliveryCharge', 'Pickup and return together, in taka')}
-          {number('freeDeliveryFrom', 'Free from so much work, in taka')}
-          {number('extraTripCharge', 'Third trip after two missed ones, in taka')}
-          {number('changeAmount', 'Change for a delivery man in the morning, in taka')}
+          {number('deliveryCharge', 'Pickup and return charge, in taka')}
+          {number('freeDeliveryFrom', 'Free delivery for orders from, in taka')}
+          {number('extraTripCharge', 'Third visit after two missed ones, in taka')}
+          {number('changeAmount', 'Morning change for each delivery man, in taka')}
         </div>
       </section>
       <section className={card} aria-label="Only the owner">
-        <h2 className="heading">Only the owner changes these</h2>
+        <h2 className="heading">Only the owner can change these</h2>
         <div className="mt-3 grid gap-4 sm:grid-cols-2">
-          {text('bkashNumber', 'bKash number that customers pay to', 'tel')}
-          <Field label="What customers choose in the bKash app">
+          {text('bkashNumber', 'bKash number for customer payments', 'tel')}
+          <Field label="Payment option in the bKash app">
             <select disabled={!isOwner} className={inputStyle} value={draft.bkashKind} onChange={(event) => setDraft({ ...draft, bkashKind: event.target.value as BkashKind })}>
               <option value="send_money">Send Money, for a personal number</option>
               <option value="payment">Payment, for a merchant number</option>
             </select>
           </Field>
-          {text('shopPhone', 'Phone number of the shop', 'tel')}
-          {text('shopEmail', 'E-mail address of the shop', 'email')}
-          {number('lossFactor', 'Lost or ruined piece: at most so many times its price', !isOwner, '1')}
-          {number('creditLimit', 'Credit that the operations admin may give for one order, in taka', !isOwner)}
-          {number('creditDays', 'Days that a credit can be used', !isOwner, '1')}
-          <Field label="Cuts from a pay, for damage or missing money">
+          {text('shopPhone', 'Shop phone number', 'tel')}
+          {text('shopEmail', 'Shop email address', 'email')}
+          {number('lossFactor', 'Compensation limit for a lost or damaged item, as a multiple of the work price', !isOwner, '1')}
+          {number('creditLimit', 'Maximum credit per order by the operations admin, in taka', !isOwner)}
+          {number('creditDays', 'Credit validity, in days', !isOwner, '1')}
+          <Field label="Wage deductions for damage or missing money">
             <select disabled={!isOwner} className={inputStyle} value={draft.payCuts} onChange={(event) => setDraft({ ...draft, payCuts: event.target.value })}>
-              <option value="off">Off. The shop bears the loss</option>
-              <option value="on">On. A lawyer has said what is allowed</option>
+              <option value="off">Off. The shop covers the loss</option>
+              <option value="on">On. A lawyer has confirmed what is allowed</option>
             </select>
           </Field>
         </div>
       </section>
       <section className={card} aria-label="Save">
-        <ReasonField value={reason} onChange={setReason} often={['Costs went up', 'New number', 'Offer for new customers']} />
+        <ReasonField value={reason} onChange={setReason} often={['Costs have increased', 'New number', 'Offer for new customers']} />
         <button type="submit" className={`${mainButton} mt-4`} disabled={busy}>
           {busy ? 'Saving…' : 'Save'}
         </button>

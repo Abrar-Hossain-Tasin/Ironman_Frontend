@@ -33,7 +33,7 @@ export function AdminReports() {
         setData(next)
         setError(null)
       })
-      .catch((err) => !old && setError(err instanceof Error ? err.message : 'Could not load report'))
+      .catch((err) => !old && setError(err instanceof Error ? err.message : 'The report could not be loaded.'))
       .finally(() => !old && setBusy(false))
     return () => {
       old = true
@@ -61,13 +61,13 @@ export function AdminReports() {
             <MetricCard label="Orders" value={String(data.orderCount)} icon="ListChecks" />
             <MetricCard label="Delivery success rate" value={data.deliverySuccessPct == null ? '–' : `${data.deliverySuccessPct.toFixed(1)}%`} icon="Truck" />
             <MetricCard label="Failed orders" value={String(data.failedCount)} icon="TriangleAlert" />
-            {seesMoney ? <MetricCard label="Average order, as booked" value={formatBdt(Math.round(data.averageOrderValue ?? 0))} icon="Shirt" /> : null}
+            {seesMoney ? <MetricCard label="Average order value, as booked" value={formatBdt(Math.round(data.averageOrderValue ?? 0))} icon="Shirt" /> : null}
           </div>
 
           <div className={cn('grid gap-6', seesMoney && 'lg:grid-cols-[1.4fr_1fr]')}>
             <section className={cn(card, 'space-y-8')} aria-label="Daily trend">
-              <DayBars title="Orders by day" days={data.daily.map((one) => ({ day: one.date, value: one.orders }))} text={(value) => (value === 1 ? '1 order' : `${value} orders`)} />
-              {seesMoney ? <DayBars title="Paid by day" days={data.daily.map((one) => ({ day: one.date, value: one.revenue ?? 0 }))} text={formatBdt} /> : null}
+              <DayBars title="Orders per day" days={data.daily.map((one) => ({ day: one.date, value: one.orders }))} text={(value) => (value === 1 ? '1 order' : `${value} orders`)} />
+              {seesMoney ? <DayBars title="Payments per day" days={data.daily.map((one) => ({ day: one.date, value: one.revenue ?? 0 }))} text={formatBdt} /> : null}
             </section>
             {seesMoney ? <MoneySum data={data} /> : null}
           </div>
@@ -78,8 +78,8 @@ export function AdminReports() {
               <Ranks rows={data.topServices.map((one) => [one.name, one.quantity === 1 ? '1 piece' : `${one.quantity} pieces`])} />
             </section>
             {seesMoney ? (
-              <section className={card} aria-label="Cash collectors">
-                <h2 className="heading">Cash collectors</h2>
+              <section className={card} aria-label="Cash collected by">
+                <h2 className="heading">Cash collected by</h2>
                 <Ranks rows={data.topCollectors.map((one) => [one.name, formatBdt(one.total)])} />
               </section>
             ) : null}
@@ -100,11 +100,11 @@ function MoneySum({ data }: { data: ReportSummaryResponse }) {
         <Sum name="Paid by customers" amount={paid} />
         <Sum name="Refunded" amount={-refunded} />
         <Sum name="Paid, less refunds" amount={data.netRevenue ?? 0} strong />
-        <Sum name="Spent" amount={-spent} />
+        <Sum name="Expenses" amount={-spent} />
         <Sum name="Wages and overtime" amount={-wages} />
         <Sum name="Left, after all that" amount={(data.netRevenue ?? 0) - spent - wages} strong />
       </dl>
-      {data.notChecked ? <p className="note-warn mt-4 text-sm">{formatBdt(data.notChecked)} with bKash are not checked yet, so they are not in these sums.</p> : null}
+      {data.notChecked ? <p className="note-warn mt-4 text-sm">{formatBdt(data.notChecked)} paid by bKash has not been verified yet and is not included in these totals.</p> : null}
     </section>
   )
 }
@@ -119,7 +119,7 @@ function Sum({ name, amount, strong = false }: { name: string; amount: number; s
 }
 
 function Ranks({ rows }: { rows: [string, string][] }) {
-  if (!rows.length) return <p className="mt-2 text-muted">Nothing in this time</p>
+  if (!rows.length) return <p className="mt-2 text-muted">No data for this period</p>
   return (
     <ol className="lines mt-1">
       {rows.map(([name, amount], index) => (

@@ -14,8 +14,8 @@ const audiences: { value: 'all' | UserRole; label: string; description: string }
   { value: 'all', label: 'Everyone', description: 'All active users — customers and staff' },
   { value: 'customer', label: 'Customers', description: 'Only customers' },
   { value: 'delivery_man', label: 'Delivery men', description: 'Pickup & delivery staff' },
-  { value: 'shift_lead', label: 'Shift leads', description: 'They tell the washers without a screen' },
-  { value: 'washer', label: 'Washers', description: 'Only those with a screen can read it' },
+  { value: 'shift_lead', label: 'Shift leads', description: 'They pass messages on to washers who have no screen' },
+  { value: 'washer', label: 'Washers', description: 'Only those with their own screen can read it' },
   { value: 'stain_expert', label: 'Stain experts', description: 'Stains, delicate fabrics, dry cleaning' },
   { value: 'ironer', label: 'Ironers', description: 'Iron station only' },
   { value: 'packer', label: 'Packers', description: 'Final check and packing' }
@@ -32,7 +32,7 @@ export function AdminBroadcasts() {
 
   function ask(event: FormEvent) {
     event.preventDefault()
-    if (title.trim().length < 3 || body.trim().length < 5) toast.error('Title and message are too short.')
+    if (title.trim().length < 3 || body.trim().length < 5) toast.error('The title or message is too short.')
     else setIsSure(true)
   }
 
@@ -52,7 +52,7 @@ export function AdminBroadcasts() {
   return (
     <form className="card max-w-3xl space-y-5 p-5 sm:p-6" onSubmit={ask}>
       <div>
-        <p className="text-muted">Every recipient sees it at the bell, and gets an email if there is an address. No SMS is sent.</p>
+        <p className="text-muted">Every recipient sees it under the bell icon and also receives an email if they have an address on file. No SMS is sent.</p>
         <p className="text-muted">
           A notice for everybody who opens the website:{' '}
           <Link href="/admin/landing" className="link">
@@ -98,7 +98,7 @@ export function AdminBroadcasts() {
           <p className="whitespace-pre-line" translate="no">
             {body}
           </p>
-          <p className="note-warn mt-4 text-sm">It goes out at once, and nobody can take it back.</p>
+          <p className="note-warn mt-4 text-sm">It will be sent immediately and cannot be recalled.</p>
           <div className="mt-5 flex gap-3 sm:justify-end">
             <button type="button" onClick={() => setIsSure(false)} className={`${plainButton} flex-1 sm:flex-none`}>
               Cancel

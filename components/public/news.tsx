@@ -56,7 +56,7 @@ export function News({ news, opens, className }: NewsProps) {
         </span>
         {running.length > 1 ? <span className="flex-none rounded-full bg-white/20 px-2.5 py-0.5 text-sm">+{running.length - 1}</span> : null}
         <span className="flex flex-none items-center gap-1 text-sm">
-          <span>Read</span>
+          <span>View details</span>
           <ChevronRight className="h-4 w-4" aria-hidden />
         </span>
       </button>
@@ -107,7 +107,7 @@ export function NewsBox({ news, onClose }: { news: Announcement[]; onClose: () =
       <div key={one.id} className="animate-appear space-y-3 overflow-y-auto overscroll-contain p-5 sm:p-6">
         <div className="flex items-center justify-between gap-3">
           <span className="pill text-ironman-red-dark">{label}</span>
-          {one.lastDay ? <span className="text-sm font-bold">{one.lastDay === today() ? 'Only today' : `Until ${dayText(one.lastDay, false)}`}</span> : null}
+          {one.lastDay ? <span className="text-sm font-bold">{one.lastDay === today() ? 'Today only' : `Until ${dayText(one.lastDay, false)}`}</span> : null}
         </div>
         <h2 className="text-2xl font-bold" translate="no">
           {title}

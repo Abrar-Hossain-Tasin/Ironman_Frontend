@@ -69,7 +69,7 @@ export function ClaimCard({ issue, onChanged }: { issue: IssueResponse; onChange
           {office.pieces.map(({ note, lost, people: hands }, index) => (
             <div key={note.id} className={index ? 'border-t border-soft-line pt-2' : undefined}>
               <p>
-                {note.marks.length || note.notes.length ? `Seen before the work: ${[...note.marks.map((mark) => markNames[mark].toLowerCase()), ...note.notes.map((text) => `“${text}”`)].join(', ')}.` : 'Nothing was written down before the work.'}
+                {note.marks.length || note.notes.length ? `Recorded before the work: ${[...note.marks.map((mark) => markNames[mark].toLowerCase()), ...note.notes.map((text) => `“${text}”`)].join(', ')}.` : 'Nothing was written down before the work.'}
                 {note.photos.length ? '' : ' No photo from before.'}
                 {lost ? ' It is lost.' : ''}
               </p>
@@ -138,11 +138,11 @@ export function ClaimCard({ issue, onChanged }: { issue: IssueResponse; onChange
 }
 
 const openings: Record<ClaimSolution, string> = {
-  repair: 'We are sorry. We repair the piece, and it costs you nothing.',
-  replacement: 'We are sorry. We buy the same piece new for you.',
-  exchange: 'We are sorry. We bring you your own piece and take the other one back. The price of the work comes off your next order.',
-  money: 'We are sorry. We pay for the piece, and the work on it costs you nothing.',
-  nothing: 'We have looked at the photos from before the work.'
+  repair: 'We are sorry. We will repair the item at no cost to you.',
+  replacement: 'We are sorry. We will replace the item with a new one of the same kind.',
+  exchange: 'We are sorry. We will bring you your own item and collect the other one. The price of the work will be deducted from your next order.',
+  money: 'We are sorry. We will compensate you for the item, and you will not be charged for the work on it.',
+  nothing: 'We have reviewed the photos taken before the work.'
 }
 
 function AnswerDialog({ issue, decides, onDone, onClose }: { issue: IssueResponse; decides: boolean; onDone: () => void; onClose: () => void }) {
@@ -178,7 +178,7 @@ function AnswerDialog({ issue, decides, onDone, onClose }: { issue: IssueRespons
       <Field label="What the customer reads">
         <textarea className={inputStyle} rows={5} required maxLength={1000} value={answer} onChange={(event) => setAnswer(event.target.value)} />
       </Field>
-      {decides ? <p className="text-sm font-bold">A decision stays as it is. {solution === 'money' ? 'The accounts admin gets a message and pays it within 5 working days.' : ''}</p> : null}
+      {decides ? <p className="text-sm font-bold">A decision cannot be changed. {solution === 'money' ? 'The accounts admin gets a message and pays it within 5 working days.' : ''}</p> : null}
     </Dialog>
   )
 }
@@ -198,7 +198,7 @@ function WithdrawDialog({ issue, onDone, onClose }: { issue: IssueResponse; onDo
   return (
     <Dialog title="Take the answer back?" save={busy ? 'Saving…' : 'Take it back'} busy={busy || !reason.trim()} onSubmit={save} onClose={onClose}>
       <p>Nothing was paid yet, so the {formatBdt(issue.amount ?? 0)} are not sent.</p>
-      <ReasonField label="Reason, the customer reads it" value={reason} onChange={setReason} often={['We have found it, and it comes back to you']} />
+      <ReasonField label="Reason (visible to the customer)" value={reason} onChange={setReason} often={['We have found the item and will return it to you']} />
     </Dialog>
   )
 }

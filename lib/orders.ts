@@ -7,8 +7,8 @@ export type Tone = 'gray' | 'navy' | 'blue' | 'cyan' | 'purple' | 'orange' | 'ye
 /** The steps of an order in their order, with the words that everybody reads. */
 export const orderStatuses: Record<OrderStatus, { label: string; tone: Tone }> = {
   booked: { label: 'Booked', tone: 'gray' },
-  pickup_planned: { label: 'Pickup planned', tone: 'navy' },
-  on_the_way_to_pickup: { label: 'On the way to collect', tone: 'blue' },
+  pickup_planned: { label: 'Pickup scheduled', tone: 'navy' },
+  on_the_way_to_pickup: { label: 'On the way for pickup', tone: 'blue' },
   picked_up: { label: 'Picked up', tone: 'blue' },
   in_shop: { label: 'In the shop', tone: 'cyan' },
   sorted: { label: 'Sorted', tone: 'cyan' },
@@ -16,8 +16,8 @@ export const orderStatuses: Record<OrderStatus, { label: string; tone: Tone }> =
   ironing: { label: 'Ironing', tone: 'orange' },
   final_check: { label: 'Final check', tone: 'orange' },
   ready: { label: 'Ready', tone: 'green' },
-  delivery_planned: { label: 'Return planned', tone: 'green' },
-  out_for_delivery: { label: 'On the way back', tone: 'yellow' },
+  delivery_planned: { label: 'Return scheduled', tone: 'green' },
+  out_for_delivery: { label: 'Out for delivery', tone: 'yellow' },
   delivered: { label: 'Delivered', tone: 'green' },
   closed: { label: 'Closed', tone: 'green' },
   cancelled: { label: 'Cancelled', tone: 'red' }
@@ -43,8 +43,8 @@ export const stopNames: Record<StopKind, string> = { pickup: 'Pickup', delivery:
 export const doorVerbs: Record<StopKind, string> = { pickup: 'Collect', delivery: 'Bring back' }
 
 export const stopStates: Record<StopState, { label: string; tone: Tone }> = {
-  open: { label: 'Nobody has it', tone: 'red' },
-  planned: { label: 'Planned', tone: 'navy' },
+  open: { label: 'Unassigned', tone: 'red' },
+  planned: { label: 'Scheduled', tone: 'navy' },
   on_the_way: { label: 'On the way', tone: 'blue' },
   arrived: { label: 'At the door', tone: 'yellow' },
   done: { label: 'Done', tone: 'green' },

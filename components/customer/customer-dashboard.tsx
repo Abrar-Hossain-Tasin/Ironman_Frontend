@@ -36,7 +36,7 @@ export function CustomerDashboard() {
       <section className="card mx-auto grid max-w-lg justify-items-center p-8 text-center">
         <HeroDrawing drawing="iron" className="w-48" />
         <h2 className="mt-6 text-xl font-bold">You have no orders yet.</h2>
-        <p className="mb-6 mt-2 text-muted">Tell us when we may come. We collect the clothes at your door and bring them back clean.</p>
+        <p className="mb-6 mt-2 text-muted">Choose a convenient time. We collect your clothes at your door and return them clean.</p>
         {book}
       </section>
     )
@@ -55,21 +55,21 @@ export function CustomerDashboard() {
         ) : null}
         <div className="space-y-5 lg:col-start-2 lg:row-span-2 lg:row-start-1">
           <div className="grid grid-cols-2 gap-4">
-            <MetricCard label="On the way or with us" value={String(active.found?.totalElements ?? '–')} icon="PackageCheck" />
+            <MetricCard label="Active orders" value={String(active.found?.totalElements ?? '–')} icon="PackageCheck" />
             <MetricCard label="Delivered" value={String(back.found?.totalElements ?? '–')} icon="CircleCheck" />
           </div>
           <div className="grid gap-4">
             {book}
             {last ? (
               <Link href={`/customer/orders/new?reorder=${last.id}`} className={`${plainButton} min-h-14 text-base`}>
-                The same as last time
+                Repeat last order
               </Link>
             ) : null}
           </div>
         </div>
         {others.length ? (
           <section className="lg:col-start-1">
-            <h2 className="heading mb-3">{cards.length ? 'Other orders' : 'Last orders'}</h2>
+            <h2 className="heading mb-3">{cards.length ? 'Other orders' : 'Previous orders'}</h2>
             <OrderTable orders={others} />
           </section>
         ) : null}

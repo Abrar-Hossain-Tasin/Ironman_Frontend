@@ -17,7 +17,7 @@ import { cn, formatBdt } from '@/lib/utils'
 import type { MoneyDayResponse } from '@/types/money'
 
 const card = 'card p-5 sm:p-6'
-const dueNames = { brought: 'Brought back, not paid', later: 'May pay later', in_work: 'Clothes still with us' }
+const dueNames = { brought: 'Brought back, not paid', later: 'May pay later', in_work: 'Clothes still in our care' }
 
 /** The day on one screen: taken in, spent, what is left, and where every taka is. Red comes first. */
 export function MoneyDay() {
@@ -52,16 +52,16 @@ export function MoneyDay() {
         <button type="button" className={plainButton} disabled={day >= today()} onClick={() => setDay(addDays(day, 1))}>
           Day after
         </button>
-        <Badge label={money.closed ? 'Closed and checked' : 'Not checked yet'} tone={money.closed ? 'green' : 'yellow'} />
+        <Badge label={money.closed ? 'Closed and verified' : 'Not verified yet'} tone={money.closed ? 'green' : 'yellow'} />
       </div>
-      {error ? <p className="note-bad font-bold">No internet. These figures are not new.</p> : null}
+      {error ? <p className="note-bad font-bold">You are offline. These figures may be out of date.</p> : null}
 
       {red.length ? (
         <section aria-label="Differences">
           <ul className="space-y-3">
             {red.map((envelope) => (
               <EnvelopeCard key={envelope.id} envelope={envelope} title={envelope.man}>
-                {envelope.answer ? null : <p className="mt-1 text-sm text-muted">{envelope.man} has not written anything about it yet.</p>}
+                {envelope.answer ? null : <p className="mt-1 text-sm text-muted">{envelope.man} has not added an explanation yet.</p>}
                 <AskAboutEnvelope envelope={envelope} />
               </EnvelopeCard>
             ))}
@@ -80,19 +80,19 @@ export function MoneyDay() {
       ) : null}
 
       <div className="grid gap-5 lg:grid-cols-2">
-        <section className={card} aria-label="The day">
+        <section className={card} aria-label="Daily summary">
           <dl className="space-y-1">
-            <Line label="Cash taken in" amount={money.cash} />
-            <Line label="bKash taken in" amount={money.bkash} />
-            {money.notChecked > 0 ? <p className="text-sm text-warn">{formatBdt(money.notChecked)} of the bKash is not checked yet.</p> : null}
-            <Line label="Given back to customers" amount={-money.refunds} />
-            <Line label="Spent" amount={-money.spent} />
+            <Line label="Cash received" amount={money.cash} />
+            <Line label="bKash received" amount={money.bkash} />
+            {money.notChecked > 0 ? <p className="text-sm text-warn">{formatBdt(money.notChecked)} of the bKash amount has not been verified yet.</p> : null}
+            <Line label="Refunded to customers" amount={-money.refunds} />
+            <Line label="Expenses" amount={-money.spent} />
             <div className="flex justify-between gap-3 border-t border-soft-line pt-2 text-xl font-bold">
-              <dt>Left</dt>
+              <dt>Balance</dt>
               <dd className="whitespace-nowrap">{formatBdt(money.left)}</dd>
             </div>
           </dl>
-          <p className="mt-1 text-sm text-muted">{money.wages > 0 ? `Wages of ${formatBdt(money.wages)} were paid on this day. They are not taken off here.` : 'Wages are not taken off here.'} Rent and electricity only count when they are written down. So this is not the profit.</p>
+          <p className="mt-1 text-sm text-muted">{money.wages > 0 ? `Wages of ${formatBdt(money.wages)} were paid on this day and are not deducted here.` : 'Wages are not deducted here.'} Rent and electricity only count when they are written down. So this is not the profit.</p>
           {money.expenses.length ? (
             <ul className="lines mt-3 text-sm text-muted">
               {money.expenses.map((one) => (
@@ -117,8 +117,8 @@ export function MoneyDay() {
           ))}
         </section>
 
-        <section className={card} aria-label="Where the money is">
-          <h2 className="heading">Where all money is now, from every day</h2>
+        <section className={card} aria-label="Location of the money">
+          <h2 className="heading">Where all money is now</h2>
           <Places places={money.places} men={money.men} />
           <h2 className="heading mt-6">Customers still owe {formatBdt(due)}</h2>
           <ul className="lines mt-2">

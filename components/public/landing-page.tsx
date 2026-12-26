@@ -16,17 +16,17 @@ import { formatBdt } from '@/lib/utils'
 
 // Only what the shop really does. Figures and reviews come in here when there are real ones
 const promises = [
-  { title: 'Pickup and return', text: 'at your door, at the time you choose', icon: Truck },
-  { title: 'Counted together', text: 'and you say yes to the count', icon: ListChecks },
-  { title: 'The price first', text: 'you see it before you book', icon: Tag },
-  { title: 'Lost or ruined?', text: 'We pay for it. The amount stands at the booking', icon: ShieldCheck }
+  { title: 'Pickup and return', text: 'At your door, at a time that suits you', icon: Truck },
+  { title: 'Verified count', text: 'Items are counted with you and confirmed by you', icon: ListChecks },
+  { title: 'Transparent pricing', text: 'You see the full price before you book', icon: Tag },
+  { title: 'Item protection', text: 'We compensate for loss or damage, up to the limit shown when you book', icon: ShieldCheck }
 ]
 
 const steps = [
-  { title: 'You book', text: 'Choose the clothes, the work and a time.' },
-  { title: 'We collect', text: 'In the shop every piece gets a number of its own, so nothing is exchanged.' },
-  { title: 'We wash and iron', text: 'If a stain is risky, we ask you first.' },
-  { title: 'We bring them back', text: 'You pay when the clothes are back, in cash or with bKash.' }
+  { title: 'Book online', text: 'Select your items, the services you need and a convenient time.' },
+  { title: 'We collect', text: 'Every item is tagged with its own number at our shop, so nothing gets mixed up.' },
+  { title: 'We clean and press', text: 'If treating a stain carries any risk, we ask for your approval first.' },
+  { title: 'We deliver', text: 'Pay in cash or by bKash when your clothes are returned.' }
 ]
 
 /** @param given null: the server of the website got no answer in time, so the browser asks again */
@@ -77,9 +77,9 @@ function Services({ data }: { data: LandingData }) {
   return (
     <section className="container-page pt-16 sm:pt-20">
       <div className="mb-5 flex flex-wrap items-center justify-between gap-x-6">
-        <h2 className="text-3xl font-bold">What we do</h2>
+        <h2 className="text-3xl font-bold">Our services</h2>
         <Link href="/pricing" className="btn-text text-base">
-          All prices
+          View all prices
           <ArrowRight className="h-5 w-5" aria-hidden />
         </Link>
       </div>
@@ -133,7 +133,7 @@ function Steps({ areas }: { areas: LandingData['areas'] }) {
                 <MapPin className="h-5 w-5" aria-hidden />
               </span>
               <div>
-                <h3 className="font-bold">We come to</h3>
+                <h3 className="font-bold">Areas we serve</h3>
                 {townsOf(areas.map((area) => nameIn(area, language))).map((town) => (
                   <p key={town} className="text-muted" translate="no">
                     {town}

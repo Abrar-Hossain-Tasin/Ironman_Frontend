@@ -52,7 +52,7 @@ export function SiteHeader() {
             {user ? (
               <Link href={homeOf(user)} className={`${mainButton} whitespace-nowrap px-4 sm:px-5`}>
                 <UserRound className="hidden h-4 w-4 sm:block" aria-hidden />
-                My page
+                My dashboard
               </Link>
             ) : (
               <>

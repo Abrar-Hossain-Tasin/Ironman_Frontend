@@ -46,12 +46,12 @@ export function ReportPanel({ order, forOffice = false }: ReportPanelProps) {
   const put = (issue: IssueResponse) => setIssues((now) => [issue, ...(now ?? []).filter((one) => one.id !== issue.id)])
 
   return (
-    <section className="card p-5 sm:p-6" aria-label="Something is wrong">
-      <h2 className="heading">Something is wrong?</h2>
+    <section className="card p-5 sm:p-6" aria-label="There is a problem">
+      <h2 className="heading">Is there a problem?</h2>
       {until ? (
         isOver && !forOffice ? (
           <p className="mt-1">
-            The {numbers?.claimHours ?? 48} hours for a report here are over.{' '}
+            The {numbers?.claimHours ?? 48} hours for reporting a problem here have passed.{' '}
             {numbers?.shopPhone ? (
               <>
                 Please call us:{' '}
@@ -66,11 +66,11 @@ export function ReportPanel({ order, forOffice = false }: ReportPanelProps) {
         ) : (
           <>
             <p className="mt-1">
-              {forOffice ? 'Write it down for a customer who calls.' : `Damaged, missing or not yours: tell us until ${momentText(until)}.`} The answer comes in writing within 48 hours.
+              {forOffice ? 'Record the problem for a customer who calls.' : `If an item is damaged, missing or not yours, please tell us by ${momentText(until)}.`} A written answer follows within 48 hours.
             </p>
             {open ? null : (
               <button type="button" className={`${plainButton} mt-3`} onClick={() => setOpen(true)}>
-                Report something
+                Report a problem
               </button>
             )}
           </>
@@ -101,30 +101,30 @@ function ReportForm({ order, onSaved, onClose }: { order: OrderResponse; onSaved
   function save(event: FormEvent) {
     event.preventDefault()
     void run(async () => {
-      if (isAboutPiece && !itemId) throw new Error('Which piece is it? Please choose it.')
+      if (isAboutPiece && !itemId) throw new Error('Please select the item concerned.')
       onSaved(
         await apiFetch<IssueResponse>(`/orders/${order.id}/issues`, {
           method: 'POST',
           body: { type, description: description.trim(), itemId: isAboutPiece ? itemId : null, ...(isAboutPiece ? worthOf(worth) : null) }
         })
       )
-    }, 'We have it. You can add photos now')
+    }, 'Your report has been received. You can now add photos')
   }
 
   return (
     <form onSubmit={save} className="well mt-4 space-y-4 p-4">
-      <Choice label="What is it?" options={types} chosen={[type]} onChoose={setType} />
-      {isAboutPiece ? <Choice label="Which piece?" options={order.items.map((item) => [item.id, `${item.clothingTypeName}, ${item.serviceCategoryName}`])} chosen={[itemId]} onChoose={setItemId} /> : null}
+      <Choice label="What is the problem?" options={types} chosen={[type]} onChoose={setType} />
+      {isAboutPiece ? <Choice label="Which item?" options={order.items.map((item) => [item.id, `${item.clothingTypeName}, ${item.serviceCategoryName}`])} chosen={[itemId]} onChoose={setItemId} /> : null}
       <Field label="What happened?">
         <textarea className={inputStyle} rows={3} required maxLength={1000} value={description} onChange={(event) => setDescription(event.target.value)} />
       </Field>
       {isAboutPiece ? (
         <div>
           <WorthFields worth={worth} onChange={setWorth} />
-          <p className="mt-1 text-sm text-muted">If you do not know it exactly, write what you think. You can also tell us later: we need it only if we have to pay for the piece.</p>
+          <p className="mt-1 text-sm text-muted">An estimate is fine. You can also provide this later; we need it only if we have to compensate you for the item.</p>
         </div>
       ) : null}
-      <p className="text-sm font-bold">After “Send” you can add photos.</p>
+      <p className="text-sm font-bold">You can add photos after sending the report.</p>
       <div className="flex flex-wrap gap-3">
         <button type="submit" className={mainButton} disabled={busy || !description.trim()}>
           {busy ? 'Sending…' : 'Send'}
@@ -151,10 +151,10 @@ function Report({ issue, onChanged }: { issue: IssueResponse; onChanged: (issue:
   return (
     <article className={isOpen ? 'note-warn' : 'well px-4 py-3'}>
       <p className="font-bold">
-        {issue.reportedBy ? issueNames[issue.type] : 'We could not find it'}
+        {issue.reportedBy ? issueNames[issue.type] : 'We could not find this item'}
         {issue.piece ? `: ${issue.piece}` : ''}
       </p>
-      <p>{issue.reportedBy ? `“${issue.description}”` : 'We looked for 48 hours. It counts as lost, the work on it costs nothing, and we pay for the piece.'}</p>
+      <p>{issue.reportedBy ? `“${issue.description}”` : 'We searched for 48 hours and now consider this item lost. You will not be charged for the work on it, and we will compensate you for the item.'}</p>
       <p className="text-sm">{momentText(issue.createdAt)}</p>
       {issue.photos.length ? (
         <div className="mt-2">
@@ -169,7 +169,7 @@ function Report({ issue, onChanged }: { issue: IssueResponse; onChanged: (issue:
       ) : null}
       {mayBePaid && issue.customerPrice === null ? (
         <form onSubmit={saveWorth} className="mt-3 space-y-3 border-t border-soft-line pt-3">
-          <p className="font-bold">We need this from you to answer. If you do not know it exactly, write what you think:</p>
+          <p className="font-bold">We need this information to answer you. An estimate is fine:</p>
           <WorthFields worth={worth} onChange={setWorth} required />
           <button type="submit" className={mainButton} disabled={busy || !worthOf(worth)}>
             Save
@@ -178,7 +178,7 @@ function Report({ issue, onChanged }: { issue: IssueResponse; onChanged: (issue:
       ) : null}
       {isOpen ? (
         <>
-          <p className="mt-2 font-bold">Our answer comes by {momentText(issue.answerDueAt)}.</p>
+          <p className="mt-2 font-bold">We will answer by {momentText(issue.answerDueAt)}.</p>
           <div className="mt-2">
             <AddPhoto issue={issue} onAdded={onChanged} />
           </div>
@@ -191,9 +191,9 @@ function Report({ issue, onChanged }: { issue: IssueResponse; onChanged: (issue:
           </p>
           <p>{issue.answer}</p>
           {issue.answeredAt ? <p className="text-sm">{momentText(issue.answeredAt)}</p> : null}
-          {issue.amount && !issue.withdrawn ? <p className="mt-1 text-sm font-bold">{issue.work ? `${formatBdt(issue.amount)} for the piece and ${formatBdt(issue.work)} for the work, together ${formatBdt(issue.amount + issue.work)}. ` : ''}{(issue.paid ?? 0) >= issue.amount ? 'The money is sent.' : 'The money comes within 5 working days, with bKash or in cash.'}</p> : null}
-          {issue.withdrawn ? <p className="mt-1 font-bold">This does not count any more: {issue.withdrawn}</p> : null}
-          <p className="mt-1 text-sm">You do not agree? Please call us, or answer us with a new report as long as it is possible.</p>
+          {issue.amount && !issue.withdrawn ? <p className="mt-1 text-sm font-bold">{issue.work ? `${formatBdt(issue.amount)} for the item and ${formatBdt(issue.work)} for the work, ${formatBdt(issue.amount + issue.work)} in total. ` : ''}{(issue.paid ?? 0) >= issue.amount ? 'The money has been sent.' : 'You will receive the money within 5 working days, by bKash or in cash.'}</p> : null}
+          {issue.withdrawn ? <p className="mt-1 font-bold">This answer has been withdrawn: {issue.withdrawn}</p> : null}
+          <p className="mt-1 text-sm">If you do not agree, please call us, or send a new report while the reporting period is open.</p>
         </div>
       )}
     </article>

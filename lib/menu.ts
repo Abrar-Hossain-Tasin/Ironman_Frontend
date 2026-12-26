@@ -50,7 +50,7 @@ const officeMenu: MenuItem[] = [
   { href: '/admin/reports', label: 'Reports', icon: 'ChartColumn', right: 'REPORTS', section: 'Money' },
 
   { href: '/admin/staff', label: 'Staff', icon: 'UserRoundCog', right: 'STAFF_ACCOUNTS', section: 'Accounts' },
-  { href: '/admin/history', label: 'Who changed what', icon: 'History', right: 'HISTORY', section: 'Accounts' },
+  { href: '/admin/history', label: 'Change history', icon: 'History', right: 'HISTORY', section: 'Accounts' },
   { ...account, section: 'Accounts' }
 ]
 

@@ -41,7 +41,7 @@ export function CodeField({ value, onChange, testCode, onSendAgain }: CodeFieldP
       </Field>
       {testCode ? (
         <p className="note-warn mt-2 text-sm">
-          Test system, nothing was sent. The code is <strong>{testCode}</strong>.
+          This is a test system, so no message was sent. Your code is <strong>{testCode}</strong>.
         </p>
       ) : null}
       {onSendAgain ? (
@@ -51,7 +51,7 @@ export function CodeField({ value, onChange, testCode, onSendAgain }: CodeFieldP
           onClick={() => void onSendAgain().then(() => setWait(WAIT_SECONDS))}
           className="btn-text mt-1"
         >
-          {wait > 0 ? `No code? Send again in ${wait} s` : 'Send a new code'}
+          {wait > 0 ? `Resend the code in ${wait} s` : 'Send a new code'}
         </button>
       ) : null}
     </div>

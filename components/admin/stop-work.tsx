@@ -19,7 +19,7 @@ export function StopWork({ order, onChanged }: { order: OrderResponse; onChanged
     void run(async () => {
       onChanged(await apiFetch<OrderResponse>(`/admin/orders/${order.id}/stop`, { method: 'POST', body: { text: reason.trim() } }))
       setOpen(false)
-    }, 'The shop knows it now')
+    }, 'The shop has been informed')
   }
 
   return (
@@ -30,7 +30,7 @@ export function StopWork({ order, onChanged }: { order: OrderResponse; onChanged
       {open ? (
         <Dialog title={`Stop ${order.orderNumber}?`} save={busy ? 'Stopping…' : 'Stop the work'} busy={busy || !reason.trim()} onSubmit={stop} onClose={() => setOpen(false)}>
           <p>
-            The shop does nothing more and counts what is finished. The customer pays for the finished work and for the pickup and the return. It is cancelled only after their yes to the cost. As long as they think about it, the order stays on the list of problems.
+            The shop stops work and checks how much is complete. The customer pays for the completed work and for pickup and return. The order is cancelled only after the customer approves the cost. Until then it stays on the list of problems.
           </p>
           <ReasonField value={reason} onChange={setReason} often={['The customer called and cancels', 'Needs the clothes today']} label="Reason" />
         </Dialog>

@@ -29,7 +29,7 @@ export function PieceNotes({ order, forOffice = false, onChanged }: PieceNotesPr
   if (notes.length === 0 && !canSplit) return null
 
   function answer(note: PieceNote, yes: boolean) {
-    void run(async () => onChanged?.(await apiFetch<OrderResponse>(`/orders/${order.id}/questions/${note.question?.id}/answer`, { method: 'POST', body: { yes } })), forOffice ? 'Saved. The shop knows it now' : 'Thank you. The shop knows it now')
+    void run(async () => onChanged?.(await apiFetch<OrderResponse>(`/orders/${order.id}/questions/${note.question?.id}/answer`, { method: 'POST', body: { yes } })), forOffice ? 'Saved. The shop knows it now' : 'Thank you. The shop has been informed')
   }
 
   return (
@@ -40,12 +40,12 @@ export function PieceNotes({ order, forOffice = false, onChanged }: PieceNotesPr
             <p>
               <strong>{note.clothing}</strong>, {note.service}
               {forOffice && note.tag ? `, tag ${note.tag}` : ''}
-              {note.later ? <strong className="text-warn">. Comes later, without a charge</strong> : ''}
+              {note.later ? <strong className="text-warn">. Will be returned later at no extra charge</strong> : ''}
             </p>
             {note.marks.length || note.notes.length ? (
-              <p className="mt-1">Seen before the work: {[...note.marks.filter((mark) => mark !== 'other').map((mark) => markNames[mark].toLowerCase()), ...note.notes.map((text) => `“${text}”`)].join(', ')}</p>
+              <p className="mt-1">Recorded before the work: {[...note.marks.filter((mark) => mark !== 'other').map((mark) => markNames[mark].toLowerCase()), ...note.notes.map((text) => `“${text}”`)].join(', ')}</p>
             ) : null}
-            {note.care === 'low_heat' || note.care === 'no_iron' ? <p className="mt-1">{note.care === 'no_iron' ? 'We do not iron it.' : 'We iron it with low heat.'}</p> : null}
+            {note.care === 'low_heat' || note.care === 'no_iron' ? <p className="mt-1">{note.care === 'no_iron' ? 'We will not iron this item.' : 'We will iron this item on low heat.'}</p> : null}
             {note.foundInWork.map((text) => (
               <p key={text} className="mt-1 font-bold text-ironman-red-dark">
                 Found during the work: {text}.
@@ -58,24 +58,24 @@ export function PieceNotes({ order, forOffice = false, onChanged }: PieceNotesPr
               </p>
             ))}
             {note.toTell ? <TellFinding note={note} phone={order.customer.phone} onTold={onChanged} /> : null}
-            {note.refused && !isCancelled ? <p className="mt-1 font-bold">We cannot do this piece: {note.refused}. It comes back untouched and costs nothing.</p> : null}
+            {note.refused && !isCancelled ? <p className="mt-1 font-bold">We are unable to treat this item: {note.refused}. It will be returned untouched at no charge.</p> : null}
             {note.question ? (
               <div className="mt-2">
                 <p className="text-base font-bold">{note.question.question}</p>
                 {note.question.answer ? (
                   <p>
-                    {note.question.answer === 'yes' ? 'Yes, we try it.' : note.question.answer === 'no' ? 'No. We clean it gently, and the stain stays.' : 'There was no answer, so we clean it gently. The stain can stay.'}
+                    {note.question.answer === 'yes' ? 'Yes, we will try to remove it.' : note.question.answer === 'no' ? 'No. We will clean the item gently and leave the stain.' : 'We received no answer, so we are cleaning the item gently. The stain may remain.'}
                     {note.question.answeredAt ? ` ${momentText(note.question.answeredAt)}` : ''}
                   </p>
                 ) : (
                   <>
                     <p className="mt-1">
-                      {forOffice ? `The customer was asked. For an answer on the phone, call ${localPhone(order.customer.phone)}.` : 'This piece waits for you, the others go on.'} Without an answer until {deadlineText(note.question.dueAt)} we clean it gently, and the stain can stay.
+                      {forOffice ? `The customer was asked. For an answer on the phone, call ${localPhone(order.customer.phone)}.` : 'This item is waiting for your answer. Work on the others continues.'} If there is no answer by {deadlineText(note.question.dueAt)}, we will clean it gently and the stain may remain.
                     </p>
                     {onChanged ? (
                       <div className="mt-3 flex flex-wrap gap-3">
                         <button type="button" className={mainButton} disabled={busy} aria-label={`Yes: ${note.clothing}`} onClick={() => answer(note, true)}>
-                          Yes, try it
+                          Yes, please try
                         </button>
                         <button type="button" className={plainButton} disabled={busy} aria-label={`No: ${note.clothing}`} onClick={() => answer(note, false)}>
                           No, clean it gently
@@ -96,9 +96,9 @@ export function PieceNotes({ order, forOffice = false, onChanged }: PieceNotesPr
       </ul>
       {canSplit ? (
         <div className="well px-4 py-3 text-sm">
-          <p>{forOffice ? 'Some pieces are finished, and others hold the order up.' : 'Some of your pieces take longer.'} The finished ones can come at the planned time, and the others follow. The second trip is free, and at the door you pay only for what comes.</p>
-          <button type="button" className={`${plainButton} mt-3`} disabled={busy} onClick={() => void run(async () => onChanged(await apiFetch<OrderResponse>(`/orders/${order.id}/rest-later`, { method: 'POST' })), 'The finished pieces come first')}>
-            Bring the finished pieces first
+          <p>{forOffice ? 'Some items are finished, and others are delaying the order.' : 'Some of your items need more time.'} The finished items can be returned at the scheduled time, and the rest will follow. The second visit is free, and only the returned items are paid for at the door.</p>
+          <button type="button" className={`${plainButton} mt-3`} disabled={busy} onClick={() => void run(async () => onChanged(await apiFetch<OrderResponse>(`/orders/${order.id}/rest-later`, { method: 'POST' })), 'The finished items will be returned first')}>
+            Return the finished items first
           </button>
         </div>
       ) : null}

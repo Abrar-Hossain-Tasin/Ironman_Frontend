@@ -90,7 +90,7 @@ export function DoorHandover({ door, onReload, onDone, onBack }: DoorHandoverPro
               <strong>{formatBdt(rest)}</strong> later, the owner allows it
             </li>
           ) : null}
-          {due === 0 ? <li>Everything is paid already</li> : null}
+          {due === 0 ? <li>Already paid in full</li> : null}
           <li>
             The parcel with <strong>{pieces(door.pieces)}</strong> goes to <strong>{draft.receivedBy}</strong>
           </li>
@@ -110,7 +110,7 @@ export function DoorHandover({ door, onReload, onDone, onBack }: DoorHandoverPro
       <div>
         <h2 className="text-lg">{due > 0 ? `${stop.place?.contactName} pays` : 'Nothing to pay'}</h2>
         <p className="text-5xl font-bold">{due > 0 ? formatBdt(due) : 'Paid'}</p>
-        {due > 0 && door.paid > 0 ? <p className="mt-1 text-lg">{formatBdt(door.paid)} are paid already.</p> : null}
+        {due > 0 && door.paid > 0 ? <p className="mt-1 text-lg">{formatBdt(door.paid)} has already been paid.</p> : null}
         <p className="mt-1 text-lg">
           {pieces(door.pieces)}, {door.orderNumber}
         </p>
@@ -195,7 +195,7 @@ function AskOwner({ door, asked, onAsked, onLater }: { door: DoorStop; asked: bo
           void run(async () => {
             await apiFetch(`/orders/${door.orderId}/pay-later-question`, { method: 'POST', body: { text: question.trim() } })
             onAsked()
-          }, 'The owner has the question now')
+          }, 'The owner has been asked')
         }
       >
         {busy ? 'Sending…' : 'Ask the owner'}

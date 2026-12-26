@@ -53,14 +53,14 @@ export function AdminExpenses() {
           </Field>
         </div>
         <button type="button" className={mainButton} onClick={() => setAdding(true)}>
-          Write down an expense
+          Record an expense
         </button>
       </div>
       {error ? <p className="note-bad font-bold">{error}</p> : null}
       {!expenses && !error ? <TableSkeleton rows={4} /> : null}
       {expenses ? (
         <p className="mt-4 text-ironman-navy">
-          Together <strong>{formatBdt(counted.reduce((all, one) => all + one.amount, 0))}</strong>
+          Total <strong>{formatBdt(counted.reduce((all, one) => all + one.amount, 0))}</strong>
           <span className="text-sm text-muted">{byKind.length ? `: ${byKind.map((one) => `${one.name} ${formatBdt(one.sum)}`).join(', ')}` : ''}</span>
         </p>
       ) : null}
@@ -79,12 +79,12 @@ export function AdminExpenses() {
             </div>
             {!one.struck && one.kind !== 'shortage' ? (
               <button type="button" className={plainButton} aria-label={`Strike out: ${one.description}, ${formatBdt(one.amount)}`} onClick={() => setWrong(one)}>
-                It is wrong
+                Incorrect entry
               </button>
             ) : null}
           </li>
         ))}
-        {expenses?.length === 0 ? <li className="py-3">Nothing on these days.</li> : null}
+        {expenses?.length === 0 ? <li className="py-3">No entries for these dates.</li> : null}
       </ul>
       {adding ? <NewExpense onDone={() => (setAdding(false), void load())} onClose={() => setAdding(false)} /> : null}
       {wrong ? <StrikeOut expense={wrong} onDone={() => (setWrong(null), void load())} onClose={() => setWrong(null)} /> : null}
@@ -115,8 +115,8 @@ function NewExpense({ onDone, onClose }: { onDone: () => void; onClose: () => vo
   }
 
   return (
-    <Dialog title="Write down an expense" save={busy ? 'Saving…' : 'Save'} busy={busy} onSubmit={save} onClose={onClose}>
-      <Field label="What kind">
+    <Dialog title="Record an expense" save={busy ? 'Saving…' : 'Save'} busy={busy} onSubmit={save} onClose={onClose}>
+      <Field label="Category">
         <select className={inputStyle} value={kind} onChange={(event) => setKind(event.target.value as ExpenseKind)}>
           {kinds.map((one) => (
             <option key={one} value={one}>
@@ -125,16 +125,16 @@ function NewExpense({ onDone, onClose }: { onDone: () => void; onClose: () => vo
           ))}
         </select>
       </Field>
-      <Field label="What for, and the number of the slip">
+      <Field label="Purpose and receipt number">
         <input className={inputStyle} required maxLength={300} value={description} onChange={(event) => setDescription(event.target.value)} />
       </Field>
       <Field label="Amount in taka">
         <input {...amountInput} min={0.01} className={inputStyle} value={amount} onChange={(event) => setAmount(event.target.value)} />
       </Field>
       <PaidFrom value={paidFrom} onChange={setPaidFrom} />
-      <Field label="Who took the money">
+      <Field label="Paid to">
         <select className={inputStyle} value={takenBy} onChange={(event) => setTakenBy(event.target.value)}>
-          <option value="">Somebody else, for example a shop</option>
+          <option value="">Someone else, for example a supplier</option>
           {staff.map((one) => (
             <option key={one.id} value={one.id}>
               {one.name}
@@ -180,8 +180,8 @@ function StrikeOut({ expense, onDone, onClose }: { expense: ExpenseResponse; onD
 
   return (
     <Dialog title={`${formatBdt(expense.amount)}: ${expense.description}`} save={busy ? 'Saving…' : 'Strike it out'} busy={busy || !reason.trim()} onSubmit={save} onClose={onClose}>
-      <p>It does not count any more, and the money is back where it was. The line stays in the list. Then write down the right one.</p>
-      <ReasonField label="What is wrong?" value={reason} onChange={setReason} often={['Wrong amount', 'Written down twice']} />
+      <p>The entry will no longer count and the money returns to where it was. It stays in the list for reference. Then add the correct entry.</p>
+      <ReasonField label="What is wrong?" value={reason} onChange={setReason} often={['Wrong amount', 'Recorded twice']} />
     </Dialog>
   )
 }

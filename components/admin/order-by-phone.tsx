@@ -59,7 +59,7 @@ export function OrderByPhone() {
           </button>
         </div>
         {caller.openIssues > 0 ? (
-          <p className="note-warn mt-3 text-sm font-bold">This customer waits for an answer to a report.</p>
+          <p className="note-warn mt-3 text-sm font-bold">This customer is waiting for an answer to a report.</p>
         ) : null}
         <OpenOrders orders={caller.orders} />
       </section>
@@ -111,7 +111,7 @@ function FindCaller({ onFound, onOpened }: { onFound: (id: string) => void; onOp
 
   return (
     <section className={`${card} max-w-3xl`}>
-      <Field label="Phone number of the caller, or the name">
+      <Field label="Caller’s phone number or name">
         <span className="relative block">
           <Phone className="pointer-events-none absolute left-4 top-1/2 h-5 w-5 -translate-y-1/2 text-muted" aria-hidden />
           <input className={`${inputStyle} min-h-14 pl-12 text-xl`} value={typed} onChange={(event) => setTyped(event.target.value)} placeholder="01712345678" autoFocus autoComplete="off" />
@@ -135,17 +135,17 @@ function FindCaller({ onFound, onOpened }: { onFound: (id: string) => void; onOp
       ) : null}
       {people && !people.length && phone ? (
         <form onSubmit={openAccount} className="mt-4 space-y-3">
-          <p className="font-bold">This number is new. What is the name?</p>
+          <p className="font-bold">This is a new number. What is the caller’s name?</p>
           <Field label="Name">
             <input className={inputStyle} value={name} maxLength={120} onChange={(event) => setName(event.target.value)} required autoFocus />
           </Field>
           <button type="submit" disabled={busy || !name.trim()} className={mainButton}>
-            Go on
+            Continue
           </button>
-          <p className="text-sm text-muted">No password is needed. Who wants to use the website or the app later signs up with this number, and finds the orders there.</p>
+          <p className="text-sm text-muted">No password is needed. The customer can sign up later with this number to use the website or app and will find these orders there.</p>
         </form>
       ) : null}
-      {people && !people.length && !phone ? <p className="mt-4">Nobody has this name. Please type the whole phone number.</p> : null}
+      {people && !people.length && !phone ? <p className="mt-4">No customer found with this name. Please enter the full phone number.</p> : null}
     </section>
   )
 }
@@ -187,7 +187,7 @@ function WhatToBook({ caller, onChoose }: { caller: CustomerDetailResponse; onCh
       <div className={last ? 'mt-5 flex flex-wrap gap-3' : undefined}>
         {last ? (
           <button type="button" onClick={() => onChoose(last)} className={mainButton}>
-            <RotateCcw className="h-5 w-5" aria-hidden /> The same again
+            <RotateCcw className="h-5 w-5" aria-hidden /> Repeat this order
           </button>
         ) : null}
         <button type="button" onClick={() => onChoose(null)} className={last ? plainButton : mainButton}>
@@ -213,7 +213,7 @@ function ReadBack({ order, caller, onNext }: { order: OrderResponse; caller: Cus
           {place ? `, ${addressText({ ...place, area: place.area })}` : ''}.
         </p>
         <p>
-          We bring them back <strong>{visitInside(order.delivery)}</strong>
+          We return the clothes <strong>{visitInside(order.delivery)}</strong>
           {placeBack && place && placeBack.addressLine1 !== place.addressLine1 ? `, ${addressText({ ...placeBack, area: placeBack.area })}` : ''}.
         </p>
         <p>
@@ -228,7 +228,7 @@ function ReadBack({ order, caller, onNext }: { order: OrderResponse; caller: Cus
           Next call
         </button>
         <Link href={`/admin/orders/${order.id}`} className={plainButton}>
-          Something is wrong, open the order
+          Correct something in the order
         </Link>
       </div>
     </section>

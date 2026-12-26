@@ -29,7 +29,7 @@ export function VerifyEmailView() {
       }
     >
       <RequireAuth>
-        {open ? <VerifyEmail /> : <p className="mt-2 text-muted">{user?.emailVerified ? 'Your email address is verified.' : 'There is no email address to verify.'}</p>}
+        {open ? <VerifyEmail /> : <p className="mt-2 text-muted">{user?.emailVerified ? 'Your email address has been verified.' : 'There is no email address to verify.'}</p>}
       </RequireAuth>
     </AuthShell>
   )
@@ -64,7 +64,7 @@ function VerifyEmail() {
   return (
     <>
       <p className="mt-2 text-muted">
-        With a verified address you can choose a new password by email too. Yours is <strong className="break-all text-ironman-navy">{user.email}</strong>.
+        A verified email address also lets you reset your password by email. Your address is <strong className="break-all text-ironman-navy">{user.email}</strong>.
       </p>
       {sent ? (
         <form onSubmit={submit} className="mt-6 space-y-5">
@@ -75,7 +75,7 @@ function VerifyEmail() {
         </form>
       ) : (
         <button type="button" disabled={busy} onClick={() => void sendCode()} className={`${mainButton} mt-6 w-full`}>
-          Send me a code
+          Send code
         </button>
       )}
     </>

@@ -59,15 +59,14 @@ export function AdminMessages() {
     <div className="space-y-6">
       {data.notLive.length > 0 ? (
         <p className="note-warn text-sm">
-          <strong>Not live yet: {data.notLive.map((way) => wayNames[way]).join(', ')}.</strong> These messages are only written down here. Nobody gets them, except at the bell on
-          the website.
+          <strong>Not live yet: {data.notLive.map((way) => wayNames[way]).join(', ')}.</strong> These messages are only recorded here. Recipients see them only under the bell icon on the website.
         </p>
       ) : null}
 
       {data.toDo.length > 0 ? (
-        <section className={card} aria-label="People to call">
+        <section className={card} aria-label="Customers to call">
           <h2 className="heading">Please call ({data.toDo.length})</h2>
-          <p className="text-sm text-muted">They want calls, or a message did not arrive after five tries.</p>
+          <p className="text-sm text-muted">They prefer calls, or a message could not be delivered after five attempts.</p>
           <ul className="lines mt-1">
             {data.toDo.map((message) => (
               <MessageLine key={message.id} message={message} withOrder>
@@ -80,7 +79,7 @@ export function AdminMessages() {
         </section>
       ) : null}
 
-      <section className={card} aria-label="Messages of the day">
+      <section className={card} aria-label="Today’s messages">
         <h2 className="heading">
           {dayText(day)}: {found.length === 1 ? '1 message' : `${found.length} messages`}
         </h2>
@@ -88,7 +87,7 @@ export function AdminMessages() {
           <Field label="Day">
             <input type="date" className={inputStyle} value={day} max={today()} onChange={(event) => event.target.value && setDay(event.target.value)} />
           </Field>
-          <Field label="Find a person, an order or a word">
+          <Field label="Search by person, order or keyword">
             <input
               className={inputStyle}
               value={search}

@@ -49,9 +49,9 @@ export function BookingReview(props: BookingReviewProps) {
       </div>
 
       <fieldset>
-        <legend className="heading">How do you want to pay?</legend>
+        <legend className="heading">How would you like to pay?</legend>
         <div className="mt-3 grid gap-4 sm:grid-cols-2">
-          <PayBy active={paymentMethod === 'cod'} onChoose={() => onPaymentMethod('cod')} title="Cash" text="You pay when the clean clothes are back." />
+          <PayBy active={paymentMethod === 'cod'} onChoose={() => onPaymentMethod('cod')} title="Cash" text="You pay when your clean clothes are returned." />
           <PayBy
             active={paymentMethod === 'bkash'}
             onChoose={() => onPaymentMethod('bkash')}
@@ -62,7 +62,7 @@ export function BookingReview(props: BookingReviewProps) {
       </fieldset>
 
       <div className="card space-y-5 p-5">
-        <Field label="Anything else we should know? (optional)">
+        <Field label="Special instructions (optional)">
           <textarea className={`${inputStyle} min-h-20`} maxLength={1000} value={props.specialInstructions} onChange={(event) => props.onSpecialInstructions(event.target.value)} />
         </Field>
         <Coupon coupons={props.coupons} code={props.couponCode} onCoupon={props.onCoupon} />
@@ -72,7 +72,7 @@ export function BookingReview(props: BookingReviewProps) {
       <div className="card p-5">
         <Bill services={bill.services} delivery={bill.delivery} freeDeliveryFrom={numbers.freeDeliveryFrom} discount={bill.discount} couponCode={props.couponCode} credit={bill.credit} total={bill.total} />
         <p className="mt-3 text-sm text-muted">
-          The total changes only if the delivery man counts another number of pieces at your door. You say yes to the new total first.
+          The total changes only if the count at your door differs from your booking, and only after you approve the new total.
         </p>
       </div>
       <IfItIsLost items={items} factor={numbers.lossFactor} />
@@ -84,17 +84,17 @@ export function BookingReview(props: BookingReviewProps) {
 function IfItIsLost({ items, factor }: { items: BookingReviewProps['items']; factor: number }) {
   const kinds = [...new Map(items.map((item) => [`${item.clothingTypeName}, ${item.serviceCategoryName}`, item.unitPrice]))].sort((one, two) => two[1] - one[1])
   return (
-    <div className="well p-5 text-sm text-muted" role="group" aria-label="If a piece is lost or ruined">
-      <p className="font-bold">If we lose or ruin a piece</p>
-      <p>We pay what it is worth today, at most {factor} times the price of the work, and you get that price back:</p>
+    <div className="well p-5 text-sm text-muted" role="group" aria-label="If an item is lost or damaged">
+      <p className="font-bold">If we lose or damage an item</p>
+      <p>We pay its current value, up to {factor} times the price of the work, and refund the price of that work:</p>
       <ul className="mt-1">
         {kinds.map(([name, price]) => (
           <li key={name}>
-            {name}: at most <strong>{formatBdt(price * factor)}</strong>, plus the {formatBdt(price)} back
+            {name}: up to <strong>{formatBdt(price * factor)}</strong>, plus a refund of {formatBdt(price)}
           </li>
         ))}
       </ul>
-      <p className="mt-1">Is a piece worth more than that? Then please do not send it with us. Tell us about a problem within 48 hours after the return.</p>
+      <p className="mt-1">Please do not send us items worth more than this limit. Report any problem within 48 hours of the return.</p>
     </div>
   )
 }
@@ -117,8 +117,8 @@ function VisitBlock({ title, visit, isSamePlace = false, onEdit }: VisitBlockPro
   return (
     <div className="card p-5">
       <Heading title={title} onEdit={() => onEdit(3)} />
-      <p className="font-bold">{visit.day && window ? `${dayText(visit.day.day)}, ${timeText(window)}` : 'Not chosen yet'}</p>
-      <p className="mt-1 text-sm text-muted">{isSamePlace ? 'At the same address' : visit.place ? addressText(visit.place) : 'Not chosen yet'}</p>
+      <p className="font-bold">{visit.day && window ? `${dayText(visit.day.day)}, ${timeText(window)}` : 'Not selected yet'}</p>
+      <p className="mt-1 text-sm text-muted">{isSamePlace ? 'At the same address' : visit.place ? addressText(visit.place) : 'Not selected yet'}</p>
       {isSamePlace ? null : (
         <>
           {visit.place ? <AtTheDoor place={visit.place} /> : null}
@@ -131,13 +131,13 @@ function VisitBlock({ title, visit, isSamePlace = false, onEdit }: VisitBlockPro
   )
 }
 
-const doorWords = { message: 'We send a message when we are there', call: 'We call you when we are there', no_bell: 'We do not ring the bell, we send a message' }
+const doorWords = { message: 'We will send a message when we arrive', call: 'We will call you when we arrive', no_bell: 'We will not ring the bell; we will send a message' }
 
 function AtTheDoor({ place }: { place: AddressResponse }) {
   return (
     <p className="mt-1 text-sm text-muted">
       {doorWords[place.contactWay]}
-      {place.people.length ? `. Also there for you: ${place.people.join(', ')}` : ''}
+      {place.people.length ? `. Also authorised: ${place.people.join(', ')}` : ''}
     </p>
   )
 }
@@ -168,7 +168,7 @@ function Credits({ quote, used, onUse }: { quote: QuoteResponse; used: boolean; 
         ))}
       </ul>
       {used && quote.creditLost > 0 ? (
-        <p className="mt-1 font-bold text-warn">A credit is good for one order. {formatBdt(quote.creditLost)} of it would be lost here. You can keep it for a bigger order.</p>
+        <p className="mt-1 font-bold text-warn">A credit can be used for one order only. You would lose {formatBdt(quote.creditLost)} of it here, so you may prefer to keep it for a larger order.</p>
       ) : null}
     </div>
   )
@@ -211,7 +211,7 @@ function Coupon({ coupons, code, onCoupon }: { coupons: CouponResponse[]; code: 
               <span>
                 <strong>{coupon.code}</strong>{' '}
                 {coupon.discountType === 'percent' ? `${coupon.discountValue}% off` : `${formatBdt(coupon.discountValue)} off`}
-                {coupon.minOrderAmount ? `, from ${formatBdt(coupon.minOrderAmount)} of work` : ''}
+                {coupon.minOrderAmount ? `, for orders of ${formatBdt(coupon.minOrderAmount)} or more` : ''}
                 {coupon.description ? <span className="block text-muted">{coupon.description}</span> : null}
               </span>
               <button type="button" className="btn-text" onClick={() => onCoupon(coupon.code)}>

@@ -91,7 +91,7 @@ export function MoveVisits({ order, forOffice = false, onMoved, onClose }: MoveV
   }
 
   return (
-    <Dialog title={pickupAgain || returnAgain ? 'Choose a new time' : 'Change time or address'} save={busy ? 'Saving…' : cost > 0 ? `Save, ${formatBdt(cost)} more` : 'Save'} busy={busy || !days || (!newPickup && !newReturn) || tooEarly} onSubmit={save} onClose={onClose}>
+    <Dialog title={pickupAgain || returnAgain ? 'Choose a new time' : 'Change time or address'} save={busy ? 'Saving…' : cost > 0 ? `Save (additional ${formatBdt(cost)})` : 'Save'} busy={busy || !days || (!newPickup && !newReturn) || tooEarly} onSubmit={save} onClose={onClose}>
       {error ? <p className="note-bad font-bold">{error}</p> : null}
       {!days ? <Skeleton className="h-40 w-full" /> : null}
       {days && order.canMovePickup ? (
@@ -114,18 +114,18 @@ export function MoveVisits({ order, forOffice = false, onMoved, onClose }: MoveV
             planned={returnAgain ? undefined : timeOf(order.delivery)}
             later={later}
           />
-          {tooEarly ? <p className="note-warn text-sm font-bold">The work needs time. Please choose a return from {dayText(earliestReturn)} on.</p> : null}
+          {tooEarly ? <p className="note-warn text-sm font-bold">The work needs some time. Please choose a return date from {dayText(earliestReturn)} onwards.</p> : null}
           {addresses.length > 1 ? (
-            <AddressChoice title="Bring back to another address (optional)" addresses={addresses} selectedId={returnAddressId} onSelect={(id) => setReturnAddressId(id === returnAddressId ? '' : id)} />
+            <AddressChoice title="Return to another address (optional)" addresses={addresses} selectedId={returnAddressId} onSelect={(id) => setReturnAddressId(id === returnAddressId ? '' : id)} />
           ) : null}
         </>
       ) : null}
       {forOffice ? (
-        <ReasonField value={reason} onChange={setReason} often={['The customer called', 'No delivery man at this time', 'We are late']} label="Reason, it stays in the history" />
+        <ReasonField value={reason} onChange={setReason} often={['The customer called', 'No delivery man at this time', 'We are late']} label="Reason (kept in the history)" />
       ) : null}
-      {cost > 0 ? <p className="font-bold">Nobody was home twice, so one more trip costs {formatBdt(cost)}.</p> : null}
+      {cost > 0 ? <p className="font-bold">Nobody was home on two visits, so another visit costs {formatBdt(cost)}.</p> : null}
       {pickupAgain || returnAgain ? null : (
-        <p className="text-sm text-muted">A visit can only be moved to a later time. The pickup can be changed until the delivery man is on the way.</p>
+        <p className="text-sm text-muted">Visits can only be moved to a later time. You can change the pickup until the delivery man is on the way.</p>
       )}
     </Dialog>
   )

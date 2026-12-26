@@ -3,12 +3,12 @@ import { MessagePage } from '@/components/layout/message-page'
 
 export default function NotFound() {
   return (
-    <MessagePage title="Page not found" text="There is no such page, or it has moved.">
+    <MessagePage title="Page not found" text="This page does not exist or has been moved.">
       <Link href="/" className="btn-main">
-        Back to home
+        Back to the home page
       </Link>
       <Link href="/track" className="btn-plain">
-        Where is my order?
+        Track your order
       </Link>
     </MessagePage>
   )

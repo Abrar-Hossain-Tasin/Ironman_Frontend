@@ -1,9 +1,9 @@
 {
   "common": {
     "login": "Sign in",
-    "getStarted": "Get started",
+    "getStarted": "Create account",
     "home": "Home",
     "pricing": "Prices",
-    "trackOrder": "Where is my order?"
+    "trackOrder": "Track order"
   }
 }

@@ -8,7 +8,7 @@ import { font } from '@/lib/font'
 import './globals.css'
 import 'leaflet/dist/leaflet.css'
 
-const description = 'We collect your clothes in Dhaka, wash and iron them, and bring them back to your door.'
+const description = 'Professional laundry, ironing and dry cleaning in Dhaka, with pickup and return at your door.'
 
 export const metadata: Metadata = {
   title: 'IRONMAN Laundry',

@@ -53,7 +53,7 @@ export function AdminPayments() {
       <ToCheck payments={data.toCheck} onChecked={load} />
 
       <section className="card p-5 sm:p-6" aria-label="All payments">
-        <h2 className="heading">What came in</h2>
+        <h2 className="heading">Payments received</h2>
         <div className="mt-3 grid grid-cols-[repeat(auto-fit,minmax(9rem,1fr))] gap-3 sm:grid-cols-[auto_auto_1fr]">
           <Field label="From">
             <input type="date" className={inputStyle} value={from} max={to} onChange={(event) => event.target.value && setFrom(event.target.value)} />
@@ -61,21 +61,21 @@ export function AdminPayments() {
           <Field label="Until">
             <input type="date" className={inputStyle} value={to} min={from} max={today()} onChange={(event) => event.target.value && setTo(event.target.value)} />
           </Field>
-          <Field label="Find an order, a name or a number" className="col-span-full sm:col-auto">
+          <Field label="Search by order, name or number" className="col-span-full sm:col-auto">
             <input className={inputStyle} value={search} onChange={(event) => setSearch(event.target.value)} />
           </Field>
         </div>
         <div className="mt-4 flex flex-wrap items-center justify-between gap-3">
           <p className="text-ironman-navy">
             Cash <strong>{formatBdt(sum('cash'))}</strong>, bKash <strong>{formatBdt(sum('bkash'))}</strong>
-            <span className="text-sm text-muted"> (only numbers that were found)</span>
+            <span className="text-sm text-muted"> (verified transactions only)</span>
           </p>
           <button type="button" className={plainButton} disabled={shown.length === 0} onClick={() => saveFile(asCsv(shown), `ironman-payments-${from}-${to}.csv`)}>
             <Download className="h-4 w-4" aria-hidden />
             Save as CSV
           </button>
         </div>
-        {shown.length === 0 ? <p className="mt-4 text-muted">No payments on these days.</p> : null}
+        {shown.length === 0 ? <p className="mt-4 text-muted">No payments for these dates.</p> : null}
         <ul className="lines mt-2">
           {shown.map((payment) => (
             <li key={payment.id} className="flex flex-wrap items-start justify-between gap-x-4 gap-y-1 py-3">
@@ -125,19 +125,19 @@ function ToCheck({ payments, onChecked }: { payments: PaymentResponse[]; onCheck
           await onChecked()
         }
       },
-      payment.method === 'cash' ? 'Saved' : how === 'verify' ? `${payment.transactionId} is received. ${payment.customer} knows it.` : `${payment.orderNumber} is due again`
+      payment.method === 'cash' ? 'Saved' : how === 'verify' ? `${payment.transactionId} has been received and ${payment.customer} has been notified.` : `${payment.orderNumber} is due again`
     )
   }
 
   return (
-    <section className="card p-5 sm:p-6" aria-label="Payments to check">
-      <h2 className="heading">Payments to check{payments.length ? `, ${payments.length}` : ''}</h2>
+    <section className="card p-5 sm:p-6" aria-label="Payments to verify">
+      <h2 className="heading">Payments to verify{payments.length ? `, ${payments.length}` : ''}</h2>
       {payments.length === 0 ? (
-        <p className="mt-2 text-muted">Everything is checked.</p>
+        <p className="mt-2 text-muted">All payments are verified.</p>
       ) : (
         <p className="text-sm text-muted">
           Look up each number in the list of bKash. The number and the amount have to be the same.
-          {payments.some((payment) => payment.method === 'cash') ? ' Cash stands here if a phone without internet reported it for a step that did not fit: ask the delivery man whether he has it.' : ''}
+          {payments.some((payment) => payment.method === 'cash') ? ' Cash appears here when a phone reported it while offline and the entry did not match the order. Please ask the delivery man whether he has it.' : ''}
         </p>
       )}
       <ul className="lines mt-2">
@@ -182,18 +182,18 @@ function ToCheck({ payments, onChecked }: { payments: PaymentResponse[]; onCheck
         >
           {asking.about === 'amount' ? (
             <>
-              <p className="text-sm text-muted">{formatBdt(asking.payment.amount)} were typed. The old entry stays in the list, struck out with your name.</p>
+              <p className="text-sm text-muted">{formatBdt(asking.payment.amount)} was entered. The old entry stays in the list, struck out under your name.</p>
               <Field label="Amount that bKash shows">
                 <input className={inputStyle} type="number" required min={1} step="0.01" value={amount} onChange={(event) => setAmount(event.target.value)} />
               </Field>
             </>
           ) : asking.payment.method === 'cash' ? (
             <p>
-              The {formatBdt(asking.payment.amount)} of {asking.payment.orderNumber} are struck out with your name, and they stay in the list. Nobody gets a message.
+              The {formatBdt(asking.payment.amount)} from {asking.payment.orderNumber} will be struck out under your name and stay in the list. No message is sent.
             </p>
           ) : (
             <p>
-              {formatBdt(asking.payment.amount)} of {asking.payment.orderNumber} are due again. {asking.payment.customer} gets a message, and the operations admin calls.
+              {formatBdt(asking.payment.amount)} from {asking.payment.orderNumber} will be due again. {asking.payment.customer} receives a message, and the operations admin will call.
             </p>
           )}
         </Dialog>

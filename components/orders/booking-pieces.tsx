@@ -101,7 +101,7 @@ export function BookingPieces({ clothingTypes, categories, pricing, lines, onCha
 
       {lines.length ? (
         <section>
-          <h2 className="heading mb-3">Chosen clothes</h2>
+          <h2 className="heading mb-3">Selected clothes</h2>
           <ul className="card lines px-5">
             {lines.map((line) => (
               <ChosenLine key={line.key} line={line} name={nameOf(line)} onChange={(change) => onChange(changeLine(line.key, change))} onSplit={line.quantity > 1 ? () => split(line) : undefined} />
@@ -119,7 +119,7 @@ type CounterProps = { name: string; quantity: number; onChange: (quantity: numbe
 function Counter({ name, quantity, onChange }: CounterProps) {
   return (
     <span className="flex flex-none items-center gap-1">
-      <button type="button" onClick={() => onChange(quantity - 1)} disabled={quantity === 0} aria-label={`One less: ${name}`} className="btn-plain w-12 px-0">
+      <button type="button" onClick={() => onChange(quantity - 1)} disabled={quantity === 0} aria-label={`Remove one: ${name}`} className="btn-plain w-12 px-0">
         <Minus className="h-5 w-5" aria-hidden />
       </button>
       <input
@@ -130,7 +130,7 @@ function Counter({ name, quantity, onChange }: CounterProps) {
         onChange={(event) => onChange(Math.min(MOST_PIECES, Number(latinDigits(event.target.value).replace(/\D/g, ''))))}
         className="h-11 w-12 rounded-lg bg-transparent text-center text-lg font-bold"
       />
-      <button type="button" onClick={() => onChange(quantity + 1)} disabled={quantity >= MOST_PIECES} aria-label={`One more: ${name}`} className="btn-main w-12 px-0">
+      <button type="button" onClick={() => onChange(quantity + 1)} disabled={quantity >= MOST_PIECES} aria-label={`Add one: ${name}`} className="btn-main w-12 px-0">
         <Plus className="h-5 w-5" aria-hidden />
       </button>
     </span>
@@ -172,7 +172,7 @@ function ChosenLine({ line, name, onChange, onSplit }: ChosenLineProps) {
         )}
         {onSplit ? (
           <button type="button" className="btn-text" onClick={onSplit}>
-            One of them is different
+            Add different instructions for one item
           </button>
         ) : null}
       </div>

@@ -39,7 +39,7 @@ export function MoneyBack({ order, onChanged }: { order: OrderResponse; onChange
   if (!back.refunds.length && !back.credits.length && !refundButton && !givesCredit) return null
 
   return (
-    <div className="mt-4 border-t border-soft-line pt-3" role="group" aria-label="Money back and credits">
+    <div className="mt-4 border-t border-soft-line pt-3" role="group" aria-label="Refunds and credits">
       {back.refunds.length || back.credits.length ? (
         <ul className="lines text-sm text-muted">
           {back.refunds.map((one) => (
@@ -55,7 +55,7 @@ export function MoneyBack({ order, onChanged }: { order: OrderResponse; onChange
               </div>
               {givesBack && !one.struck ? (
                 <button type="button" className={plainButton} aria-label={`Strike out the refund of ${formatBdt(one.amount)}`} onClick={() => setOpen({ what: `${formatBdt(one.amount)} given back`, path: `/admin/refunds/${one.id}/strike-out`, text: 'The amount is due to the customer again. Then write down the right one.' })}>
-                  It is wrong
+                  Incorrect entry
                 </button>
               ) : null}
             </li>
@@ -66,13 +66,13 @@ export function MoneyBack({ order, onChanged }: { order: OrderResponse; onChange
                 <p className={cn('font-bold text-ironman-navy', one.struck && 'line-through')}>{formatBdt(one.amount)} credit for the next order</p>
                 <p>
                   “{one.reason}”{one.givenBy ? `, given by ${one.givenBy}` : ''}.{' '}
-                  {one.state === 'open' ? `It is used by itself at the next booking, until ${dayText(one.expiresOn, false)}.` : one.usedOn ? `${formatBdt(one.usedAmount ?? 0)} used on ${one.usedOn}.` : ''}
+                  {one.state === 'open' ? `It is applied automatically to the next booking, until ${dayText(one.expiresOn, false)}.` : one.usedOn ? `${formatBdt(one.usedAmount ?? 0)} used on ${one.usedOn}.` : ''}
                   {one.struck ? ` Struck out: “${one.struck}”` : ''}
                 </p>
               </div>
               {givesCredit && one.state === 'open' ? (
                 <button type="button" className={plainButton} aria-label={`Strike out the credit of ${formatBdt(one.amount)}`} onClick={() => setOpen({ what: `credit of ${formatBdt(one.amount)}`, path: `/admin/credits/${one.id}/strike-out`, text: 'The customer cannot use it any more. This works only as long as it is not used.' })}>
-                  It is wrong
+                  Incorrect entry
                 </button>
               ) : one.state === 'open' ? null : (
                 <Badge label={creditStates[one.state]} tone="gray" />
@@ -135,7 +135,7 @@ function GiveCredit({ order, onDone, onClose }: { order: OrderResponse; onDone: 
       <Field label="Amount in taka">
         <input {...amountInput} min={1} className={inputStyle} value={amount} onChange={(event) => setAmount(event.target.value)} />
       </Field>
-      <ReasonField label="Reason, the customer reads it" value={reason} onChange={setReason} often={['Sorry that we were late', 'Sorry for the mistake']} />
+      <ReasonField label="Reason (visible to the customer)" value={reason} onChange={setReason} often={['Sorry that we were late', 'Sorry for the mistake']} />
     </Dialog>
   )
 }

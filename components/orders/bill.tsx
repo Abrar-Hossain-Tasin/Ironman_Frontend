@@ -19,10 +19,10 @@ export function Bill({ services, delivery, freeDeliveryFrom, extraTrips = 0, dis
       <Line label={delivery > 0 ? 'Pickup and return' : 'Pickup and return: free'} amount={delivery} />
       {delivery > 0 && freeDeliveryFrom ? (
         <p className="text-xs text-muted">
-          Free from {formatBdt(freeDeliveryFrom)} of work, that is {formatBdt(freeDeliveryFrom - services)} more.
+          Free for orders of {formatBdt(freeDeliveryFrom)} or more. Add {formatBdt(freeDeliveryFrom - services)} more to qualify.
         </p>
       ) : null}
-      {extraTrips > 0 ? <Line label="Extra trips" amount={extraTrips} /> : null}
+      {extraTrips > 0 ? <Line label="Extra visits" amount={extraTrips} /> : null}
       {discount > 0 ? <Line label={couponCode ? `Coupon ${couponCode}` : 'Discount'} amount={-discount} /> : null}
       {credit > 0 ? <Line label="Credit" amount={-credit} /> : null}
       <div className="flex justify-between gap-3 border-t border-soft-line pt-2 heading">

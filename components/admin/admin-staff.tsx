@@ -25,7 +25,7 @@ export function AdminStaff() {
   const Box = open ? boxes[open.box] : null
 
   useEffect(() => {
-    apiFetch<UserSummary[]>('/admin/staff').then(setStaff, (err) => setError(err instanceof Error ? err.message : 'Could not load staff'))
+    apiFetch<UserSummary[]>('/admin/staff').then(setStaff, (err) => setError(err instanceof Error ? err.message : 'The staff list could not be loaded.'))
   }, [])
 
   const put = (person: UserSummary) => setStaff((now) => (now?.some((one) => one.id === person.id) ? now.map((one) => (one.id === person.id ? person : one)) : [...(now ?? []), person]))
@@ -54,7 +54,7 @@ export function AdminStaff() {
               <p className="mt-2 break-words text-sm text-muted" translate="no">
                 {[localPhone(person.phone), person.email].filter(Boolean).join(', ')}
               </p>
-              {person.passwordFromOffice ? <p className="mt-1 text-sm font-bold text-warn">Still uses the password from the office</p> : null}
+              {person.passwordFromOffice ? <p className="mt-1 text-sm font-bold text-warn">Still using the password set by the office</p> : null}
               <div className="mt-auto flex flex-wrap gap-x-5 pt-2">
                 <button type="button" onClick={show('edit')} className="btn-text">
                   <Pencil className="h-4 w-4" aria-hidden />

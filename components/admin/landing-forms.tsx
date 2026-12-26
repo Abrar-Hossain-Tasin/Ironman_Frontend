@@ -65,8 +65,8 @@ export function AnnouncementForm({ news, coupons, onSaved, onClose }: FormProps 
 
   return (
     <>
-      <Dialog title={news ? 'Change the announcement' : 'New announcement'} save={busy ? 'Saving…' : 'Save'} busy={busy} onSubmit={onSubmit} onClose={onClose}>
-        <Choice label="Kind of announcement" options={kinds} chosen={[draft.kind]} onChoose={(kind) => setDraft({ ...draft, kind })} />
+      <Dialog title={news ? 'Edit announcement' : 'New announcement'} save={busy ? 'Saving…' : 'Save'} busy={busy} onSubmit={onSubmit} onClose={onClose}>
+        <Choice label="Announcement type" options={kinds} chosen={[draft.kind]} onChoose={(kind) => setDraft({ ...draft, kind })} />
         <Field label="Title in Bangla">
           <input {...field('titleBn')} required maxLength={80} lang="bn" />
         </Field>
@@ -81,12 +81,12 @@ export function AnnouncementForm({ news, coupons, onSaved, onClose }: FormProps 
             <textarea {...field('text')} rows={3} maxLength={500} />
           </Field>
         </InEnglish>
-        <PictureField label="Picture (optional)" hint="It is shown whole." pictureId={draft.pictureId} onChange={(pictureId) => setDraft({ ...draft, pictureId })} />
+        <PictureField label="Picture (optional)" hint="The full picture is shown." pictureId={draft.pictureId} onChange={(pictureId) => setDraft({ ...draft, pictureId })} />
         <Field label="Coupon (optional)">
           <select {...field('couponId')}>
             <option value="">No coupon</option>
             {/* The one that was chosen before stays, also if it cannot be used at the moment */}
-            {news?.couponId && !coupons.some((coupon) => coupon.id === news.couponId) ? <option value={news.couponId}>The coupon of before, not shown now</option> : null}
+            {news?.couponId && !coupons.some((coupon) => coupon.id === news.couponId) ? <option value={news.couponId}>Previous coupon, no longer shown</option> : null}
             {coupons.map((coupon) => (
               <option key={coupon.id} value={coupon.id} translate="no">
                 {coupon.description ? `${coupon.code} – ${coupon.description}` : coupon.code}
@@ -102,13 +102,13 @@ export function AnnouncementForm({ news, coupons, onSaved, onClose }: FormProps 
             <input {...field('lastDay')} type="date" min={draft.firstDay} />
           </Field>
         </div>
-        <Switch label="Opens by itself" on={draft.opens} onChange={(opens) => setDraft({ ...draft, opens })}>
-          {draft.opens ? 'As soon as somebody comes to the website, once for each visit.' : 'There is only a line at the top of the page.'}
+        <Switch label="Opens automatically" on={draft.opens} onChange={(opens) => setDraft({ ...draft, opens })}>
+          {draft.opens ? 'Opens when someone arrives on the website, once per visit.' : 'Shown only as a bar at the top of the page.'}
         </Switch>
         <Switch label={draft.active ? 'On' : 'Off'} on={draft.active} onChange={(active) => setDraft({ ...draft, active })} />
         <button type="button" disabled={!body.titleBn} onClick={() => setIsShown(true)} className={`${plainButton} w-full`}>
           <Eye className="h-4 w-4" aria-hidden />
-          See how it looks
+          Preview
         </button>
       </Dialog>
       {isShown ? <NewsBox news={[newsOf({ ...body, id: 'draft', changedAt: '' }, coupons)]} onClose={() => setIsShown(false)} /> : null}
@@ -146,7 +146,7 @@ export function SlideForm({ slide, onSaved, onClose }: FormProps & { slide: Offi
   }
 
   return (
-    <Dialog title={slide ? 'Change the slide' : 'New slide'} save={busy ? 'Saving…' : 'Save'} busy={busy} onSubmit={onSubmit} onClose={onClose}>
+    <Dialog title={slide ? 'Edit slide' : 'New slide'} save={busy ? 'Saving…' : 'Save'} busy={busy} onSubmit={onSubmit} onClose={onClose}>
       {body.titleBn ? (
         <div className="well p-4" aria-live="polite">
           <HeroWords slide={{ ...body, id: 'draft' }} small />
@@ -155,7 +155,7 @@ export function SlideForm({ slide, onSaved, onClose }: FormProps & { slide: Offi
       <Field label="Title in Bangla">
         <input {...field('titleBn')} required maxLength={60} lang="bn" />
       </Field>
-      <Field label="The end of the title, in red (optional)">
+      <Field label="End of the title, shown in red (optional)">
         <input {...field('titleEndBn')} maxLength={40} lang="bn" />
       </Field>
       <Field label="Text in Bangla (optional)">
@@ -165,7 +165,7 @@ export function SlideForm({ slide, onSaved, onClose }: FormProps & { slide: Offi
         <Field label="Title in English">
           <input {...field('title')} maxLength={60} />
         </Field>
-        <Field label="The end of the title, in red (optional)">
+        <Field label="End of the title, shown in red (optional)">
           <input {...field('titleEnd')} maxLength={40} />
         </Field>
         <Field label="Text in English">
@@ -183,7 +183,7 @@ export function SlideForm({ slide, onSaved, onClose }: FormProps & { slide: Offi
           ))}
         </div>
       </div>
-      <PictureField label="Or a picture of your own" hint="The edges can be cut off, so the important part belongs into the middle." pictureId={draft.pictureId} onChange={(pictureId) => setDraft({ ...draft, pictureId })} />
+      <PictureField label="Or upload your own picture" hint="The edges may be cropped, so keep the important part in the middle." pictureId={draft.pictureId} onChange={(pictureId) => setDraft({ ...draft, pictureId })} />
       <Switch label={draft.active ? 'On' : 'Off'} on={draft.active} onChange={(active) => setDraft({ ...draft, active })} />
     </Dialog>
   )
@@ -203,7 +203,7 @@ function InEnglish({ isFilled, children }: { isFilled: boolean; children: ReactN
     <details className="well px-4 py-1" open={isFilled}>
       <summary className="flex min-h-11 cursor-pointer items-center font-bold">In English (optional)</summary>
       <div className="space-y-4 pb-4">
-        <p className="text-sm text-muted">Without it, people who read English see the Bangla text.</p>
+        <p className="text-sm text-muted">If left empty, English readers will see the Bangla text.</p>
         {children}
       </div>
     </details>
@@ -248,7 +248,7 @@ function PictureField({ label, hint, pictureId, onChange }: PictureFieldProps) {
         </button>
         {pictureId ? (
           <button type="button" onClick={() => onChange(null)} className="btn-text">
-            Take it away
+            Remove picture
           </button>
         ) : null}
       </div>

@@ -53,19 +53,19 @@ export function AdminPhones() {
       } finally {
         await load()
       }
-    }, 'Settled')
+    }, 'Resolved')
   }
 
   if (!data) return error ? <p className="note-bad font-bold">{error}</p> : <TableSkeleton rows={6} />
 
   return (
     <div className="space-y-6">
-      <section className={card} aria-label="Steps that did not fit">
-        <h2 className="heading">Steps that did not fit{data.toCheck.length ? ` (${data.toCheck.length})` : ''}</h2>
+      <section className={card} aria-label="Offline entries to review">
+        <h2 className="heading">Offline entries to review{data.toCheck.length ? ` (${data.toCheck.length})` : ''}</h2>
         <p className="text-sm text-muted">
           {data.toCheck.length
-            ? 'These were done on a phone without internet. When they came here, the order had changed. Please call the delivery man, put the order right on its page, and write down what came out.'
-            : 'Everything that was done without internet has arrived and fits.'}
+            ? 'These entries were made on a phone without internet, and the order had changed by the time they arrived. Please call the delivery man, correct the order on its page and record the outcome.'
+            : 'All offline entries have arrived and match their orders.'}
         </p>
         <ul className="lines mt-2">
           {data.toCheck.map((tap) => (
@@ -82,8 +82,8 @@ export function AdminPhones() {
                 <p>
                   {tap.deliveryMan} on {momentText(tap.doneAt)}, it came here {momentText(tap.receivedAt)}
                 </p>
-                <p className="mt-1 font-bold">{tap.why === 'stop_was_moved' ? 'The visit belonged to somebody else by then.' : tap.reason}</p>
-                <p>{tap.wasDone ? 'The step counts. Only the amounts have to be looked at.' : 'The step does not count, the order is as it was.'}</p>
+                <p className="mt-1 font-bold">{tap.why === 'stop_was_moved' ? 'The visit had been reassigned by then.' : tap.reason}</p>
+                <p>{tap.wasDone ? 'The entry was accepted. Only the amounts need to be reviewed.' : 'The entry was not accepted and the order is unchanged.'}</p>
                 <Typed tap={tap} />
               </div>
               <div className="flex flex-wrap gap-3">
@@ -92,8 +92,8 @@ export function AdminPhones() {
                     Call {localPhone(tap.phone)}
                   </a>
                 ) : null}
-                <button type="button" className={plainButton} aria-label={`Settle: ${actionNames[tap.action]} ${tap.orderNumber ?? ''}`} onClick={() => (setNote(''), setSettling(tap))}>
-                  Settle
+                <button type="button" className={plainButton} aria-label={`Resolve: ${actionNames[tap.action]} ${tap.orderNumber ?? ''}`} onClick={() => (setNote(''), setSettling(tap))}>
+                  Resolve
                 </button>
               </div>
             </li>
@@ -101,9 +101,9 @@ export function AdminPhones() {
         </ul>
       </section>
 
-      <section className={card} aria-label="Phones of the delivery men">
-        <h2 className="heading">Phones of the delivery men</h2>
-        <p className="text-sm text-muted">Somebody without internet does not know about changes. Please call before you move a visit of his.</p>
+      <section className={card} aria-label="Delivery men’s phones">
+        <h2 className="heading">Delivery men’s phones</h2>
+        <p className="text-sm text-muted">A delivery man without internet does not see changes. Please call him before moving one of his visits.</p>
         <ul className="lines mt-2">
           {data.phones.map((phone) => (
             <li key={phone.personId} className="flex flex-wrap items-center justify-between gap-3 py-3">
@@ -112,10 +112,10 @@ export function AdminPhones() {
                 <p>
                   {phone.openVisits === 1 ? '1 open visit' : `${phone.openVisits} open visits`}
                   {phone.appVersion ? `, app ${phone.appVersion}` : ''}
-                  {phone.toCheck ? <strong className="text-ironman-red-dark">, {phone.toCheck} to settle</strong> : null}
+                  {phone.toCheck ? <strong className="text-ironman-red-dark">, {phone.toCheck} to resolve</strong> : null}
                 </p>
               </div>
-              <p className="text-right text-sm font-bold">{phone.lastHeardFrom ? `Heard from ${agoText(phone.lastHeardFrom)}` : 'Not signed in with the app yet'}</p>
+              <p className="text-right text-sm font-bold">{phone.lastHeardFrom ? `Last contact ${agoText(phone.lastHeardFrom)}` : 'Not signed in with the app yet'}</p>
             </li>
           ))}
         </ul>
@@ -124,7 +124,7 @@ export function AdminPhones() {
       {settling ? (
         <Dialog
           title={`${actionNames[settling.action]}, ${settling.orderNumber ?? settling.deliveryMan}`}
-          save={busy ? 'Saving…' : 'It is settled'}
+          save={busy ? 'Saving…' : 'Resolved'}
           busy={busy}
           onSubmit={(event: FormEvent) => {
             event.preventDefault()
@@ -132,8 +132,8 @@ export function AdminPhones() {
           }}
           onClose={() => setSettling(null)}
         >
-          <p className="text-sm text-muted">This only closes the entry. The order itself is changed on its own page.</p>
-          <Field label="What came out">
+          <p className="text-sm text-muted">This only closes the entry. Any change to the order is made on its own page.</p>
+          <Field label="Outcome">
             <input className={inputStyle} required maxLength={300} value={note} onChange={(event) => setNote(event.target.value)} />
           </Field>
         </Dialog>
@@ -155,5 +155,5 @@ function Typed({ tap }: { tap: LateTap }) {
     typed.agreedName ? `${typed.agreedName} said yes` : null,
     typed.receivedBy ? `given to ${typed.receivedBy}` : null
   ].filter(Boolean)
-  return parts.length ? <p>He typed: {parts.join(', ')}.</p> : null
+  return parts.length ? <p>Entered: {parts.join(', ')}.</p> : null
 }

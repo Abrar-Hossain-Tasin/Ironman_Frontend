@@ -55,7 +55,7 @@ function Picture({ id, big = false }: { id: string; big?: boolean }) {
     }
   }, [id])
 
-  if (isGone) return <span className="block p-2 text-xs text-muted">The photo did not load.</span>
+  if (isGone) return <span className="block p-2 text-xs text-muted">The photo could not be loaded.</span>
   // eslint-disable-next-line @next/next/no-img-element
   return url ? <img src={url} alt="" className={big ? 'w-full rounded-2xl' : 'h-full w-full object-cover'} /> : <span className="block h-full min-h-20 w-full animate-pulse bg-soft-line" />
 }

@@ -77,8 +77,8 @@ export function AdminWages() {
                   {pieces(wage.pieces)} accepted, that is <strong>{formatBdt(wage.earned)}</strong>
                 </p>
               ) : null}
-              {wage.cut ? <p className="font-bold">{formatBdt(wage.cut)} less, the owner has decided it.</p> : null}
-              {wage.withoutRate ? <p className="font-bold text-warn">No rate yet for {pieces(wage.withoutRate)}. The owner sets the rates first.</p> : null}
+              {wage.cut ? <p className="font-bold">{formatBdt(wage.cut)} deducted by decision of the owner.</p> : null}
+              {wage.withoutRate ? <p className="font-bold text-warn">No rate has been set for {pieces(wage.withoutRate)} yet. The owner needs to set it first.</p> : null}
               {wage.paid.map((paid) => (
                 <p key={paid.at}>
                   Paid {formatBdt(paid.amount)} for {dayText(paid.from, false)} to {dayText(paid.until, false)}, {momentText(paid.at)}, by {paid.paidBy}
@@ -89,7 +89,7 @@ export function AdminWages() {
             <div className="text-right">
               {wage.left !== null ? <p className="font-bold">{wage.left > 0 ? `${formatBdt(wage.left)} not paid yet` : wage.withoutRate ? 'The rate is missing' : wage.pieces ? 'Everything is paid' : 'Nothing to pay'}</p> : null}
               {wage.personId === me ? (
-                <p className="text-sm text-muted">The owner writes down your own.</p>
+                <p className="text-sm text-muted">Your own wages are recorded by the owner.</p>
               ) : wage.left === null || wage.left > 0 ? (
                 <button type="button" className={`${mainButton} mt-2`} aria-label={`Pay ${wage.name}`} onClick={() => setPaying(wage)}>
                   Paid
@@ -121,7 +121,7 @@ function PayWage({ wage, from, until, onDone, onClose }: { wage: WageResponse; f
   return (
     <Dialog title={`Pay for ${wage.name}`} save={busy ? 'Saving…' : 'It is paid'} busy={busy} onSubmit={save} onClose={onClose}>
       <p>
-        For {dayText(from, false)} to {dayText(until, false)}. Write it down when the money was given. {wage.role === 'washer' ? '' : `${wage.name} gets a message with the amount.`}
+        For {dayText(from, false)} to {dayText(until, false)}. Record this only after the money has been paid. {wage.role === 'washer' ? '' : `${wage.name} gets a message with the amount.`}
       </p>
       <Field label={wage.left !== null ? `Amount in taka, at most ${formatBdt(wage.left)}` : 'Amount in taka'}>
         <input {...amountInput} min={0.01} max={wage.left ?? undefined} className={inputStyle} value={amount} onChange={(event) => setAmount(event.target.value)} />

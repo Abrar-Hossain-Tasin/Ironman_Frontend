@@ -95,17 +95,17 @@ function ChangeRate({ rate, onSaved, onClose }: { rate: IroningRate; onSaved: (r
 
   return (
     <Dialog title={`${rate.clothing}: pay for one piece`} save={busy ? 'Saving…' : 'Save'} busy={busy || !amount || !reason.trim()} onSubmit={save} onClose={onClose}>
-      <p className="text-sm text-muted">{isFirst ? 'There is no rate yet. The first one can also count for days that are over.' : `Today: ${formatBdt(rate.rate ?? 0)}. What was ironed under it keeps it.`}</p>
-      <Field label="Taka for one piece">
+      <p className="text-sm text-muted">{isFirst ? 'No rate has been set yet. The first rate can also apply to past days.' : `Current rate: ${formatBdt(rate.rate ?? 0)}. Items already ironed keep this rate.`}</p>
+      <Field label="Rate per piece, in taka">
         <input className={inputStyle} type="number" inputMode="decimal" min="0.5" step="any" value={amount} onChange={(event) => setAmount(event.target.value)} autoFocus required />
       </Field>
-      {!isFirst && begins ? <Choice label="For which work?" options={[['now', 'From now on'], ['gap', `Before ${momentText(begins)}, that has no rate`]]} chosen={[when]} onChoose={setWhen} /> : null}
+      {!isFirst && begins ? <Choice label="Applies to which work?" options={[['now', 'From now on'], ['gap', `Work before ${momentText(begins)} without a rate`]]} chosen={[when]} onChoose={setWhen} /> : null}
       {isPast ? (
-        <Field label="Counts from">
+        <Field label="Effective from">
           <input className={inputStyle} type="date" max={when === 'gap' && begins ? dayOf(begins) : today()} value={from} onChange={(event) => setFrom(event.target.value)} required />
         </Field>
       ) : null}
-      <ReasonField value={reason} onChange={setReason} often={isFirst ? ['First rate'] : ['New rate agreed', 'Typed by mistake']} />
+      <ReasonField value={reason} onChange={setReason} often={isFirst ? ['First rate'] : ['New rate agreed', 'Entered by mistake']} />
     </Dialog>
   )
 }

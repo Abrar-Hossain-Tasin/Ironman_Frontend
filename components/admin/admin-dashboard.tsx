@@ -41,18 +41,18 @@ export function AdminDashboard() {
         </Link>
       ) : null}
       <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">
-        <MetricCard label="Orders not finished" value={String(active.found?.totalElements ?? '–')} icon="PackageCheck" />
+        <MetricCard label="Open orders" value={String(active.found?.totalElements ?? '–')} icon="PackageCheck" />
         {plansWork ? (
           <>
-            <MetricCard label="Visits today" value={String(plan?.stops.length ?? '–')} icon="Truck" />
-            <MetricCard label="Today without a delivery man" value={count(['open'])} icon="TriangleAlert" />
+            <MetricCard label="Today’s visits" value={String(plan?.stops.length ?? '–')} icon="Truck" />
+            <MetricCard label="Unassigned today" value={count(['open'])} icon="TriangleAlert" />
             <MetricCard label="On the way now" value={count(['on_the_way', 'arrived'])} icon="Clock3" />
           </>
         ) : null}
       </div>
       {notes.length ? (
-        <section className="card p-5 sm:p-6" aria-label="Notes of the last 24 hours">
-          <h2 className="heading">Notes of the last 24 hours</h2>
+        <section className="card p-5 sm:p-6" aria-label="Notes from the last 24 hours">
+          <h2 className="heading">Notes from the last 24 hours</h2>
           <ul className="lines mt-2">
             {notes.map((note, index) => (
               <li key={index}>
@@ -69,9 +69,9 @@ export function AdminDashboard() {
           </ul>
         </section>
       ) : null}
-      <section aria-label="Newest orders">
+      <section aria-label="Latest orders">
         <div className="mb-3 flex flex-wrap items-center justify-between gap-3">
-          <h2 className="text-xl font-bold">Newest orders</h2>
+          <h2 className="text-xl font-bold">Latest orders</h2>
           <Link href="/admin/orders" className="btn-text">
             All orders
           </Link>

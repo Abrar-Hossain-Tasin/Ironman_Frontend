@@ -19,10 +19,10 @@ import type { OfficeAnnouncement, OfficeLanding, OfficeSlide } from '@/types'
 
 const card = 'card p-5 sm:p-6'
 const states: Record<OfficeAnnouncement['state'], { label: string; tone: Tone }> = {
-  running: { label: 'Shown now', tone: 'green' },
-  coming: { label: 'Comes later', tone: 'blue' },
+  running: { label: 'Live now', tone: 'green' },
+  coming: { label: 'Scheduled', tone: 'blue' },
   off: { label: 'Switched off', tone: 'gray' },
-  over: { label: 'Over', tone: 'gray' }
+  over: { label: 'Ended', tone: 'gray' }
 }
 
 /** What stands at the top of the landing page, and what opens as soon as somebody comes to the website. */
@@ -65,7 +65,7 @@ export function AdminLanding() {
 
   return (
     <div className="space-y-6">
-      <section className={card} aria-label="News">
+      <section className={card} aria-label="Announcements">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <h2 className="heading">Notice, promotion and sale</h2>
           <button type="button" onClick={() => setNews('new')} className={mainButton}>
@@ -73,7 +73,7 @@ export function AdminLanding() {
             New announcement
           </button>
         </div>
-        <p className="mt-2 text-sm text-muted">Everybody who comes to the website sees it, and customers see it in the app too.</p>
+        <p className="mt-2 text-sm text-muted">Shown to every website visitor, and to customers in the app.</p>
         <ul className="lines mt-3">
           {listed.map((one) => (
             <li key={one.id} className="flex flex-wrap items-center gap-x-6 gap-y-3 py-4">
@@ -86,16 +86,16 @@ export function AdminLanding() {
                   {one.titleBn}
                 </p>
                 <p className="text-sm text-muted">
-                  <span>{one.lastDay ? `${dayText(one.firstDay, false)} – ${dayText(one.lastDay, false)}` : `from ${dayText(one.firstDay, false)}, until you switch it off`}</span>
+                  <span>{one.lastDay ? `${dayText(one.firstDay, false)} – ${dayText(one.lastDay, false)}` : `from ${dayText(one.firstDay, false)}, until switched off`}</span>
                   {' · '}
-                  <span>{one.opens ? 'Opens by itself' : 'Only the line at the top'}</span>
+                  <span>{one.opens ? 'Opens automatically' : 'Top bar only'}</span>
                 </p>
                 <Changed one={one} />
               </div>
               <div className="flex flex-wrap items-center gap-3">
                 <button type="button" onClick={() => setPreview(one)} className={plainButton}>
                   <Eye className="h-4 w-4" aria-hidden />
-                  See it
+                  Preview
                 </button>
                 <button type="button" onClick={() => setNews(one)} aria-label={`Edit: ${one.titleBn}`} className={plainButton}>
                   <Pencil className="h-4 w-4" aria-hidden />
@@ -108,17 +108,17 @@ export function AdminLanding() {
             </li>
           ))}
         </ul>
-        {listed.length ? null : <p className="font-bold">Nothing is announced at the moment.</p>}
+        {listed.length ? null : <p className="font-bold">There are no active announcements.</p>}
         {old.length && !showsOld ? (
           <button type="button" onClick={() => setShowsOld(true)} className="btn-text">
-            Show the old ones ({old.length})
+            Show past announcements ({old.length})
           </button>
         ) : null}
       </section>
 
-      <section className={card} aria-label="Top of the page">
+      <section className={card} aria-label="Hero section">
         <div className="flex flex-wrap items-center justify-between gap-3">
-          <h2 className="heading">Top of the page</h2>
+          <h2 className="heading">Hero section</h2>
           <button type="button" onClick={() => setSlide('new')} className={plainButton}>
             <Plus className="h-5 w-5" aria-hidden />
             New slide
@@ -126,7 +126,7 @@ export function AdminLanding() {
         </div>
         <div className="well mt-4 px-4 py-3">
           <Switch label="Moving slides" on={all.heroMoves} disabled={busy} onChange={(moves) => saveHero(moves, all.slides)}>
-            {all.heroMoves ? 'One slide after the other, every 7 seconds.' : 'The page stands still and shows only the first slide that is on.'}
+            {all.heroMoves ? 'The slides change every 7 seconds.' : 'Only the first active slide is shown.'}
           </Switch>
         </div>
         <ul className="lines mt-2">
@@ -138,7 +138,7 @@ export function AdminLanding() {
                   <p className="font-bold" translate="no">
                     {one.titleBn} <span className="text-ironman-red-dark">{one.titleEndBn}</span>
                   </p>
-                  {all.heroMoves || one !== first ? null : <p className="text-sm font-bold text-good">This one is shown</p>}
+                  {all.heroMoves || one !== first ? null : <p className="text-sm font-bold text-good">Currently shown</p>}
                   <Changed one={one} />
                 </div>
               </div>

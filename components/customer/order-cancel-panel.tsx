@@ -26,7 +26,7 @@ export function OrderCancelPanel({ order, forOffice = false, onCancelled }: Orde
     void run(async () => {
       onCancelled(await apiFetch<OrderResponse>(`/orders/${order.id}/cancel`, { method: 'PUT', body: { reason: reason.trim() || null } }))
       setOpen(false)
-    }, 'The order is cancelled')
+    }, 'The order has been cancelled')
   }
 
   return (
@@ -35,12 +35,12 @@ export function OrderCancelPanel({ order, forOffice = false, onCancelled }: Orde
         Cancel order
       </button>
       {open ? (
-        <Dialog title={`Cancel ${order.orderNumber}?`} save={busy ? 'Cancelling…' : 'Yes, cancel it'} no="No, keep it" busy={busy} onSubmit={cancel} onClose={() => setOpen(false)}>
-          <p className="text-sm text-muted">It costs nothing, because we do not have the clothes yet. A cancelled order cannot be opened again, but it can be booked again.</p>
+        <Dialog title={`Cancel ${order.orderNumber}?`} save={busy ? 'Cancelling…' : 'Yes, cancel it'} no="No, keep the order" busy={busy} onSubmit={cancel} onClose={() => setOpen(false)}>
+          <p className="text-sm text-muted">Cancelling is free because we have not collected the clothes yet. A cancelled order cannot be reopened, but you can book again at any time.</p>
           {forOffice ? (
-            <ReasonField value={reason} onChange={setReason} often={['The customer called', 'Twice nobody home', 'Booked by mistake']} label="Reason, the customer can read it" />
+            <ReasonField value={reason} onChange={setReason} often={['The customer called', 'Twice nobody home', 'Booked by mistake']} label="Reason (visible to the customer)" />
           ) : (
-            <Field label="Why? (optional)">
+            <Field label="Reason (optional)">
               <input className={inputStyle} maxLength={300} value={reason} onChange={(event) => setReason(event.target.value)} />
             </Field>
           )}

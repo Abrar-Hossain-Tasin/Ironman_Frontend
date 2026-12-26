@@ -48,7 +48,7 @@ export function GiveVisits({ visits, deliveryMen, visitsOf, onGiven, onClose }: 
   }
 
   return (
-    <Dialog title={`Who does ${visits.length === 1 ? 'this visit' : `these ${visitCount(visits.length)}`}?`} save={busy ? 'Saving…' : 'Give'} busy={busy} onSubmit={give} onClose={onClose}>
+    <Dialog title={`Who does ${visits.length === 1 ? 'this visit' : `these ${visitCount(visits.length)}`}?`} save={busy ? 'Saving…' : 'Assign'} busy={busy} onSubmit={give} onClose={onClose}>
       {isFirstTime ? null : (
         <p className="text-sm text-muted">
           Now with {before.join(' and ')}. The visit goes from one list to the other at once.
@@ -73,8 +73,8 @@ export function GiveVisits({ visits, deliveryMen, visitsOf, onGiven, onClose }: 
       <ReasonField
         value={reason}
         onChange={setReason}
-        often={isFirstTime ? ['No usual delivery man here'] : ['Ill today', 'Too many visits', 'Closer to this area', 'Motorbike is broken']}
-        label="Reason, it stays in the history"
+        often={isFirstTime ? ['No regular delivery man here'] : ['Sick today', 'Too many visits', 'Closer to this area', 'Motorbike breakdown']}
+        label="Reason (kept in the history)"
       />
     </Dialog>
   )

@@ -105,7 +105,7 @@ async function apiRequest(path: string, init?: ApiOptions): Promise<Response> {
   }
 
   if (!response.ok) {
-    let detail = `API request failed: ${response.status}`
+    let detail = `The request failed: ${response.status}`
     let isKept = false
     const resClone = response.clone()
     try {

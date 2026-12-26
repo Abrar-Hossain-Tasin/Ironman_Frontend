@@ -13,7 +13,7 @@ type Change = AccountHistoryResponse['changes'][number]
 function inWords({ what, oldValue, newValue }: Change) {
   switch (what) {
     case 'created':
-      return `Account made, role ${statusLabel(newValue ?? '')}`
+      return `Account created with the role ${statusLabel(newValue ?? '')}`
     case 'role':
       return `Role changed from ${statusLabel(oldValue ?? '')} to ${statusLabel(newValue ?? '')}`
     case 'active':
@@ -32,7 +32,7 @@ export function AccountHistory({ person, onClose }: { person: UserSummary; onClo
   useEffect(() => {
     apiFetch<AccountHistoryResponse>(`/auth/admin/staff/${person.id}/history`)
       .then(setHistory)
-      .catch((err) => toast.error(err instanceof Error ? err.message : 'Could not load the history'))
+      .catch((err) => toast.error(err instanceof Error ? err.message : 'The history could not be loaded.'))
   }, [person.id])
 
   return (
@@ -53,11 +53,11 @@ export function AccountHistory({ person, onClose }: { person: UserSummary; onClo
           </ul>
           {history.changes.length === 0 ? <p className="mt-2 text-sm text-muted">No changes yet.</p> : null}
 
-          <h4 className="mt-5 font-bold">Phones and browsers of the last 30 days</h4>
+          <h4 className="mt-5 font-bold">Devices used in the last 30 days</h4>
           <ul className="mt-2 space-y-2">
             {history.signIns.map((signIn, index) => (
               <li key={index} className="well px-4 py-3 text-sm">
-                <p className="font-bold">{signIn.device ?? 'Unknown phone or browser'}</p>
+                <p className="font-bold">{signIn.device ?? 'Unknown device'}</p>
                 <p>
                   {signIn.endedAt ? `Signed out ${dateAndTime(signIn.endedAt)}` : 'Still signed in'}
                 </p>

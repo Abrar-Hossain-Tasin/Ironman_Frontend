@@ -8,7 +8,7 @@ const order: MoneyPlace[] = ['delivery_man', 'envelope', 'shop_cash', 'bkash_not
 export function Places({ places, men }: { places: PlaceResponse[]; men: CashMan[] }) {
   const missing = (id: string | null) => men.find((man) => man.id === id && man.before > 0)?.before
   const shown = order.flatMap((place) => places.filter((one) => one.place === place && one.amount !== 0))
-  if (shown.length === 0) return <p className="mt-2 text-sm text-muted">No money anywhere yet.</p>
+  if (shown.length === 0) return <p className="mt-2 text-sm text-muted">There is no money recorded yet.</p>
   return (
     <ul className="lines mt-2">
       {shown.map((one) => (

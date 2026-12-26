@@ -52,7 +52,7 @@ export function AddressMapPicker({ value, onChange, height = 280 }: AddressMapPi
 
   function useMyLocation() {
     if (typeof navigator === 'undefined' || !navigator.geolocation) {
-      setError('Geolocation is not supported by this browser')
+      setError('This browser does not support location')
       return
     }
     setLocating(true)
@@ -67,7 +67,7 @@ export function AddressMapPicker({ value, onChange, height = 280 }: AddressMapPi
         setLocating(false)
       },
       (err) => {
-        setError(err.message || 'Could not get your location')
+        setError(err.message || 'Your location could not be determined')
         setLocating(false)
       },
       { enableHighAccuracy: true, timeout: 10000 }
@@ -81,10 +81,10 @@ export function AddressMapPicker({ value, onChange, height = 280 }: AddressMapPi
     try {
       const url = `https://nominatim.openstreetmap.org/search?format=json&limit=1&q=${encodeURIComponent(searchQuery + ', Dhaka, Bangladesh')}`
       const res = await fetch(url, { headers: { Accept: 'application/json' } })
-      if (!res.ok) throw new Error('Address lookup failed')
+      if (!res.ok) throw new Error('The address search failed. Please try again.')
       const data = (await res.json()) as Array<{ lat: string; lon: string; display_name: string }>
       if (!data.length) {
-        setError('No match. Drop the pin manually instead.')
+        setError('No match found. Please place the marker on the map yourself.')
         return
       }
       const hit = data[0]
@@ -94,7 +94,7 @@ export function AddressMapPicker({ value, onChange, height = 280 }: AddressMapPi
         resolvedAddress: hit.display_name
       })
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Address lookup failed')
+      setError(err instanceof Error ? err.message : 'The address search failed. Please try again.')
     } finally {
       setSearching(false)
     }
@@ -116,8 +116,8 @@ export function AddressMapPicker({ value, onChange, height = 280 }: AddressMapPi
           <Search className="pointer-events-none absolute bottom-3.5 left-4 h-5 w-5 text-muted" aria-hidden />
           <input
             className={`${inputStyle} pl-12`}
-            aria-label="Search a landmark or area"
-            placeholder="Search a landmark or area"
+            aria-label="Search for a landmark or area"
+            placeholder="Search for a landmark or area"
             value={searchQuery}
             onChange={(event) => setSearchQuery(event.target.value)}
             onKeyDown={(event) => {
@@ -142,7 +142,7 @@ export function AddressMapPicker({ value, onChange, height = 280 }: AddressMapPi
           className={`${plainButton} min-h-12`}
         >
           <Crosshair className="h-5 w-5" aria-hidden />
-          {locating ? 'Locating…' : 'Use my location'}
+          {locating ? 'Locating…' : 'Use my current location'}
         </button>
       </div>
 
@@ -170,7 +170,7 @@ export function AddressMapPicker({ value, onChange, height = 280 }: AddressMapPi
         )}
       </div>
 
-      <p className="text-sm text-muted">Drag the marker, search an address, or use your current location to pin the exact spot.</p>
+      <p className="text-sm text-muted">Drag the marker, search for an address or use your current location to mark the exact place.</p>
       {error ? <p className="note-bad text-sm font-bold">{error}</p> : null}
     </div>
   )

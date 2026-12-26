@@ -4,7 +4,7 @@ import { CustomerNews } from '@/components/public/news'
 
 export default function CustomerDashboardPage() {
   return (
-    <PortalShell title="My page" right="BOOK">
+    <PortalShell title="My dashboard" right="BOOK">
       <CustomerNews />
       <CustomerDashboard />
     </PortalShell>

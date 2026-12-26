@@ -35,7 +35,7 @@ export function Decisions() {
 
   if (!data) return error ? <p className="note-bad font-bold">{error}</p> : <TableSkeleton rows={4} />
   const { payLater, claims, cuts } = data
-  if (!payLater.length && !claims.length && !cuts.length) return <p className="card p-5 text-lg font-bold">Nothing waits for you.</p>
+  if (!payLater.length && !claims.length && !cuts.length) return <p className="card p-5 text-lg font-bold">There is nothing waiting for your decision.</p>
 
   return (
     <div className="max-w-3xl space-y-6">
@@ -99,8 +99,8 @@ function LaterDialog({ asked, allowed, onDone, onClose }: { asked: Asked; allowe
 
   return (
     <Dialog title={allowed ? `${asked.customer} pays later` : `${asked.customer} pays now`} save={busy ? 'Saving…' : 'Yes'} busy={busy || !reason.trim()} onSubmit={save} onClose={onClose}>
-      <p>{allowed ? `The parcel is handed over although ${formatBdt(asked.due)} are open.` : 'The parcel is handed over only for the whole amount.'}</p>
-      <ReasonField label="Reason, the office reads it" value={reason} onChange={setReason} often={allowed ? ['A regular customer', 'Pays tomorrow'] : ['Has not paid before', 'Too much money']} />
+      <p>{allowed ? `The parcel is handed over although ${formatBdt(asked.due)} are open.` : 'The parcel is handed over only against full payment.'}</p>
+      <ReasonField label="Reason (visible to the office)" value={reason} onChange={setReason} often={allowed ? ['A regular customer', 'Pays tomorrow'] : ['Has not paid before', 'Too much money']} />
     </Dialog>
   )
 }

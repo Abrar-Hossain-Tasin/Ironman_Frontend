@@ -119,9 +119,9 @@ function ProfileForm({ user }: { user: UserSummary }) {
         </Field>
         {user.email && !user.emailVerified && !newEmail ? (
           <p className="text-sm text-muted">
-            This address is not verified.{' '}
+            This email address has not been verified.{' '}
             <Link href="/verify-email" className="btn-text">
-              Verify it
+              Verify now
             </Link>
           </p>
         ) : null}
@@ -135,7 +135,7 @@ function ProfileForm({ user }: { user: UserSummary }) {
       ) : null}
       {newPhone || newEmail ? (
         <PasswordField
-          label="Your password, because the phone number and the email address sign you in"
+          label="Enter your password to change your phone number or email address"
           autoComplete="current-password"
           value={currentPassword}
           onChange={(event) => setCurrentPassword(event.target.value)}
@@ -163,7 +163,7 @@ function PasswordForm() {
       setCurrentPassword('')
       setNewPassword('')
       if (user) setUser({ ...user, passwordFromOffice: false })
-    }, 'Password updated. All other phones and browsers are signed out.')
+    }, 'Your password has been updated, and all other devices have been signed out.')
   }
 
   return (
@@ -175,7 +175,7 @@ function PasswordForm() {
         <PasswordField label="Current password" autoComplete="current-password" value={currentPassword} onChange={(event) => setCurrentPassword(event.target.value)} required />
         <PasswordField label="New password" autoComplete="new-password" value={newPassword} onChange={(event) => setNewPassword(event.target.value)} minLength={8} required />
         <button type="submit" disabled={busy} className={`${plainButton} w-full sm:w-auto`}>
-          {busy ? 'Please wait…' : 'Save the new password'}
+          {busy ? 'Please wait…' : 'Save new password'}
         </button>
       </form>
     </section>
@@ -198,18 +198,18 @@ function SignIns() {
     void run(async () => {
       await apiFetch('/users/me/sessions', { method: 'DELETE' })
       setSessions((current) => current.filter((session) => session.thisOne))
-    }, 'All other phones and browsers are signed out.')
+    }, 'All other devices have been signed out.')
   }
 
   return (
-    <section className="card p-5 sm:p-6" aria-label="Where you are signed in">
-      <h2 className="heading">Where you are signed in</h2>
+    <section className="card p-5 sm:p-6" aria-label="Signed-in devices">
+      <h2 className="heading">Signed-in devices</h2>
       <ul className="lines mt-2">
         {sessions.slice(0, showsAll ? undefined : FEW_SIGN_INS).map((session) => (
           <li key={session.id} className="py-3">
             <p className="font-bold">
-              {session.device ?? 'Unknown phone or browser'}
-              {session.thisOne ? ' (this one)' : ''}
+              {session.device ?? 'Unknown device'}
+              {session.thisOne ? ' (this device)' : ''}
             </p>
             <p className="text-sm text-muted">Last used {dateAndTime(session.lastUsedAt)}</p>
           </li>
@@ -218,7 +218,7 @@ function SignIns() {
       {sessions.length > 1 ? (
         <div className="mt-3 flex flex-wrap items-center gap-x-5 gap-y-1">
           <button type="button" disabled={busy} onClick={endOthers} className={plainButton}>
-            Sign out everywhere else
+            Sign out of all other devices
           </button>
           {sessions.length > FEW_SIGN_INS && !showsAll ? (
             <button type="button" onClick={() => setShowsAll(true)} className="btn-text">

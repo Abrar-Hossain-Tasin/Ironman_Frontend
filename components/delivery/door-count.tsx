@@ -126,7 +126,7 @@ export function DoorCount({ door, onDone, onBack }: DoorCountProps) {
               </p>
               {line.notes ? <p>“{line.notes}”</p> : null}
               <div className="mt-3 grid grid-cols-[64px_1fr_64px] gap-3">
-                <RoundButton label={`One less: ${line.clothing}, ${line.service}`} onClick={() => setQuantity(line.key, (line.quantity ?? line.booked) - 1)}>
+                <RoundButton label={`Remove one: ${line.clothing}, ${line.service}`} onClick={() => setQuantity(line.key, (line.quantity ?? line.booked) - 1)}>
                   <Minus className="h-6 w-6" aria-hidden />
                 </RoundButton>
                 <button
@@ -145,7 +145,7 @@ export function DoorCount({ door, onDone, onBack }: DoorCountProps) {
                     </>
                   )}
                 </button>
-                <RoundButton label={`One more: ${line.clothing}, ${line.service}`} onClick={() => setQuantity(line.key, (line.quantity ?? line.booked) + 1)}>
+                <RoundButton label={`Add one: ${line.clothing}, ${line.service}`} onClick={() => setQuantity(line.key, (line.quantity ?? line.booked) + 1)}>
                   <Plus className="h-6 w-6" aria-hidden />
                 </RoundButton>
               </div>
@@ -243,21 +243,21 @@ function AskForTheYes({ door, count, total, busy, onAgree, onBack, children }: A
   const isDifferent = count !== door.pieces || total !== door.total
 
   return (
-    <section className="card max-w-xl space-y-5 p-5" aria-label="Do you agree?">
+    <section className="card max-w-xl space-y-5 p-5" aria-label="Do you confirm?">
       <div>
         <h2 className="text-lg">Is this right?</h2>
         <p className="text-4xl font-bold">{pieces(count)}</p>
         <p className="text-4xl font-bold">{formatBdt(total)}</p>
         {isDifferent ? (
           <p className="mt-1 text-lg">
-            Booked were {pieces(door.pieces)} for {formatBdt(door.total)}.
+            Your booking was for {pieces(door.pieces)}, {formatBdt(door.total)}.
           </p>
         ) : null}
-        <p className="mt-1">You pay when the clean clothes are back. After your yes this changes only if you say yes again.</p>
+        <p className="mt-1">You pay when your clean clothes are returned. Once you confirm, the total changes only with your approval.</p>
       </div>
       {children}
 
-      <PersonChoice question="Who says yes?" people={people} name={name} onName={setName} />
+      <PersonChoice question="Confirmed by" people={people} name={name} onName={setName} />
 
       {withSlip ? (
         <Field label="Number of the signed slip">
@@ -273,7 +273,7 @@ function AskForTheYes({ door, count, total, busy, onAgree, onBack, children }: A
           No, count again
         </button>
         <button type="button" className="btn-text w-full" onClick={() => setWithSlip(!withSlip)}>
-          {withSlip ? 'Say yes on this phone' : 'Sign on paper instead'}
+          {withSlip ? 'Confirm on this phone' : 'Sign on paper instead'}
         </button>
       </div>
     </section>

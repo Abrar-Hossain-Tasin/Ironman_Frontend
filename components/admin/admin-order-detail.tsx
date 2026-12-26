@@ -127,7 +127,7 @@ export function AdminOrderDetail({ id }: { id: string }) {
               <VisitCard key={visit.id} visit={visit} other={visit === order.delivery ? order.pickup : undefined} customerPhone={customer.phone} forOffice>
                 {canGive(visit) ? (
                   <button type="button" className={`${plainButton} mt-3`} onClick={() => setGiving(visit)}>
-                    {visit.deliveryMan ? 'Give to somebody else' : 'Give to a delivery man'}
+                    {visit.deliveryMan ? 'Reassign' : 'Assign a delivery man'}
                   </button>
                 ) : null}
               </VisitCard>
@@ -183,7 +183,7 @@ export function AdminOrderDetail({ id }: { id: string }) {
       </div>
 
       <div className="space-y-6">
-        {onTheRoad ? <LiveLocationPanel title="Where the delivery man is" location={live.location} path={live.path} state={live.state} error={live.error} /> : null}
+        {onTheRoad ? <LiveLocationPanel title="Delivery man’s location" location={live.location} path={live.path} state={live.state} error={live.error} /> : null}
         <OrderNotes orderId={order.id} canWrite={plansWork} />
         <section className={card}>
           <TrackingTimeline events={tracking} />

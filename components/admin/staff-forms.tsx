@@ -49,7 +49,7 @@ export function NewStaff({ onSaved, onClose }: Omit<StaffFormProps, 'person'>) {
         <input className={inputStyle} type="email" value={draft.email} onChange={(event) => setDraft({ ...draft, email: event.target.value })} />
       </Field>
       <PasswordField label="Password for the first sign-in" autoComplete="new-password" minLength={8} value={draft.password} onChange={(event) => setDraft({ ...draft, password: event.target.value })} required={!isWasher} />
-      {isWasher ? <p className="text-sm text-muted">With a phone number and a password a washer has an own screen. Without them the shift lead marks the washing.</p> : null}
+      {isWasher ? <p className="text-sm text-muted">With a phone number and password, a washer gets a personal screen. Otherwise the shift lead records the washing.</p> : null}
       {isAdmin(draft.role) ? <OwnPassword value={ownPassword} onChange={setOwnPassword} /> : null}
     </Dialog>
   )
@@ -99,14 +99,13 @@ export function NewPassword({ person, onSaved, onClose }: StaffFormProps) {
       await apiFetch(`/auth/admin/staff/${person.id}/reset-password`, { method: 'PUT', body: { newPassword, reason, ownPassword } })
       onSaved({ ...person, passwordFromOffice: true })
       onClose()
-    }, `Password reset for ${person.fullName}. Share securely.`)
+    }, `Password reset for ${person.fullName}. Please share it securely.`)
   }
 
   return (
     <Dialog title={`New password for ${person.fullName}`} save={busy ? 'Saving…' : 'Set password'} busy={busy} onSubmit={save} onClose={onClose}>
       <p className="text-sm text-muted">
-        This signs out every phone and computer of {person.fullName}, also a lost one. Tell {person.fullName} the new
-        password in person or by phone. It can be changed under “My account”.
+        This signs {person.fullName} out of every device, including lost ones. Give {person.fullName} the new password in person or by phone. It can be changed later under “My account”.
       </p>
       <PasswordField label="New password" autoComplete="new-password" minLength={8} value={newPassword} onChange={(event) => setNewPassword(event.target.value)} required />
       <ReasonField value={reason} onChange={setReason} often={['Forgot it', 'Phone lost or stolen']} />
@@ -126,12 +125,12 @@ export function SwitchStaff({ person, onSaved, onClose }: StaffFormProps) {
     void run(async () => {
       onSaved(await apiFetch<UserSummary>(`/auth/admin/staff/${person.id}/${active ? 'deactivate' : 'activate'}`, { method: 'PUT', body: { reason, ownPassword } }))
       onClose()
-    }, active ? `${fullName} is switched off, and signed out everywhere` : `${fullName} can sign in again`)
+    }, active ? `${fullName} has been deactivated and signed out everywhere` : `${fullName} can sign in again`)
   }
 
   return (
     <Dialog title={`Switch ${active ? 'off' : 'on'} ${fullName}`} save={active ? 'Switch off' : 'Switch on'} busy={busy} onSubmit={save} onClose={onClose}>
-      <p className="text-sm text-muted">{active ? 'Every phone and computer of this person stops at once. The work and the history stay.' : 'This person can sign in again with the same password.'}</p>
+      <p className="text-sm text-muted">{active ? 'This person will be signed out of every device immediately. Their work and history are kept.' : 'This person can sign in again with the same password.'}</p>
       <ReasonField value={reason} onChange={setReason} often={active ? ['Left the shop', 'On leave'] : ['Is back']} />
       {!active && isAdmin(person.role) ? <OwnPassword value={ownPassword} onChange={setOwnPassword} /> : null}
     </Dialog>
@@ -154,5 +153,5 @@ function RoleField({ value, onChange }: { value: UserRole; onChange: (role: User
 }
 
 function OwnPassword({ value, onChange }: { value: string; onChange: (password: string) => void }) {
-  return <PasswordField label="Your own password, it is an admin’s account" autoComplete="current-password" value={value} onChange={(event) => onChange(event.target.value)} required />
+  return <PasswordField label="Your own password (required for an admin account)" autoComplete="current-password" value={value} onChange={(event) => onChange(event.target.value)} required />
 }

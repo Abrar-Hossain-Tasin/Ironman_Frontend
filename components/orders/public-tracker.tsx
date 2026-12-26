@@ -32,7 +32,7 @@ export function PublicTracker() {
     } catch (err) {
       setEvents([])
       setShown(null)
-      setError(err instanceof Error ? err.message : 'Tracking not found')
+      setError(err instanceof Error ? err.message : 'We could not find this order')
     } finally {
       setLoading(false)
     }

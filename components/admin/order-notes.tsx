@@ -29,7 +29,7 @@ export function OrderNotes({ orderId, canWrite }: { orderId: string; canWrite: b
 
   return (
     <section className="card p-5 sm:p-6">
-      <h2 className="heading">Notes of the office</h2>
+      <h2 className="heading">Office notes</h2>
       <ul className="mt-2 space-y-2 text-sm text-muted">
         {notes.map((note, index) => (
           <li key={index} className="well px-3 py-2">

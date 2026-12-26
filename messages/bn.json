@@ -1,9 +1,9 @@
 {
   "common": {
     "login": "লগইন",
-    "getStarted": "শুরু করুন",
+    "getStarted": "অ্যাকাউন্ট খুলুন",
     "home": "হোম",
-    "pricing": "দাম",
-    "trackOrder": "আমার অর্ডার কোথায়?"
+    "pricing": "মূল্যতালিকা",
+    "trackOrder": "অর্ডার ট্র্যাক"
   }
 }
