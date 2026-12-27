@@ -7,6 +7,7 @@ import { Logo } from '@/components/layout/logo'
 import { OwnText } from '@/components/own-text'
 import { HeroDrawing, Steam } from '@/components/public/drawings'
 import { usePromises } from '@/components/public/promises'
+import { usePageTitle } from '@/lib/page-title'
 
 type AuthShellProps = {
   title: string
@@ -18,13 +19,14 @@ type AuthShellProps = {
 
 /** Around everything that has to do with signing in. */
 export function AuthShell({ title, text, children, below }: AuthShellProps) {
+  usePageTitle(title)
   const promises = usePromises()
   return (
     <div className="min-h-dvh lg:grid lg:grid-cols-[minmax(0,1fr)_minmax(0,1.15fr)]">
       {/* Beside the form on a big screen: whose page this is, and what the shop promises */}
       <aside className="navy relative hidden overflow-hidden lg:block">
         <Steam />
-        <div className="sticky top-0 flex h-dvh max-h-[60rem] flex-col justify-between gap-8 overflow-hidden p-12 xl:p-16">
+        <div className="sticky top-0 flex h-dvh max-h-[60rem] flex-col justify-between gap-8 overflow-hidden p-12 pb-32 xl:p-16 xl:pb-32">
           <HeroDrawing drawing="iron" onDark className="w-3/5 max-w-72" />
           <ul className="space-y-5">
             {promises.map(({ title, text: more, icon: Icon }) => (

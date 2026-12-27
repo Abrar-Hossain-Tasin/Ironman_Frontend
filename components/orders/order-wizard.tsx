@@ -3,7 +3,8 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { useRouter, useSearchParams } from 'next/navigation'
 import { ArrowLeft, Loader2, RotateCcw } from 'lucide-react'
-import { clearError, toast } from '@/lib/toast'
+import { ErrorHere } from '@/components/ui/error-here'
+import { clearError, clearMessages, toast } from '@/lib/toast'
 import { AddressEditor } from '@/components/customer/address-editor'
 import { AddressChoice } from '@/components/orders/address-choice'
 import { BookingPieces, type CartLine } from '@/components/orders/booking-pieces'
@@ -39,6 +40,9 @@ import type {
 
 const steps = ['Clothes', 'Address', 'Time', 'Review'] as const
 const CHECK = steps.length
+
+/** How the backend begins its answer when only the amount of the work is in the way of a coupon. */
+const TOO_SMALL = 'Minimum order amount for this coupon'
 
 type Catalog = {
   addresses: AddressResponse[]
@@ -145,6 +149,8 @@ function Booking({ userId, caller, catalog, again, onCatalog, onBooked }: Bookin
   const [back, setBack] = useState<VisitTime | null>(draft.back ?? null)
   // Not taken over from an old order: the higher price has to be chosen every time
   const [wantsSameDay, setWantsSameDay] = useState(draft.sameDay ?? false)
+  /** The times that somebody has seen and wanted. If one of them is full by now, another one is only a proposal. */
+  const [agreed, setAgreed] = useState<{ pickup: VisitTime; back: VisitTime } | null>(draft.pickup && draft.back ? { pickup: draft.pickup, back: draft.back } : null)
   const [paymentMethod, setPaymentMethod] = useState<PaymentMethod>(again?.paymentMethod ?? draft.paymentMethod ?? 'cod')
   const [specialInstructions, setSpecialInstructions] = useState(again?.specialInstructions ?? draft.specialInstructions ?? '')
   const [couponCode, setCouponCode] = useState<string | null>(draft.couponCode ?? null)
@@ -190,22 +196,28 @@ function Booking({ userId, caller, catalog, again, onCatalog, onBooked }: Bookin
   const firstFast = fastDays && firstVisit(fastDays, today())
   const isSameDay = wantsSameDay && Boolean(firstFast)
   const never = work.find((category) => !category.sameDayHours)
-  const notFast = never ? `Not possible with ${never.name}` : fastDays && !firstFast ? 'Fully booked at the moment' : null
+  const hasFastRoom = days && hours ? firstVisit(pickupsFor(days, 1, hours, today()), today()) : null
+  const notFast = never ? `Not possible with ${never.name}` : fastDays && !firstFast ? (hasFastRoom ? 'Not possible for so many clothes' : 'Fully booked at the moment') : null
 
   const offer = coupons.find((coupon) => coupon.code === couponCode)
   const ownBill = billOf(services, { ...numbers, sameDay: isSameDay ? numbers.sameDay : null }, 0, offer ? couponDiscount(services, offer) : 0)
   // A coupon that was good stays, also while the order is too small for it. With other clothes it is tried again
   const wasGood = useRef(draft.couponCode ?? null)
+  // Said at the field of the coupon, until another one is tried
+  /** The last button was pressed, and it did not work. */
+  const [notBooked, setNotBooked] = useState(false)
+  const [couponNo, setCouponNo] = useState<string | null>(null)
   const [refusal, setRefusal] = useState<{ code: string; services: number; reason: string } | null>(null)
   const couponOff = refusal && refusal.code === couponCode && refusal.services === services ? refusal.reason : null
   const usedCoupon = couponOff ? null : couponCode
   const { quote, last, problem, checking, askAgain, forget } = useQuote(office ? `${office}/quote` : '/orders/quote', priced, usedCoupon, useCredit, isSameDay, (message) => {
-    if (!couponCode || (!offer && wasGood.current !== couponCode)) {
-      toast.error(message)
+    // Only a larger order can make it count again. One that is used, over or unknown stays so
+    if (!couponCode || !message.startsWith(TOO_SMALL) || (!offer && wasGood.current !== couponCode)) {
+      setCouponNo(message)
       setCouponCode(null)
       return
     }
-    if (refusal?.code !== couponCode) toast.warning('Your coupon does not count at the moment. It is kept for you.')
+    if (last && refusal?.code !== couponCode) toast.warning('Your coupon does not count at the moment. It is kept for you.')
     setRefusal({ code: couponCode, services, reason: message })
   })
   useEffect(() => {
@@ -218,13 +230,26 @@ function Booking({ userId, caller, catalog, again, onCatalog, onBooked }: Bookin
     : ownBill
 
   // ── When ───────────────────────────────────────────────────────────────────
-  const pickupDays = isSameDay ? fastDays : days
+  // The last days that can be booked have no return behind them
+  const hasReturn = (day: string) => Boolean(days && firstVisit(days, addDays(day, serviceDays), count))
+  const pickupDays = isSameDay ? fastDays : days && !later && hasReturn(today()) ? days.map((day) => (hasReturn(day.day) ? day : { ...day, open: false, note: 'No return after it yet' })) : days
   const wantedPickup = pickupDays && isPossible(pickupDays, pickup, today()) ? pickup : pickupDays && firstVisit(pickupDays, today(), 0, again?.pickup.windowId)
   const earliestReturn = wantedPickup ? addDays(wantedPickup.day, isSameDay ? 0 : serviceDays) : today()
   const pickupDay = days?.find((day) => day.day === wantedPickup?.day)
   const pickupEndsAt = pickupDay?.windows.find((window) => window.id === wantedPickup?.windowId)?.endsAt
   const returnDays = isSameDay ? (pickupDay && pickupEndsAt && hours ? [returnsOn(pickupDay, pickupEndsAt, hours)] : null) : days
   const wantedReturn = returnDays && isPossible(returnDays, back, earliestReturn, count) ? back : returnDays && firstVisit(returnDays, earliestReturn, count, again?.delivery.windowId)
+
+  // The return can lie behind the days that are loaded
+  const needsMore = Boolean(days && later && wantedPickup && !wantedReturn)
+  useEffect(() => {
+    if (needsMore) later?.()
+    // "later" is another function each time
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [needsMore])
+
+  const isSame = (one: VisitTime, other: VisitTime | null) => one.day === other?.day && one.windowId === other.windowId
+  const wasMoved = Boolean(agreed && days && wantedPickup && wantedReturn && !(isSame(agreed.pickup, wantedPickup) && isSame(agreed.back, wantedReturn)))
 
   const missing: (string | null)[] = [
     count === 0 ? 'Please select at least one item.' : null,
@@ -246,11 +271,19 @@ function Booking({ userId, caller, catalog, again, onCatalog, onBooked }: Bookin
     place.current?.focus({ preventScroll: true })
   }, [step])
 
+  // Never a booking for a time that nobody has chosen
+  useEffect(() => {
+    if (step === CHECK && wasMoved) goTo(3)
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [step, wasMoved])
+
   function goTo(target: number) {
-    clearError(1000)
+    clearMessages()
     const open = missing.slice(0, target - 1).findIndex(Boolean)
     if (open >= 0) toast.error(missing[open]!)
     const next = open >= 0 ? open + 1 : target
+    // What stands on the page of the times now has been seen
+    if (step === 3 && next === CHECK) setAgreed(null)
     if (next !== step) {
       const address = new URLSearchParams(window.location.search)
       address.set('step', String(next))
@@ -287,8 +320,10 @@ function Booking({ userId, caller, catalog, again, onCatalog, onBooked }: Bookin
       if (onBooked) onBooked(order)
       else router.replace(orderPage(order.id))
     })
+    setNotBooked(!booked)
     if (!booked) {
       // The room, the price or the coupon can have changed in the meantime
+      setAgreed({ pickup: wantedPickup, back: wantedReturn })
       forget()
       reloadDays()
       loadCatalog(caller && { ...caller, addresses }).then(onCatalog, () => {})
@@ -309,7 +344,7 @@ function Booking({ userId, caller, catalog, again, onCatalog, onBooked }: Bookin
               className={cn('min-h-11 w-full rounded-lg text-sm', step === index + 1 ? 'font-bold' : 'text-muted')}
             >
               <span className={cn('mb-1.5 block h-2 rounded-full bg-line', index < step && 'bg-ironman-red')} aria-hidden />
-              {index + 1}. {label}
+              {`${index + 1}. ${label}`}
             </button>
           </li>
         ))}
@@ -323,7 +358,7 @@ function Booking({ userId, caller, catalog, again, onCatalog, onBooked }: Bookin
         {step === 2 ? (
           <div className="space-y-6">
             <AddressChoice
-              title="Where should we collect your clothes?"
+              title={office ? 'Where do we collect the clothes?' : 'Where should we collect your clothes?'}
               addresses={addresses}
               selectedId={pickupAddressId}
               onSelect={setPickupAddressId}
@@ -348,6 +383,11 @@ function Booking({ userId, caller, catalog, again, onCatalog, onBooked }: Bookin
         {step === 3 ? (
           <div className="space-y-6">
             {daysError ? <LoadError text={daysError} onRetry={reloadDays} /> : null}
+            {wasMoved ? (
+              <p className="note-warn font-bold" role="alert">
+                The time that you had chosen is not free any more. We propose the next one. Please check both times.
+              </p>
+            ) : null}
             {days && pickupDays ? (
               <>
                 {numbers.sameDay ? <SameDayChoice days={serviceDays} hours={hours} extra={sameDayCharge(services, numbers.sameDay)} chosen={isSameDay} onChoose={setWantsSameDay} whyNot={notFast} /> : null}
@@ -367,7 +407,7 @@ function Booking({ userId, caller, catalog, again, onCatalog, onBooked }: Bookin
 
         {step === CHECK && days && wantsSameDay && !isSameDay ? (
           <p className="note-warn mb-6 font-bold" role="alert">
-            Your clothes cannot come back on the same day any more. Please check the times.
+            {office ? 'The clothes cannot come back on the same day any more. Please check the times.' : 'Your clothes cannot come back on the same day any more. Please check the times.'}
           </p>
         ) : null}
         {step === CHECK && days ? (
@@ -382,36 +422,43 @@ function Booking({ userId, caller, catalog, again, onCatalog, onBooked }: Bookin
             coupons={coupons}
             couponCode={couponCode}
             couponOff={couponOff}
+            couponNo={couponNo}
             quote={last}
             useCredit={useCredit}
             onUseCredit={setUseCredit}
             onCoupon={(code) => {
               clearError()
+              setCouponNo(null)
               setCouponCode(code)
             }}
             specialInstructions={specialInstructions}
             onSpecialInstructions={setSpecialInstructions}
             onEdit={goTo}
+            forCaller={Boolean(caller)}
           />
         ) : null}
         {step === CHECK && problem ? (
           <p className="note-warn mt-6 font-bold" role="alert">
-            {problem} Nothing is lost: your booking stays on this device.
+            {problem} {office ? 'Nothing is lost: the booking stays on this device.' : 'Nothing is lost: your booking stays on this device.'}
           </p>
         ) : null}
       </section>
 
-      <div ref={dock} className={cn(isSmall && 'sticky bottom-[calc(0.75rem+env(safe-area-inset-bottom))] z-20', 'mt-8 flex flex-wrap items-center justify-end gap-x-3 gap-y-2 rounded-xl bg-surface py-2.5 pl-5 pr-2.5 shadow-dock')}>
-        <div className="min-w-0 flex-1 basis-14" aria-live="polite">
-          <p className="text-sm text-muted">{count ? `Total for ${pieces(count)}` : 'Nothing selected yet'}</p>
+      <div ref={dock} data-dock={isSmall ? '' : undefined} className={cn(isSmall && 'sticky bottom-[calc(0.75rem+env(safe-area-inset-bottom))] z-20', 'mt-8 flex flex-wrap items-center justify-end gap-x-3 gap-y-2 rounded-xl bg-surface py-2.5 pl-5 pr-2.5 shadow-dock')}>
+        <div className="basis-full pr-2.5 empty:hidden">
+          <ErrorHere />
+        </div>
+        {step === CHECK && notBooked && !busy ? <p className="basis-full pr-2.5 text-sm font-bold text-warn">{problem ? 'This order is not booked yet.' : 'This order is not booked yet. Please press “Confirm booking” once more.'}</p> : null}
+        <div className={cn('min-w-0 flex-1', step < CHECK && bill.sameDay > 0 ? 'basis-32' : step === CHECK && problem ? 'basis-28' : 'basis-14')} aria-live="polite">
+          <p className="text-sm text-muted">{!count ? 'Nothing selected yet' : step === CHECK ? pieces(count) : `Total for ${pieces(count)}`}</p>
           <p className="whitespace-nowrap text-xl font-bold">{formatBdt(count ? bill.total : 0)}</p>
-          {count && step < CHECK ? <p className="text-xs text-muted">{bill.delivery > 0 ? `with ${formatBdt(bill.delivery)} for pickup and return` : 'Pickup and return are free.'}</p> : null}
+          {count && step < CHECK && (bill.delivery > 0 || !bill.sameDay) ? <p className={cn('text-xs text-muted', bill.delivery > 0 || 'max-[359px]:hidden')}>{bill.delivery > 0 ? `with ${formatBdt(bill.delivery)} for pickup and return` : 'Pickup and return are free.'}</p> : null}
           {count && step < CHECK && bill.sameDay > 0 ? <p className="text-xs text-muted">with {formatBdt(bill.sameDay)} for the same day</p> : null}
-          {count && step < CHECK && bill.credit > 0 ? <p className="text-xs text-muted">Your credit of {formatBdt(bill.credit)} is already taken off.</p> : null}
+          {count && step < CHECK && bill.credit > 0 ? <p className="text-xs text-muted">{office ? `The credit of ${formatBdt(bill.credit)} is already taken off.` : `Your credit of ${formatBdt(bill.credit)} is already taken off.`}</p> : null}
           {count && step < CHECK && couponOff ? <p className="text-xs text-warn">Coupon {couponCode} does not count now.</p> : null}
         </div>
         {step > 1 ? (
-          <button type="button" onClick={() => goTo(step - 1)} aria-label="Back" className="btn-round">
+          <button type="button" onClick={() => goTo(step - 1)} aria-label="Back" className={cn('btn-round', step === CHECK && 'max-[359px]:hidden')}>
             <ArrowLeft className="h-5 w-5" aria-hidden />
           </button>
         ) : null}

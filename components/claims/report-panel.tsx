@@ -74,11 +74,11 @@ export function ReportPanel({ order, forOffice = false }: ReportPanelProps) {
           </>
         )
       ) : null}
-      {open ? <ReportForm order={order} onClose={() => setOpen(false)} onSaved={(issue) => (put(issue), setOpen(false))} /> : null}
+      {open ? <ReportForm order={order} before={issues} onClose={() => setOpen(false)} onSaved={(issue) => (put(issue), setOpen(false))} /> : null}
       <ul className="mt-4 space-y-3">
         {issues.map((issue) => (
           <li key={issue.id}>
-            <Report issue={issue} onChanged={put} />
+            <Report issue={issue} forOffice={forOffice} onChanged={put} />
           </li>
         ))}
       </ul>
@@ -88,13 +88,16 @@ export function ReportPanel({ order, forOffice = false }: ReportPanelProps) {
 
 const types = Object.entries(issueNames) as [IssueType, string][]
 
-function ReportForm({ order, onSaved, onClose }: { order: OrderResponse; onSaved: (issue: IssueResponse) => void; onClose: () => void }) {
+function ReportForm({ order, before, onSaved, onClose }: { order: OrderResponse; before: IssueResponse[]; onSaved: (issue: IssueResponse) => void; onClose: () => void }) {
   const [type, setType] = useState<IssueType>('damage')
   const [itemId, setItemId] = useState(order.items.length === 1 ? order.items[0].id : '')
   const [description, setDescription] = useState('')
   const [worth, setWorth] = useState(noWorth)
   const { busy, run } = useAction()
+  const [isAnother, setIsAnother] = useState(false)
   const isAboutPiece = needsPiece(type)
+  const item = isAboutPiece ? order.items.find((one) => one.id === itemId) : undefined
+  const told = item ? before.filter((one) => !one.withdrawn && one.piece === `${item.clothingTypeName}, ${item.serviceCategoryName}`).length : 0
 
   function save(event: FormEvent) {
     event.preventDefault()
@@ -122,6 +125,12 @@ function ReportForm({ order, onSaved, onClose }: { order: OrderResponse; onSaved
           <p className="mt-1 text-sm text-muted">An estimate is fine. You can also provide this later; we need it only if we have to compensate you for the item.</p>
         </div>
       ) : null}
+      {told ? (
+        <label className="note-warn flex min-h-11 items-center gap-3 font-bold">
+          <input type="checkbox" required checked={isAnother} onChange={(event) => setIsAnother(event.target.checked)} />
+          <span>You have already reported one of these items. This report is about another one.</span>
+        </label>
+      ) : null}
       <p className="text-sm font-bold">You can add photos after sending the report.</p>
       <div className="flex flex-wrap gap-3">
         <button type="submit" className={mainButton} disabled={busy || !description.trim()}>
@@ -135,7 +144,7 @@ function ReportForm({ order, onSaved, onClose }: { order: OrderResponse; onSaved
   )
 }
 
-function Report({ issue, onChanged }: { issue: IssueResponse; onChanged: (issue: IssueResponse) => void }) {
+function Report({ issue, forOffice, onChanged }: { issue: IssueResponse; forOffice: boolean; onChanged: (issue: IssueResponse) => void }) {
   const [worth, setWorth] = useState(noWorth)
   const { busy, run } = useAction()
   const isOpen = issue.status === 'open' || issue.status === 'in_review'
@@ -166,13 +175,13 @@ function Report({ issue, onChanged }: { issue: IssueResponse; onChanged: (issue:
       ) : null}
       {mayBePaid && issue.limit ? (
         <p className="mt-2 text-sm">
-          If it cannot be repaired, we pay what it is worth today: at most <strong>{formatBdt(issue.limit)}</strong>
+          {issue.type === 'missing' ? 'If we do not find it, we pay' : 'If it cannot be repaired, we pay'} what it is worth today: at most <strong>{formatBdt(issue.limit)}</strong>
           {issue.work ? `, and the ${formatBdt(issue.work)} for the work` : ''}.
         </p>
       ) : null}
       {mayBePaid && issue.customerPrice === null ? (
         <form onSubmit={saveWorth} className="mt-3 space-y-3 border-t border-line pt-3">
-          <p className="font-bold">We need this information to answer you. An estimate is fine:</p>
+          <p className="font-bold">{forOffice ? 'Please ask the customer for this. It is needed only if we have to pay for the item. An estimate is fine:' : 'We need this only if we have to compensate you for the item. An estimate is fine:'}</p>
           <WorthFields worth={worth} onChange={setWorth} required />
           <button type="submit" className={mainButton} disabled={busy || !worthOf(worth)}>
             Save
@@ -196,7 +205,7 @@ function Report({ issue, onChanged }: { issue: IssueResponse; onChanged: (issue:
           {issue.answeredAt ? <p className="text-sm">{momentText(issue.answeredAt)}</p> : null}
           {issue.amount && !issue.withdrawn ? <p className="mt-1 text-sm font-bold">{issue.work ? `${formatBdt(issue.amount)} for the item and ${formatBdt(issue.work)} for the work, ${formatBdt(issue.amount + issue.work)} in total. ` : ''}{(issue.paid ?? 0) >= issue.amount ? 'The money has been sent.' : 'You will receive the money within 5 working days, by bKash or in cash.'}</p> : null}
           {issue.withdrawn ? <p className="mt-1 font-bold">This answer has been withdrawn: {issue.withdrawn}</p> : null}
-          <p className="mt-1 text-sm">If you do not agree, please call us, or send a new report while the reporting period is open.</p>
+          {forOffice ? null : <p className="mt-1 text-sm">If you do not agree, please call us, or send a new report while the reporting period is open.</p>}
         </div>
       )}
     </article>

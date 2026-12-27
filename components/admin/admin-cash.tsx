@@ -5,10 +5,11 @@ import { useCallback, useEffect, useState, type FormEvent } from 'react'
 import { AskAboutEnvelope } from '@/components/claims/ask-about-envelope'
 import { EnvelopeCard } from '@/components/money/envelope-card'
 import { Places } from '@/components/money/places'
-import { AmountInput } from '@/components/ui/amount-input'
+import { AmountInput, amountProblem } from '@/components/ui/amount-input'
 import { Dialog, Field, inputStyle, mainButton, plainButton, ReasonField } from '@/components/ui/form'
 import { LoadError } from '@/components/ui/load-error'
 import { TableSkeleton } from '@/components/ui/skeleton'
+import { Sure } from '@/components/ui/sure'
 import { apiFetch } from '@/lib/api'
 import { useRight } from '@/lib/auth-store'
 import { dayText, momentText } from '@/lib/days'
@@ -21,7 +22,7 @@ import type { CashMan, CashOfficeResponse, DayToClose, EnvelopeResponse } from '
 
 const card = 'card p-5 sm:p-6'
 
-type Open = { what: 'count' | 'explain'; envelope: EnvelopeResponse } | { what: 'change' | 'take-off'; man: CashMan } | { what: 'move' } | { what: 'close'; day: DayToClose }
+type Open = { what: 'count' | 'explain' | 'recount'; envelope: EnvelopeResponse } | { what: 'change' | 'take-off'; man: CashMan } | { what: 'move' } | { what: 'close'; day: DayToClose }
 
 /** Morning: change. Evening or next morning: count the envelopes, explain differences, close the day. */
 export function AdminCash() {
@@ -85,6 +86,11 @@ export function AdminCash() {
                     {envelope.red ? (
                       <button type="button" className={mainButton} aria-label={`Explain the difference of ${envelope.man}`} onClick={() => setOpen({ what: 'explain', envelope })}>
                         Add an explanation
+                      </button>
+                    ) : null}
+                    {envelope.counted !== null && !envelope.explanation && !envelope.corrected ? (
+                      <button type="button" className={plainButton} aria-label={`Correct the count of ${envelope.man}`} onClick={() => setOpen({ what: 'recount', envelope })}>
+                        Typed wrong?
                       </button>
                     ) : null}
                     <OrdersInIt envelope={envelope} />
@@ -151,13 +157,35 @@ export function AdminCash() {
   )
 }
 
+/** Every other number needs a yes of its own, so the one for 150 does not count for 999999. */
+function CountCheck({ amount, expected }: { amount: string; expected: number }) {
+  if (amount === '' || amountProblem(amount, { min: 0, whole: true })) return null
+  const difference = Number(amount) - expected
+  if (difference === 0) return null
+  return (
+    <>
+      <p className="note-warn font-bold" role="status">
+        It should contain {formatBdt(expected)}. Please count again before saving.
+      </p>
+      <Sure key={amount}>{`Yes, I have counted twice: ${formatBdt(Number(amount))}, that is ${formatBdt(Math.abs(difference))} too ${difference < 0 ? 'little' : 'much'}.`}</Sure>
+    </>
+  )
+}
+
 /** For counting it together, order by order. */
 function OrdersInIt({ envelope }: { envelope: EnvelopeResponse }) {
   const [payments, setPayments] = useState<PaymentResponse[] | null>(null)
   const { busy, run } = useAction()
   return (
     <div>
-      <button type="button" disabled={busy} className={plainButton} aria-expanded={payments !== null} aria-label={`Orders in the envelope of ${envelope.man}`} onClick={() => (payments ? setPayments(null) : void run(async () => setPayments(await apiFetch<PaymentResponse[]>(`/admin/cash/envelopes/${envelope.id}/payments`))))}>
+      <button
+        type="button"
+        disabled={busy}
+        className={plainButton}
+        aria-expanded={payments !== null}
+        aria-label={`Orders in the envelope of ${envelope.man}`}
+        onClick={() => (payments ? setPayments(null) : void run(async () => setPayments(await apiFetch<PaymentResponse[]>(`/admin/cash/envelopes/${envelope.id}/payments`))))}
+      >
         {payments ? 'Hide the orders' : 'The orders in it'}
       </button>
       {payments ? (
@@ -179,12 +207,36 @@ function OrdersInIt({ envelope }: { envelope: EnvelopeResponse }) {
 }
 
 const ways: Record<string, { text: string; from: string; to: string }> = {
-  bank: { text: 'Cash from the shop to the owner or the bank', from: 'shop_cash', to: 'owner' },
-  put_in: { text: 'The owner puts cash into the shop', from: 'owner', to: 'shop_cash' },
-  bkash_out: { text: 'bKash paid out as cash for the shop', from: 'bkash', to: 'shop_cash' },
-  bkash_in: { text: 'Cash of the shop put into bKash', from: 'shop_cash', to: 'bkash' },
-  bkash_owner: { text: 'bKash to the owner or the bank', from: 'bkash', to: 'owner' },
-  owner_bkash: { text: 'The owner puts money into bKash', from: 'owner', to: 'bkash' }
+  bank: {
+    text: 'Cash from the shop to the owner or the bank',
+    from: 'shop_cash',
+    to: 'owner'
+  },
+  put_in: {
+    text: 'The owner puts cash into the shop',
+    from: 'owner',
+    to: 'shop_cash'
+  },
+  bkash_out: {
+    text: 'bKash paid out as cash for the shop',
+    from: 'bkash',
+    to: 'shop_cash'
+  },
+  bkash_in: {
+    text: 'Cash of the shop put into bKash',
+    from: 'shop_cash',
+    to: 'bkash'
+  },
+  bkash_owner: {
+    text: 'bKash to the owner or the bank',
+    from: 'bkash',
+    to: 'owner'
+  },
+  owner_bkash: {
+    text: 'The owner puts money into bKash',
+    from: 'owner',
+    to: 'bkash'
+  }
 }
 
 function CashDialog({ open, usualChange, onDone, onClose }: { open: Open; usualChange: number; onDone: (office: CashOfficeResponse) => void; onClose: () => void }) {
@@ -194,33 +246,62 @@ function CashDialog({ open, usualChange, onDone, onClose }: { open: Open; usualC
   const { busy, run } = useAction()
   const send = (path: string, method: 'POST' | 'PUT', body: Record<string, unknown>, done: string) => (event: FormEvent) => {
     event.preventDefault()
-    void run(async () => onDone(await apiFetch<CashOfficeResponse>(`/admin/cash/${path}`, { method, body })), done)
+    void run(
+      async () =>
+        onDone(
+          await apiFetch<CashOfficeResponse>(`/admin/cash/${path}`, {
+            method,
+            body
+          })
+        ),
+      done
+    )
   }
 
+  if (open.what === 'recount') {
+    const { envelope } = open
+    return (
+      <Dialog title={`Correct the count: ${envelope.man}`} save={busy ? 'Saving…' : 'This is right'} busy={busy || !reason.trim()} onSubmit={send(`envelopes/${envelope.id}/recount`, 'PUT', { amount: Number(amount), reason: reason.trim() }, 'The count is corrected')} onClose={onClose}>
+        <p>
+          {`${formatBdt(envelope.counted ?? 0)} is saved now.`} <span>Only for a wrong number, and only once. Both numbers stay, and the delivery man and the owner get a message.</span>
+        </p>
+        <Field label="What was really in it">
+          <AmountInput min={0} whole autoFocus className={`${inputStyle} text-xl font-bold`} value={amount} onChange={(event) => setAmount(event.target.value)} />
+        </Field>
+        <CountCheck amount={amount} expected={envelope.expected} />
+        <ReasonField label="What happened?" value={reason} onChange={setReason} often={['Typed a wrong number', 'Counted together once more']} />
+      </Dialog>
+    )
+  }
   if (open.what === 'count') {
     const { envelope } = open
     return (
       <Dialog title={`Envelope of ${envelope.man}`} save={busy ? 'Saving…' : 'I have counted it'} busy={busy} onSubmit={send(`envelopes/${envelope.id}/count`, 'PUT', { amount: Number(amount) }, 'Counted. The delivery man gets the receipt.')} onClose={onClose}>
-        <p>
-          The amount written on it is {formatBdt(envelope.amount)}. Please count the actual contents. The count is saved under your name and cannot be changed later.
-        </p>
+        <p>The amount written on it is {formatBdt(envelope.amount)}. Please count the actual contents. The count is saved under your name.</p>
         <Field label="Counted">
           <AmountInput min={0} whole autoFocus className={`${inputStyle} text-xl font-bold`} value={amount} onChange={(event) => setAmount(event.target.value)} />
         </Field>
-        {amount !== '' && Number(amount) !== envelope.expected ? (
-          <p className="note-warn font-bold" role="status">
-            It should contain {formatBdt(envelope.expected)}. Please count again before saving.
-          </p>
-        ) : null}
+        <CountCheck amount={amount} expected={envelope.expected} />
       </Dialog>
     )
   }
   if (open.what === 'explain') {
     const { envelope } = open
     return (
-      <Dialog title={`${formatBdt(Math.abs(envelope.difference ?? 0))} ${(envelope.difference ?? 0) < 0 ? 'are missing' : 'are too much'}: ${envelope.man}`} save={busy ? 'Saving…' : 'Save the explanation'} busy={busy || !reason.trim()} onSubmit={send(`envelopes/${envelope.id}/explain`, 'PUT', { reason: reason.trim() }, 'Explained')} onClose={onClose}>
+      <Dialog
+        title={`${formatBdt(Math.abs(envelope.difference ?? 0))} ${(envelope.difference ?? 0) < 0 ? 'are missing' : 'are too much'}: ${envelope.man}`}
+        save={busy ? 'Saving…' : 'Save the explanation'}
+        busy={busy || !reason.trim()}
+        onSubmit={send(`envelopes/${envelope.id}/explain`, 'PUT', { reason: reason.trim() }, 'Explained')}
+        onClose={onClose}
+      >
         <p>First count it together with {envelope.man}. The day can be closed once an explanation is recorded. The amount remains outstanding until it is found or the owner clears it. Nothing is deducted from wages.</p>
-        <ReasonField label="What happened?" value={reason} onChange={setReason} often={['Too much change was given back', 'Counted together, cause not found', 'The customer paid less than recorded']} />
+        <ReasonField
+          label="What happened?"
+          value={reason}
+          onChange={setReason}
+          often={(envelope.difference ?? 0) < 0 ? ['Too much change was given back', 'Counted together, cause not found', 'The customer paid less than recorded'] : ['Too little change was given back', 'Counted together, cause not found', 'The customer paid more than recorded']}
+        />
       </Dialog>
     )
   }
@@ -238,7 +319,7 @@ function CashDialog({ open, usualChange, onDone, onClose }: { open: Open; usualC
     const { man } = open
     return (
       <Dialog title={`Clear ${formatBdt(Math.abs(man.before))} for ${man.name}?`} save={busy ? 'Saving…' : 'Clear it'} busy={busy || !reason.trim()} onSubmit={send(`men/${man.id}/take-off`, 'POST', { reason: reason.trim() }, 'The amount has been cleared')} onClose={onClose}>
-        <p>{man.before > 0 ? 'It is recorded as a shop expense under “Missing cash”. If the money is found later, record it as money from the owner.' : 'It was a surplus, so it stays with the shop.'}</p>
+        <p>{man.before > 0 ? 'It is recorded as a shop expense under “Missing cash”. If the money is found later, record it as money from the owner.' : 'It was a surplus, so it stays with the shop, as extra cash without an explanation. If somebody only typed a wrong number, correct the count instead.'}</p>
         <ReasonField label="Reason (visible to the delivery man)" value={reason} onChange={setReason} often={['Cause not found', 'A mistake at the door']} />
       </Dialog>
     )
@@ -255,7 +336,23 @@ function CashDialog({ open, usualChange, onDone, onClose }: { open: Open; usualC
     )
   }
   return (
-    <Dialog title="Move money" save={busy ? 'Saving…' : 'Moved'} busy={busy || !reason.trim()} onSubmit={send('transfers', 'POST', { from: ways[way].from, to: ways[way].to, amount: Number(amount), reason: reason.trim() }, 'Written down')} onClose={onClose}>
+    <Dialog
+      title="Move money"
+      save={busy ? 'Saving…' : 'Moved'}
+      busy={busy || !reason.trim()}
+      onSubmit={send(
+        'transfers',
+        'POST',
+        {
+          from: ways[way].from,
+          to: ways[way].to,
+          amount: Number(amount),
+          reason: reason.trim()
+        },
+        'Written down'
+      )}
+      onClose={onClose}
+    >
       <p className="text-sm text-muted">Record this only after the money has actually been moved. This page does not transfer money.</p>
       <Field label="From and to">
         <select className={inputStyle} value={way} onChange={(event) => setWay(event.target.value)}>

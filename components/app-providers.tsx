@@ -9,6 +9,7 @@ import { PwaRegister } from '@/components/pwa-register'
 import { Messages } from '@/components/ui/messages'
 import { ShopProvider } from '@/components/shop-provider'
 import { whenLanguageChanges } from '@/lib/language'
+import { TitleInWords } from '@/lib/page-title'
 import type { ShopFace } from '@/types/shop'
 
 type AppProvidersProps = {
@@ -28,6 +29,7 @@ export function AppProviders({ children, locale, messages, shop }: AppProvidersP
     <NextIntlClientProvider locale={locale} messages={messages} timeZone="Asia/Dhaka">
       <ShopProvider given={shop} />
       <NamesInBangla />
+      <TitleInWords />
       {children}
       <CookieConsentBanner />
       <PwaRegister />

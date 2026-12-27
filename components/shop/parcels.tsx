@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useState, type FormEvent } from 'react'
 import { SameDayMark } from '@/components/orders/same-day'
 import { SendBack } from '@/components/shop/send-back'
-import { Dialog, Field, inputStyle, mainButton, plainButton } from '@/components/ui/form'
+import { Dialog, mainButton, plainButton } from '@/components/ui/form'
 import { LoadError } from '@/components/ui/load-error'
 import { TableSkeleton } from '@/components/ui/skeleton'
 import { Badge } from '@/components/ui/status-badge'
@@ -47,11 +47,9 @@ export function Parcels() {
   return (
     <section aria-label="Parcels" className="space-y-6">
       {parcels.length === 0 ? <p className="card p-5 font-bold">No parcel is ready.</p> : null}
-      {byMan(canLeave).map(([man, his]) => (
-        <Group key={man} title={`For ${man}, ${his.length} ${his.length === 1 ? 'parcel' : 'parcels'}`} parcels={his} button="Give" onChoose={setChosen} onBad={open} />
-      ))}
-      {byMan(out).map(([man, his]) => (
-        <Group key={man} title={`With ${man}, ${his.length} ${his.length === 1 ? 'parcel' : 'parcels'}`} parcels={his} button="Is back" onChoose={setChosen} />
+      {/* What was given stays at its place, so the next tap does not meet another parcel */}
+      {byMan([...canLeave, ...out]).map(([man, his]) => (
+        <Group key={man} title={`${man}: ${his.length === 1 ? '1 parcel' : `${his.length} parcels`}`} parcels={his} onChoose={setChosen} onBad={open} />
       ))}
       {waiting.length ? <Group title="Stay here for now" parcels={waiting} onBad={open} /> : null}
       {opened ? <SendBack order={opened} onDone={load} onClose={() => setOpened(null)} /> : null}
@@ -63,12 +61,18 @@ export function Parcels() {
 function byMan(parcels: ParcelResponse[]) {
   const groups = new Map<string, ParcelResponse[]>()
   parcels.forEach((parcel) => groups.set(parcel.deliveryMan ?? '', [...(groups.get(parcel.deliveryMan ?? '') ?? []), parcel]))
-  return [...groups]
+  groups.forEach((his) => his.sort((one, other) => one.orderNumber.localeCompare(other.orderNumber)))
+  return [...groups].sort(([one], [other]) => one.localeCompare(other))
 }
 
-type GroupProps = { title: string; parcels: ParcelResponse[]; button?: string; onChoose?: (parcel: ParcelResponse) => void; onBad?: (parcel: ParcelResponse) => void }
+type GroupProps = {
+  title: string
+  parcels: ParcelResponse[]
+  onChoose?: (parcel: ParcelResponse) => void
+  onBad?: (parcel: ParcelResponse) => void
+}
 
-function Group({ title, parcels, button, onChoose, onBad }: GroupProps) {
+function Group({ title, parcels, onChoose, onBad }: GroupProps) {
   return (
     <section className="card p-5" aria-label={title}>
       <h2 className="heading">{title}</h2>
@@ -83,6 +87,7 @@ function Group({ title, parcels, button, onChoose, onBad }: GroupProps) {
               <p className="text-sm text-muted">
                 {pieces(parcel.pieces)}, {visitText(parcel)}
               </p>
+              {parcel.out && parcel.bagCount ? <p className="text-sm font-bold text-good">{parcel.bagCount === 1 ? 'One bag went out' : `${parcel.bagCount} bags went out`}</p> : null}
               <p className="font-bold">
                 {parcel.due > 0 ? `Due ${formatBdt(parcel.due)}` : 'Paid'}
                 {parcel.payLater && parcel.due > 0 ? ', may pay later' : ''}
@@ -92,15 +97,20 @@ function Group({ title, parcels, button, onChoose, onBad }: GroupProps) {
                 <Badge label={parcel.needsNewTime ? 'The customer chooses a new time' : 'No delivery man yet'} tone="yellow" className="mt-1 whitespace-normal" />
               ) : null}
               {parcel.out && parcel.needsNewTime ? <Badge label="Has to come back" tone="red" className="mt-1" /> : null}
-              {onBad ? (
+              {onBad && !parcel.out ? (
                 <button type="button" className="btn-text" aria-label={`One is not good: ${parcel.orderNumber}`} onClick={() => onBad(parcel)}>
                   One is not good
                 </button>
               ) : null}
             </div>
-            {button && onChoose ? (
-              <button type="button" className={`${button === 'Give' ? mainButton : plainButton} flex-none`} aria-label={`${button}: ${parcel.orderNumber}`} onClick={() => onChoose(parcel)}>
-                {button}
+            {onChoose ? (
+              <button
+                type="button"
+                className={`${parcel.out ? plainButton : mainButton} flex-none`}
+                aria-label={`${parcel.out ? 'Is back' : 'Give'}: ${parcel.orderNumber}`}
+                onClick={() => onChoose(parcel)}
+              >
+                {parcel.out ? 'Is back' : 'Give'}
               </button>
             ) : null}
           </li>
@@ -113,14 +123,20 @@ function Group({ title, parcels, button, onChoose, onBad }: GroupProps) {
 /** The question before a parcel leaves, and when it comes back. */
 function ChangeHands({ parcel, onDone, onClose }: { parcel: ParcelResponse; onDone: () => Promise<void>; onClose: () => void }) {
   const wentOut = parcel.bagCount ?? 1
-  const [bagCount, setBagCount] = useState(wentOut)
+  // Nobody has counted them for this parcel yet, so nothing is chosen
+  const [bagCount, setBagCount] = useState(parcel.out ? wentOut : 0)
   const [isSure, setIsSure] = useState(false)
+  const [isAsked, setIsAsked] = useState(false)
   const { busy, run } = useAction()
   const name = parcel.deliveryMan
   const isFewer = parcel.out && bagCount < wentOut
 
   function save(event: FormEvent) {
     event.preventDefault()
+    if (!bagCount) {
+      setIsAsked(true)
+      return
+    }
     if (isFewer && !isSure) {
       setIsSure(true)
       return
@@ -128,7 +144,10 @@ function ChangeHands({ parcel, onDone, onClose }: { parcel: ParcelResponse; onDo
     void run(
       async () => {
         try {
-          await apiFetch(`/shop/orders/${parcel.orderId}/${parcel.out ? 'take-back' : 'hand-out'}`, { method: 'POST', body: parcel.out ? { bagCount, fewer: isFewer } : { due: parcel.due, bagCount } })
+          await apiFetch(`/shop/orders/${parcel.orderId}/${parcel.out ? 'take-back' : 'hand-out'}`, {
+            method: 'POST',
+            body: parcel.out ? { bagCount, fewer: isFewer } : { due: parcel.due, bagCount }
+          })
         } finally {
           await onDone()
           onClose()
@@ -153,23 +172,42 @@ function ChangeHands({ parcel, onDone, onClose }: { parcel: ParcelResponse; onDo
         <p className="mt-2 text-lg">{pieces(parcel.pieces)}</p>
       </div>
       {parcel.out ? null : <p>Read the number and the amount to each other. {parcel.due > 0 ? 'This is what the customer has to pay at the door.' : ''}</p>}
-      {parcel.out ? <p className="font-bold">{wentOut === 1 ? 'One bag' : `${wentOut} bags`} went out with {name}.</p> : null}
-      <Field label={parcel.out ? 'So many bags came back' : 'Bags'}>
-        <select
-          className={`${inputStyle} text-lg`}
-          value={bagCount}
-          onChange={(event) => {
-            setBagCount(Number(event.target.value))
-            setIsSure(false)
-          }}
-        >
-          {Array.from({ length: parcel.out ? wentOut : 10 }, (_, index) => (
-            <option key={index} value={index + 1}>
-              {index + 1}
-            </option>
-          ))}
-        </select>
-      </Field>
+      {parcel.out ? (
+        <p className="font-bold">
+          {wentOut === 1 ? 'One bag' : `${wentOut} bags`} went out with {name}.
+        </p>
+      ) : null}
+      <fieldset>
+        <legend className="mb-2 font-bold">{parcel.out ? 'So many bags came back' : 'Bags'}</legend>
+        {/* One tap for each number. Nothing is chosen for the packer */}
+        <div className="grid grid-cols-5 gap-2">
+          {Array.from(
+            {
+              length: parcel.out ? wentOut : Math.max(1, Math.min(10, parcel.pieces))
+            },
+            (_, index) => (
+              <button
+                key={index}
+                type="button"
+                aria-pressed={bagCount === index + 1}
+                className="btn-plain min-h-14 px-0 text-xl"
+                onClick={() => {
+                  setBagCount(index + 1)
+                  setIsSure(false)
+                  setIsAsked(false)
+                }}
+              >
+                {index + 1}
+              </button>
+            )
+          )}
+        </div>
+        {isAsked ? (
+          <p role="alert" className="mt-2 font-bold text-bad">
+            Please choose how many bags.
+          </p>
+        ) : null}
+      </fieldset>
       {isFewer && isSure ? (
         <p role="alert" className="note-bad font-bold">
           {bagCount} of {wentOut} bags. Please ask {name} where the rest is. If you go on, the office and the owner get a message at once.

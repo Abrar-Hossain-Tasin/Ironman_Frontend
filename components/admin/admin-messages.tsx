@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { MessageLine, wayNames } from '@/components/admin/message-line'
+import { DateInput } from '@/components/ui/date-input'
 import { Field, inputStyle, plainButton } from '@/components/ui/form'
 import { LoadError } from '@/components/ui/load-error'
 import { TableSkeleton } from '@/components/ui/skeleton'
@@ -60,7 +61,7 @@ export function AdminMessages() {
     <div className="space-y-6">
       {data.notLive.length > 0 ? (
         <p className="note-warn text-sm">
-          <strong>Not live yet: {data.notLive.map((way) => wayNames[way]).join(', ')}.</strong> These messages are only recorded here. Recipients see them only under the bell icon on the website.
+          <strong>Not live yet: {data.notLive.map((way) => wayNames[way]).join(', ')}.</strong> These messages are only recorded here. Recipients see them only under the bell icon on the website and in the app.
         </p>
       ) : null}
 
@@ -86,7 +87,7 @@ export function AdminMessages() {
         </h2>
         <div className="mt-3 grid gap-3 sm:grid-cols-[auto_1fr]">
           <Field label="Day">
-            <input type="date" className={inputStyle} value={day} max={today()} onChange={(event) => event.target.value && setDay(event.target.value)} />
+            <DateInput className="mt-1.5" value={day} max={today()} onChange={(event) => event.target.value && setDay(event.target.value)} />
           </Field>
           <Field label="Search by person, order or keyword">
             <input

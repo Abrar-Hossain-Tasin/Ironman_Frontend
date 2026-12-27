@@ -58,7 +58,7 @@ export function PublicPrices() {
               {list.categories.map((category) => {
                 const cell = list.pricing.find((one) => one.clothingTypeId === clothing.id && one.serviceCategoryId === category.id)
                 return cell ? (
-                  <div key={category.id} className="flex justify-between gap-3 py-2">
+                  <div key={category.id} className="flex flex-wrap justify-between gap-x-3 py-2">
                     <dt>{category.name}</dt>
                     <dd className="font-bold">{formatBdt(cell.price)}</dd>
                   </div>

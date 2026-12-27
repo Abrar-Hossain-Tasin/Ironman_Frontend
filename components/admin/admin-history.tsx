@@ -1,6 +1,7 @@
 'use client'
 
 import { useEffect, useState } from 'react'
+import { DateInput } from '@/components/ui/date-input'
 import { Field, inputStyle, plainButton } from '@/components/ui/form'
 import { HistoryList } from '@/components/ui/history-list'
 import { LoadError } from '@/components/ui/load-error'
@@ -51,12 +52,12 @@ export function AdminHistory() {
 
   return (
     <div>
-      <section className="card grid grid-cols-[repeat(auto-fit,minmax(9rem,1fr))] gap-3 p-5 sm:grid-cols-2 sm:p-6 lg:grid-cols-4">
+      <section className="card grid grid-cols-[repeat(auto-fit,minmax(min(9rem,100%),1fr))] gap-3 p-5 sm:grid-cols-2 sm:p-6 lg:grid-cols-4">
         <Field label="From">
-          <input type="date" className={inputStyle} value={from} max={to} onChange={(event) => event.target.value && ask(() => setFrom(event.target.value))} />
+          <DateInput className="mt-1.5" value={from} max={to} onChange={(event) => event.target.value && ask(() => setFrom(event.target.value))} />
         </Field>
         <Field label="Until">
-          <input type="date" className={inputStyle} value={to} min={from} max={today()} onChange={(event) => event.target.value && ask(() => setTo(event.target.value))} />
+          <DateInput className="mt-1.5" value={to} min={from} max={today()} onChange={(event) => event.target.value && ask(() => setTo(event.target.value))} />
         </Field>
         <Field label="What" className="col-span-full sm:col-auto">
           <select className={inputStyle} value={subject} onChange={(event) => ask(() => setSubject(event.target.value))}>

@@ -7,7 +7,7 @@ import { formatBdt, statusLabel } from '@/lib/utils'
 import { workWords } from '@/lib/works'
 import type { HistoryEntry, Right } from '@/types'
 
-const money = new Set(['price', 'payment struck out', 'refund', 'refund struck out', 'credit', 'credit struck out', 'expense', 'expense struck out', 'transfer', 'payment checked', 'envelope counted', 'claim', 'claim withdrawn', 'cut from pay'])
+const money = new Set(['price', 'payment struck out', 'refund', 'refund struck out', 'credit', 'credit struck out', 'expense', 'expense struck out', 'transfer', 'payment checked', 'envelope counted', 'envelope', 'claim', 'claim withdrawn', 'cut from pay'])
 const moneyWords = new Set(['delivery_charge', 'free_delivery_from', 'extra_trip_charge', 'change_amount', 'credit_limit', 'ironing_rate', 'price', 'min_order', 'max_discount'])
 const weekdays = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday']
 
@@ -35,6 +35,9 @@ export function whatText({ subject, what }: HistoryEntry) {
   }
   return word(what) ?? plain(what)
 }
+
+/** It does not count any more. Without the word it reads like a second payment. */
+export const isCrossedOut = ({ subject, what }: HistoryEntry) => subject.endsWith('struck out') && !what.includes('struck')
 
 export function aboutText({ subject, about }: HistoryEntry) {
   if (!about) return null
@@ -71,6 +74,9 @@ export function valueText({ subject, what }: HistoryEntry, value: string | null)
   if ((money.has(subject) || moneyWords.has(what) || what.startsWith('price_')) && value !== '' && !Number.isNaN(Number(value))) return formatBdt(Number(value))
   if (subject === 'identity' && what === 'logo') return value ? 'another logo' : null
   if (what === 'weekly_day_off') return weekdays[Number(value)] ?? value
+  // The day and the time of a visit
+  const visit = /^(\d{4}-\d\d-\d\d) (\d\d:\d\d)-(\d\d:\d\d)$/.exec(value)
+  if (visit) return `${dayText(visit[1], false)}, ${timeText({ startsAt: visit[2], endsAt: visit[3] })}`
   if (value === 'true') return 'yes'
   if (value === 'false') return 'no'
   return word(value) ?? value

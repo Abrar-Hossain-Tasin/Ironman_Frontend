@@ -14,7 +14,7 @@ import { MyWashing } from '@/components/shop/my-washing'
 import { Parcels } from '@/components/shop/parcels'
 import { SinglePieces } from '@/components/shop/single-pieces'
 import { Stains } from '@/components/shop/stains'
-import { mainButton, plainButton } from '@/components/ui/form'
+import { plainButton } from '@/components/ui/form'
 import { useAuthStore, useRight } from '@/lib/auth-store'
 import { menuOf } from '@/lib/menu'
 
@@ -58,7 +58,7 @@ export function ShopFloor() {
       {pages.length > 1 ? (
         <div className="mb-5 flex flex-wrap gap-2.5" role="group" aria-label="Pages of the shop">
           {pages.map(({ name }) => (
-            <button key={name} type="button" aria-pressed={name === shown.name} onClick={() => setChosen(name)} className={name === shown.name ? mainButton : plainButton}>
+            <button key={name} type="button" aria-pressed={name === shown.name} onClick={() => setChosen(name)} className={plainButton}>
               {name}
             </button>
           ))}

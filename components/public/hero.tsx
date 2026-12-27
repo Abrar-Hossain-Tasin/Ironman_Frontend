@@ -50,10 +50,10 @@ export function Hero({ slides, data }: { slides: HeroSlide[]; data: LandingData 
         <div className="pb-8 pt-9 sm:pt-14 lg:self-center lg:pb-24 lg:pt-10">
           <div data-words>
             {/* All slides lie on each other, so the buttons below stay where they are. A short one has its empty space above.
-                The old words go first and then the new ones come, or for a moment nobody can read either */}
+                The new words stand there at once: a slow change leaves an empty place, or two headlines on each other */}
             <div className="grid items-end">
               {slides.map((slide, index) => (
-                <div key={slide.id} className={cn('transition-all [grid-area:1/1]', index === now ? 'delay-200 duration-500' : 'invisible translate-y-3 opacity-0 duration-200')}>
+                <div key={slide.id} className={cn('[grid-area:1/1]', index === now ? 'transition duration-300' : 'invisible translate-y-1 opacity-60')}>
                   <NextPickup data={data} />
                   {/* A design of the shop has its words inside. Beside it stands what the shop always says */}
                   <HeroWords slide={slide.titleBn ? slide : firstSlide} isHeadline={index === now} />

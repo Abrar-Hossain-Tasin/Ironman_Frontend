@@ -5,10 +5,12 @@ import Link from 'next/link'
 import { useRouter } from 'next/navigation'
 import { CodeField } from '@/components/auth/code-field'
 import { AuthShell } from '@/components/layout/auth-shell'
+import { ErrorHere } from '@/components/ui/error-here'
 import { Field, inputStyle, mainButton } from '@/components/ui/form'
 import { PasswordField } from '@/components/ui/password-field'
 import { apiFetch } from '@/lib/api'
 import { toast } from '@/lib/toast'
+import { keepTyped, typedBefore } from '@/lib/typed'
 import { useAction } from '@/lib/use-action'
 import type { CodeSentResponse } from '@/types'
 
@@ -18,7 +20,7 @@ export function ForgotPasswordView({ haveCode = false }: { haveCode?: boolean })
   const { busy, run } = useAction()
   const [atSecondStep, setAtSecondStep] = useState(haveCode)
   const [sent, setSent] = useState<CodeSentResponse | null>(null)
-  const [login, setLogin] = useState('')
+  const [login, setLogin] = useState(() => typedBefore<string>('login') ?? '')
   const [code, setCode] = useState('')
   const [newPassword, setNewPassword] = useState('')
 
@@ -30,6 +32,7 @@ export function ForgotPasswordView({ haveCode = false }: { haveCode?: boolean })
 
   async function changePassword() {
     await apiFetch('/auth/reset-password', { method: 'POST', body: { login, code, newPassword } })
+    keepTyped('login', login)
     toast.success('Your password has been updated. You can now sign in.')
     router.push('/login')
   }
@@ -63,6 +66,7 @@ export function ForgotPasswordView({ haveCode = false }: { haveCode?: boolean })
             <PasswordField label="New password" required autoComplete="new-password" value={newPassword} onChange={(event) => setNewPassword(event.target.value)} />
           </>
         ) : null}
+        <ErrorHere />
         <button type="submit" disabled={busy || !login || (atSecondStep && (code.length !== 6 || !newPassword))} className={`${mainButton} w-full`}>
           {busy ? 'Please wait…' : atSecondStep ? 'Update password' : 'Send code'}
         </button>

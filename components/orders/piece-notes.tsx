@@ -66,7 +66,7 @@ export function PieceNotes({ order, forOffice = false, onChanged }: PieceNotesPr
                 <p className="text-base font-bold">{note.question.question}</p>
                 {note.question.answer ? (
                   <p>
-                    {note.question.answer === 'yes' ? 'Yes, we will try to remove it.' : note.question.answer === 'no' ? 'No. We will clean the item gently and leave the stain.' : 'We received no answer, so we are cleaning the item gently. The stain may remain.'}
+                    {note.question.answer === 'yes' ? 'Yes, we will try it.' : note.question.answer === 'no' ? 'No. We will clean the item gently and leave the stain.' : 'We received no answer, so we are cleaning the item gently. The stain may remain.'}
                     {note.question.answeredAt ? ` ${momentText(note.question.answeredAt)}` : ''}
                   </p>
                 ) : (
@@ -76,7 +76,7 @@ export function PieceNotes({ order, forOffice = false, onChanged }: PieceNotesPr
                     </p>
                     {onChanged && chosen?.id === note.id ? (
                       <div className="mt-3" role="alert">
-                        <p className="text-base font-bold">{chosen.yes ? 'Your answer: Yes, please try.' : 'Your answer: No, clean it gently.'}</p>
+                        <p className="text-base font-bold">{chosen.yes ? (forOffice ? 'The answer of the customer: Yes, please try.' : 'Your answer: Yes, please try.') : forOffice ? 'The answer of the customer: No, clean it gently.' : 'Your answer: No, clean it gently.'}</p>
                         <p>The work begins with it, so it cannot be changed later.</p>
                         <div className="mt-3 flex flex-wrap gap-3">
                           <button type="button" className={mainButton} disabled={busy} onClick={() => answer(note, chosen.yes)}>
@@ -90,10 +90,10 @@ export function PieceNotes({ order, forOffice = false, onChanged }: PieceNotesPr
                     ) : onChanged ? (
                       <div className="mt-3 flex flex-wrap gap-3">
                         <button type="button" className={mainButton} aria-label={`Yes: ${note.clothing}`} onClick={() => setChosen({ id: note.id, yes: true })}>
-                          Yes, please try
+                          {forOffice ? 'The customer says yes' : 'Yes, please try'}
                         </button>
                         <button type="button" className={plainButton} aria-label={`No: ${note.clothing}`} onClick={() => setChosen({ id: note.id, yes: false })}>
-                          No, clean it gently
+                          {forOffice ? 'The customer says no' : 'No, clean it gently'}
                         </button>
                       </div>
                     ) : null}

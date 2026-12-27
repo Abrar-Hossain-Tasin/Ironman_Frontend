@@ -5,13 +5,14 @@ import { apiFetch } from '@/lib/api'
 import { useAuthStore } from '@/lib/auth-store'
 import { keepOrders, keptOrders } from '@/lib/my-orders'
 import { useRefresh } from '@/lib/use-refresh'
+import { latinDigits } from '@/lib/utils'
 import type { OrderSearchResponse, OrderStatus } from '@/types'
 
 export type OrderFilter = { words?: string; status?: OrderStatus[]; from?: string; to?: string }
 
 export function orderSearch(filter: OrderFilter, page: number, size: number) {
   const params = new URLSearchParams({ page: String(page), size: String(size) })
-  if (filter.words?.trim()) params.set('q', filter.words.trim())
+  if (filter.words?.trim()) params.set('q', latinDigits(filter.words.trim()))
   if (filter.from) params.set('from', filter.from)
   if (filter.to) params.set('to', filter.to)
   filter.status?.forEach((status) => params.append('status', status))

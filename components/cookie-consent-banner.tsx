@@ -21,16 +21,13 @@ export function CookieConsentBanner() {
   if (!visible) return null
 
   return (
-    // At the end of the page and sticky, so it has room of its own and never hides the last button. Not beside the work of
-    // somebody who is signed in: the big buttons at the bottom would lie below it, and on the way in it was there already.
-    // And not together with a box above the page: one thing after the other. On the smallest phones it only stands at the end
-    // of the page, because there it would lie on the big buttons of the first screen
-    <section className="sticky bottom-0 z-30 border-t border-line bg-surface shadow-dock max-[359px]:static [body:has([data-portal])_&]:hidden [body:has([aria-modal=true])_&]:hidden" aria-label="Cookies">
-      {/* One low line also on a small phone, or it lies on the buttons above it */}
+    // At the end of the page, where it hides nothing. These cookies need no yes, so nobody has to see it first. Not beside the
+    // work of somebody who is signed in, and not together with a box above the page
+    <section className="border-t border-line bg-surface [body:has([data-portal])_&]:hidden [body:has([aria-modal=true])_&]:hidden" aria-label="Cookies">
       <div className="container-page flex items-center justify-between gap-x-3 py-1.5 sm:py-2.5">
         <p className="min-w-0 flex-1 text-xs sm:text-sm">
           Essential cookies only.{' '}
-          <Link href="/legal/privacy" className="font-bold text-ironman-red-dark underline underline-offset-4">
+          <Link href="/legal/privacy" className="inline-flex min-h-11 items-center font-bold text-ironman-red-dark underline underline-offset-4">
             Learn more
           </Link>
         </p>

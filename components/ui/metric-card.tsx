@@ -21,7 +21,7 @@ export function MetricCard({ label, value, icon, href }: MetricCardProps) {
         <Icon name={icon} className="h-5 w-5" aria-hidden />
       </span>
       <span className="col-span-2 mt-2 flex items-end justify-between gap-1 text-sm text-muted">
-        <span>{label}</span>
+        <span className="min-w-0">{label}</span>
         {href ? <ChevronRight className="h-5 w-5 flex-none" aria-hidden /> : null}
       </span>
     </>

@@ -47,15 +47,17 @@ export function MoneyDay() {
   const due = money.due.reduce((all, one) => all + one.amount, 0)
   return (
     <div className="space-y-5">
-      <div className="flex flex-wrap items-center gap-3">
+      <div className="grid grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-3 sm:flex sm:flex-wrap">
         <button type="button" className={plainButton} onClick={() => setDay(addDays(day, -1))}>
           Day before
         </button>
-        <p className="heading min-w-28 text-center">{dayText(money.day)}</p>
+        <p className="heading text-center sm:min-w-28">{dayText(money.day)}</p>
         <button type="button" className={plainButton} disabled={day >= today()} onClick={() => setDay(addDays(day, 1))}>
           Day after
         </button>
-        <Badge label={money.closed ? 'Closed and verified' : 'Not verified yet'} tone={money.closed ? 'green' : 'yellow'} />
+        <span className="col-span-3">
+          <Badge label={money.closed ? 'Closed and verified' : 'Day not closed yet'} tone={money.closed ? 'green' : 'yellow'} />
+        </span>
       </div>
       {error ? <p className="note-bad font-bold">You are offline. These figures may be out of date.</p> : null}
 
@@ -89,26 +91,26 @@ export function MoneyDay() {
             <Line label="bKash received" amount={money.bkash} />
             {money.notChecked > 0 ? <p className="text-sm text-warn">{formatBdt(money.notChecked)} of the bKash amount has not been verified yet.</p> : null}
             <Line label="Refunded to customers" amount={-money.refunds} />
-            <Line label="Expenses" amount={-money.spent} />
-            <div className="flex justify-between gap-3 border-t border-line pt-2 text-xl font-bold">
-              <dt>Balance</dt>
-              <dd className="whitespace-nowrap">{formatBdt(money.left)}</dd>
+            <Line label="Expenses without wages" amount={-money.spent} />
+            <div className="flex flex-wrap justify-between gap-x-3 border-t border-line pt-2 text-xl font-bold">
+              <dt className="min-w-0 flex-1 basis-32">{money.notChecked ? 'Balance, with the bKash that is not verified' : 'Balance'}</dt>
+              <dd className="ml-auto whitespace-nowrap">{formatBdt(money.left)}</dd>
             </div>
             {/* The way to the figure of the reports, or the two seem to contradict each other */}
             {money.notChecked ? <Line label="bKash not verified yet" amount={-money.notChecked} /> : null}
             <Line label="Wages and overtime" amount={-money.wages} />
-            <div className="flex justify-between gap-3 border-t border-line pt-2 text-xl font-bold">
-              <dt>Left after wages</dt>
-              <dd className="whitespace-nowrap">{formatBdt(money.left - money.notChecked - money.wages)}</dd>
+            <div className="flex flex-wrap justify-between gap-x-3 border-t border-line pt-2 text-xl font-bold">
+              <dt className="min-w-0 flex-1 basis-32">Left after wages</dt>
+              <dd className="ml-auto whitespace-nowrap">{formatBdt(money.left - money.notChecked - money.wages)}</dd>
             </div>
           </dl>
           <p className="mt-1 text-sm text-muted">This is how the reports count this day. Rent and electricity only count when they are written down as expenses. Without them, this is not the profit yet.</p>
           {money.expenses.length ? (
             <ul className="lines mt-3 text-sm text-muted">
               {money.expenses.map((one) => (
-                <li key={one.id} className={cn('flex justify-between gap-3 py-2', one.struck && 'line-through')}>
+                <li key={one.id} className={cn('flex flex-wrap justify-between gap-x-3 py-2', one.struck && 'line-through')}>
                   <span>
-                    <span translate="no">{inLanguage(language, one.kindName, one.kindNameBn)}</span>: {one.description}, {one.takenBy}
+                    <span translate="no">{inLanguage(language, one.kindName, one.kindNameBn)}</span>: <span translate="no">{one.description}, {one.takenBy}</span>
                   </span>
                   <strong className="whitespace-nowrap">{formatBdt(one.amount)}</strong>
                 </li>
@@ -130,10 +132,10 @@ export function MoneyDay() {
         <section className={card} aria-label="Location of the money">
           <h2 className="heading">Where all money is now</h2>
           <Places places={money.places} men={money.men} />
-          <h2 className="heading mt-6">Customers still owe {formatBdt(due)}</h2>
+          <h2 className="heading mt-6">Customers will still pay {formatBdt(due)}</h2>
           <ul className="lines mt-2">
             {money.due.map((one) => (
-              <li key={one.state} className="flex justify-between gap-3 py-2">
+              <li key={one.state} className="flex flex-wrap justify-between gap-x-3 py-2">
                 <span>
                   {dueNames[one.state]}, {one.orders === 1 ? '1 order' : `${one.orders} orders`}
                 </span>
@@ -162,9 +164,9 @@ export function MoneyDay() {
 
 function Line({ label, amount }: { label: string; amount: number }) {
   return (
-    <div className="flex justify-between gap-3">
+    <div className="flex flex-wrap justify-between gap-x-3">
       <dt>{label}</dt>
-      <dd className="whitespace-nowrap font-bold">{amount < 0 ? `− ${formatBdt(-amount)}` : formatBdt(amount)}</dd>
+      <dd className="whitespace-nowrap font-bold">{formatBdt(amount)}</dd>
     </div>
   )
 }

@@ -2,7 +2,7 @@ import Link from 'next/link'
 import { OrderTrack } from '@/components/orders/order-track'
 import { SameDayMark } from '@/components/orders/same-day'
 import { orderPage } from '@/lib/menu'
-import { needsNewTime, nextVisit, orderLabel } from '@/lib/orders'
+import { missingText, needsNewTime, nextVisit, orderLabel } from '@/lib/orders'
 import { isForSameDay } from '@/lib/same-day'
 import { formatBdt } from '@/lib/utils'
 import type { OrderResponse } from '@/types'
@@ -21,6 +21,7 @@ export function OrderCard({ order }: { order: OrderResponse }) {
       </span>
       <OrderTrack status={order.status} />
       <span className="mt-2 block text-sm text-muted">{nextVisit(order)}</span>
+      {order.missingPieces?.length ? <span className="mt-1 block font-bold text-bad">{missingText(order.missingPieces.length)}</span> : null}
       {needsNewTime(order) ? <span className="mt-1 block font-bold text-bad">Please choose a new time</span> : null}
     </Link>
   )

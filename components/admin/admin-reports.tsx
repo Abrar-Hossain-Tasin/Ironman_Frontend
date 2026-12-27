@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from 'react'
 import { DayBars } from '@/components/admin/day-bars'
-import { mainButton, plainButton } from '@/components/ui/form'
+import { plainButton } from '@/components/ui/form'
 import { MetricCard } from '@/components/ui/metric-card'
 import { LoadError } from '@/components/ui/load-error'
 import { DashboardSkeleton } from '@/components/ui/skeleton'
@@ -53,7 +53,7 @@ export function AdminReports() {
     <>
       <div className="mb-6 flex flex-wrap gap-3">
         {spans.map(([days, name]) => (
-          <button key={days} type="button" aria-pressed={span === days} onClick={() => setSpan(days)} className={span === days ? mainButton : plainButton}>
+          <button key={days} type="button" aria-pressed={span === days} onClick={() => setSpan(days)} className={plainButton}>
             {name}
           </button>
         ))}
@@ -65,7 +65,7 @@ export function AdminReports() {
         <div className={cn('space-y-6 transition-opacity', busy && 'opacity-50')} aria-busy={busy}>
           <div className={cn('grid grid-cols-2 gap-4', seesMoney ? 'lg:grid-cols-4' : 'lg:grid-cols-3')}>
             <MetricCard label="Orders" value={String(data.orderCount)} icon="ListChecks" href={`/admin/orders?from=${since}`} />
-            <MetricCard label="Finished orders that were brought back. The others were cancelled" value={finished ? `${data.deliveredCount} / ${finished}` : '–'} icon="Truck" />
+            <MetricCard label={finished > data.deliveredCount ? 'Finished orders that were brought back. The others were cancelled' : 'Finished orders that were brought back'} value={finished ? `${data.deliveredCount} / ${finished}` : '–'} icon="Truck" />
             <MetricCard label="Cancelled orders" value={String(data.failedCount)} icon="TriangleAlert" href={`/admin/orders?status=cancelled&from=${since}`} />
             {seesMoney ? <MetricCard label="Average order value, as booked" value={formatBdt(Math.round(data.averageOrderValue ?? 0))} icon="Shirt" /> : null}
           </div>
@@ -111,6 +111,7 @@ function MoneySum({ data }: { data: ReportSummaryResponse }) {
         <Sum label="Left after wages" amount={(data.netRevenue ?? 0) - spent - wages} strong />
       </dl>
       <p className="text-sm text-muted">Rent and electricity only count when they are written down as expenses. Without them, this is not the profit yet.</p>
+      {data.missingCash ? <p className="note-warn mt-4 text-sm">{`${formatBdt(data.missingCash)} in cash were not in the envelopes. They stay in these totals until the difference is cleared.`}</p> : null}
       {data.notChecked ? <p className="note-warn mt-4 text-sm">{formatBdt(data.notChecked)} paid by bKash has not been verified yet and is not included in these totals.</p> : null}
     </section>
   )

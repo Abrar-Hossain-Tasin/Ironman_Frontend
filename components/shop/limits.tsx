@@ -3,9 +3,11 @@
 import { useCallback, useEffect, useState, type FormEvent } from 'react'
 import { ChangeList } from '@/components/ui/change-list'
 import { Choice } from '@/components/ui/choice'
+import { DateInput } from '@/components/ui/date-input'
 import { Dialog, Field, inputStyle, plainButton, ReasonField } from '@/components/ui/form'
 import { LoadError } from '@/components/ui/load-error'
 import { TableSkeleton } from '@/components/ui/skeleton'
+import { Sure } from '@/components/ui/sure'
 import { apiFetch } from '@/lib/api'
 import { dayText } from '@/lib/days'
 import { pieces } from '@/lib/orders'
@@ -147,7 +149,7 @@ function OneDay({ day, usual, onSaved, onClose }: DialogProps & { day: Day | nul
         <p>{pieces(day.pieces)} are promised for this day already. They stay, also with a smaller number. If that is too many, the office hears it.</p>
       ) : (
         <Field label="Day">
-          <input type="date" required className={inputStyle} value={date} onChange={(event) => setDate(event.target.value)} />
+          <DateInput required className="mt-1.5" value={date} onChange={(event) => setDate(event.target.value)} />
         </Field>
       )}
       <Choice label="Is the shop open?" options={[['open', 'Open'], ['closed', 'Closed day']]} chosen={[isOpen ? 'open' : 'closed']} onChoose={(choice) => setIsOpen(choice === 'open')} />
@@ -173,6 +175,7 @@ function OneDay({ day, usual, onSaved, onClose }: DialogProps & { day: Day | nul
           Back to normal: open, {pieces(usual)}
         </button>
       )}
+      {isOpen ? limit !== '' && (Number(limit) === 0 || Number(limit) < (day?.pieces ?? 0) || Number(limit) > 3 * usual) ? <Sure key={limit}>{Number(limit) === 0 ? 'Yes, 0 is right. Nobody can book this day.' : Number(limit) < (day?.pieces ?? 0) ? `Yes, ${limit} is right, although ${(day?.pieces ?? 0)} are promised already.` : `Yes, ${limit} is right. Usually it is ${usual}.`}</Sure> : null : null}
       <ReasonField value={reason} onChange={setReason} often={reason === 'Back to normal' ? [...often, reason] : often} />
     </Dialog>
   )
@@ -184,12 +187,13 @@ function Usual({ limits, onSaved, onClose }: DialogProps & { limits: LimitsRespo
   const [dayOff, setDayOff] = useState(limits.weeklyDayOff === null ? 'none' : String(limits.weeklyDayOff))
   const [reason, setReason] = useState('')
   const { busy, run } = useAction()
+  const isOnlySameDay = Number(limit) === limits.usualLimit && (dayOff === 'none' ? null : Number(dayOff)) === limits.weeklyDayOff
 
   function save(event: FormEvent) {
     event.preventDefault()
     void run(async () => {
       onSaved(await apiFetch<LimitsResponse>('/shop/limits/usual', { method: 'PUT', body: { limit: Number(limit), sameDayPieces: Number(sameDayPieces), weeklyDayOff: dayOff === 'none' ? null : Number(dayOff), reason: reason.trim() } }))
-    }, 'Saved. It counts from tomorrow on')
+    }, isOnlySameDay ? 'Saved. It counts at once' : 'Saved. It counts from tomorrow on')
   }
 
   return (
@@ -198,8 +202,9 @@ function Usual({ limits, onSaved, onClose }: DialogProps & { limits: LimitsRespo
       <Field label="Pieces a day">
         <input type="number" inputMode="numeric" min={1} max={100000} required className={`${inputStyle} text-xl font-bold`} value={limit} onChange={(event) => setLimit(event.target.value)} />
       </Field>
+      {Number(limit) > 3 * limits.usualLimit || (limit !== '' && Number(limit) * 3 < limits.usualLimit) ? <Sure key={limit}>{`Yes, ${limit} is right. Until now it is ${limits.usualLimit}.`}</Sure> : null}
       <Field label="Of these, so many can come back on the day of the pickup">
-        <input type="number" inputMode="numeric" min={0} max={100000} required className={`${inputStyle} text-xl font-bold`} value={sameDayPieces} onChange={(event) => setSameDayPieces(event.target.value)} />
+        <input type="number" inputMode="numeric" min={0} max={Number(limit) || 0} required className={`${inputStyle} text-xl font-bold`} value={sameDayPieces} onChange={(event) => setSameDayPieces(event.target.value)} />
       </Field>
       <p className="text-sm text-muted">This one counts at once, also for today. With 0 nobody can book the same day.</p>
       <Choice label="Weekly day off" options={weekdays} chosen={[dayOff]} onChoose={setDayOff} />

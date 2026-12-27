@@ -49,7 +49,7 @@ export function SameDayChoice({ days, hours, extra, chosen, onChoose, whyNot }: 
               <Zap className="h-4 w-4 flex-none fill-current text-ironman-red" aria-hidden />
               Same day
             </span>
-            <span>+ {formatBdt(extra)}</span>
+            {whyNot ? null : <span>+ {formatBdt(extra)}</span>}
           </span>
           <span className="mt-1 block text-sm text-muted">{whyNot ?? (hours === 1 ? 'Back 1 hour after the pickup at the earliest' : `Back ${hours} hours after the pickup at the earliest`)}</span>
         </button>

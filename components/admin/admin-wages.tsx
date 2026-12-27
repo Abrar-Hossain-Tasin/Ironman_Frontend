@@ -1,9 +1,11 @@
 'use client'
 
+import Link from 'next/link'
 import { useCallback, useEffect, useState, type FormEvent } from 'react'
 import { PayCuts } from '@/components/claims/pay-cuts'
 import { PaidFrom } from '@/components/admin/admin-expenses'
 import { AmountInput } from '@/components/ui/amount-input'
+import { DateInput } from '@/components/ui/date-input'
 import { Dialog, Field, inputStyle, mainButton, plainButton } from '@/components/ui/form'
 import { LoadError } from '@/components/ui/load-error'
 import { RoleNames } from '@/components/ui/role-names'
@@ -12,9 +14,10 @@ import { Sure } from '@/components/ui/sure'
 import { apiFetch } from '@/lib/api'
 import { useAuthStore } from '@/lib/auth-store'
 import { addDays, dayText, momentText, today } from '@/lib/days'
+import { isFarFromNormal } from '@/lib/money'
 import { pieces } from '@/lib/orders'
 import { useAction } from '@/lib/use-action'
-import { formatBdt, statusLabel } from '@/lib/utils'
+import { formatBdt } from '@/lib/utils'
 import type { MoneyPlace, WageResponse } from '@/types/money'
 
 /** The 1st to the 15th and the 16th to the end, or the whole month. Nobody types days for the normal case. */
@@ -37,7 +40,9 @@ export function AdminWages() {
   const [paying, setPaying] = useState<WageResponse | null>(null)
   const me = useAuthStore((state) => state.user?.id)
 
+  const isFuture = until > today()
   const load = useCallback(async () => {
+    if (until > today()) return
     try {
       setWages(await apiFetch<WageResponse[]>(`/admin/wages?from=${from}&until=${until}`))
       setError(null)
@@ -54,10 +59,10 @@ export function AdminWages() {
       <div className="flex flex-wrap items-end gap-3">
         <div className="dates">
           <Field label="From">
-            <input type="date" className={inputStyle} value={from} max={until} onChange={(event) => event.target.value && setDays([event.target.value, until])} />
+            <DateInput className="mt-1.5" value={from} max={until} onChange={(event) => event.target.value && setDays([event.target.value, until])} />
           </Field>
           <Field label="Until">
-            <input type="date" className={inputStyle} value={until} min={from} max={today()} onChange={(event) => event.target.value && setDays([from, event.target.value])} />
+            <DateInput className="mt-1.5" value={until} min={from} max={today()} onChange={(event) => event.target.value && setDays([from, event.target.value])} />
           </Field>
         </div>
         {usualDays().map(([name, first, last]) => (
@@ -66,10 +71,11 @@ export function AdminWages() {
           </button>
         ))}
       </div>
-      {error ? <LoadError text={error} onRetry={load} /> : null}
-      {!wages && !error ? <TableSkeleton rows={5} /> : null}
+      {isFuture ? <p className="note-warn font-bold">Wages are written down for days that are over. Please choose days until today.</p> : null}
+      {error && !isFuture ? <LoadError text={error} onRetry={load} /> : null}
+      {!isFuture && !wages && !error ? <TableSkeleton rows={5} /> : null}
       <ul className="space-y-5">
-        {wages?.map((wage) => (
+        {(isFuture ? [] : wages)?.map((wage) => (
           <li key={wage.personId} className="card flex flex-wrap items-start justify-between gap-3 p-5" aria-label={wage.name}>
             <div className="text-sm text-muted">
               <p className="heading">
@@ -94,7 +100,7 @@ export function AdminWages() {
               {wage.personId === me ? (
                 <p className="text-sm text-muted">Your own wages are recorded by the owner.</p>
               ) : wage.left === null || wage.left > 0 ? (
-                <button type="button" className={`${mainButton} mt-2`} aria-label={`Pay ${wage.name}`} onClick={() => setPaying(wage)}>
+                <button type="button" className={`${wage.left ? mainButton : plainButton} mt-2`} aria-label={`Pay the wage of ${wage.name}`} onClick={() => setPaying(wage)}>
                   Write down the payment
                 </button>
               ) : null}
@@ -102,6 +108,13 @@ export function AdminWages() {
           </li>
         ))}
       </ul>
+      <p className="text-sm text-muted">
+        A payment is wrong? Strike it out on the page{' '}
+        <Link href="/admin/expenses" className="link">
+          Expenses
+        </Link>
+        , then write it down again here.
+      </p>
       <PayCuts />
       {paying ? <PayWage wage={paying} from={from} until={until} onDone={(next) => (setWages(next), setPaying(null))} onClose={() => setPaying(null)} /> : null}
     </section>
@@ -114,6 +127,10 @@ function PayWage({ wage, from, until, onDone, onClose }: { wage: WageResponse; f
   const [note, setNote] = useState('')
   const { busy, run } = useAction()
   const before = wage.paid.filter((paid) => paid.from <= until && paid.until >= from)
+  const amounts = wage.paid.map((paid) => paid.amount)
+  const highest = amounts.length ? Math.max(...amounts) : 0
+  // What an ironer earns is counted, and more than that is refused anyway
+  const isFar = wage.left === null && isFarFromNormal(Number(amount), amounts, 50_000)
 
   function save(event: FormEvent) {
     event.preventDefault()
@@ -123,9 +140,9 @@ function PayWage({ wage, from, until, onDone, onClose }: { wage: WageResponse; f
   }
 
   return (
-    <Dialog title={`Pay for ${wage.name}`} save={busy ? 'Saving…' : 'It is paid'} busy={busy} onSubmit={save} onClose={onClose}>
+    <Dialog title={`Pay the wage of ${wage.name}`} save={busy ? 'Saving…' : 'It is paid'} busy={busy} onSubmit={save} onClose={onClose}>
       <p>
-        For {dayText(from, false)} to {dayText(until, false)}. Record this only after the money has been paid. {wage.roles.every((role) => role.key === 'washer') ? '' : `${wage.name} gets a message with the amount.`}
+        {`For ${dayText(from, false)} to ${dayText(until, false)}.`} <span>Record this only after the money has been paid.</span> {wage.roles.every((role) => role.key === 'washer') ? null : <span>{`${wage.name} gets a message with the amount.`}</span>}
       </p>
       <Field label={wage.left !== null ? `Amount in taka, at most ${formatBdt(wage.left)}` : 'Amount in taka'}>
         <AmountInput min={0.01} max={wage.left ?? undefined} className={inputStyle} value={amount} onChange={(event) => setAmount(event.target.value)} />
@@ -133,6 +150,11 @@ function PayWage({ wage, from, until, onDone, onClose }: { wage: WageResponse; f
       {before.length && wage.left === null ? (
         <Sure>
           Yes, this is one more payment. {before.map((one) => formatBdt(one.amount)).join(' + ')} is written down for these days already.
+        </Sure>
+      ) : null}
+      {isFar ? (
+        <Sure key={amount}>
+          {highest ? `Yes, ${formatBdt(Number(amount))} is right. The highest payment to ${wage.name} so far was ${formatBdt(highest)}.` : `Yes, ${formatBdt(Number(amount))} is right. That is a lot for one wage.`}
         </Sure>
       ) : null}
       <PaidFrom value={paidFrom} onChange={setPaidFrom} />

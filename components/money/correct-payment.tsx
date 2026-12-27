@@ -48,7 +48,7 @@ function CorrectionDialog({ payment, onDone, onClose }: { payment: PaymentRespon
           <Field label="Right amount in taka">
             <AmountInput min={0.01} className={inputStyle} value={amount} onChange={(event) => setAmount(event.target.value)} />
           </Field>
-          <SureAboutMore typed={amount} before={payment.amount} />
+          <SureAboutOther typed={amount} before={payment.amount} />
         </>
       ) : null}
       <ReasonField label="Reason" value={reason} onChange={setReason} often={['Typing mistake', 'Wrong order', 'Recorded twice']} />
@@ -57,12 +57,15 @@ function CorrectionDialog({ payment, onDone, onClose }: { payment: PaymentRespon
   )
 }
 
-/** One digit too many makes a big sum. So more than was written down before needs a second yes. */
-export function SureAboutMore({ typed, before }: { typed: string; before: number }) {
-  if (!(Number(typed) > before)) return null
+/** One digit too many makes a big sum, and one that is missing leaves the customer with a debt. So another amount than before needs a second yes. */
+export function SureAboutOther({ typed, before }: { typed: string; before: number }) {
+  const now = Number(typed)
+  if (!(now > 0) || now === before) return null
   return (
     <Sure key={typed}>
-      Yes, {formatBdt(Number(typed))} is right. That is {formatBdt(Number(typed) - before)} more than before.
+      {now > before
+        ? `Yes, ${formatBdt(now)} is right. That is ${formatBdt(now - before)} more than before.`
+        : `Yes, ${formatBdt(now)} is right. That is ${formatBdt(before - now)} less than before, and the customer has to pay it again.`}
     </Sure>
   )
 }

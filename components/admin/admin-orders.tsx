@@ -3,11 +3,12 @@
 import { useSearchParams } from 'next/navigation'
 import { Download } from 'lucide-react'
 import { OrderTable } from '@/components/orders/order-table'
+import { DateInput } from '@/components/ui/date-input'
 import { Field, inputStyle, plainButton } from '@/components/ui/form'
 import { LoadError } from '@/components/ui/load-error'
 import { Pager } from '@/components/ui/pager'
 import { TableSkeleton } from '@/components/ui/skeleton'
-import { today } from '@/lib/days'
+import { today, shopTime } from '@/lib/days'
 import { activeStatuses, allStatuses, orderLabel, orderStatuses } from '@/lib/orders'
 import { saveFile } from '@/lib/phone'
 import { useAction } from '@/lib/use-action'
@@ -39,12 +40,14 @@ function asCsv(orders: OrderResponse[]) {
       order.servicesTotal,
       order.deliveryCharge,
       order.sameDay?.charge ?? 0,
+      order.extraTripCharge,
       order.discountAmount,
+      order.creditAmount,
       order.totalAmount,
-      order.createdAt
+      shopTime(order.createdAt).replace('T', ' ')
     ].map(cell).join(',')
   )
-  const head = 'order,customer,phone,status,pickup day,return day,pays with,work,delivery charge,extra for the same day,discount,total,booked at'
+  const head = 'order,customer,phone,status,pickup day,return day,pays with,work,delivery charge,extra for the same day,extra trip,discount,credit used,total,booked at'
   // The mark at the beginning tells a spreadsheet that Bangla names are in it
   return new Blob([`\uFEFF${head}\n${lines.join('\n')}`], { type: 'text/csv;charset=utf-8' })
 }
@@ -76,9 +79,9 @@ export function AdminOrders() {
 
   return (
     <>
-      <div className="grid grid-cols-[repeat(auto-fit,minmax(9rem,1fr))] gap-3 md:grid-cols-[2fr_1fr_auto_auto] md:gap-x-4">
+      <div className="grid grid-cols-[repeat(auto-fit,minmax(min(9rem,100%),1fr))] gap-3 md:grid-cols-[2fr_1fr_auto_auto] md:gap-x-4">
         <Field label="Search" className="col-span-full md:col-auto">
-          <input type="search" className={inputStyle} placeholder="Order number, name or phone number" value={filter.words} onChange={(event) => setFilter({ ...filter, words: event.target.value })} />
+          <input type="search" className={inputStyle} placeholder="Order, name or phone" value={filter.words} onChange={(event) => setFilter({ ...filter, words: event.target.value })} />
         </Field>
         <Field label="Status" className="col-span-full md:col-auto">
           <select className={inputStyle} value={filter.status} onChange={(event) => setFilter({ ...filter, status: event.target.value as typeof filter.status })}>
@@ -92,10 +95,10 @@ export function AdminOrders() {
           </select>
         </Field>
         <Field label="Booked from">
-          <input type="date" className={inputStyle} value={filter.from} max={filter.to || undefined} onChange={(event) => setFilter({ ...filter, from: event.target.value })} />
+          <DateInput className="mt-1.5" value={filter.from} max={filter.to || undefined} onChange={(event) => setFilter({ ...filter, from: event.target.value })} />
         </Field>
         <Field label="Booked until">
-          <input type="date" className={inputStyle} value={filter.to} min={filter.from || undefined} onChange={(event) => setFilter({ ...filter, to: event.target.value })} />
+          <DateInput className="mt-1.5" value={filter.to} min={filter.from || undefined} onChange={(event) => setFilter({ ...filter, to: event.target.value })} />
         </Field>
       </div>
 

@@ -1,6 +1,8 @@
 'use client'
 
-import { MapPin, Phone } from 'lucide-react'
+import { MapPin, MessageSquare, Phone } from 'lucide-react'
+import { useLocale } from 'next-intl'
+import { PayLaterNote } from '@/components/delivery/door-handover'
 import { FinishPicture } from '@/components/orders/finish-picture'
 import { SameDayMark } from '@/components/orders/same-day'
 import { bigMain, bigPlain } from '@/components/ui/form'
@@ -9,6 +11,7 @@ import { timeText } from '@/lib/days'
 import { callsOf, useDoorAction, useSaved } from '@/lib/door'
 import { doorVerbs, pieces } from '@/lib/orders'
 import { cn, formatBdt } from '@/lib/utils'
+import { say } from '@/lib/words/words'
 import { openLocationSettings, sharingText, type Sharing } from '@/lib/use-share-location'
 import type { DoorStop } from '@/types'
 
@@ -26,24 +29,32 @@ export function DoorCard({ door, sharing, onChanged, onStep }: DoorCardProps) {
   const { busy, send } = useDoorAction(door, onChanged)
   const [, saveCalls] = useSaved<string[]>(callsOf(stop.id), [])
   const toCollect = stop.kind === 'pickup'
+  const language = useLocale()
   if (!place) return null
 
-  const [next, begin] = (
-    stop.state === 'planned'
-      ? ['I am on my way', () => void send('on-my-way')]
-      : stop.state === 'on_the_way'
-        ? ['I am here', () => void send('arrived')]
-        : [toCollect ? 'Count the clothes' : 'Hand over the parcel', () => onStep(toCollect ? 'count' : 'handover')]
-  ) as [string, () => void]
+  const [next, begin] = (stop.state === 'planned' ? ['I am on my way', () => void send('on-my-way')] : stop.state === 'on_the_way' ? ['I am here', () => void send('arrived')] : [toCollect ? 'Count the clothes' : 'Hand over the parcel', () => onStep(toCollect ? 'count' : 'handover')]) as [string, () => void]
+
+  const atTheDoor = say(`I am at your door for your clothes, ${door.orderNumber}.`, language)
+  const what = (
+    <div className="flex flex-wrap items-baseline justify-between gap-x-4 text-xl font-bold">
+      <p>
+        {door.bagNumber ? `Bag ${door.bagNumber}, ` : ''}
+        {pieces(door.pieces)}
+      </p>
+      {toCollect ? <p>Booked for {formatBdt(door.total)}</p> : <p className={door.due > 0 ? 'text-2xl text-bad' : 'text-2xl text-good'}>{door.due > 0 ? `Money to collect: ${formatBdt(door.due)}` : 'Paid'}</p>}
+    </div>
+  )
 
   return (
     <article data-order={door.orderId} className="card" aria-label={`${doorVerbs[stop.kind]}: ${door.orderNumber}`}>
-      <div className={cn('flex items-center justify-between gap-3 rounded-t-[0.6875rem] px-5 py-3 text-white', toCollect ? 'bg-ironman-navy' : 'bg-good')}>
+      <div className={cn('flex flex-wrap items-center justify-between gap-x-3 rounded-t-[0.6875rem] px-5 py-3 text-white', toCollect ? 'bg-ironman-navy' : 'bg-good')}>
         <p className="whitespace-nowrap text-xl font-bold">{doorVerbs[stop.kind]}</p>
         <p className="text-right font-bold">{timeText(stop)}</p>
       </div>
 
       <div className="space-y-4 p-5">
+        {/* First, so that the bar at the bottom never hides it */}
+        {place.contactWay === 'message' ? <p>At the door, send a message.</p> : <p className="note-bad text-lg font-bold">{place.contactWay === 'call' ? 'Please call at the door, do not ring.' : 'Do not ring the bell. Send a message or call.'}</p>}
         <div>
           <div className="flex items-start justify-between gap-3">
             <h2 className="text-2xl font-bold">{place.contactName}</h2>
@@ -59,9 +70,19 @@ export function DoorCard({ door, sharing, onChanged, onStep }: DoorCardProps) {
           <p className="text-lg font-bold">{place.area}</p>
         </div>
 
-        {place.contactWay === 'no_bell' ? <p className="note-bad text-lg font-bold">Do not ring the bell. Send a message or call.</p> : null}
+       {place.people.length ? (
+          <p>
+            <span>Also allowed at the door:</span> <strong translate="no">{place.people.join(', ')}</strong>
+          </p>
+        ) : null}
 
-        <div className="flex gap-3">
+        <div className="grid grid-cols-[repeat(auto-fit,minmax(min(6.5rem,100%),1fr))] gap-3">
+          {place.contactWay === 'call' ? null : (
+            <a href={`sms:${place.contactPhone}?body=${encodeURIComponent(atTheDoor)}`} className={cn(bigPlain, 'min-h-14')}>
+              <MessageSquare className="h-5 w-5" aria-hidden />
+              Message
+            </a>
+          )}
           <a href={`tel:${place.contactPhone}`} className={cn(bigPlain, 'min-h-14')}>
             <Phone className="h-5 w-5" aria-hidden />
             Call
@@ -74,24 +95,20 @@ export function DoorCard({ door, sharing, onChanged, onStep }: DoorCardProps) {
           ) : null}
         </div>
 
-        <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1 text-xl font-bold">
-          <p>
-            {door.bagNumber ? `Bag ${door.bagNumber}, ` : ''}
-            {pieces(door.pieces)}
-          </p>
-          {toCollect ? <p>Booked for {formatBdt(door.total)}</p> : <p className={door.due > 0 ? 'text-3xl text-bad' : 'text-3xl text-good'}>{door.due > 0 ? `Due ${formatBdt(door.due)}` : 'Paid'}</p>}
-        </div>
+        {door.canBegin ? null : what}
         {toCollect ? <p className="text-sm text-muted">{door.due > 0 ? 'Take no money now. The customer pays when the clothes come back.' : 'Take no money now. It is paid already.'}</p> : null}
-        {door.payLater ? <p className="note-warn font-bold">The owner allows this customer to pay later.</p> : null}
+        <PayLaterNote door={door} />
         {[...(door.specialInstructions ? [door.specialInstructions] : []), ...door.notes].map((note, index) => (
           <p key={index} className="note-warn">
             “{note}”
           </p>
         ))}
-        {stop.tripNumber > 1 ? <p>This is trip {stop.tripNumber}. It did not work out before.</p> : null}
+        {stop.tripNumber > 1 ? <p className="font-bold">{door.missedBefore === 'not_paid' ? `Trip ${stop.tripNumber}. Last time the customer did not pay.` : door.missedBefore === 'nobody_home' ? `Trip ${stop.tripNumber}. Last time nobody was home.` : `Trip ${stop.tripNumber}. Something was brought before.`}</p> : null}
 
         {door.canBegin ? (
-          <div className="sticky bottom-[calc(4.5rem+env(safe-area-inset-bottom))] z-10 -mx-5 bg-surface px-5 py-2 lg:bottom-4">
+          // What he has to know stands on the bar too, so the bar never hides it
+          <div className="sticky bottom-[calc(4rem+env(safe-area-inset-bottom))] z-10 -mx-5 space-y-2 border-t border-line bg-surface px-5 pb-3 pt-2 shadow-dock lg:bottom-4">
+            {what}
             <button type="button" disabled={busy} className={bigMain} onClick={begin}>
               {next}
             </button>
@@ -122,7 +139,7 @@ export function DoorCard({ door, sharing, onChanged, onStep }: DoorCardProps) {
                 {line.counted ?? line.quantity} × {line.clothing}
               </strong>
               , {line.service} <FinishPicture finish={line.finish} />
-              {line.notes ? <span className="block text-sm">“{line.notes}”</span> : null}
+              {line.notes ? <span className="block text-sm typed">“{line.notes}”</span> : null}
             </li>
           ))}
           <li className="text-sm text-muted">{door.orderNumber}</li>

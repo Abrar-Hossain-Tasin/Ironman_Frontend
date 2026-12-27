@@ -8,29 +8,43 @@ type TrackingTimelineProps = {
   events: (PublicTrackingEvent & Partial<TrackingEvent>)[]
 }
 
+/** What happened to an order without being a step of it. */
+const events: Record<string, string> = {
+  missing: 'We are looking for a piece',
+  found: 'The piece is found',
+  new_time: 'New time',
+  answer_yes: 'Your answer about the stain: yes',
+  answer_no: 'Your answer about the stain: no',
+  no_answer: 'No answer about the stain',
+  reported: 'A problem was reported'
+}
+
 /** What every order still has before it, whatever it is. Which steps it needs in the shop depends on the services. */
 const milestones: OrderStatus[] = ['picked_up', 'in_shop', 'ready', 'out_for_delivery', 'delivered']
 const order = Object.keys(orderStatuses)
 
-function wordsOf(event: PublicTrackingEvent) {
+function wordsOf(event: PublicTrackingEvent, index: number) {
+  // Booked again: the visit has no delivery man any more
+  if (index > 0 && event.status === 'booked') return 'We are looking for a delivery man'
+  if (events[event.status]) return events[event.status]
   if (event.part) return `${partNames[event.part]}: ${partSteps[event.status as PartStep]?.label ?? statusLabel(event.status)}`
   return orderStatuses[event.status as OrderStatus]?.label ?? stopStates[event.status as StopState]?.label ?? statusLabel(event.status)
 }
 
 /** What has happened, then without colour what comes. */
-export function TrackingTimeline({ events }: TrackingTimelineProps) {
+export function TrackingTimeline({ events: lines }: TrackingTimelineProps) {
   // "Nobody home" is something that happened, and not a step of the order
-  const now = events.findLast((event) => !event.part && event.status in orderStatuses)?.status ?? 'booked'
+  const now = lines.findLast((event) => !event.part && event.status in orderStatuses)?.status ?? 'booked'
   const over = ['delivered', 'closed', 'cancelled'].includes(now)
   const toCome = over ? [] : milestones.filter((status) => order.indexOf(status) > order.indexOf(now))
-  const last = events.length - 1
+  const last = lines.length - 1
 
   return (
     <ol>
-      {events.map((event, index) => {
+      {lines.map((event, index) => {
         const isNow = index === last && !over
         return (
-          <Step key={event.id ?? index} tone={isNow ? 'now' : 'done'} line={index < last || toCome.length > 0} label={wordsOf(event)}>
+          <Step key={event.id ?? index} tone={isNow ? 'now' : 'done'} line={index < last || toCome.length > 0} label={wordsOf(event, index)}>
             {event.description ? <p className="mt-1 whitespace-pre-line text-sm text-muted">{event.description}</p> : null}
             <p className="mt-0.5 text-xs text-muted">
               {momentText(event.timestamp)}

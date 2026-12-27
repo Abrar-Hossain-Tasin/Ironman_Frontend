@@ -56,25 +56,27 @@ export function deadlineText(moment: string) {
   return `the end of ${dayText(dayOf(new Date(new Date(moment).getTime() - 60_000).toISOString()), false)}`
 }
 
-/** "14:05" */
+/** "14:05", only to compare and to count with. */
+const hourAndMinute = (moment: string) => new Date(moment).toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit', timeZone: 'Asia/Dhaka' })
+
+/** "2:05 pm", so the times of the clock read like the times of the visits. */
 export function clockText(moment: string | null) {
-  return moment ? new Date(moment).toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit', timeZone: 'Asia/Dhaka' }) : ''
+  if (!moment) return ''
+  const [hour, minute] = hourAndMinute(moment).split(':')
+  return `${Number(hour) % 12 || 12}:${minute} ${Number(hour) < 12 ? 'am' : 'pm'}`
 }
 
 /** The time that was promised for a visit has passed. */
 export function isOver(visit: { day: string; endsAt: string }) {
-  return `${visit.day} ${visit.endsAt}` < `${today()} ${clockText(new Date().toISOString())}`
+  return `${visit.day} ${visit.endsAt}` < `${today()} ${hourAndMinute(new Date().toISOString())}`
 }
 
-/** A moment as the shop's clock shows it: "26 Dec, 14:05". */
+/** "2026-12-27T20:07", as the clock in the shop shows it, wherever the computer stands. */
+export const shopTime = (moment: string) => new Date(new Date(moment).getTime() + 6 * 3_600_000).toISOString().slice(0, 16)
+
+/** A moment as the shop's clock shows it: "26 Dec, 2:05 pm". */
 export function momentText(moment: string) {
-  return new Date(moment).toLocaleString('en-GB', {
-    day: 'numeric',
-    month: 'short',
-    hour: '2-digit',
-    minute: '2-digit',
-    timeZone: 'Asia/Dhaka'
-  })
+  return `${new Date(moment).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', timeZone: 'Asia/Dhaka' })}, ${clockText(moment)}`
 }
 
 const banglaMonths = ['জানুয়ারি', 'ফেব্রুয়ারি', 'মার্চ', 'এপ্রিল', 'মে', 'জুন', 'জুলাই', 'আগস্ট', 'সেপ্টেম্বর', 'অক্টোবর', 'নভেম্বর', 'ডিসেম্বর']

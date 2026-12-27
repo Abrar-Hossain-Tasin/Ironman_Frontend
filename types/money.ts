@@ -3,7 +3,7 @@ import type { PaidWith, RoleName } from '@/types'
 
 /** The code in the list of the shop. Only 'wage', 'shortage' and 'other' are always there. */
 export type ExpenseKind = string
-export type MoneyPlace = 'delivery_man' | 'envelope' | 'shop_cash' | 'bkash_not_checked' | 'bkash' | 'paid_out' | 'owner'
+export type MoneyPlace = 'delivery_man' | 'envelope' | 'shop_cash' | 'bkash_not_checked' | 'bkash' | 'paid_out' | 'owner' | 'surplus'
 
 export type EnvelopeResponse = {
   id: string
@@ -30,6 +30,7 @@ export type EnvelopeResponse = {
   explainedBy: string | null
   /** What the delivery man says about the difference. */
   answer: string | null
+  corrected?: CorrectedCount | null
 }
 
 export type MyCashResponse = {
@@ -39,8 +40,13 @@ export type MyCashResponse = {
   /** Who gave the change, and when. */
   given: TransferResponse[]
   lines: { orderId: string; orderNumber: string; paidBy: string; amount: number; at: string; toCheck: boolean }[]
+  /** Taken off by the office since the last envelope. */
+  removed?: { orderId: string; orderNumber: string; amount: number; at: string; reason: string }[]
   envelopes: EnvelopeResponse[]
 }
+
+/** The count was typed wrong first. */
+export type CorrectedCount = { first: number; by: string; at: string; reason: string }
 
 export type PlaceResponse = { place: MoneyPlace; personId: string | null; person: string | null; amount: number }
 
@@ -128,6 +134,9 @@ export type CreditResponse = {
   givenBy: string | null
   givenAt: string
   struck: string | null
+  struckAt: string | null
+  /** Only for the office. */
+  struckBy: string | null
 }
 
 export type ToGiveBack = { orderId: string; orderNumber: string; customer: string; phone: string | null; amount: number; cancelled: boolean; bkash: string | null }
@@ -137,7 +146,12 @@ export type ToPay = { issueId: string; orderId: string; orderNumber: string; cus
 
 export type RefundsResponse = { toGiveBack: ToGiveBack[]; toPay: ToPay[]; refunds: RefundResponse[]; credits: CreditResponse[] }
 
-export type BackResponse = { refunds: RefundResponse[]; credits: CreditResponse[] }
+export type BackResponse = {
+  refunds: RefundResponse[]
+  credits: CreditResponse[]
+  /** Only for somebody who has one: the most for an order, and what is left of it for this one. */
+  creditLimit: { most: number; left: number } | null
+}
 
 export type MoneyDayResponse = {
   day: string

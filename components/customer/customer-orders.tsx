@@ -2,6 +2,7 @@
 
 import Link from 'next/link'
 import { OrderTable } from '@/components/orders/order-table'
+import { DateInput } from '@/components/ui/date-input'
 import { Field, inputStyle, mainButton, plainButton } from '@/components/ui/form'
 import { LoadError } from '@/components/ui/load-error'
 import { Pager } from '@/components/ui/pager'
@@ -28,7 +29,7 @@ export function CustomerOrders() {
 
   return (
     <>
-      <div className="mb-6 grid grid-cols-[repeat(auto-fit,minmax(9rem,1fr))] gap-3 md:grid-cols-4">
+      <div className="mb-6 grid grid-cols-[repeat(auto-fit,minmax(min(9rem,100%),1fr))] gap-3 md:grid-cols-4">
         <Field label="Status" className="col-span-full md:col-auto">
           <select value={filter.status} onChange={(event) => setFilter({ ...filter, status: event.target.value })} className={inputStyle}>
             <option value="">All</option>
@@ -40,10 +41,10 @@ export function CustomerOrders() {
           </select>
         </Field>
         <Field label="Booked from">
-          <input type="date" value={filter.from} max={filter.to || undefined} onChange={(event) => setFilter({ ...filter, from: event.target.value })} className={inputStyle} />
+          <DateInput value={filter.from} max={filter.to || undefined} onChange={(event) => setFilter({ ...filter, from: event.target.value })} className="mt-1.5" />
         </Field>
         <Field label="Booked until">
-          <input type="date" value={filter.to} min={filter.from || undefined} onChange={(event) => setFilter({ ...filter, to: event.target.value })} className={inputStyle} />
+          <DateInput value={filter.to} min={filter.from || undefined} onChange={(event) => setFilter({ ...filter, to: event.target.value })} className="mt-1.5" />
         </Field>
         {isFiltered ? (
           <button type="button" onClick={() => setFilter(nothing)} className={`${plainButton} col-span-full min-h-12 self-end md:col-auto`}>

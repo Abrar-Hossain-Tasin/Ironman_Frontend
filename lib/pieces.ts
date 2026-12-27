@@ -71,11 +71,12 @@ export function answerOf(piece: ShopPiece) {
 }
 
 /** Why a piece is not with the others. */
-export function asideText(piece: ShopPiece) {
+/** @param me the name of who reads it. "by Shafiq" is strange for Shafiq */
+export function asideText(piece: ShopPiece, me?: string) {
   if (piece.tooMuch) return 'more than at the door, the office asks the customer'
   if (piece.mark === 'waiting') return 'waits for the customer'
   if (piece.mark === 'again_cleaning') return piece.sentBack ? 'is cleaned again' : 'is cleaned on its own'
-  if (piece.mark === 'again_ironing') return `${piece.sentBack ? 'is ironed again' : 'is ironed on its own'}${piece.ironer ? ` by ${piece.ironer}` : ''}`
+  if (piece.mark === 'again_ironing') return `${piece.sentBack ? 'is ironed again' : 'is ironed on its own'}${piece.ironer ? (piece.ironer === me ? ' by you' : ` by ${piece.ironer}`) : ''}`
   if (piece.mark === 'refused') return 'goes back without work'
   return 'comes after the parcel'
 }

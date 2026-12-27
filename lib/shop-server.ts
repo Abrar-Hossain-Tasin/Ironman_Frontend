@@ -5,7 +5,7 @@ import type { PolicyResponse, ShopFace } from '@/types/shop'
 /** Longer than this nobody looks at an empty page. */
 const PATIENCE = 1500
 /** Every page needs the name and the colours, so the server asks for them only now and then. */
-const FRESH = 5000
+const FRESH = 1000
 
 /** Asks the backend while a page of the website is made. Only for what everybody may see. */
 export async function askBackend<T>(path: string): Promise<T> {

@@ -70,6 +70,15 @@ const config: Config = {
         'here-top': 'inset 0 3px 0 rgb(var(--red))',
         'here-bottom': 'inset 0 -3px 0 rgb(var(--red))'
       },
+      // With letters of double size on a small phone the space around them does not grow too, or nothing is left for the words.
+      // With usual letters these are the sizes of Tailwind, on every screen from 320 px
+      spacing: {
+        3: 'min(0.75rem, 3.75vw)',
+        4: 'min(1rem, 5vw)',
+        5: 'min(1.25rem, 6.25vw)',
+        6: 'min(1.5rem, 7.5vw)',
+        8: 'min(2rem, 10vw)'
+      },
       borderRadius: { btn: '0.5rem' },
       keyframes: {
         float: { '50%': { transform: 'translateY(-8px)' } },

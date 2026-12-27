@@ -48,7 +48,7 @@ export function ItemLines({ items }: { items: Line[] }) {
               <Differences item={item} />
             </p>
             <FinishPicture finish={item.finish} />
-            {item.notes ? <p className="mt-0.5">“{item.notes}”</p> : null}
+            {item.notes ? <p className="mt-0.5 typed">“{item.notes}”</p> : null}
           </div>
           {item.subtotal !== undefined ? <span className="whitespace-nowrap font-bold text-ironman-navy">{formatBdt(item.subtotal)}</span> : null}
         </li>

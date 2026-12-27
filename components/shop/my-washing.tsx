@@ -6,8 +6,8 @@ import { OrderHeading, ShopLines } from '@/components/shop/shop-order'
 import { SinglePieces } from '@/components/shop/single-pieces'
 import { StopNote } from '@/components/shop/stop-note'
 import { NoPhoto } from '@/components/shop/no-photo'
-import { TakeBack, useTakeBack } from '@/components/shop/take-back'
-import { bigMain, bigPlain, plainButton } from '@/components/ui/form'
+import { TakeBack } from '@/components/shop/take-back'
+import { bigMain, plainButton } from '@/components/ui/form'
 import { LoadError } from '@/components/ui/load-error'
 import { Modal } from '@/components/ui/modal'
 import { TableSkeleton } from '@/components/ui/skeleton'
@@ -24,7 +24,7 @@ export function MyWashing() {
   const [error, setError] = useState<string | null>(null)
   const [looking, setLooking] = useState<string | null>(null)
   const [asking, setAsking] = useState<{ order: ShopOrder; part: ShopPart } | null>(null)
-  const { last, setLast } = useTakeBack()
+
   const { busy, run } = useAction()
 
   const load = useCallback(async () => {
@@ -52,7 +52,6 @@ export function MyWashing() {
       try {
         await apiFetch(`/shop/parts/${part.id}/${what}`, { method: 'POST' })
         setAsking(null)
-        setLast(what === 'washed' ? { partId: part.id, number: order.orderNumber, what: 'is washed' } : null)
       } finally {
         await load()
       }
@@ -87,7 +86,7 @@ export function MyWashing() {
                   disabled={busy}
                   aria-label={`${isInMachine ? 'Washed' : 'Start washing'}: ${order.orderNumber}`}
                   onClick={() => (isInMachine ? tap(order, part, 'washed', `${order.orderNumber} is washed`) : wash(order, part))}
-                  className={`${isInMachine ? bigMain : bigPlain} mt-4 min-h-20 text-xl`}
+                  className={`${bigMain} mt-4 min-h-20 text-xl`}
                 >
                   {isInMachine ? `Washed, all ${part.lines.flatMap(together).length}` : 'Start washing'}
                 </button>
@@ -107,7 +106,7 @@ export function MyWashing() {
   return (
     <>
       <SinglePieces only="cleaning" title="First these single pieces" />
-      <TakeBack last={last} path="washed/undo" onDone={() => (setLast(null), void load())} />
+      <TakeBack list="/shop/washing" what="washed" orders={orders} onDone={() => void load()} />
       {parts.length === 0 ? <p className="card p-5 font-bold">Nothing to wash now.</p> : null}
       {list('In the machine', inMachine, true)}
       {list('To wash', waiting, false)}

@@ -13,9 +13,6 @@ import { activeStatuses } from '@/lib/orders'
 import { LoadError } from '@/components/ui/load-error'
 import { useOrderSearch } from '@/lib/use-order-search'
 
-/** Orders that are not finished get a card of their own, so many at most. */
-const MOST_CARDS = 3
-
 /** @param banner Below the way to book, only in the app */
 export function CustomerDashboard({ banner = null }: { banner?: ReactNode }) {
   const recent = useOrderSearch({}, 10, true)
@@ -25,7 +22,8 @@ export function CustomerDashboard({ banner = null }: { banner?: ReactNode }) {
   if (!recent.found) return recent.error ? <LoadError text={recent.error} onRetry={recent.reload} /> : <DashboardSkeleton />
 
   const orders = recent.found.content
-  const cards = orders.filter((order) => activeStatuses.includes(order.status)).slice(0, MOST_CARDS)
+  /** Every order that is not finished has a card of its own. */
+  const cards = orders.filter((order) => activeStatuses.includes(order.status))
   const [first, ...more] = cards
   const others = orders.filter((order) => !cards.includes(order))
   const last = orders.find((order) => order.status !== 'cancelled')

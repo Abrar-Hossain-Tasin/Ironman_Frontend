@@ -53,7 +53,7 @@ export function OpenBag({ order, onOpened, onClose }: OpenBagProps) {
           <li key={line.itemId} className="flex items-center justify-between gap-3">
             <p>
               <strong>{line.clothing}</strong>, {line.service} <FinishPicture finish={line.finish} />
-              {line.notes ? <span className="block text-sm">“{line.notes}”</span> : null}
+              {line.notes ? <span className="block text-sm typed">“{line.notes}”</span> : null}
               {counted[line.itemId] !== line.pieces.length ? <span className="block text-sm font-bold text-bad">{line.pieces.length} at the door</span> : null}
             </p>
             <Stepper label={`${line.clothing}, ${line.service}`} value={counted[line.itemId]} onChange={(value) => setCounted({ ...counted, [line.itemId]: value })} />
@@ -113,7 +113,7 @@ function Tags({ order, onClose }: { order: ShopOrder; onClose: () => void }) {
           <li key={line.itemId}>
             <p>
               {here(line).length} × <strong>{line.clothing}</strong>, {line.service} <FinishPicture finish={line.finish} />
-              {line.notes ? <span className="block text-sm">“{line.notes}”</span> : null}
+              {line.notes ? <span className="block text-sm typed">“{line.notes}”</span> : null}
             </p>
             <p className="text-3xl font-bold">{tagText(here(line).map((piece) => piece.tag))}</p>
             {here(line).some((piece) => piece.needsPhoto) ? <p className="font-bold text-warn">Needs a photo before the work</p> : null}

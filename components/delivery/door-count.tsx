@@ -12,7 +12,15 @@ import { loadWithCopy } from '@/lib/saved-copy'
 import { cn, formatBdt, latinDigits } from '@/lib/utils'
 import type { DoorStop, Finish, PricingCell, ShopNumbersResponse } from '@/types'
 
-type MoreLine = { clothingTypeId: string; serviceCategoryId: string; clothing: string; service: string; unitPrice: number; quantity: number; finish: Finish }
+type MoreLine = {
+  clothingTypeId: string
+  serviceCategoryId: string
+  clothing: string
+  service: string
+  unitPrice: number
+  quantity: number
+  finish: Finish
+}
 
 type Draft = {
   /** By line. A line that is missing was not counted yet. */
@@ -23,12 +31,23 @@ type Draft = {
   isAsking: boolean
 }
 
-type DoorCountProps = { door: DoorStop; onDone: () => void; onBack: () => void }
+type DoorCountProps = {
+  door: DoorStop
+  onDone: () => void
+  onBack: () => void
+}
 
 /** First he counts, then the customer looks at the same phone and says yes to the pieces and the total. */
 export function DoorCount({ door, onDone, onBack }: DoorCountProps) {
-  const [draft, save] = useSaved<Draft>(`ironman-count-${door.stop.id}`, { counted: {}, more: [], bagNumber: '', bagCount: 1, isAsking: false })
+  const [draft, save] = useSaved<Draft>(`ironman-count-${door.stop.id}`, {
+    counted: {},
+    more: [],
+    bagNumber: '',
+    bagCount: 1,
+    isAsking: false
+  })
   const [shopPhone, setShopPhone] = useState<string | null>(null)
+  const [extra, setExtra] = useState('')
   const [pricing, setPricing] = useState<PricingCell[]>([])
   const { busy, send } = useDoorAction(door, () => {
     save(null)
@@ -36,18 +55,45 @@ export function DoorCount({ door, onDone, onBack }: DoorCountProps) {
   })
 
   useEffect(() => {
-    loadWithCopy<ShopNumbersResponse>(endpoints.shopNumbers).then((numbers) => setShopPhone(numbers.shopPhone), () => {})
+    loadWithCopy<ShopNumbersResponse>(endpoints.shopNumbers).then(
+      (numbers) => setShopPhone(numbers.shopPhone),
+      () => {}
+    )
     loadWithCopy<PricingCell[]>(endpoints.pricing).then(setPricing, () => {})
   }, [])
 
   const change = (part: Partial<Draft>) => save({ ...draft, ...part })
   const lines = [
-    ...door.lines.map((line) => ({ key: line.itemId, clothing: line.clothing, service: line.service, unitPrice: line.unitPrice, booked: line.quantity, quantity: draft.counted[line.itemId], finish: line.finish, notes: line.notes })),
-    ...draft.more.map((line, index) => ({ key: `more-${index}`, clothing: line.clothing, service: line.service, unitPrice: line.unitPrice, booked: 0, quantity: line.quantity, finish: line.finish, notes: null }))
+    ...door.lines.map((line) => ({
+      key: line.itemId,
+      clothing: line.clothing,
+      service: line.service,
+      unitPrice: line.unitPrice,
+      booked: line.quantity,
+      quantity: draft.counted[line.itemId],
+      finish: line.finish,
+      notes: line.notes
+    })),
+    ...draft.more.map((line, index) => ({
+      key: `more-${index}`,
+      clothing: line.clothing,
+      service: line.service,
+      unitPrice: line.unitPrice,
+      booked: 0,
+      quantity: line.quantity,
+      finish: line.finish,
+      notes: null
+    }))
   ]
   const missing = lines.filter((line) => line.quantity === undefined).length
   const count = lines.reduce((sum, line) => sum + (line.quantity ?? 0), 0)
-  const bill = doorBill(door, lines.map((line) => ({ quantity: line.quantity ?? line.booked, unitPrice: line.unitPrice })))
+  const bill = doorBill(
+    door,
+    lines.map((line) => ({
+      quantity: line.quantity ?? line.booked,
+      unitPrice: line.unitPrice
+    }))
+  )
   const todo =
     missing > 0
       ? 'Count every line first: tap the number if it is right.'
@@ -63,15 +109,26 @@ export function DoorCount({ door, onDone, onBack }: DoorCountProps) {
     const next = Math.max(0, Math.min(500, quantity))
     if (!key.startsWith('more-')) return change({ counted: { ...draft.counted, [key]: next } })
     const place = Number(key.slice(5))
-    change({ more: next === 0 ? draft.more.filter((_, index) => index !== place) : draft.more.map((line, index) => (index === place ? { ...line, quantity: next } : line)) })
+    change({
+      more: next === 0 ? draft.more.filter((_, index) => index !== place) : draft.more.map((line, index) => (index === place ? { ...line, quantity: next } : line))
+    })
   }
 
   async function agree(agreedName: string, slipNumber: string | null) {
     await send(
       'count',
       {
-        lines: door.lines.map((line) => ({ itemId: line.itemId, quantity: draft.counted[line.itemId] })),
-        more: draft.more.map(({ clothingTypeId, serviceCategoryId, quantity, finish }) => ({ clothingTypeId, serviceCategoryId, quantity, finish, notes: null })),
+        lines: door.lines.map((line) => ({
+          itemId: line.itemId,
+          quantity: draft.counted[line.itemId]
+        })),
+        more: draft.more.map(({ clothingTypeId, serviceCategoryId, quantity, finish }) => ({
+          clothingTypeId,
+          serviceCategoryId,
+          quantity,
+          finish,
+          notes: null
+        })),
         total: bill.total,
         agreedName,
         agreedHow: slipNumber ? 'slip' : 'phone',
@@ -139,7 +196,7 @@ export function DoorCount({ door, onDone, onBack }: DoorCountProps) {
                 {line.booked ? `${line.booked} booked. ` : 'Not booked. '}
                 <FinishPicture finish={line.finish} />
               </p>
-              {line.notes ? <p>“{line.notes}”</p> : null}
+              {line.notes ? <p className="typed">“{line.notes}”</p> : null}
               <div className="mt-3 grid grid-cols-[64px_1fr_64px] gap-3">
                 <RoundButton label={`Remove one: ${line.clothing}, ${line.service}`} onClick={() => setQuantity(line.key, (line.quantity ?? line.booked) - 1)}>
                   <Minus className="h-6 w-6" aria-hidden />
@@ -170,24 +227,45 @@ export function DoorCount({ door, onDone, onBack }: DoorCountProps) {
 
         {pricing.length ? (
           <Field label="Something else as well">
-            <select
-              className={inputStyle}
-              value=""
-              onChange={(event) => {
-                const cell = pricing.find((one) => one.id === event.target.value)
-                if (!cell) return
-                const line = { clothingTypeId: cell.clothingTypeId, serviceCategoryId: cell.serviceCategoryId, clothing: cell.clothingTypeName, service: cell.serviceCategoryName, unitPrice: cell.price, quantity: 1, finish: 'fold' as const }
-                change({ more: [...draft.more, line] })
-              }}
-            >
+            <select className={inputStyle} value={extra} onChange={(event) => setExtra(event.target.value)}>
               <option value="">Choose, if it was not booked</option>
-              {pricing.map((cell) => (
-                <option key={cell.id} value={cell.id}>
-                  {cell.clothingTypeName}, {cell.serviceCategoryName}, {formatBdt(cell.price)}
+              {[...new Map(pricing.map((cell) => [cell.clothingTypeId, cell.clothingTypeName]))].map(([id, name]) => (
+                <option key={id} value={id}>
+                  {name}
                 </option>
               ))}
             </select>
           </Field>
+        ) : null}
+        {/* First the piece, then its work: one list with everything had 60 lines */}
+        {extra ? (
+          <div className="grid gap-2" role="group" aria-label="Which work?">
+            {pricing
+              .filter((one) => one.clothingTypeId === extra)
+              .map((cell) => (
+                <button
+                  key={cell.id}
+                  type="button"
+                  className={`${plainButton} min-h-12 justify-between`}
+                  onClick={() => {
+                    const line = {
+                      clothingTypeId: cell.clothingTypeId,
+                      serviceCategoryId: cell.serviceCategoryId,
+                      clothing: cell.clothingTypeName,
+                      service: cell.serviceCategoryName,
+                      unitPrice: cell.price,
+                      quantity: 1,
+                      finish: 'fold' as const
+                    }
+                    change({ more: [...draft.more, line] })
+                    setExtra('')
+                  }}
+                >
+                  <span>{cell.serviceCategoryName}</span>
+                  <span>{formatBdt(cell.price)}</span>
+                </button>
+              ))}
+          </div>
         ) : null}
 
         <div className="grid grid-cols-[1fr_auto] items-end gap-3">
@@ -197,7 +275,11 @@ export function DoorCount({ door, onDone, onBack }: DoorCountProps) {
               value={draft.bagNumber}
               inputMode="numeric"
               autoComplete="off"
-              onChange={(event) => change({ bagNumber: latinDigits(event.target.value).trim().toUpperCase() })}
+              onChange={(event) =>
+                change({
+                  bagNumber: latinDigits(event.target.value).trim().toUpperCase()
+                })
+              }
             />
           </Field>
           <Field label="Bags">
@@ -213,12 +295,12 @@ export function DoorCount({ door, onDone, onBack }: DoorCountProps) {
         {callShop}
       </div>
 
-      <div className="sticky bottom-[calc(0.75rem+env(safe-area-inset-bottom))] z-20 mt-6 space-y-3 rounded-xl bg-surface p-3 shadow-dock">
+      <div className="sticky bottom-[calc(0.75rem+env(safe-area-inset-bottom))] z-20 mt-6 space-y-2 rounded-xl bg-surface p-3 shadow-dock">
         <p className="flex justify-between gap-3 px-2 text-xl font-bold">
           <span>{missing ? `${missing} ${missing === 1 ? 'line' : 'lines'} left to count` : pieces(count)}</span>
           <span>{formatBdt(bill.total)}</span>
         </p>
-        {todo ? <p className="px-2 font-bold text-warn">{todo}</p> : null}
+        {todo && !missing ? <p className="px-2 text-sm font-bold text-warn">{todo}</p> : null}
         <div className="grid grid-cols-[1fr_2fr] gap-3">
           <button type="button" className={bigPlain} onClick={onBack}>
             Back
@@ -281,6 +363,7 @@ function AskForTheYes({ door, count, total, busy, onAgree, onBack, children }: A
         </Field>
       ) : null}
 
+      {!name.trim() ? <p className="font-bold text-warn">Write down who says yes.</p> : withSlip && !slip ? <p className="font-bold text-warn">Write down the number of the slip.</p> : null}
       <div className="space-y-3">
         <button type="button" className={bigMain} disabled={busy || !name.trim() || (withSlip && !slip)} onClick={() => onAgree(name.trim(), withSlip ? slip : null)}>
           {busy ? 'Saving…' : withSlip ? 'The slip is signed' : 'Yes, this is right'}

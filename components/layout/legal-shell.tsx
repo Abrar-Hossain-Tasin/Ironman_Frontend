@@ -10,11 +10,11 @@ export async function LegalPage({ of, intro }: { of: PolicyName; intro: string }
   const given = isApp ? null : await policyOnServer(of)
   return (
     <PublicPage title={policyTitles[of]} text={intro}>
-      <div className="max-w-3xl">
+      <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_20rem]">
         <article className="card space-y-7 p-6 sm:p-8">
           <PolicyText of={of} given={given} />
         </article>
-        <div className="well mt-6 p-6">
+        <div className="well p-6 lg:sticky lg:top-24">
           <p className="font-bold">Questions? Please call us or send us an email.</p>
           <ul>
             <ShopContact className="inline-flex min-h-11 items-center font-bold underline underline-offset-4" />

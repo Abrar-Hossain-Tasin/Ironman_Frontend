@@ -9,7 +9,12 @@ export function peopleAt({ place }: StopResponse) {
   return [place?.contactName ?? '', ...(place?.people ?? [])].filter(Boolean)
 }
 
-type PersonChoiceProps = { question: string; people: string[]; name: string; onName: (name: string) => void }
+type PersonChoiceProps = {
+  question: string
+  people: string[]
+  name: string
+  onName: (name: string) => void
+}
 
 /** Who stands at the door. One tap for the people of the address, everybody else is typed. */
 export function PersonChoice({ question, people, name, onName }: PersonChoiceProps) {

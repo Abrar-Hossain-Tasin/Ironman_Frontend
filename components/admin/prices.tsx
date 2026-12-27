@@ -6,7 +6,7 @@ import { AdminPricing } from '@/components/admin/admin-pricing'
 import { ClothTypes } from '@/components/admin/cloth-types'
 import { Services } from '@/components/admin/services'
 import { ShopNumbers } from '@/components/admin/shop-numbers'
-import { mainButton, plainButton } from '@/components/ui/form'
+import { plainButton } from '@/components/ui/form'
 
 const pages = ['Price per piece', 'Services', 'Clothing types', 'Delivery charges and settings'] as const
 
@@ -17,7 +17,7 @@ export function Prices() {
     <>
       <div className="mb-5 flex flex-wrap items-center gap-3">
         {pages.map((name) => (
-          <button key={name} type="button" aria-pressed={name === shown} className={name === shown ? mainButton : plainButton} onClick={() => setShown(name)}>
+          <button key={name} type="button" aria-pressed={name === shown} className={plainButton} onClick={() => setShown(name)}>
             {name}
           </button>
         ))}

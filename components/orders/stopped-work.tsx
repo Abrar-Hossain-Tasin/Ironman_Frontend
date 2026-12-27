@@ -74,7 +74,7 @@ export function StoppedWork({ order, forOffice = false, onChanged }: StoppedWork
                 <dd className="font-bold text-ironman-navy">{formatBdt(total - work - trips - sameDay)}</dd>
               </div>
             ) : null}
-            <div className="flex justify-between gap-3 border-t border-warn/30 pt-1 text-xl font-bold">
+            <div className="flex flex-wrap justify-between gap-x-3 border-t border-warn/30 pt-1 text-xl font-bold">
               <dt>Total</dt>
               <dd>{formatBdt(total)}</dd>
             </div>

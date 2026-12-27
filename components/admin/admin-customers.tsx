@@ -10,7 +10,7 @@ import { Badge } from '@/components/ui/status-badge'
 import { apiFetch } from '@/lib/api'
 import { dayOf, dayText } from '@/lib/days'
 import { useKeptFilter } from '@/lib/use-kept-filter'
-import { formatBdt, localPhone } from '@/lib/utils'
+import { formatBdt, latinDigits, localPhone } from '@/lib/utils'
 import type { CustomerListResponse } from '@/types'
 
 const nothing = { words: '', page: '' }
@@ -29,7 +29,7 @@ export function AdminCustomers() {
     let old = false
     setBusy(true)
     const wanted = new URLSearchParams({ page: String(page), size: '25' })
-    if (words.trim()) wanted.set('q', words.trim())
+    if (words.trim()) wanted.set('q', latinDigits(words.trim()))
     // While somebody types, only the last word is asked for
     const timer = window.setTimeout(() => {
       apiFetch<CustomerListResponse>(`/admin/customers?${wanted.toString()}`)
@@ -64,7 +64,7 @@ export function AdminCustomers() {
           <ul className="card lines overflow-hidden">
             {found.content.map((person) => (
               <li key={person.id}>
-                <Link href={`/admin/customers/${person.id}`} className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-4 gap-y-1 px-5 py-4 hover:bg-page md:grid-cols-[1.4fr_1fr_1fr_auto]">
+                <Link href={`/admin/customers/${person.id}`} className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-4 gap-y-1 px-5 py-4 hover:bg-page md:grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)_minmax(0,1fr)_8rem]">
                   <span className="min-w-0">
                     <span className="block truncate font-bold" translate="no">
                       {person.fullName}

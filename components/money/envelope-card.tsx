@@ -28,6 +28,11 @@ export function EnvelopeCard({ envelope, title, children }: { envelope: Envelope
               : `Counted by ${envelope.countedBy} on ${momentText(envelope.countedAt)}.`}
           </p>
         ) : null}
+        {envelope.corrected ? (
+          <p className="font-bold">
+            <span>{`Corrected by ${envelope.corrected.by}, ${momentText(envelope.corrected.at)}. First it was ${formatBdt(envelope.corrected.first)}.`}</span> <span>“{envelope.corrected.reason}”</span>
+          </p>
+        ) : null}
         {envelope.before > 0 ? <p>{formatBdt(envelope.before)} of it were open from before.</p> : null}
         {envelope.before < 0 ? <p>There were {formatBdt(-envelope.before)} too much before.</p> : null}
       </div>

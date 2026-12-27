@@ -3,13 +3,14 @@
 import Link from 'next/link'
 import { useCallback, useEffect, useMemo, useState, type FormEvent } from 'react'
 import { Download } from 'lucide-react'
-import { CorrectPayment, SureAboutMore } from '@/components/money/correct-payment'
+import { CorrectPayment, SureAboutOther } from '@/components/money/correct-payment'
+import { DateInput } from '@/components/ui/date-input'
 import { Dialog, Field, inputStyle, mainButton, plainButton } from '@/components/ui/form'
 import { AmountInput } from '@/components/ui/amount-input'
 import { LoadError } from '@/components/ui/load-error'
 import { ShownOrder } from '@/components/ui/shown-order'
 import { TableSkeleton } from '@/components/ui/skeleton'
-import { PaymentBadge } from '@/components/ui/status-badge'
+import { PaymentBadge, paymentStates } from '@/components/ui/status-badge'
 import { apiFetch } from '@/lib/api'
 import { momentText, today } from '@/lib/days'
 import { saveFile } from '@/lib/phone'
@@ -59,12 +60,12 @@ export function AdminPayments() {
 
       <section className="card p-5 sm:p-6" aria-label="All payments">
         <h2 className="heading">Payments received</h2>
-        <div className="mt-3 grid grid-cols-[repeat(auto-fit,minmax(9rem,1fr))] gap-3 sm:grid-cols-[auto_auto_1fr]">
+        <div className="mt-3 grid grid-cols-[repeat(auto-fit,minmax(min(9rem,100%),1fr))] gap-3 sm:grid-cols-[auto_auto_1fr]">
           <Field label="From">
-            <input type="date" className={inputStyle} value={from} max={to} onChange={(event) => event.target.value && setFrom(event.target.value)} />
+            <DateInput className="mt-1.5" value={from} max={to} onChange={(event) => event.target.value && setFrom(event.target.value)} />
           </Field>
           <Field label="Until">
-            <input type="date" className={inputStyle} value={to} min={from} max={today()} onChange={(event) => event.target.value && setTo(event.target.value)} />
+            <DateInput className="mt-1.5" value={to} min={from} max={today()} onChange={(event) => event.target.value && setTo(event.target.value)} />
           </Field>
           <Field label="Search by order, name or number" className="col-span-full sm:col-auto">
             <input className={inputStyle} value={search} onChange={(event) => setSearch(event.target.value)} />
@@ -89,7 +90,7 @@ export function AdminPayments() {
                   {formatBdt(payment.amount)} {payment.method === 'cash' ? 'in cash' : `with bKash, ${payment.transactionId}`}
                 </p>
                 <p>
-                  <OrderLink payment={payment} />, {payment.customer}. {momentText(payment.collectedAt)}, from {payment.paidBy}, taken by {payment.collectedBy}
+                  <OrderLink payment={payment} />, {payment.customer}. {momentText(payment.collectedAt)}, from {payment.paidBy}{payment.collectedBy === payment.paidBy ? '' : `, taken by ${payment.collectedBy}`}
                   {payment.checkedBy ? `, checked by ${payment.checkedBy}` : ''}
                   {payment.cashIsWith ? `. Now ${payment.cashIsWith}` : ''}
                 </p>
@@ -151,7 +152,7 @@ function ToCheck({ payments, refused, onChecked }: { payments: PaymentResponse[]
       <ul className="lines mt-2">
         {payments.map((payment) => (
           <li key={payment.id} data-order={payment.orderId} className="flex flex-wrap items-center justify-between gap-3 py-4">
-            <div>
+            <div className="min-w-0 [overflow-wrap:anywhere] max-w-full">
               <p className="text-xl font-bold">
                 {nameOf(payment)} <span className="whitespace-nowrap">{formatBdt(payment.amount)}</span>
               </p>
@@ -201,7 +202,7 @@ function ToCheck({ payments, refused, onChecked }: { payments: PaymentResponse[]
               <Field label="Amount that bKash shows">
                 <AmountInput className={inputStyle} min={1} value={amount} onChange={(event) => setAmount(event.target.value)} />
               </Field>
-              <SureAboutMore typed={amount} before={asking.payment.amount} />
+              <SureAboutOther typed={amount} before={asking.payment.amount} />
             </>
           ) : asking.payment.method === 'cash' ? (
             <p>
@@ -224,7 +225,8 @@ function asCsv(payments: PaymentResponse[]) {
     const text = String(value ?? '')
     return `"${(typeof value === 'string' && /^[=+\-@\t]/.test(text) ? `'${text}` : text).replace(/"/g, '""')}"`
   }
-  const head = ['Time', 'Order', 'Customer', 'How', 'Amount', 'State', 'bKash number', 'Paid by', 'Taken by', 'Checked by', 'Note']
-  const rows = payments.map((one) => [momentText(one.collectedAt), one.orderNumber, one.customer, one.method, one.amount, one.state, one.transactionId, one.paidBy, one.collectedBy, one.checkedBy, one.note])
+  // Only what counts stands in "Counts", so that its sum is the sum of the page
+  const head = ['Time', 'Order', 'Customer', 'How', 'Amount', 'Counts', 'State', 'TrxID', 'Paid by', 'Taken by', 'Checked by', 'Note']
+  const rows = payments.map((one) => [momentText(one.collectedAt), one.orderNumber, one.customer, one.method === 'cash' ? 'Cash' : 'bKash', one.amount, one.state === 'received' ? one.amount : 0, paymentStates[one.state].label, one.transactionId, one.paidBy, one.collectedBy === one.paidBy ? '' : one.collectedBy, one.checkedBy, one.note])
   return new Blob(['\ufeff' + [head, ...rows].map((row) => row.map(cell).join(',')).join('\r\n')], { type: 'text/csv;charset=utf-8' })
 }

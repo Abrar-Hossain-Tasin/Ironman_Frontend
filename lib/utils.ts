@@ -8,7 +8,8 @@ export function cn(...inputs: ClassValue[]) {
   return twMerge(clsx(inputs))
 }
 
-export function formatBdt(amount: number) {
+export function formatBdt(amount: number): string {
+  if (amount < 0) return `− ${formatBdt(-amount)}`
   // "+ 0" makes a plain zero of minus zero
   return `BDT ${(amount + 0).toLocaleString('en-BD', { minimumFractionDigits: Number.isInteger(amount) ? 0 : 2 })}`
 }
@@ -37,7 +38,7 @@ export function localPhone(phone?: string | null) {
 }
 
 export function dateAndTime(iso: string) {
-  return new Date(iso).toLocaleString('en-GB', { dateStyle: 'medium', timeStyle: 'short' })
+  return new Date(iso).toLocaleString('en-GB', { day: 'numeric', month: 'short', year: 'numeric', hour: 'numeric', minute: '2-digit', hour12: true, timeZone: 'Asia/Dhaka' })
 }
 
 /** An id for one tap. crypto.randomUUID is missing on pages without https, for example on a phone in the shop's network. */

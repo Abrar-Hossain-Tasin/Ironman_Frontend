@@ -5,7 +5,7 @@ import { PieceButtons } from '@/components/shop/piece-buttons'
 import { OrderHeading, ShopLines } from '@/components/shop/shop-order'
 import { StopNote } from '@/components/shop/stop-note'
 import { SinglePieces } from '@/components/shop/single-pieces'
-import { TakeBack, useTakeBack } from '@/components/shop/take-back'
+import { TakeBack } from '@/components/shop/take-back'
 import { bigMain, plainButton } from '@/components/ui/form'
 import { LoadError } from '@/components/ui/load-error'
 import { Modal } from '@/components/ui/modal'
@@ -23,7 +23,7 @@ export function MyIroning() {
   const [orders, setOrders] = useState<ShopOrder[] | null>(null)
   const [error, setError] = useState<string | null>(null)
   const [looking, setLooking] = useState<string | null>(null)
-  const { last, setLast } = useTakeBack()
+
   const { busy, run } = useAction()
 
   const load = useCallback(async () => {
@@ -49,7 +49,6 @@ export function MyIroning() {
     void run(async () => {
       try {
         await apiFetch(`/shop/parts/${partId}/ironed`, { method: 'POST' })
-        setLast({ partId, number, what: 'is done' })
       } finally {
         await load()
       }
@@ -60,8 +59,8 @@ export function MyIroning() {
     <section aria-label="My ironing">
       <ShownOrder list={orders} />
       <SinglePieces only="ironing" title="First these single pieces" />
-      <TakeBack last={last} path="ironed/undo" onDone={() => (setLast(null), void load())} />
-      <p className="heading mb-3">{parts.length === 0 ? 'Nothing to iron now.' : `${pieces(total)} to iron`}</p>
+      <TakeBack list="/shop/my-work" what="ironed" orders={orders} onDone={() => void load()} />
+      <p className="heading mb-3">{parts.length === 0 ? 'No orders to iron now.' : `${pieces(total)} to iron`}</p>
       <ul className="space-y-5">
         {parts.map(({ order, part }) => (
           <li key={part.id} data-order={order.orderId} className="card p-5">

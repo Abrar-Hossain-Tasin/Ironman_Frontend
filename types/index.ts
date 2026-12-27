@@ -413,8 +413,12 @@ export type NumbersResponse = {
   shopPhone: string | null
   shopEmail: string | null
   payCutsAllowed: boolean
+  /** How somebody without the app gets the copy of an order that was booked in a call. */
+  phoneOrderCopy: PhoneOrderCopy
   changes: ChangeResponse[]
 }
+
+export type PhoneOrderCopy = 'sms' | 'email' | 'none'
 
 /** A day of the shop and the room that is left. */
 export type DayResponse = {
@@ -507,7 +511,7 @@ export type OfficeLanding = {
 export type PublicTrackingEvent = {
   /** Null: the whole order. */
   part: PartKind | null
-  status: OrderStatus | PartStep | 'nobody_home' | 'not_paid'
+  status: OrderStatus | PartStep | 'nobody_home' | 'not_paid' | 'missing' | 'found'
   timestamp: string
 }
 
@@ -614,7 +618,7 @@ export type OrderResponse = {
   /** More than at the door. The office asks the customer. */
   waitingPieces: number
   /** Nobody finds them. The person who had them last is only for the office. */
-  missingPieces: { clothing: string; service: string; since: string; lastPlace: string; lastPerson: string | null }[]
+  missingPieces: { clothing: string; service: string; since: string; until: string; lastPlace: string; lastPerson: string | null }[]
   /** Photos, stains and questions, only of the pieces that have any. */
   pieceNotes: PieceNote[]
   /** The finished pieces can come first. */
@@ -746,6 +750,18 @@ export type PlanResponse = {
   deliveryMen: { id: string; name: string; lastHeardFrom: string | null }[]
 }
 
+/** Visits of a day that nobody has. */
+export type OpenDay = { day: string; visits: number }
+
+/** What the office can still change about the count, with the customer's yes in a call. */
+export type CountChange = {
+  /** Null: it can be changed. */
+  whyNot: string | null
+  /** The bag is closed, so clothes of another kind can still turn up. */
+  canAdd: boolean
+  lines: { itemId: string; clothing: string; service: string; notes: string | null; now: number; least: number; canGrow: boolean; unitPrice: number }[]
+}
+
 /** Something that was done on a phone without internet, and did not fit when it came. */
 export type LateTap = {
   id: string
@@ -792,6 +808,8 @@ export type DoorStop = {
   canBegin: boolean
   /** So long he waits if nobody opens. */
   waitMinutes?: number
+  /** What he took in cash with this parcel. */
+  cash?: number | null
   lines: { itemId: string; clothing: string; service: string; quantity: number; counted: number | null; unitPrice: number; finish: Finish; notes: string | null }[]
   specialInstructions: string | null
   /** What the office promised. */
@@ -815,15 +833,21 @@ export type DoorStop = {
   due: number
   /** The owner allows the customer to pay later. */
   payLater: boolean
+  /** The question to the owner. Its answer is empty until it is there. */
+  payLaterAsked?: { question: string; by: string; at: string; answer: boolean | null } | null
   /** The clothes shall come back on the day of the pickup. */
   sameDay: boolean
+  /** Why the trip before did not work out. A copy on the phone from an older version does not have it. */
+  missedBefore?: 'nobody_home' | 'not_paid' | null
+  /** Why less was paid, if the phone could not know it at the door. */
+  lessPaid?: string | null
 }
 
 export type MyDayResponse = {
   day: string
   stops: DoorStop[]
   /** Collected, and not yet given to the shop. */
-  bags: { orderId: string; orderNumber: string; bagNumber: string; bagCount: number; pieces: number }[]
+  bags: { orderId: string; orderNumber: string; bagNumber: string; bagCount: number; pieces: number; /** The order knows nothing of it, the office looks at it. */ apart?: boolean }[]
   /** Parcels that nobody took. */
   back: { orderId: string; orderNumber: string; pieces: number }[]
 }
@@ -934,6 +958,8 @@ export type ShopPiece = {
   ironer: string | null
   /** How far it was when the customer cancelled. */
   done: 'finished' | 'washed' | 'nothing' | null
+  /** Written down in the last minutes. Whoever did it can still take it back. */
+  fresh: { id: string; photo: boolean; marks: string[]; care: Care | null; note: string | null; by: string; until: string }[]
 }
 
 export type Care = 'low_heat' | 'no_iron' | 'normal'
@@ -952,6 +978,18 @@ export type SinglePiece = {
   notes: string | null
   piece: ShopPiece
   chooseIroner: boolean
+}
+
+/** A part that was finished a moment ago. Until then a wrong tap can be taken back. */
+export type JustDone = {
+  /** Into the machine, and not finished. */
+  started: boolean
+  partId: string
+  orderNumber: string
+  /** Only if the order has two parts. */
+  kind: PartKind | null
+  since: string
+  until: string
 }
 
 /** A piece of an order about which there is something to say. */
@@ -978,7 +1016,7 @@ export type PieceNote = {
 }
 
 /** An order that was looked for by its number. */
-export type ShopHeading = { orderId: string; orderNumber: string; status: OrderStatus; dueDay: string; dueTime: string; late: boolean; goesBack: boolean }
+export type ShopHeading = { orderId: string; orderNumber: string; status: OrderStatus; dueDay: string; dueTime: string; late: boolean; goesBack: boolean; ironers: string[]; missing: number }
 
 export type TaggedPieceResponse = { order: ShopOrder; pieceId: string; place: string; person: string | null }
 
@@ -1040,6 +1078,7 @@ export type CouponResponse = {
   id: string
   code: string
   description?: string | null
+  descriptionBn?: string | null
   discountType: DiscountType
   discountValue: number
   minOrderAmount?: number | null
@@ -1180,6 +1219,8 @@ export type ReportSummaryResponse = {
   wages: number | null
   /** bKash that nobody has looked up yet. It is not in the revenue. */
   notChecked: number | null
+  /** On the name of a delivery man, but not in the envelope. */
+  missingCash: number | null
   averageOrderValue: number | null
   topServices: { name: string; quantity: number }[]
   topCollectors: { name: string; total: number; count: number }[]

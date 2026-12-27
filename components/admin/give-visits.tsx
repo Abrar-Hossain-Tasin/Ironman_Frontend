@@ -73,7 +73,7 @@ export function GiveVisits({ visits, deliveryMen, visitsOf, onGiven, onClose }: 
       <ReasonField
         value={reason}
         onChange={setReason}
-        often={isFirstTime ? ['No regular delivery man here'] : ['Sick today', 'Too many visits', 'Closer to this area', 'Motorbike breakdown']}
+        often={isFirstTime ? ['No regular delivery man here', 'His area', 'Has time for it', 'Closer to this area'] : ['Sick today', 'Too many visits', 'Closer to this area', 'Motorbike breakdown']}
         label="Reason (kept in the history)"
       />
     </Dialog>

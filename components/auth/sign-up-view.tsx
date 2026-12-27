@@ -4,6 +4,7 @@ import { useState, type FormEvent } from 'react'
 import Link from 'next/link'
 import { useRouter } from 'next/navigation'
 import { useLocale } from 'next-intl'
+import { ErrorHere } from '@/components/ui/error-here'
 import { CodeField } from '@/components/auth/code-field'
 import { AuthShell } from '@/components/layout/auth-shell'
 import { PolicyText } from '@/components/layout/policy-text'
@@ -16,9 +17,11 @@ import { homeOf } from '@/lib/menu'
 import { isGoodPassword, passwordRule } from '@/lib/password'
 import { policyTitles } from '@/lib/policies'
 import { toast } from '@/lib/toast'
+import { keepTyped } from '@/lib/typed'
 import { useAction } from '@/lib/use-action'
+import { useBackCloses } from '@/lib/use-back-closes'
 import { phoneNumber } from '@/lib/utils'
-import { useWantedPage, wantedPage, withWish } from '@/lib/wanted-page'
+import { goOnSignedIn, useWantedPage, wantedPage, withWish } from '@/lib/wanted-page'
 import type { AuthResponse, CodeSentResponse } from '@/types'
 
 /** First the code goes to the phone number, then the same form makes the account with it. */
@@ -36,6 +39,8 @@ export function SignUpView() {
   const [sent, setSent] = useState<CodeSentResponse | null>(null)
   const [code, setCode] = useState('')
 
+  /** This number has an account. Known only to who has the code, so nobody can find out whose number we know. */
+  const [isTaken, setIsTaken] = useState(false)
   const [tried, setTried] = useState(false)
   /** Over the form, because another page would throw away what is typed. */
   const [reading, setReading] = useState<'terms' | 'privacy' | null>(null)
@@ -56,10 +61,16 @@ export function SignUpView() {
   }
 
   async function register() {
-    const auth = await apiFetch<AuthResponse>('/auth/register', { method: 'POST', body: { fullName, phone, code, password, email, language } })
+    const auth = await apiFetch<AuthResponse>('/auth/register', { method: 'POST', body: { fullName, phone, code, password, email, language } }).catch((problem: Error) => {
+      if (problem.message !== taken) throw problem
+      keepTyped('login', phone)
+      setIsTaken(true)
+    })
+    if (!auth) return
     await setAuth(auth)
     toast.success(`Welcome, ${auth.user.fullName}.`)
-    router.push(auth.user.email ? withWish('/verify-email', wantedPage()) : (wantedPage() ?? homeOf(auth.user)))
+    if (auth.user.email) router.push(withWish('/verify-email', wantedPage()))
+    else goOnSignedIn(router, wantedPage() ?? homeOf(auth.user))
   }
 
   function submit(event: FormEvent<HTMLFormElement>) {
@@ -98,6 +109,7 @@ export function SignUpView() {
             onChange={(event) => {
               setPhone(event.target.value)
               setSent(null) // the code belongs to the number before
+              setIsTaken(false)
             }}
             className={inputStyle}
           />
@@ -120,11 +132,11 @@ export function SignUpView() {
           <input type="checkbox" name="terms" checked={acceptedTerms} onChange={(event) => setAcceptedTerms(event.target.checked)} />
           <span>
             I agree to the{' '}
-            <button type="button" onClick={() => setReading('terms')} className="font-bold text-ironman-red-dark underline underline-offset-4">
+            <button type="button" onClick={() => setReading('terms')} className="min-h-11 py-1 font-bold text-ironman-red-dark underline underline-offset-4">
               Terms of Service
             </button>{' '}
             and{' '}
-            <button type="button" onClick={() => setReading('privacy')} className="font-bold text-ironman-red-dark underline underline-offset-4">
+            <button type="button" onClick={() => setReading('privacy')} className="min-h-11 py-1 font-bold text-ironman-red-dark underline underline-offset-4">
               Privacy Policy
             </button>
             .
@@ -136,26 +148,51 @@ export function SignUpView() {
         {sent ? (
           <div className="well p-4">
             <p className="mb-3 text-sm">
-              {sent.message} We sent it to <strong>{phone}</strong>.
+              {`We sent a code by SMS to ${phone}.`}
             </p>
             <CodeField value={code} onChange={setCode} testCode={sent.testCode} onSendAgain={async () => void (await run(sendCode))} />
           </div>
         ) : null}
 
+        {isTaken ? (
+          <div className="note-warn" role="alert">
+            <p className="font-bold">This number already has an account.</p>
+            <div className="mt-2 flex flex-wrap gap-3">
+              <Link href={withWish('/login', wanted)} className="btn-plain px-4">
+                Sign in
+              </Link>
+              <Link href="/forgot-password" className="btn-plain px-4">
+                Choose a new password
+              </Link>
+            </div>
+          </div>
+        ) : null}
+        <ErrorHere />
         <button type="submit" disabled={busy} className={`${mainButton} w-full`}>
           {busy ? 'Please wait…' : sent ? 'Create an account' : 'Send code'}
         </button>
       </form>
       {reading ? (
-        <Modal title={policyTitles[reading]} onClose={() => setReading(null)}>
-          <div className="space-y-6">
-            <PolicyText of={reading} />
-            <button type="button" className={`${mainButton} w-full`} onClick={() => setReading(null)}>
-              Back to the form
-            </button>
-          </div>
-        </Modal>
+        <Reading of={reading} onClose={() => setReading(null)} />
       ) : null}
     </AuthShell>
+  )
+}
+
+/** The answer of the backend to a number that is known. */
+const taken = 'This number already has an account. Please sign in, or choose a new password.'
+
+/** The back button of the phone closes it too, or the form would be gone. */
+function Reading({ of, onClose }: { of: 'terms' | 'privacy'; onClose: () => void }) {
+  useBackCloses(onClose)
+  return (
+    <Modal title={policyTitles[of]} onClose={onClose}>
+      <div className="space-y-6">
+        <PolicyText of={of} />
+        <button type="button" className={`${mainButton} w-full`} onClick={onClose}>
+          Back to the form
+        </button>
+      </div>
+    </Modal>
   )
 }

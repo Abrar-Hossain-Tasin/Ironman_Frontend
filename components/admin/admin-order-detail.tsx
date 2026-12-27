@@ -8,6 +8,7 @@ import { OfficePayment } from '@/components/admin/office-payment'
 import { StopWork } from '@/components/admin/stop-work'
 import { OrderMessages } from '@/components/admin/order-messages'
 import { OrderHistory } from '@/components/admin/order-history'
+import { ChangeCount } from '@/components/admin/change-count'
 import { NeverCame } from '@/components/admin/never-came'
 import { OrderNotes } from '@/components/admin/order-notes'
 import { OrderCancelPanel } from '@/components/customer/order-cancel-panel'
@@ -33,7 +34,7 @@ import { TrackingTimeline } from '@/components/ui/tracking-timeline'
 import { apiFetch } from '@/lib/api'
 import { useRight } from '@/lib/auth-store'
 import { dayText } from '@/lib/days'
-import { isOnTheRoad, needsNewTime, partNames, pieces } from '@/lib/orders'
+import { inWork, isOnTheRoad, needsNewTime, partNames, pieces } from '@/lib/orders'
 import { isForSameDay } from '@/lib/same-day'
 import { useOrderLiveLocation } from '@/lib/use-live-location'
 import { useRefresh } from '@/lib/use-refresh'
@@ -167,6 +168,7 @@ export function AdminOrderDetail({ id }: { id: string }) {
           <CountLine order={order} forOffice />
           <MissingPieces order={order} />
           {plansWork && order.missingPieces.length > 0 ? <NeverCame order={order} onChanged={() => void load()} /> : null}
+          {plansWork && inWork.includes(order.status) && !order.stopped ? <ChangeCount order={order} onChanged={() => void load()} /> : null}
           <PieceNotes order={order} forOffice onChanged={plansWork ? setOrder : undefined} />
           {plansWork && order.waitingPieces > 0 ? <ExtraPieces order={order} onAnswered={() => void load()} /> : null}
           {order.specialInstructions ? <p className="well mt-3 px-4 py-3 text-sm">“{order.specialInstructions}”</p> : null}

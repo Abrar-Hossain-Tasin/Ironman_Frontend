@@ -17,7 +17,7 @@ import { PartBadge } from '@/components/ui/status-badge'
 import { apiFetch } from '@/lib/api'
 import { momentText } from '@/lib/days'
 import { partNames, partSteps, pieces } from '@/lib/orders'
-import { together, withoutPhoto } from '@/lib/pieces'
+import { here, withoutPhoto } from '@/lib/pieces'
 import { useAction } from '@/lib/use-action'
 import { useRefresh } from '@/lib/use-refresh'
 import { cn } from '@/lib/utils'
@@ -38,6 +38,7 @@ export function Board() {
   const [choosing, setChoosing] = useState<Row | null>(null)
   const [looking, setLooking] = useState<string | null>(null)
   const [asking, setAsking] = useState<Row | null>(null)
+  const [backing, setBacking] = useState<Row | null>(null)
   const { busy, run } = useAction()
 
   const load = useCallback(async () => {
@@ -52,7 +53,7 @@ export function Board() {
   useEffect(() => {
     void load()
   }, [load])
-  useRefresh(load, 20, !opening && !counting && !choosing && !looking && !asking)
+  useRefresh(load, 20, !opening && !counting && !choosing && !looking && !asking && !backing)
 
   if (!board) return error ? <LoadError text={error} onRetry={load} /> : <TableSkeleton rows={5} />
 
@@ -71,6 +72,7 @@ export function Board() {
       } finally {
         setChoosing(null)
         setAsking(null)
+        setBacking(null)
         await load()
       }
     })
@@ -106,7 +108,7 @@ export function Board() {
       <ul className="space-y-5">
         {shown.map((row) => (
           <li key={row.part.id}>
-            <PartCard row={row} busy={busy} onOpen={() => setOpening(row.order)} onCount={() => setCounting(row.order)} onNext={() => goOn(row)} onBack={() => move(row, 'back')} onIroner={() => setChoosing(row)} onPieces={() => setLooking(row.part.id)} />
+            <PartCard row={row} busy={busy} onOpen={() => setOpening(row.order)} onCount={() => setCounting(row.order)} onNext={() => goOn(row)} onBack={() => setBacking(row)} onIroner={() => setChoosing(row)} onPieces={() => setLooking(row.part.id)} />
           </li>
         ))}
       </ul>
@@ -117,6 +119,24 @@ export function Board() {
         <ChooseIroner now={choosing.part.step === 'ironing' ? choosing.part.ironerId : null} busy={busy} onClose={() => setChoosing(null)} onChoose={(id) => (choosing.part.step === 'ironing' ? changeIroner(choosing, id) : move(choosing, 'next', id))} />
       ) : null}
       {asking ? <NoPhoto part={asking.part} busy={busy} go="Go on without photos" onGo={() => goOn(asking)} onClose={() => setAsking(null)} /> : null}
+      {backing?.part.before ? (
+        <Modal title={`${backing.order.orderNumber.slice(-4)}: one step back?`} onClose={() => setBacking(null)}>
+          <p>
+            <span className="block text-xl font-bold">
+              <span>{partSteps[backing.part.step].label}</span> → <span>{partSteps[backing.part.before].label}</span>
+            </span>
+            <span>After this, the work has to be done and tapped again.</span>
+          </p>
+          <div className="mt-5 flex flex-wrap justify-end gap-3">
+            <button type="button" className={plainButton} onClick={() => setBacking(null)}>
+              No, leave it
+            </button>
+            <button type="button" className={mainButton} disabled={busy} onClick={() => move(backing, 'back')}>
+              Yes, back
+            </button>
+          </div>
+        </Modal>
+      ) : null}
       {looked ? (
         <Modal title={`Pieces of ${looked.order.orderNumber.slice(-4)}`} onClose={() => setLooking(null)}>
           <PieceButtons order={looked.order} part={looked.part} onChanged={() => void load()} />
@@ -139,7 +159,7 @@ type PartCardProps = { row: Row; busy: boolean; onOpen: () => void; onCount: () 
 function PartCard({ row: { order, part }, busy, onOpen, onCount, onNext, onBack, onIroner, onPieces }: PartCardProps) {
   const isClosed = part.step === 'waiting'
   const isHeld = order.stopped === 'count' || order.stopped === 'wait'
-  const all = part.lines.flatMap(together)
+  const all = part.lines.flatMap(here).filter((piece) => !piece.later)
   const noPhoto = part.step === 'sorted' ? withoutPhoto(part).length : 0
   const name = `${order.orderNumber}${order.parts.length > 1 && !isClosed ? `, ${partNames[part.kind]}` : ''}`
   return (

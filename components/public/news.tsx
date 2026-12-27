@@ -70,7 +70,7 @@ export function News({ news, opens, line = 'all', wide = false, className }: New
               </span>
             ) : null}
           </span>
-          {inLine.length > 1 ? <span className="flex-none self-center rounded-full bg-white/20 px-2.5 py-0.5 text-sm">+{inLine.length - 1}</span> : null}
+          {inLine.length > 1 ? <span className="flex-none self-center rounded-full bg-white/20 px-[min(0.625rem,2vw)] py-0.5 text-[min(0.9375rem,4.7vw)]">+{inLine.length - 1}</span> : null}
           <span className="flex flex-none items-center gap-1 text-sm">
             <span className="sr-only sm:not-sr-only">View details</span>
             <ChevronRight className="h-4 w-4" aria-hidden />
@@ -167,17 +167,17 @@ export function NewsBox({ news, onClose }: { news: Announcement[]; onClose: () =
         {one.couponCode ? <CouponCode key={one.couponCode} code={one.couponCode} /> : null}
         <div className="flex flex-wrap gap-3 pt-2 empty:hidden">
           {index > 0 ? (
-            <button type="button" onClick={() => setIndex(index - 1)} className={`${plainButton} min-h-12 flex-1`}>
+            <button type="button" onClick={() => setIndex(index - 1)} className={`${plainButton} min-h-12 flex-[1_0_auto]`}>
               Back
             </button>
           ) : null}
           {index < news.length - 1 ? (
-            <button type="button" onClick={() => setIndex(index + 1)} className={`${plainButton} min-h-12 flex-1`}>
+            <button type="button" onClick={() => setIndex(index + 1)} className={`${plainButton} min-h-12 flex-[1_0_auto]`}>
               Next
             </button>
           ) : null}
           {one.kind === 'notice' ? null : (
-            <Link href="/customer/orders/new" onClick={onClose} className={`${mainButton} min-h-12 flex-1`}>
+            <Link href="/customer/orders/new" onClick={onClose} className={`${mainButton} min-h-12 flex-[1_0_auto]`}>
               Book a pickup
             </Link>
           )}

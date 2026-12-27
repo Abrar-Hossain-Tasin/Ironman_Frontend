@@ -9,7 +9,8 @@ import { addressText } from '@/components/customer/address-editor'
 import { AdminLiveLocations } from '@/components/admin/admin-live-locations'
 import { GiveVisits } from '@/components/admin/give-visits'
 import { SameDayMark } from '@/components/orders/same-day'
-import { inputStyle, mainButton, plainButton } from '@/components/ui/form'
+import { DateInput } from '@/components/ui/date-input'
+import { mainButton, plainButton } from '@/components/ui/form'
 import { LoadError } from '@/components/ui/load-error'
 import { TableSkeleton } from '@/components/ui/skeleton'
 import { StopBadge } from '@/components/ui/status-badge'
@@ -28,7 +29,8 @@ const manOf = (row: PlanRow) => row.stop.deliveryMan ?? NOBODY
 
 /** The visits of a day by time and area. Every visit has one delivery man, and one tap moves it to another one. */
 export function AdminPlanning() {
-  const [day, setDay] = useState(today())
+  const wanted = useSearchParams().get('day')
+  const [day, setDay] = useState(wanted && /^\d{4}-\d\d-\d\d$/.test(wanted) ? wanted : today())
   const [plan, setPlan] = useState<PlanResponse | null>(null)
   const [error, setError] = useState<string | null>(null)
   const asked = useSearchParams().get('who')
@@ -73,7 +75,7 @@ export function AdminPlanning() {
   /** "2 pm – 4 pm", and in it the areas. */
   const windows = useMemo(() => {
     const groups = new Map<string, Map<string, PlanRow[]>>()
-    for (const row of rows) {
+    for (const row of rows.filter(isOpen)) {
       const time = timeText(row.stop)
       const areas = groups.get(time) ?? new Map<string, PlanRow[]>()
       const area = row.stop.place?.area ?? ''
@@ -107,11 +109,11 @@ export function AdminPlanning() {
     <>
       <div className="mb-5 flex flex-wrap items-center gap-3">
         {[0, 1, 2, 3].map((count) => addDays(today(), count)).map((next) => (
-          <button key={next} type="button" aria-pressed={next === day} onClick={() => show(next)} className={next === day ? mainButton : plainButton}>
+          <button key={next} type="button" aria-pressed={next === day} onClick={() => show(next)} className={plainButton}>
             {dayText(next)}
           </button>
         ))}
-        <input type="date" aria-label="Another day" value={day} onChange={(event) => show(event.target.value)} className={cn(inputStyle, 'mt-0 w-auto')} />
+        <DateInput aria-label="Another day" value={day} onChange={(event) => show(event.target.value)} className="w-44" />
       </div>
 
       {error ? <LoadError text={error} onRetry={load} className="mb-4" /> : null}
@@ -172,6 +174,17 @@ export function AdminPlanning() {
               </div>
             </section>
           ))}
+          {rows.length > 0 && rows.every((row) => !isOpen(row)) ? <p className="card mb-5 p-6 font-bold">Every visit of this day is done.</p> : null}
+          {rows.some((row) => !isOpen(row)) ? (
+            <details className="card mb-8 px-5">
+              <summary className="flex min-h-14 cursor-pointer items-center font-bold">{`Done or cancelled: ${rows.filter((row) => !isOpen(row)).length}`}</summary>
+              <ul className="lines border-t border-line">
+                {rows.filter((row) => !isOpen(row)).map((row) => (
+                  <VisitRow key={row.stop.id} {...rowProps(row)} withBoxes={false} withTime />
+                ))}
+              </ul>
+            </details>
+          ) : null}
         </>
       ) : null}
 
@@ -208,9 +221,9 @@ export function AdminPlanning() {
   )
 }
 
-type VisitRowProps = { row: PlanRow; withBoxes: boolean; chosen: boolean; withDay?: boolean; onChoose: (on: boolean) => void; onGive: () => void }
+type VisitRowProps = { row: PlanRow; withBoxes: boolean; chosen: boolean; withDay?: boolean; withTime?: boolean; onChoose: (on: boolean) => void; onGive: () => void }
 
-function VisitRow({ row, withBoxes, chosen, withDay = false, onChoose, onGive }: VisitRowProps) {
+function VisitRow({ row, withBoxes, chosen, withDay = false, withTime = false, onChoose, onGive }: VisitRowProps) {
   const { stop } = row
   const name = `${stopNames[stop.kind]} ${row.orderNumber}`
   return (
@@ -231,7 +244,7 @@ function VisitRow({ row, withBoxes, chosen, withDay = false, onChoose, onGive }:
             <StopBadge state={stop.state} />
           </span>
         </div>
-        {withDay ? <p className="font-bold">{visitText(stop)}</p> : null}
+        {withDay ? <p className="font-bold">{visitText(stop)}</p> : withTime ? <p>{timeText(stop)}</p> : null}
         <p>
           {row.customer}
           {stop.place ? (

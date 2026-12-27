@@ -6,6 +6,7 @@ import { HeroDrawing } from '@/components/public/drawings'
 import { HeroWords } from '@/components/public/hero'
 import { NewsBox, newsKinds } from '@/components/public/news'
 import { Choice } from '@/components/ui/choice'
+import { DateInput } from '@/components/ui/date-input'
 import { Dialog, Field, inputStyle, labelStyle, plainButton } from '@/components/ui/form'
 import { Switch } from '@/components/ui/switch'
 import { apiFetch } from '@/lib/api'
@@ -122,10 +123,10 @@ export function AnnouncementForm({ news, coupons, onSaved, onClose }: FormProps 
         </Field>
         <div className="grid gap-4 sm:grid-cols-2">
           <Field label="First day">
-            <input {...field('firstDay')} type="date" required />
+            <DateInput {...field('firstDay')} className="mt-1.5" required />
           </Field>
           <Field label="Last day (optional)">
-            <input {...field('lastDay')} type="date" min={draft.firstDay} />
+            <DateInput {...field('lastDay')} className="mt-1.5" min={draft.firstDay} />
           </Field>
         </div>
         <Switch label="Opens automatically" on={draft.opens} onChange={(opens) => setDraft({ ...draft, opens })}>

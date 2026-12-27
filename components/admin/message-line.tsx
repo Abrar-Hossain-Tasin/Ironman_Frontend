@@ -34,7 +34,7 @@ export function MessageLine({ message, withOrder = false, children }: { message:
         <MessageBadge message={message} />
       </div>
       <p className="mt-1 whitespace-pre-line" translate="no">
-        {message.title ? <strong className="font-bold" translate="no">{message.title}. </strong> : null}
+        {message.title ? <strong className="font-bold" translate="no">{message.title}{/[ঀ-৿]/.test(message.title) ? '। ' : '. '}</strong> : null}
         {message.body}
       </p>
       <p className="mt-1 text-xs text-muted">

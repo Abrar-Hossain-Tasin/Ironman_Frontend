@@ -1,6 +1,6 @@
 import Link from 'next/link'
 import { momentText } from '@/lib/days'
-import { aboutText, subjectName, valueText, whatText } from '@/lib/history'
+import { aboutText, isCrossedOut, subjectName, valueText, whatText } from '@/lib/history'
 import type { HistoryEntry } from '@/types'
 
 type HistoryListProps = {
@@ -27,6 +27,7 @@ export function HistoryList({ entries, ofOrder = false }: HistoryListProps) {
                 </>
               ) : null}
               {about ? <strong>{about}</strong> : <strong>{subjectName(entry.subject)}</strong>}
+              {about && isCrossedOut(entry) ? <strong className="text-bad"> Crossed out</strong> : null}
               <span>: {whatText(entry)}</span>
               {before || after ? (
                 <span className="font-bold">

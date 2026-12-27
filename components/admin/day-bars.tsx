@@ -36,26 +36,42 @@ export function DayBars({ title, days, text }: DayBarsProps) {
           <span className="text-sm text-muted">No data for this period</span>
         )}
       </figcaption>
-      <div className="flex h-36 items-stretch border-b border-edge" onMouseLeave={() => setAt(null)}>
-        {bars.map((bar, index) => (
-          <button
-            key={bar.day}
-            type="button"
-            tabIndex={index === (at ?? best) ? 0 : -1}
-            aria-label={`${nameOf(bar.day)}: ${text(bar.value)}`}
-            onMouseEnter={() => setAt(index)}
-            onFocus={() => setAt(index)}
-            onBlur={() => setAt(null)}
-            onKeyDown={(event) => {
-              const step = event.key === 'ArrowRight' ? 1 : event.key === 'ArrowLeft' ? -1 : 0
-              const next = event.currentTarget.parentElement?.children[index + step]
-              if (step && next instanceof HTMLElement) next.focus()
-            }}
-            className="flex min-w-0 flex-1 items-end justify-center px-px focus-visible:-outline-offset-2"
-          >
-            <span className={cn('w-full max-w-6 rounded-t', index === at ? 'bg-ironman-red' : 'bg-ironman-navy')} style={{ height: most ? `${(bar.value / most) * 100}%` : 0 }} />
-          </button>
-        ))}
+      {/* The scale: the top line is the most, the lower one half of it */}
+      <div className="relative flex gap-2">
+        {most > 0
+          ? [1, 0.5].filter((share) => Number.isInteger(most * share)).map((share) => (
+              <span key={share} className="pointer-events-none absolute inset-x-0 z-0 border-t border-dashed border-line text-xs leading-none text-muted" style={{ top: `${(1 - share) * 100}%` }} aria-hidden>
+                <span className="absolute right-0 top-1">{text(most * share)}</span>
+              </span>
+            ))
+          : null}
+        <div className="relative flex h-36 min-w-0 flex-1 items-stretch border-b border-edge" onMouseLeave={() => setAt(null)}>
+          {bars.map((bar, index) => (
+            <button
+              key={bar.day}
+              type="button"
+              tabIndex={index === (at ?? best) ? 0 : -1}
+              aria-label={`${nameOf(bar.day)}: ${text(bar.value)}`}
+              onMouseEnter={() => setAt(index)}
+              onFocus={() => setAt(index)}
+              onBlur={() => setAt(null)}
+              onKeyDown={(event) => {
+                const step = event.key === 'ArrowRight' ? 1 : event.key === 'ArrowLeft' ? -1 : 0
+                const next = event.currentTarget.parentElement?.children[index + step]
+                if (step && next instanceof HTMLElement) next.focus()
+              }}
+              className="flex min-w-0 flex-1 items-end justify-center px-px focus-visible:-outline-offset-2"
+            >
+              <span className={cn('w-full max-w-6 rounded-t', index === at ? 'bg-ironman-red' : 'bg-ironman-navy')} style={{ height: most ? `${(bar.value / most) * 100}%` : 0 }} />
+            </button>
+          ))}
+        </div>
+        {/* As wide as the words of the scale, so no bar stands behind them */}
+        {most > 0 ? (
+          <span className="invisible flex-none text-xs" aria-hidden>
+            {text(most)}
+          </span>
+        ) : null}
       </div>
       <p className="mt-1 flex justify-between text-xs text-muted">
         <span>{dayText(days[0].day, false)}</span>

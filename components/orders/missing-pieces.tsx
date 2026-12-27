@@ -1,3 +1,4 @@
+import Link from 'next/link'
 import { momentText } from '@/lib/days'
 import type { OrderResponse } from '@/types'
 
@@ -21,9 +22,15 @@ export function MissingPieces({ order }: { order: OrderResponse }) {
             Missing: 1 × {piece.clothing}, {piece.service}.
           </strong>{' '}
           We are looking for it since {momentText(piece.since)}.
-          {piece.lastPerson ? ` Last place: ${places[piece.lastPlace] ?? piece.lastPlace}, ${piece.lastPerson}.` : ''}
+          <span className="block">{`If we do not find it by ${momentText(piece.until)}, it counts as lost. Then we pay for it by our rules, and you do not have to report it.`}</span>
+          {piece.lastPerson ? `Last place: ${places[piece.lastPlace] ?? piece.lastPlace}, ${piece.lastPerson}.` : ''}
         </li>
       ))}
+      <li>
+        <Link href="/legal/refund-policy" className="link inline-flex min-h-11 items-center">
+          How we pay for lost items
+        </Link>
+      </li>
     </ul>
   )
 }

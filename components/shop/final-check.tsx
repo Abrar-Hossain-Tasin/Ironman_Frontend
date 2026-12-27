@@ -1,6 +1,6 @@
 'use client'
 
-import { useCallback, useEffect, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import { Check } from 'lucide-react'
 import { FinishPicture } from '@/components/orders/finish-picture'
 import { FoundPiece } from '@/components/shop/found-piece'
@@ -17,6 +17,7 @@ import { TableSkeleton } from '@/components/ui/skeleton'
 import { PartBadge } from '@/components/ui/status-badge'
 import { apiFetch } from '@/lib/api'
 import { useSaved } from '@/lib/door'
+import { toast } from '@/lib/toast'
 import { partNames, pieces } from '@/lib/orders'
 import { asideText, here, isAside, pieceName, together } from '@/lib/pieces'
 import { useAction } from '@/lib/use-action'
@@ -32,9 +33,16 @@ export function FinalCheck() {
   const [orders, setOrders] = useState<ShopOrder[] | null>(null)
   const [error, setError] = useState<string | null>(null)
 
-  const load = useCallback(async () => {
+  const shown = useRef<ShopOrder[]>([])
+
+  /** @param isOwn after an own step. Otherwise somebody else took the order away, and the packer has to hear it */
+  const load = useCallback(async (isOwn = false) => {
     try {
-      setOrders(await apiFetch<ShopOrder[]>('/shop/checks'))
+      const next = await apiFetch<ShopOrder[]>('/shop/checks')
+      const gone = shown.current.filter((order) => !next.some((one) => one.orderId === order.orderId))
+      if (!isOwn && gone.length) toast.warning(gone.length === 1 ? `${gone[0].orderNumber} is not at the final check any more. Somebody else has moved it.` : `${gone.length} orders are not at the final check any more. Somebody else has moved them.`)
+      shown.current = next
+      setOrders(next)
       setError(null)
     } catch (err) {
       setError(err instanceof Error ? err.message : 'The list could not be loaded.')
@@ -50,7 +58,7 @@ export function FinalCheck() {
 
   return (
     <section aria-label="Final check" className="space-y-5">
-      <SinglePieces only="final_check" title="Come after the parcel" onChanged={() => void load()} />
+      <SinglePieces only="final_check" title="Single pieces at the final check" onChanged={() => void load(true)} />
       {orders.length === 0 ? <p className="card p-5 font-bold">Nothing is waiting for the final check.</p> : null}
       {orders.map((order) => (
         <article key={order.orderId} className="card p-5" aria-label={order.orderNumber}>
@@ -59,7 +67,7 @@ export function FinalCheck() {
           {order.specialInstructions ? <p className="note-warn mt-2 text-sm">“{order.specialInstructions}”</p> : null}
           {order.parts.map((part) =>
             part.step === 'final_check' ? (
-              <PartCheck key={part.id} order={order} part={part} isOnly={order.parts.length === 1} onChanged={load} />
+              <PartCheck key={part.id} order={order} part={part} isOnly={order.parts.length === 1} onChanged={() => load(true)} />
             ) : (
               <div key={part.id} className="well mt-4 flex flex-wrap items-center justify-between gap-2 px-4 py-3">
                 <p>
@@ -71,7 +79,7 @@ export function FinalCheck() {
           )}
         </article>
       ))}
-      <MissingList orders={orders} onChanged={() => void load()} />
+      <MissingList orders={orders} onChanged={() => void load(true)} />
     </section>
   )
 }
@@ -117,7 +125,7 @@ function PartCheck({ order, part, isOnly, onChanged }: PartCheckProps) {
       await apiFetch(`/shop/pieces/${id}/missing`, { method: 'POST' })
       setAsking(null)
       await onChanged()
-    }, 'The office and the owner know it now')
+    }, 'The office, the owner and the customer know it now')
   }
 
   return (
@@ -133,11 +141,9 @@ function PartCheck({ order, part, isOnly, onChanged }: PartCheckProps) {
           return (
             <li key={line.itemId}>
               <p>
-                <strong>
-                  {now.length} × {line.clothing}
-                </strong>
+                <strong>{now.length ? `${now.length} × ${line.clothing}` : line.clothing}</strong>
                 , {line.service} <FinishPicture finish={line.finish} />
-                {line.notes ? <span className="block">“{line.notes}”</span> : null}
+                {line.notes ? <span className="block typed">“{line.notes}”</span> : null}
               </p>
               <div className="mt-2 flex flex-wrap gap-3">
                 {now.map((piece, index) => {

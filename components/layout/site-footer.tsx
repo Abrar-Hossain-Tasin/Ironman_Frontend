@@ -12,7 +12,7 @@ const groups = [
   {
     title: 'Explore',
     links: [
-      { href: '/', label: 'Home' },
+      { href: '/', label: 'Home page' },
       { href: '/pricing', label: 'Prices' },
       { href: '/track', label: 'Track your order' }
     ]

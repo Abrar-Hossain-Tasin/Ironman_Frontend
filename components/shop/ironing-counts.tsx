@@ -5,7 +5,8 @@ import { MyPayCuts } from '@/components/claims/my-pay-cuts'
 import { MyPay } from '@/components/money/my-pay'
 import { ChooseIroner } from '@/components/shop/choose-ironer'
 import { Choice } from '@/components/ui/choice'
-import { Dialog, Field, inputStyle, plainButton, ReasonField } from '@/components/ui/form'
+import { DateInput } from '@/components/ui/date-input'
+import { Dialog, Field, plainButton, ReasonField } from '@/components/ui/form'
 import { LoadError } from '@/components/ui/load-error'
 import { TableSkeleton } from '@/components/ui/skeleton'
 import { apiFetch } from '@/lib/api'
@@ -45,10 +46,10 @@ export function IroningCounts({ onlyMine = false }: { onlyMine?: boolean }) {
     <section aria-label="Ironing count" className="space-y-5">
       <div className="dates">
         <Field label="From">
-          <input type="date" className={inputStyle} value={from} max={until} onChange={(event) => setFrom(event.target.value)} />
+          <DateInput className="mt-1.5" value={from} max={until} onChange={(event) => setFrom(event.target.value)} />
         </Field>
         <Field label="Until">
-          <input type="date" className={inputStyle} value={until} min={from} max={today()} onChange={(event) => setUntil(event.target.value)} />
+          <DateInput className="mt-1.5" value={until} min={from} max={today()} onChange={(event) => setUntil(event.target.value)} />
         </Field>
       </div>
       {error ? <LoadError text={error} onRetry={load} /> : null}

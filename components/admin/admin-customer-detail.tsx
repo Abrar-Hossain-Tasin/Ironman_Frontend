@@ -1,16 +1,17 @@
 'use client'
 
 import Link from 'next/link'
-import { useEffect, useState } from 'react'
+import { useEffect, useState, type FormEvent } from 'react'
 import { addressText } from '@/components/customer/address-editor'
 import { OrderTable } from '@/components/orders/order-table'
-import { mainButton } from '@/components/ui/form'
+import { Dialog, Field, inputStyle, mainButton, ReasonField } from '@/components/ui/form'
 import { MetricCard } from '@/components/ui/metric-card'
 import { LoadError } from '@/components/ui/load-error'
 import { DashboardSkeleton } from '@/components/ui/skeleton'
 import { Badge } from '@/components/ui/status-badge'
 import { apiFetch } from '@/lib/api'
 import { useRight } from '@/lib/auth-store'
+import { useAction } from '@/lib/use-action'
 import { issueNames, solutionNames } from '@/lib/claims'
 import { dayOf, dayText, momentText } from '@/lib/days'
 import { formatBdt, localPhone } from '@/lib/utils'
@@ -18,11 +19,35 @@ import type { CustomerDetailResponse } from '@/types'
 
 const card = 'card p-5 sm:p-6'
 
+type RenameProps = { customer: CustomerDetailResponse; onSaved: (next: CustomerDetailResponse) => void; onClose: () => void }
+
+/** Heard or typed wrong. The customer can do the same in the profile. */
+function Rename({ customer, onSaved, onClose }: RenameProps) {
+  const [name, setName] = useState(customer.fullName)
+  const [reason, setReason] = useState('')
+  const { busy, run } = useAction()
+
+  function save(event: FormEvent) {
+    event.preventDefault()
+    void run(async () => onSaved(await apiFetch<CustomerDetailResponse>(`/admin/customers/${customer.id}/name`, { method: 'PUT', body: { fullName: name.trim(), reason: reason.trim() } })), 'The name is corrected')
+  }
+
+  return (
+    <Dialog title="Correct the name" save={busy ? 'Saving…' : 'Save'} busy={busy || !name.trim()} onSubmit={save} onClose={onClose}>
+      <Field label="Name">
+        <input className={inputStyle} required maxLength={120} value={name} onChange={(event) => setName(event.target.value)} />
+      </Field>
+      <ReasonField label="Reason (kept in the history)" value={reason} onChange={setReason} often={['Typing mistake', 'The customer called']} />
+    </Dialog>
+  )
+}
+
 export function AdminCustomerDetail({ customerId }: { customerId: string }) {
   const books = useRight('BOOK_FOR_CALLER')
   const [customer, setCustomer] = useState<CustomerDetailResponse | null>(null)
   const [error, setError] = useState<string | null>(null)
   const [asked, setAsked] = useState(0)
+  const [renaming, setRenaming] = useState(false)
   const reload = () => setAsked((times) => times + 1)
 
   useEffect(() => {
@@ -38,6 +63,7 @@ export function AdminCustomerDetail({ customerId }: { customerId: string }) {
   if (!customer) return error ? <LoadError text={error} onRetry={reload} /> : <DashboardSkeleton />
   return (
     <div className="space-y-6">
+      {renaming ? <Rename customer={customer} onSaved={(next) => (setCustomer(next), setRenaming(false))} onClose={() => setRenaming(false)} /> : null}
       <section className={card} aria-label="Customer">
         <div className="flex flex-wrap items-start justify-between gap-4">
           <div>
@@ -45,6 +71,11 @@ export function AdminCustomerDetail({ customerId }: { customerId: string }) {
               <span translate="no">{customer.fullName}</span>
               {customer.active ? null : <Badge label="Switched off" tone="gray" />}
             </h2>
+            {books && customer.active ? (
+              <button type="button" className="btn-text -ml-1 block" onClick={() => setRenaming(true)}>
+                Correct the name
+              </button>
+            ) : null}
             {customer.phone ? (
               <a href={`tel:${customer.phone}`} className="link inline-block py-1">
                 {localPhone(customer.phone)}

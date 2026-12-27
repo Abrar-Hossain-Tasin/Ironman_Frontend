@@ -1,6 +1,6 @@
 'use client'
 
-import type { FormEvent, ReactNode } from 'react'
+import { useEffect, useRef, type ComponentProps, type FormEvent, type ReactNode } from 'react'
 import { useLocale } from 'next-intl'
 import { Modal } from '@/components/ui/modal'
 import { useProblem } from '@/components/ui/problem'
@@ -42,6 +42,16 @@ export function Problem({ text }: { text?: string | null }) {
   ) : null
 }
 
+/** A dot or a single letter explains nothing. The backend counts the letters the same way, with the signs over and under the Bangla ones: SaysWhy. */
+const saysWhy = (text: string) => (text.match(/[\p{L}\p{Mn}\p{Mc}]/gu)?.length ?? 0) >= 3
+
+/** Words that somebody can understand later. */
+export function WordsInput({ value, ...input }: Omit<ComponentProps<'input'>, 'value'> & { value: string }) {
+  const box = useRef<HTMLInputElement>(null)
+  useEffect(() => box.current?.setCustomValidity(value.trim() && !saysWhy(value) ? 'Please write in a few words why.' : ''), [value])
+  return <input ref={box} className={inputStyle} required value={value} {...input} />
+}
+
 type ReasonFieldProps = {
   value: string
   onChange: (reason: string) => void
@@ -58,7 +68,7 @@ export function ReasonField({ value, onChange, often = [], label = 'Reason (visi
   return (
     <div>
       <Field label={label}>
-        <input className={inputStyle} value={shown} onChange={(e) => keep(e.target.value)} required />
+        <WordsInput value={shown} onChange={(e) => keep(e.target.value)} />
       </Field>
       {often.length ? (
         <div className="mt-3 flex flex-wrap gap-2">

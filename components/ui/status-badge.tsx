@@ -1,4 +1,4 @@
-import { goesBack, goingBack, orderStatuses, partSteps, stopStates, type Tone } from '@/lib/orders'
+import { orderState, orderStatuses, partSteps, stopStates, type Tone } from '@/lib/orders'
 import { cn } from '@/lib/utils'
 import type { MessageResponse, OrderResponse, OrderStatus, PartStep, PaymentResponse, StopState } from '@/types'
 
@@ -37,15 +37,16 @@ export function StatusBadge({ status, className }: { status: OrderStatus | 'acti
 }
 
 /** The same for a whole order. One that was cancelled after the pickup says so, wherever it is now. */
-export function OrderBadge({ order }: { order: Pick<OrderResponse, 'status' | 'stopped'> }) {
-  return goesBack(order) ? <Badge {...goingBack} /> : <StatusBadge status={order.status} />
+export function OrderBadge({ order }: { order: Pick<OrderResponse, 'status' | 'stopped' | 'delivery'> }) {
+  const state = orderState(order)
+  return state === orderStatuses[order.status] ? <StatusBadge status={order.status} /> : <Badge {...state} />
 }
 
 export function StopBadge({ state }: { state: StopState }) {
   return <Badge {...stopStates[state]} pulse={moving.has(state)} />
 }
 
-const payments: Record<PaymentResponse['state'], { label: string; tone: Tone }> = {
+export const paymentStates: Record<PaymentResponse['state'], { label: string; tone: Tone }> = {
   received: { label: 'Money received', tone: 'green' },
   to_check: { label: 'Not verified yet', tone: 'yellow' },
   not_found: { label: 'Not found', tone: 'red' },
@@ -53,7 +54,7 @@ const payments: Record<PaymentResponse['state'], { label: string; tone: Tone }> 
 }
 
 export function PaymentBadge({ state }: { state: PaymentResponse['state'] }) {
-  return <Badge {...payments[state]} />
+  return <Badge {...paymentStates[state]} className="sm:whitespace-nowrap" />
 }
 
 /** "Sent" only if it really went out. */

@@ -147,7 +147,11 @@ function inBangla(text: string, depth: number): string {
       if (list) return list
       // "{0} of {1}" must not be found in what somebody has typed
       if (pattern.short && [...values.values()].some((value) => isSentence(value) || /,( |$)/.test(value))) continue
+      // Nor "Repair of a machine": what is counted is a number
+      if (pattern.short && pattern.places.some((place) => pattern.says.includes(`{${place}}টি`) && !/^[\d০-৯\u0001]/.test(values.get(place) ?? ''))) continue
       return pattern.says.replace(/\{(\d)\}/g, (_, place) => values.get(Number(place)) ?? '')
+        // "2টি কাপড়" with an ending is one word. After a name the line stays
+        .replace(/(টি কাপড়)-(?:এ(র)|(কে|তে|ে)(?![ঀ-৿]))/g, (_, word, of, end) => word + (of ? 'ের' : end))
     }
   }
   return sentencesInBangla(text, depth) ?? listInBangla(text, depth) ?? beforeElement(text, depth) ?? text

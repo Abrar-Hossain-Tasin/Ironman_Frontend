@@ -1,11 +1,12 @@
 'use client'
 
 import { useEffect, useState, type FormEvent } from 'react'
-import { Field, inputStyle, mainButton, plainButton } from '@/components/ui/form'
+import { TrxField } from '@/components/money/trx-field'
+import { mainButton, plainButton } from '@/components/ui/form'
 import { apiFetch, endpoints } from '@/lib/api'
-import { bkashKinds, bkashNumber } from '@/lib/orders'
+import { bkashKinds } from '@/lib/orders'
 import { useAction } from '@/lib/use-action'
-import { formatBdt, latinDigits, localPhone } from '@/lib/utils'
+import { formatBdt, localPhone } from '@/lib/utils'
 import type { OrderResponse, ShopNumbersResponse } from '@/types'
 
 /** The customer has sent the money already and types the number from the message. The backend knows how much it has to be. */
@@ -46,29 +47,19 @@ export function BkashForm({ order, onPaid }: { order: OrderResponse; onPaid: (or
   return (
     <form onSubmit={save} className="well mt-3 space-y-3 p-4">
       <p>
-        1. Send <strong>{formatBdt(amount)}</strong> by bKash{numbers?.bkashKind ? <>, choose “{bkashKinds[numbers.bkashKind]}”</> : null}
-        {shopNumber ? (
-          <>
-            {' '}
-            to <strong>{localPhone(shopNumber)}</strong>
-          </>
-        ) : (
-          ' to our bKash number. It is not available here yet, so please ask us for it'
-        )}
-        .
+        {/* One whole sentence, or its parts stand in the wrong order in Bangla */}
+        <strong>
+          {!shopNumber
+            ? `1. Send ${formatBdt(amount)} to our bKash number. It is not available here yet, so please ask us for it.`
+            : numbers?.bkashKind
+              ? `1. Choose “${bkashKinds[numbers.bkashKind]}” in bKash and send ${formatBdt(amount)} to ${localPhone(shopNumber)}.`
+              : `1. Send ${formatBdt(amount)} by bKash to ${localPhone(shopNumber)}.`}
+        </strong>
       </p>
       {order.count ? null : <p className="text-sm text-muted">The amount may change once your clothes are counted at your door.</p>}
-      <Field label="2. Enter the transaction ID (TrxID) from the bKash message">
-        <input
-          className={`${inputStyle} font-bold uppercase`}
-          autoComplete="off"
-          maxLength={20}
-          value={transactionId}
-          onChange={(event) => setTransactionId(latinDigits(event.target.value).replace(/\s/g, '').toUpperCase())}
-        />
-      </Field>
+      <TrxField label="2. Enter the transaction ID (TrxID) from the bKash message" value={transactionId} onChange={setTransactionId} />
       <div className="flex flex-wrap gap-3">
-        <button type="submit" className={mainButton} disabled={busy || !bkashNumber.test(transactionId)}>
+        <button type="submit" className={mainButton} disabled={busy}>
           {busy ? 'Saving…' : 'Confirm payment'}
         </button>
         <button type="button" className={plainButton} onClick={() => setOpen(false)}>

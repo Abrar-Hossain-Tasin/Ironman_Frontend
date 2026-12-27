@@ -15,7 +15,7 @@ export function AskAboutEnvelope({ envelope }: { envelope: EnvelopeResponse }) {
   if (!decides || missing <= 0) return null
   return (
     <>
-      <button type="button" className={`${plainButton} mt-2`} onClick={() => setOpen(true)}>
+      <button type="button" className={plainButton} onClick={() => setOpen(true)}>
         Ask {envelope.man} about it
       </button>
       {open ? <AskWorker envelopeId={envelope.id} people={[{ id: envelope.manId, name: envelope.man }]} loss={missing} about={`the money of ${dayText(envelope.day, false)}`} onDone={() => setOpen(false)} onClose={() => setOpen(false)} /> : null}

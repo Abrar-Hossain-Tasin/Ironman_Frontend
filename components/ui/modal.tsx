@@ -2,6 +2,8 @@
 
 import { useEffect, useRef, useState, type KeyboardEvent, type ReactNode } from 'react'
 import { X } from 'lucide-react'
+import { clearError } from '@/lib/toast'
+import { useBoxError } from '@/lib/use-box-error'
 import { cn } from '@/lib/utils'
 
 const reachable = 'a[href], button:not(:disabled), input:not(:disabled), select:not(:disabled), textarea:not(:disabled), [tabindex="0"]'
@@ -24,6 +26,10 @@ export function Overlay({ label, onClose, closeOutside = false, className, child
     if (!box.current?.contains(document.activeElement)) box.current?.focus()
     return () => {
       if (before instanceof HTMLElement) before.focus()
+      // The button that opened the box is often gone after the work is done. Then the title of the page is next, not the very beginning
+      setTimeout(() => {
+        if (document.activeElement === document.body) document.querySelector<HTMLElement>('h1[tabindex]')?.focus({ preventScroll: true })
+      }, 700)
     }
   }, [before])
 
@@ -79,6 +85,9 @@ type ModalProps = {
 
 /** A box above the page. At the bottom of a phone, in the middle of a big screen. */
 export function Modal({ title, wide = false, onClose, children }: ModalProps) {
+  const wrong = useBoxError()
+  // A new box begins without the message of the last one
+  useEffect(() => clearError, [])
   return (
     <Overlay label={title} onClose={onClose} className={wide ? 'max-w-2xl' : undefined}>
       <div className="flex items-center justify-between gap-3 py-3 pl-5 pr-3">
@@ -86,6 +95,12 @@ export function Modal({ title, wide = false, onClose, children }: ModalProps) {
         <CloseButton onClose={onClose} />
       </div>
       <div className="overflow-y-auto overscroll-contain px-5 pb-5 pt-1">{children}</div>
+      {/* Below everything that scrolls, so it is seen wherever somebody is in a long form */}
+      {wrong ? (
+        <p role="alert" className="flex-none border-t border-bad/25 bg-bad-soft px-5 py-3 font-bold text-bad">
+          {wrong}
+        </p>
+      ) : null}
     </Overlay>
   )
 }

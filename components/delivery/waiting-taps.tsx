@@ -42,7 +42,10 @@ export function WaitingTaps() {
 
   useEffect(() => {
     void readTaps()
-    loadWithCopy<ShopNumbersResponse>(endpoints.shopNumbers).then((numbers) => setShopPhone(numbers.shopPhone), () => {})
+    loadWithCopy<ShopNumbersResponse>(endpoints.shopNumbers).then(
+      (numbers) => setShopPhone(numbers.shopPhone),
+      () => {}
+    )
   }, [])
 
   function sendNow() {

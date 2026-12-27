@@ -9,24 +9,27 @@ import { MetricCard } from '@/components/ui/metric-card'
 import { TableSkeleton } from '@/components/ui/skeleton'
 import { apiFetch } from '@/lib/api'
 import { useRight } from '@/lib/auth-store'
-import { momentText } from '@/lib/days'
+import { dayText, momentText, today } from '@/lib/days'
 import { activeStatuses, isOpenVisit } from '@/lib/orders'
 import { useOrderSearch } from '@/lib/use-order-search'
 import { LoadError } from '@/components/ui/load-error'
 import { useRefresh } from '@/lib/use-refresh'
-import type { OrderNoteResponse, PlanResponse } from '@/types'
+import type { OpenDay, OrderNoteResponse, PlanResponse } from '@/types'
 
 export function AdminDashboard() {
   const plansWork = useRight('PLAN_WORK')
   const seesProblems = useRight('PROBLEMS')
   const [plan, setPlan] = useState<PlanResponse | null>(null)
   const [notes, setNotes] = useState<OrderNoteResponse[]>([])
+  const [nobody, setNobody] = useState<OpenDay[]>([])
   const recent = useOrderSearch({}, 10)
   const active = useOrderSearch({ status: activeStatuses }, 1)
 
   const load = useCallback(async () => {
     apiFetch<OrderNoteResponse[]>('/admin/orders/notes').then(setNotes, () => {})
-    if (plansWork) await apiFetch<PlanResponse>('/admin/stops').then(setPlan, () => {})
+    if (!plansWork) return
+    apiFetch<OpenDay[]>('/admin/stops/nobody').then(setNobody, () => {})
+    await apiFetch<PlanResponse>('/admin/stops').then(setPlan, () => {})
   }, [plansWork])
   useEffect(() => {
     void load()
@@ -34,6 +37,8 @@ export function AdminDashboard() {
   useRefresh(load, 30)
 
   const count = (states: string[]) => String(plan?.stops.filter((row) => states.includes(row.stop.state)).length ?? '–')
+  const atWork = [...new Set(plan?.stops.filter((row) => ['on_the_way', 'arrived'].includes(row.stop.state)).map((row) => row.stop.deliveryMan ?? ''))].filter(Boolean)
+  const laterDays = nobody.filter((one) => one.day > today())
   const toDo = plan?.stops.filter((row) => isOpenVisit(row.stop)).length
 
   return (
@@ -44,13 +49,27 @@ export function AdminDashboard() {
           <ChevronRight className="h-5 w-5 flex-none" aria-hidden />
         </Link>
       ) : null}
+      {laterDays.length ? (
+        <section className="note-warn" aria-label="Visits without a delivery man on the next days">
+          <p className="font-bold">Visits without a delivery man on the next days</p>
+          <ul className="mt-2 flex flex-wrap gap-2">
+            {laterDays.map((one) => (
+              <li key={one.day}>
+                <Link href={`/admin/assignments?day=${one.day}&who=nobody`} className="btn-plain px-4">
+                  {dayText(one.day)}: <strong className="text-bad">{one.visits}</strong>
+                </Link>
+              </li>
+            ))}
+          </ul>
+        </section>
+      ) : null}
       <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">
         <MetricCard label="Open orders" value={String(active.found?.totalElements ?? '–')} icon="PackageCheck" href="/admin/orders?status=active" />
         {plansWork ? (
           <>
             <MetricCard label={plan?.stops.length ? `Visits still to do, of ${plan.stops.length} today` : 'Visits still to do today'} value={String(toDo ?? '–')} icon="Truck" href="/admin/assignments" />
             <MetricCard label="Unassigned today" value={count(['open'])} icon="TriangleAlert" href="/admin/assignments?who=nobody" />
-            <MetricCard label="Delivery men at work now" value={count(['on_the_way', 'arrived'])} icon="Clock3" href="/admin/assignments" />
+            <MetricCard label={atWork.length ? `Delivery men on the way now: ${atWork.join(', ')}` : 'Delivery men on the way now'} value={plan ? String(atWork.length) : '–'} icon="Clock3" href="/admin/assignments" />
           </>
         ) : null}
       </div>

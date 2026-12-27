@@ -34,12 +34,12 @@ export function PhonePreview({ drawing, data, className }: { drawing: Drawing; d
         <div className="space-y-3 p-3">
           <div className="grid h-36 place-items-center rounded-xl bg-ironman-tint">
             {(Object.keys(doing) as Drawing[]).map((one) => (
-              <HeroDrawing key={one} drawing={one} className={cn('h-24 transition-all duration-500 [grid-area:1/1]', one !== drawing && 'translate-x-6 opacity-0')} />
+              <HeroDrawing key={one} drawing={one} className={cn('h-24 transition-all [grid-area:1/1]', one === drawing ? 'delay-150 duration-300' : 'translate-x-6 opacity-0 duration-150')} />
             ))}
           </div>
           <div className="card p-3.5">
-            <div className="mb-1 flex items-center justify-between gap-2">
-              <p className="text-sm font-bold">Your order</p>
+            <div className="mb-1 flex flex-wrap items-center justify-between gap-x-2 gap-y-1">
+              <p className="whitespace-nowrap text-sm font-bold">An example order</p>
               <StatusBadge status={doing[drawing]} />
             </div>
             <OrderTrack status={doing[drawing]} />

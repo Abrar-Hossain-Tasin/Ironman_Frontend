@@ -105,7 +105,7 @@ async function apiRequest(path: string, init?: ApiOptions): Promise<Response> {
   }
 
   if (!response.ok) {
-    let detail = `The request failed: ${response.status}`
+    let detail = response.status === 401 ? 'You are signed out. Please sign in again. If that does not work, please call the office.' : `The request failed: ${response.status}`
     let isKept = false
     let rule: string | null = null
     const resClone = response.clone()
@@ -115,7 +115,7 @@ async function apiRequest(path: string, init?: ApiOptions): Promise<Response> {
       isKept = problem.kept === true
       rule = problem.rule ?? null
     } catch {
-      detail = await resClone.text()
+      detail = (await resClone.text()) || detail
     }
     throw new ApiError(detail, response.status, detail, isKept, rule)
   }

@@ -3,13 +3,14 @@
 import { useCallback, useEffect, useState, type FormEvent } from 'react'
 import { useLocale } from 'next-intl'
 import { AmountInput } from '@/components/ui/amount-input'
-import { Dialog, Field, inputStyle, mainButton, plainButton, ReasonField } from '@/components/ui/form'
+import { DateInput } from '@/components/ui/date-input'
+import { Dialog, Field, inputStyle, mainButton, plainButton, ReasonField, WordsInput } from '@/components/ui/form'
 import { LoadError } from '@/components/ui/load-error'
 import { TableSkeleton } from '@/components/ui/skeleton'
 import { Sure } from '@/components/ui/sure'
 import { apiFetch } from '@/lib/api'
-import { addDays, dayText, momentText, today } from '@/lib/days'
-import { payFrom, placeNames } from '@/lib/money'
+import { addDays, dayOf, dayText, momentText, today } from '@/lib/days'
+import { isFarFromNormal, payFrom, placeNames } from '@/lib/money'
 import { inLanguage } from '@/lib/shop'
 import { useAction } from '@/lib/use-action'
 import { useRefresh } from '@/lib/use-refresh'
@@ -48,10 +49,10 @@ export function AdminExpenses() {
       <div className="flex flex-wrap items-end justify-between gap-3">
         <div className="dates">
           <Field label="From">
-            <input type="date" className={inputStyle} value={from} max={until} onChange={(event) => event.target.value && setFrom(event.target.value)} />
+            <DateInput className="mt-1.5" value={from} max={until} onChange={(event) => event.target.value && setFrom(event.target.value)} />
           </Field>
           <Field label="Until">
-            <input type="date" className={inputStyle} value={until} min={from} max={today()} onChange={(event) => event.target.value && setUntil(event.target.value)} />
+            <DateInput className="mt-1.5" value={until} min={from} max={today()} onChange={(event) => event.target.value && setUntil(event.target.value)} />
           </Field>
         </div>
         <button type="button" className={mainButton} onClick={() => setAdding(true)}>
@@ -71,7 +72,7 @@ export function AdminExpenses() {
           <li key={one.id} className="flex flex-wrap items-start justify-between gap-3 py-3">
             <div className="text-sm text-muted">
               <p className={cn('text-base font-bold text-ironman-navy', one.struck && 'line-through')}>
-                {formatBdt(one.amount)} <span translate="no">{inLanguage(language, one.kindName, one.kindNameBn)}</span>: {one.description}
+                {formatBdt(one.amount)} <span translate="no">{inLanguage(language, one.kindName, one.kindNameBn)}</span>: <span translate="no">{one.description}</span>
               </p>
               <p>
                 {one.kind === 'shortage' ? 'Missing at the envelope' : `${placeNames[one.paidFrom]}, taken by ${one.takenBy}`}
@@ -110,12 +111,15 @@ function NewExpense({ onDone, onClose }: { onDone: () => void; onClose: () => vo
   useEffect(() => {
     apiFetch<ListWord[]>('/admin/expenses/kinds').then(setKinds, () => {})
     apiFetch<StaffName[]>('/admin/expenses/people').then(setStaff, () => {})
-    apiFetch<ExpenseResponse[]>(`/admin/expenses?from=${addDays(today(), -7)}&until=${today()}`).then(setLately, () => {})
+    apiFetch<ExpenseResponse[]>(`/admin/expenses?from=${addDays(today(), -60)}&until=${today()}`).then(setLately, () => {})
   }, [])
 
   const same = (one: string | null, other: string) => (one ?? '').trim().toLowerCase() === other.trim().toLowerCase()
   const who = takenBy ? (staff.find((one) => one.id === takenBy)?.name ?? '') : name
-  const before = lately.find((one) => !one.struck && one.amount === Number(amount) && ((description.trim() && same(one.description, description)) || (who.trim() && same(one.takenBy, who))))
+  const sameKind = lately.filter((one) => !one.struck && one.kind === kind).map((one) => one.amount)
+  const isFar = isFarFromNormal(Number(amount), sameKind, 20_000)
+  const lastWeek = addDays(today(), -7)
+  const before = lately.find((one) => !one.struck && dayOf(one.at) >= lastWeek && one.amount === Number(amount) && ((description.trim() && same(one.description, description)) || (who.trim() && same(one.takenBy, who))))
 
   function save(event: FormEvent) {
     event.preventDefault()
@@ -138,7 +142,7 @@ function NewExpense({ onDone, onClose }: { onDone: () => void; onClose: () => vo
         </select>
       </Field>
       <Field label="Purpose and receipt number">
-        <input className={inputStyle} required maxLength={300} value={description} onChange={(event) => setDescription(event.target.value)} />
+        <WordsInput maxLength={300} value={description} onChange={(event) => setDescription(event.target.value)} />
       </Field>
       <Field label="Amount in taka">
         <AmountInput min={0.01} className={inputStyle} value={amount} onChange={(event) => setAmount(event.target.value)} />
@@ -158,6 +162,11 @@ function NewExpense({ onDone, onClose }: { onDone: () => void; onClose: () => vo
         <Field label="Name">
           <input className={inputStyle} required maxLength={120} value={name} onChange={(event) => setName(event.target.value)} />
         </Field>
+      ) : null}
+      {isFar ? (
+        <Sure key={amount}>
+          {sameKind.length ? `Yes, ${formatBdt(Number(amount))} is right. The highest one of this kind in 60 days was ${formatBdt(Math.max(...sameKind))}.` : `Yes, ${formatBdt(Number(amount))} is right. That is a lot for one expense.`}
+        </Sure>
       ) : null}
       {before ? (
         <Sure key={before.id}>

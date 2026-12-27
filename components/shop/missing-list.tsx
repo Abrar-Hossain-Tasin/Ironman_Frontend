@@ -49,7 +49,10 @@ function List({ missing, onFound }: { missing: SinglePiece[]; onFound: (piece: S
           return (
             <li key={piece.id} className="flex flex-wrap items-center justify-between gap-3 py-3">
               <p>
-                <strong>{clothing}</strong>, {service}, of {order.orderNumber}
+                <strong className="block">{clothing}</strong>
+                <span className="block text-sm">
+                  {service}, {order.orderNumber}
+                </span>
                 {piece.tag ? <span className="block">Tag {piece.tag}</span> : null}
                 {piece.mark === 'lost' ? <span className="block text-sm font-bold text-bad">Missing for too long. It counts as lost</span> : null}
               </p>

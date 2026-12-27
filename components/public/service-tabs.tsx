@@ -49,7 +49,7 @@ export function ServiceTabs({ data, className }: { data: LandingData; className?
             tabIndex={index === chosen ? 0 : -1}
             onClick={() => setChosen(index)}
             className={cn(
-              'flex min-w-[4.25rem] flex-1 flex-col items-center gap-2 px-1.5 py-4 text-center text-xs font-bold leading-tight transition-colors -outline-offset-4 sm:flex-row sm:justify-center sm:gap-3 sm:px-4 sm:py-5 sm:text-base',
+              'flex min-w-[3.5rem] flex-1 flex-col items-center gap-2 px-1 py-4 text-center text-xs min-[360px]:px-1.5 font-bold leading-tight transition-colors -outline-offset-4 sm:flex-row sm:justify-center sm:gap-3 sm:px-4 sm:py-5 sm:text-base',
               index === chosen ? 'bg-ironman-red' : 'hover:bg-white/10'
             )}
           >

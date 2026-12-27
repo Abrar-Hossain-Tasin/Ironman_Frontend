@@ -18,7 +18,11 @@ export function CustomerHome() {
 
   useEffect(() => {
     // Without an answer there is no news, and the page is complete without it
-    apiFetch<LandingResponse>(endpoints.landing).then(setLanding, () => {})
+    Promise.all([apiFetch<LandingResponse>(endpoints.landing), apiFetch<string[]>('/coupons/used').catch((): string[] => [])]).then(
+      // Nobody has to look at an offer that is used up for them
+      ([next, used]) => setLanding({ ...next, announcements: next.announcements.filter((one) => !one.couponCode || !used.includes(one.couponCode)) }),
+      () => {}
+    )
   }, [])
 
   return (

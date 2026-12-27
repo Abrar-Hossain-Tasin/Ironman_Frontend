@@ -3,12 +3,15 @@
 import { useEffect, useMemo, useState } from 'react'
 import dynamic from 'next/dynamic'
 import type { DivIcon } from 'leaflet'
+import { useLocale } from 'next-intl'
 import { Crosshair, Search } from 'lucide-react'
 import { inputStyle, plainButton } from '@/components/ui/form'
 import { shopNow } from '@/lib/shop'
+import { say } from '@/lib/words/words'
 
 // Leaflet is client-only.
 const MapContainer = dynamic(() => import('react-leaflet').then((m) => m.MapContainer), { ssr: false })
+const ZoomControl = dynamic(() => import('react-leaflet').then((m) => m.ZoomControl), { ssr: false })
 const TileLayer = dynamic(() => import('react-leaflet').then((m) => m.TileLayer), { ssr: false })
 const Marker = dynamic(() => import('react-leaflet').then((m) => m.Marker), { ssr: false })
 
@@ -25,11 +28,14 @@ type AddressMapPickerProps = {
   value: AddressMapValue
   onChange: (value: AddressMapValue) => void
   height?: number
+  /** The office writes the address of a caller: the place of this computer would be the wrong one. */
+  forOther?: boolean
 }
 
 type DragEndEvent = { target: { getLatLng: () => { lat: number; lng: number } } }
 
-export function AddressMapPicker({ value, onChange, height = 280 }: AddressMapPickerProps) {
+export function AddressMapPicker({ value, onChange, height = 280, forOther = false }: AddressMapPickerProps) {
+  const language = useLocale()
   const [pin, setPin] = useState<DivIcon | null>(null)
   const [locating, setLocating] = useState(false)
   const [searching, setSearching] = useState(false)
@@ -136,15 +142,12 @@ export function AddressMapPicker({ value, onChange, height = 280 }: AddressMapPi
         >
           {searching ? 'Searching…' : 'Find'}
         </button>
-        <button
-          type="button"
-          onClick={useMyLocation}
-          disabled={locating}
-          className={`${plainButton} min-h-12`}
-        >
-          <Crosshair className="h-5 w-5" aria-hidden />
-          {locating ? 'Locating…' : 'Use my current location'}
-        </button>
+        {forOther ? null : (
+          <button type="button" onClick={useMyLocation} disabled={locating} className={`${plainButton} min-h-12`}>
+            <Crosshair className="h-5 w-5" aria-hidden />
+            {locating ? 'Locating…' : 'Use my current location'}
+          </button>
+        )}
       </div>
 
       <div className="well overflow-hidden" style={{ height }}>
@@ -152,6 +155,7 @@ export function AddressMapPicker({ value, onChange, height = 280 }: AddressMapPi
           <MapContainer
             center={position}
             zoom={value.latitude != null ? 16 : 12}
+            zoomControl={false}
             style={{ height: '100%', width: '100%' }}
             key={`${position[0]}-${position[1]}`}
           >
@@ -159,7 +163,10 @@ export function AddressMapPicker({ value, onChange, height = 280 }: AddressMapPi
               attribution='&copy; OpenStreetMap contributors'
               url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png"
             />
+            <ZoomControl zoomInTitle={say('Zoom in', language)} zoomOutTitle={say('Zoom out', language)} />
             <Marker
+              title={say('Your gate on the map', language)}
+              alt={say('Your gate on the map', language)}
               position={position}
               draggable
               icon={pin}
@@ -171,7 +178,7 @@ export function AddressMapPicker({ value, onChange, height = 280 }: AddressMapPi
         )}
       </div>
 
-      <p className="text-sm text-muted">Drag the marker, search for an address or use your current location to mark the exact place.</p>
+      <p className="text-sm text-muted">{forOther ? 'Drag the marker or search for an address to mark the exact place.' : 'Drag the marker, search for an address or use your current location to mark the exact place.'}</p>
       {error ? <p className="note-bad text-sm font-bold">{error}</p> : null}
     </div>
   )

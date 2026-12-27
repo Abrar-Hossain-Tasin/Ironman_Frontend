@@ -3,11 +3,13 @@
 import { create } from 'zustand'
 import { createJSONStorage, persist } from 'zustand/middleware'
 import { ApiError, apiFetch, configureAuthRefresh } from '@/lib/api'
+import { dropDraft } from '@/lib/cart'
 import { forgetDays } from '@/lib/my-day'
 import { forgetOrders } from '@/lib/my-orders'
 import { chooseLanguage, languageNow } from '@/lib/language'
 import { isApp, phoneStorage } from '@/lib/phone'
 import { forgetSignIn, keepSignIn } from '@/lib/session'
+import { forgetTyped } from '@/lib/typed'
 import type { AuthResponse, Right, UserSummary } from '@/types'
 
 const COOKIE_SESSION_TOKEN = 'cookie-session'
@@ -59,6 +61,8 @@ export const useAuthStore = create<AuthState>()(
         void forgetSignIn()
         void forgetDays()
         void forgetOrders()
+        dropDraft()
+        forgetTyped()
         writeSessionMarker(false)
         set({ accessToken: null, refreshToken: null, user: null, hasHydrated: true })
       },

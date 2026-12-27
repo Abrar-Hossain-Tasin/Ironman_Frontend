@@ -1,15 +1,16 @@
 'use client'
 
 import Link from 'next/link'
-import { usePathname } from 'next/navigation'
+import { usePathname, useRouter } from 'next/navigation'
 import { useState } from 'react'
-import { Menu, UserRound, X } from 'lucide-react'
+import { ArrowLeft, Menu, UserRound, X } from 'lucide-react'
 import { useTranslations } from 'next-intl'
 import { LanguageToggle } from '@/components/language-toggle'
 import { Logo } from '@/components/layout/logo'
 import { mainButton, plainButton } from '@/components/ui/form'
 import { useAuthStore } from '@/lib/auth-store'
 import { homeOf } from '@/lib/menu'
+import { isApp } from '@/lib/phone'
 import { cn } from '@/lib/utils'
 
 /** The bar of the pages that everybody can see. */
@@ -18,6 +19,7 @@ export function SiteHeader() {
   // In the app every address ends with a slash
   const pathname = usePathname()?.replace(/(?<=.)\/$/, '')
   const user = useAuthStore((state) => state.user)
+  const router = useRouter()
   const [isOpen, setIsOpen] = useState(false)
   const pages = [
     { href: '/', label: t('home') },
@@ -41,21 +43,26 @@ export function SiteHeader() {
     <header className="sticky top-[env(safe-area-inset-top)] z-30 border-b border-line bg-surface" onKeyDown={(event) => event.key === 'Escape' && close()}>
       <div className="container-page">
         <div className="flex min-h-16 items-center gap-3 lg:min-h-[4.75rem]">
-          <Link href="/" className="mr-auto flex min-h-11 items-center rounded-lg lg:mr-8">
-            <Logo className="w-32 sm:w-40" />
+          {isApp ? (
+            <button type="button" onClick={() => router.back()} aria-label="Back" className="btn-round">
+              <ArrowLeft className="h-5 w-5" aria-hidden />
+            </button>
+          ) : null}
+          <Link href="/" className="mr-auto flex min-h-11 min-w-0 items-center rounded-lg lg:mr-8">
+            <Logo className="w-[min(8rem,34vw)] sm:w-40" />
           </Link>
           <nav aria-label="Menu" className="mr-auto hidden items-center lg:flex">
             {links}
           </nav>
           <LanguageToggle className="hidden border-transparent lg:inline-flex" />
           {user ? (
-            <Link href={homeOf(user)} className={`${mainButton} whitespace-nowrap px-4 sm:px-5`}>
+            <Link href={homeOf(user)} className={`${mainButton} min-w-0 px-[min(1rem,3vw)] leading-tight sm:px-5`}>
               <UserRound className="hidden h-4 w-4 sm:block" aria-hidden />
               My dashboard
             </Link>
-          ) : (
+          ) : isApp ? null : (
             <>
-              <Link href="/login" className={`${plainButton} whitespace-nowrap px-3 sm:px-5`}>
+              <Link href="/login" className={`${plainButton} min-w-0 px-[min(0.75rem,3vw)] leading-tight sm:px-5`}>
                 {t('login')}
               </Link>
               <Link href="/register" className={`${mainButton} hidden sm:inline-flex`}>
@@ -63,9 +70,12 @@ export function SiteHeader() {
               </Link>
             </>
           )}
-          <button type="button" onClick={() => setIsOpen(!isOpen)} aria-label="Menu" aria-expanded={isOpen} aria-controls="pages" className="btn-round lg:hidden">
-            {isOpen ? <X className="h-5 w-5" aria-hidden /> : <Menu className="h-5 w-5" aria-hidden />}
-          </button>
+          {/* In the app the way goes back, and its own menu has everything */}
+          {isApp ? null : (
+            <button type="button" onClick={() => setIsOpen(!isOpen)} aria-label="Menu" aria-expanded={isOpen} aria-controls="pages" className="btn-round flex-none lg:hidden">
+              {isOpen ? <X className="h-5 w-5" aria-hidden /> : <Menu className="h-5 w-5" aria-hidden />}
+            </button>
+          )}
         </div>
         {isOpen ? (
           <div id="pages" className="animate-appear space-y-1 border-t border-line py-3 lg:hidden">

@@ -2,7 +2,7 @@
 
 import { Fragment, useEffect, useState, type ReactNode } from 'react'
 import { useLocale } from 'next-intl'
-import { DeliveryRule, SameDayRule, ShopFact } from '@/components/layout/shop-facts'
+import { DeliveryRule, SameDayRule, ShopFact, StopRule, ThirdVisitRule } from '@/components/layout/shop-facts'
 import { DetailSkeleton } from '@/components/ui/skeleton'
 import { apiFetch, endpoints } from '@/lib/api'
 import { fullDay } from '@/lib/days'
@@ -17,7 +17,9 @@ const facts: Record<string, ReactNode> = {
   'wait minutes': <ShopFact of="doorWaitMinutes" />,
   'refund days': <ShopFact of="refundDays" />,
   'loss limit': <ShopFact of="lossFactor" />,
-  'third visit price': <ShopFact of="extraTripCharge" />
+  'third visit price': <ShopFact of="extraTripCharge" />,
+  'third visit rule': <ThirdVisitRule />,
+  'stop rule': <StopRule />
 }
 
 /** "…within {report hours} hours…", with the numbers of today. */

@@ -6,16 +6,18 @@ import { useRouter } from 'next/navigation'
 import { CodeField } from '@/components/auth/code-field'
 import { RequireAuth } from '@/components/auth/require-auth'
 import { AuthShell } from '@/components/layout/auth-shell'
+import { ErrorHere } from '@/components/ui/error-here'
 import { mainButton } from '@/components/ui/form'
 import { apiFetch } from '@/lib/api'
 import { useAuthStore } from '@/lib/auth-store'
 import { homeOf } from '@/lib/menu'
 import { useAction } from '@/lib/use-action'
-import { useWantedPage, wantedPage } from '@/lib/wanted-page'
+import { goOnSignedIn, useWantedPage, wantedPage } from '@/lib/wanted-page'
 import type { CodeSentResponse } from '@/types'
 
 /** The own address, and nothing else. Nobody has to do it. */
 export function VerifyEmailView() {
+  const router = useRouter()
   const user = useAuthStore((state) => state.user)
   const wanted = useWantedPage()
   const open = Boolean(user?.email) && !user?.emailVerified
@@ -24,7 +26,14 @@ export function VerifyEmailView() {
       title="Verify your email"
       below={
         user ? (
-          <Link href={wanted ?? homeOf(user)} className="btn-text">
+          <Link
+            href={wanted ?? homeOf(user)}
+            className="btn-text"
+            onClick={(event) => {
+              event.preventDefault()
+              goOnSignedIn(router, wanted ?? homeOf(user))
+            }}
+          >
             {open ? 'Later' : 'Back'}
           </Link>
         ) : null
@@ -59,7 +68,7 @@ function VerifyEmail() {
       await apiFetch('/auth/verify-email', { method: 'POST', body: { code } })
       if (!user) return
       setUser({ ...user, emailVerified: true })
-      router.push(wantedPage() ?? homeOf(user))
+      goOnSignedIn(router, wantedPage() ?? homeOf(user))
     }, 'Email verified.')
   }
 
@@ -71,6 +80,7 @@ function VerifyEmail() {
       {sent ? (
         <form onSubmit={submit} className="mt-6 space-y-5">
           <CodeField value={code} onChange={setCode} testCode={sent.testCode} onSendAgain={sendCode} />
+          <ErrorHere />
           <button type="submit" disabled={busy || code.length !== 6} className={`${mainButton} w-full`}>
             Verify email
           </button>

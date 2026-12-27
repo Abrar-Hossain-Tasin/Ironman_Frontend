@@ -30,7 +30,8 @@ export function StopWork({ order, onChanged }: { order: OrderResponse; onChanged
       {open ? (
         <Dialog title={`Stop ${order.orderNumber}?`} save={busy ? 'Stopping…' : 'Stop the work'} busy={busy || !reason.trim()} onSubmit={stop} onClose={() => setOpen(false)}>
           <p>
-            The shop stops work and checks how much is complete. The customer pays for the completed work and for pickup and return. The order is cancelled only after the customer approves the cost. Until then it stays on the list of problems.
+            <span>The shop stops work and checks how much is complete.</span> {order.deliveryCharge > 0 ? <span>The customer pays for the completed work and for pickup and return.</span> : <span>The customer pays only for the completed work.</span>}{' '}
+            <span>The order is cancelled only after the customer approves the cost. Until then it stays on the list of problems.</span>
           </p>
           <ReasonField value={reason} onChange={setReason} often={['The customer called and cancels', 'Needs the clothes today']} label="Reason" />
         </Dialog>

@@ -1,13 +1,13 @@
 'use client'
 
 import { useState, type FormEvent } from 'react'
+import { TrxField } from '@/components/money/trx-field'
 import { Choice } from '@/components/ui/choice'
 import { AmountInput } from '@/components/ui/amount-input'
 import { Dialog, Field, inputStyle, ReasonField } from '@/components/ui/form'
 import { apiFetch } from '@/lib/api'
-import { bkashNumber } from '@/lib/orders'
 import { useAction } from '@/lib/use-action'
-import { formatBdt, latinDigits, localPhone } from '@/lib/utils'
+import { formatBdt, localPhone } from '@/lib/utils'
 import type { OrderResponse, PaidWith } from '@/types'
 
 type GiveBackProps = {
@@ -37,7 +37,6 @@ export function GiveBack({ orderId, issueId, orderNumber, customer, tooMuch, bka
   function save(event: FormEvent) {
     event.preventDefault()
     void run(async () => {
-      if (method === 'bkash' && !bkashNumber.test(transactionId)) throw new Error('The transaction number has 6 to 20 letters and digits.')
       onDone(
         await apiFetch<OrderResponse>(issueId ? `/admin/issues/${issueId}/payments` : `/admin/orders/${orderId}/refunds`, {
           method: 'POST',
@@ -49,18 +48,15 @@ export function GiveBack({ orderId, issueId, orderNumber, customer, tooMuch, bka
 
   return (
     <Dialog title={`Money back: ${orderNumber}`} save={busy ? 'Saving…' : 'It is given back'} busy={busy || !reason.trim()} onSubmit={save} onClose={onClose}>
-      <p>
-        First send {formatBdt(tooMuch)} to {customer}
-        {to ? `, bKash ${localPhone(to)}` : ''}, then write it down here. This page does not move any money.
-      </p>
       <Choice label="Refund method" options={[['bkash', 'With bKash'], ['cash', 'In cash']]} chosen={[method]} onChoose={setMethod} />
+      <p>
+        <span>{method === 'cash' ? `First give ${formatBdt(tooMuch)} in cash to ${customer}, then write it down here.` : to ? `First send ${formatBdt(tooMuch)} to ${customer}, bKash ${localPhone(to)}, then write it down here.` : `First send ${formatBdt(tooMuch)} to ${customer}, then write it down here.`}</span> <span>This page does not move any money.</span>
+      </p>
       <Field label={`Amount in taka, at most ${formatBdt(tooMuch)}`}>
         <AmountInput min={0.01} max={tooMuch} className={inputStyle} value={amount} onChange={(event) => setAmount(event.target.value)} />
       </Field>
       {method === 'bkash' ? (
-        <Field label="Transaction number of bKash">
-          <input className={inputStyle} required maxLength={20} value={transactionId} onChange={(event) => setTransactionId(latinDigits(event.target.value).replace(/\s/g, '').toUpperCase())} />
-        </Field>
+        <TrxField label="Transaction number of bKash" value={transactionId} onChange={setTransactionId} />
       ) : (
         <Field label="Who signed for the cash?">
           <input className={inputStyle} required maxLength={120} value={signedBy} onChange={(event) => setSignedBy(event.target.value)} />

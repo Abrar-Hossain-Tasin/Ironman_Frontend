@@ -11,7 +11,7 @@ import { apiFetch } from '@/lib/api'
 import { useRight } from '@/lib/auth-store'
 import { useAction } from '@/lib/use-action'
 import { formatBdt, localPhone } from '@/lib/utils'
-import type { BkashKind, DiscountType, NumbersResponse } from '@/types'
+import type { BkashKind, DiscountType, NumbersResponse, PhoneOrderCopy } from '@/types'
 
 const card = 'card p-5 sm:p-6'
 
@@ -118,7 +118,8 @@ function NumbersForm({ numbers, onSaved }: { numbers: NumbersResponse; onSaved: 
     bkashKind: numbers.bkashKind ?? 'payment',
     shopPhone: localPhone(numbers.shopPhone),
     shopEmail: numbers.shopEmail ?? '',
-    payCuts: numbers.payCutsAllowed ? 'on' : 'off'
+    payCuts: numbers.payCutsAllowed ? 'on' : 'off',
+    phoneOrderCopy: numbers.phoneOrderCopy as string
   }))
   const [reason, setReason] = useState('')
   const { busy, run } = useAction()
@@ -126,10 +127,10 @@ function NumbersForm({ numbers, onSaved }: { numbers: NumbersResponse; onSaved: 
   function save(event: FormEvent) {
     event.preventDefault()
     void run(async () => {
-      const { sameDayType, bkashNumber, bkashKind, shopPhone, shopEmail, payCuts, ...rest } = draft
+      const { sameDayType, bkashNumber, bkashKind, shopPhone, shopEmail, payCuts, phoneOrderCopy, ...rest } = draft
       const { deliveryChargeOn, sameDayOn } = numbers
       const amounts = Object.fromEntries(Object.entries(rest).map(([key, value]) => [key, Number(value)]))
-      onSaved(await apiFetch<NumbersResponse>('/admin/numbers', { method: 'PUT', body: { ...amounts, deliveryChargeOn, sameDayOn, sameDayType, bkashNumber, bkashKind, shopPhone, shopEmail, payCutsAllowed: payCuts === 'on', reason: reason.trim() } }))
+      onSaved(await apiFetch<NumbersResponse>('/admin/numbers', { method: 'PUT', body: { ...amounts, deliveryChargeOn, sameDayOn, sameDayType, bkashNumber, bkashKind, shopPhone, shopEmail, payCutsAllowed: payCuts === 'on', phoneOrderCopy, reason: reason.trim() } }))
     }, 'Saved. This applies to new orders')
   }
 
@@ -150,7 +151,7 @@ function NumbersForm({ numbers, onSaved }: { numbers: NumbersResponse; onSaved: 
         <div className="mt-3 grid gap-4 sm:grid-cols-2">
           {number('deliveryCharge', 'Pickup and return charge, in taka', false, true)}
           {number('freeDeliveryFrom', 'Free delivery for orders from, in taka', false, true)}
-          {number('extraTripCharge', 'Third visit after two missed ones, in taka', false, true)}
+          {number('extraTripCharge', 'Third visit after two missed ones, in taka. 0: free', false, true)}
           {number('changeAmount', 'Morning change for each delivery man, in taka')}
         </div>
         {numbers.deliveryChargeOn ? null : <p className="mt-3 text-sm text-muted">Pickup and return are free at the moment. The first two numbers count again when the owner switches the charge on.</p>}
@@ -166,6 +167,25 @@ function NumbersForm({ numbers, onSaved }: { numbers: NumbersResponse; onSaved: 
           </Field>
           {number('sameDayValue', draft.sameDayType === 'percent' ? 'Extra price, in percent' : 'Extra price, in taka', false, true)}
         </div>
+      </section>
+      <section className={card} aria-label="Orders by phone">
+        <h2 className="heading">Copy of an order by phone</h2>
+        <div className="mt-3 grid gap-4 sm:grid-cols-2">
+          <Field label="How the customer gets it">
+            <select className={inputStyle} value={draft.phoneOrderCopy} onChange={(event) => setDraft({ ...draft, phoneOrderCopy: event.target.value as PhoneOrderCopy })}>
+              <option value="sms">As an SMS</option>
+              <option value="email">As an email</option>
+              <option value="none">No copy</option>
+            </select>
+          </Field>
+        </div>
+        <p className="mt-3 text-sm text-muted">
+          {draft.phoneOrderCopy === 'sms'
+            ? 'An SMS costs money, in Bangla usually two of them. Customers with the app get the message there for free.'
+            : draft.phoneOrderCopy === 'email'
+              ? 'Only customers with a confirmed email address get it. Customers with the app get the message there. For all others, read the order back in the call.'
+              : 'Customers with the app still get the message there. For all others, read the order back in the call.'}
+        </p>
       </section>
       <section className={card} aria-label="Only the owner">
         <h2 className="heading">Only the owner can change these</h2>

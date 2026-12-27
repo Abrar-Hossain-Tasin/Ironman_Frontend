@@ -1,4 +1,4 @@
-import type { IssueStatus, IssueType, PhotoResponse, PieceNote } from '@/types'
+import type { IssueStatus, IssueType, PhotoResponse, PieceNote, StopResponse } from '@/types'
 
 export type ClaimSolution = 'repair' | 'replacement' | 'exchange' | 'money' | 'nothing'
 
@@ -80,4 +80,8 @@ export type Problem = {
   /** The person is the customer: somebody has to call. */
   isCustomer: boolean
   since: string
+  /** So much is missing in an envelope. Below 0: so much is too much. */
+  amount: number | null
+  /** The next visit of an order that is late. */
+  visit: Pick<StopResponse, 'kind' | 'day' | 'startsAt' | 'endsAt'> | null
 }

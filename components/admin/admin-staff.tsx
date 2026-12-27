@@ -65,10 +65,10 @@ export function AdminStaff() {
     <>
       {changesRoles ? (
         <div className="mb-6 flex flex-wrap gap-2.5" role="group" aria-label="Staff">
-          <button type="button" aria-pressed={page === 'people'} onClick={() => setPage('people')} className={page === 'people' ? mainButton : plainButton}>
+          <button type="button" aria-pressed={page === 'people'} onClick={() => setPage('people')} className={plainButton}>
             People
           </button>
-          <button type="button" aria-pressed={page === 'roles'} onClick={() => setPage('roles')} className={page === 'roles' ? mainButton : plainButton}>
+          <button type="button" aria-pressed={page === 'roles'} onClick={() => setPage('roles')} className={plainButton}>
             Roles and work
           </button>
         </div>
@@ -126,7 +126,7 @@ export function AdminStaff() {
                   </p>
                 ) : null}
                 {person.passwordFromOffice ? <p className="mt-1 text-sm font-bold text-warn">Still using the password set by the office</p> : null}
-                <div className="mt-auto flex flex-wrap gap-x-5 pt-2">
+                <div className="mt-auto grid grid-cols-2 justify-items-start gap-x-4 pt-2">
                   <button type="button" onClick={show('edit')} className="btn-text">
                     <Pencil className="h-4 w-4" aria-hidden />
                     Edit

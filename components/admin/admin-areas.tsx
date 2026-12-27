@@ -140,7 +140,7 @@ function OneArea({ area, men, place, onSaved, onClose }: SavedProps & { area: Ar
         Service available
       </label>
       <p className="text-sm text-muted">Visits already scheduled will not change.</p>
-      <ReasonField value={reason} onChange={setReason} often={['New area', 'Another delivery man', 'Too far away']} />
+      <ReasonField value={reason} onChange={setReason} often={area ? ['Another delivery man', 'Too far away', 'We serve it again'] : ['New area']} />
     </Dialog>
   )
 }

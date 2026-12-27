@@ -6,7 +6,7 @@ export type PolicyName = keyof typeof texts
 export const standardPolicies: Record<PolicyName, { en: string; bn: string }> = texts
 
 /** Of the standard texts. An own text has the day on which it was saved. */
-export const standardSince = '2027-01-01'
+export const standardSince = '2026-12-27'
 
 export const policyTitles: Record<PolicyName, string> = { terms: 'Terms of Service', privacy: 'Privacy Policy', refund: 'Refund Policy' }
 
@@ -19,6 +19,8 @@ export const policyPlaces: Place[] = [
   { kept: 'refund days', name: 'days until a refund' },
   { kept: 'loss limit', name: 'limit for a lost item' },
   { kept: 'third visit price', name: 'price of a third visit' },
+  { kept: 'third visit rule', name: 'rule for a third visit' },
+  { kept: 'stop rule', name: 'rule for the cost of cancelling' },
   { kept: 'delivery rule', name: 'price of pickup and return' },
   { kept: 'same day rule', name: 'rule for the same day' }
 ]

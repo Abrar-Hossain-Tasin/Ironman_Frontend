@@ -28,7 +28,7 @@ export function FindTag() {
           void run(async () => setFound(await apiFetch<TaggedPieceResponse>(`/shop/tags/${Number(number)}`)))
         }}
       >
-        <label className="flex items-center gap-3 text-sm font-bold text-muted">
+        <label className="flex min-w-0 flex-wrap items-center gap-x-3 text-sm font-bold text-muted">
           Tag or order
           <input className={`${inputStyle} !mt-0 !w-28 text-lg`} type="number" inputMode="numeric" min={1} max={99999} value={number} onChange={(event) => setNumber(event.target.value)} required />
         </label>
@@ -65,6 +65,12 @@ export function FindTag() {
                 <OrderHeading order={order}>
                   {order.goesBack ? <Badge {...goingBack} /> : <StatusBadge status={order.status} />}
                 </OrderHeading>
+                {order.ironers.length ? (
+                  <p className="mt-1 text-sm">
+                    <span>Being ironed by</span> <strong translate="no">{order.ironers.join(', ')}</strong>
+                  </p>
+                ) : null}
+                {order.missing ? <p className="mt-1 text-sm font-bold text-bad">{order.missing === 1 ? '1 piece is missing' : `${order.missing} pieces are missing`}</p> : null}
               </li>
             ))}
           </ul>

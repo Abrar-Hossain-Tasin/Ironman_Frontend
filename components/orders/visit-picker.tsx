@@ -99,7 +99,7 @@ export function VisitPicker({ title, days, value, onChange, from, forPieces = 0,
           return (
             <button key={day.day} type="button" aria-pressed={active} disabled={!free} onClick={() => choose(day)} className="btn-plain flex-none flex-col gap-0.5 px-4">
               {dayText(day.day)}
-              {free ? null : <span className="block text-xs font-normal">{day.open ? 'Fully booked' : (day.note ?? 'Closed')}</span>}
+              {free ? null : <span className="block text-xs font-normal">{!day.open ? (day.note ?? 'Closed') : day.windows.length ? 'Fully booked' : 'Too late today'}</span>}
             </button>
           )
         })}
@@ -110,7 +110,7 @@ export function VisitPicker({ title, days, value, onChange, from, forPieces = 0,
         ) : null}
       </div>
       {chosen ? (
-        <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
+        <div className="grid grid-cols-[repeat(auto-fill,minmax(min(12rem,100%),1fr))] gap-3">
           {chosen.windows.map((window) => {
             const free = isFree(chosen, window)
             const active = window.id === value?.windowId
@@ -124,8 +124,9 @@ export function VisitPicker({ title, days, value, onChange, from, forPieces = 0,
           })}
         </div>
       ) : null}
+      {chosen && !chosen.windows.length ? <p className="text-sm text-muted">No time is left on this day. Please choose another one.</p> : null}
       {forPieces > 0 && shown.length > 0 && !shown.some((day) => hasRoom(day, forPieces)) ? (
-        <p className="note-warn mt-3 text-sm font-bold">No day in this list has room for {pieces(forPieces)}. Please check later dates or call us.</p>
+        <p className="note-warn mt-3 text-sm font-bold">{later ? `No day in this list has room for ${pieces(forPieces)}. Please check later dates or call us.` : `No day that can be booked has room for ${pieces(forPieces)}. Please make two orders on different days, or call us.`}</p>
       ) : null}
     </fieldset>
   )

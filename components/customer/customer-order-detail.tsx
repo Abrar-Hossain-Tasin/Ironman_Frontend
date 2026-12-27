@@ -40,7 +40,7 @@ import type { OrderResponse, ShopNumbersResponse, TrackingEvent } from '@/types'
 const card = 'card p-5 sm:p-6'
 
 /** The office stops the work, because the shop has to put down the iron at once. */
-function CallToCancel() {
+function CallToCancel({ paysTrips }: { paysTrips: boolean }) {
   const [phone, setPhone] = useState<string | null>(null)
   useEffect(() => {
     apiFetch<ShopNumbersResponse>(endpoints.shopNumbers).then((numbers) => setPhone(numbers.shopPhone), () => {})
@@ -58,7 +58,7 @@ function CallToCancel() {
       ) : (
         <span>Would you like to cancel now? Please call us.</span>
       )}{' '}
-      <span>You pay only for the work that is completed, and for pickup and return. We show you the cost before you confirm.</span>
+      <span>{paysTrips ? 'You pay only for the work that is completed, and for pickup and return.' : 'You pay only for the work that is completed.'}</span> <span>We show you the cost before you confirm.</span>
     </p>
   )
 }
@@ -114,7 +114,7 @@ export function CustomerOrderDetail({ id }: { id: string }) {
               <h2 className="text-xl font-bold">{order.orderNumber}</h2>
               <p className="text-muted">
                 {pieces(order.pieces)}
-                {cancelled || isBack ? '' : `, back on ${dayText(order.promisedDay, false)}`}
+                {cancelled || isBack ? '' : `, back on ${dayText(order.delivery.day, false)}`}
               </p>
             </div>
             <div className="flex flex-wrap gap-2">
@@ -143,7 +143,7 @@ export function CustomerOrderDetail({ id }: { id: string }) {
               Choose a new time
             </button>
           </MissedVisits>
-          {isWithUs && !order.stopped && !order.canCancel ? <CallToCancel /> : null}
+          {isWithUs && !order.stopped && !order.canCancel ? <CallToCancel paysTrips={order.deliveryCharge > 0} /> : null}
           <div className="mt-5 flex flex-wrap gap-3">
             {(order.canMovePickup || order.canMoveDelivery) && !needsNewTime(order) ? (
               <button type="button" onClick={() => setMoving(true)} className={plainButton}>

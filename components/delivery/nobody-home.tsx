@@ -15,7 +15,11 @@ const MINUTES_BETWEEN_CALLS = 1
 
 const countdown = (seconds: number) => `${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, '0')}`
 
-type NobodyHomeProps = { door: DoorStop; onDone: () => void; onBack: () => void }
+type NobodyHomeProps = {
+  door: DoorStop
+  onDone: () => void
+  onBack: () => void
+}
 
 /** Two calls and some minutes. After that the visit is over, and the customer chooses a new time. */
 export function NobodyHome({ door, onDone, onBack }: NobodyHomeProps) {
@@ -41,7 +45,9 @@ export function NobodyHome({ door, onDone, onBack }: NobodyHomeProps) {
 
   return (
     <section className="card max-w-xl space-y-5 p-5" aria-label="Nobody opens">
-      <p className="text-lg">{stop.place?.contactName}: call twice, one minute apart, and wait {waitMinutes === 1 ? '1 minute' : `${waitMinutes} minutes`}.</p>
+      <p className="text-lg">
+        {stop.place?.contactName}: call twice, one minute apart, and wait {waitMinutes === 1 ? '1 minute' : `${waitMinutes} minutes`}.
+      </p>
 
       {secondsToCall > 0 ? (
         <button type="button" className={bigPlain} disabled>
@@ -58,10 +64,7 @@ export function NobodyHome({ door, onDone, onBack }: NobodyHomeProps) {
       <ul className="space-y-3 text-lg">
         <Point done={calls.length > 0} text={calls[0] ? `Called at ${clockText(calls[0])}` : 'First call'} />
         <Point done={calls.length > 1} text={calls[1] ? `Called at ${clockText(calls[1])}` : 'Second call'} />
-        <Point
-          done={secondsLeft <= 0}
-          text={secondsLeft <= 0 ? 'You have waited long enough' : `Wait ${countdown(secondsLeft)} more`}
-        />
+        <Point done={secondsLeft <= 0} text={secondsLeft <= 0 ? 'You have waited long enough' : `Wait ${countdown(secondsLeft)} more`} />
       </ul>
 
       <button type="button" className={bigMain} disabled={busy || !ready} onClick={() => void finish()}>

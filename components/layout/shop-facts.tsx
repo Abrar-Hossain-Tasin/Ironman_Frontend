@@ -37,6 +37,21 @@ export function DeliveryRule() {
   )
 }
 
+/** The office can make it free, and then no page may speak of a price. */
+export function ThirdVisitRule() {
+  const numbers = useShopNumbers()
+  if (!numbers) return <>…</>
+  if (numbers.extraTripCharge === 0) return <span>A third visit is free too.</span>
+  return <span>{numbers.deliveryCharge === 0 ? `Pickup and return are free. Only a third visit, after two missed ones, costs ${formatBdt(numbers.extraTripCharge)}.` : `A third visit costs ${formatBdt(numbers.extraTripCharge)}.`}</span>
+}
+
+/** What somebody pays who cancels after the pickup. */
+export function StopRule() {
+  const numbers = useShopNumbers()
+  if (!numbers) return <>…</>
+  return numbers.deliveryCharge > 0 ? <span>You pay only for the completed work and for pickup and return.</span> : <span>You pay only for the completed work.</span>
+}
+
 /** Only while it can be booked. */
 export function SameDayRule() {
   return useShopNumbers()?.sameDay ? (
@@ -50,8 +65,8 @@ export function ShopPhone({ className, children }: { className?: string; childre
   return phone ? (
     <a href={`tel:${phone}`} className={cn('plate', className)}>
       <Phone className="h-5 w-5 flex-none text-ironman-red" aria-hidden />
-      <span>
-        {children} <span className="whitespace-nowrap">{localPhone(phone)}</span>
+      <span className="min-w-0">
+        {children} <span className="inline-block max-w-full [overflow-wrap:anywhere]">{localPhone(phone)}</span>
       </span>
     </a>
   ) : null
@@ -63,15 +78,15 @@ export function ShopContact({ className }: { className?: string }) {
   return (
     <>
       {numbers?.shopPhone ? (
-        <li className="flex items-center gap-3">
+        <li className="flex flex-wrap items-center gap-x-3">
           <Phone className="h-5 w-5 flex-none" aria-hidden />
           <a href={`tel:${numbers.shopPhone}`} className={className}>{localPhone(numbers.shopPhone)}</a>
         </li>
       ) : null}
       {numbers?.shopEmail ? (
-        <li className="flex items-center gap-3">
+        <li className="flex flex-wrap items-center gap-x-3">
           <Mail className="h-5 w-5 flex-none" aria-hidden />
-          <a href={`mailto:${numbers.shopEmail}`} className={className}>{numbers.shopEmail}</a>
+          <a href={`mailto:${numbers.shopEmail}`} className={cn('min-w-0 [overflow-wrap:anywhere]', className)}>{numbers.shopEmail}</a>
         </li>
       ) : null}
     </>

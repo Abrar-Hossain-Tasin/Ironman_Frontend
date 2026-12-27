@@ -24,16 +24,15 @@ export function VisitCard({ visit, forOffice = false, other, customerPhone, chil
   const isSamePlace = Boolean(place && other?.place && addressText(place) === addressText(other.place))
   return (
     <article className="well p-4" aria-label={stopNames[visit.kind]}>
-      <div className="flex flex-wrap items-start justify-between gap-2">
-        <div>
-          <h3 className="label">
-            {stopNames[visit.kind]}
-            {visit.tripNumber > 1 ? `, trip ${visit.tripNumber}` : ''}
-          </h3>
-          <p className="font-bold">{visitText(visit)}</p>
-        </div>
+      <h3 className="label">
+        {stopNames[visit.kind]}
+        {visit.tripNumber > 1 ? `, trip ${visit.tripNumber}` : ''}
+      </h3>
+      <p className="font-bold">{visitText(visit)}</p>
+      {/* Always below the time, so that two cards beside each other look the same */}
+      <p className="mt-1.5 flex">
         <StopBadge state={visit.state} />
-      </div>
+      </p>
       {place ? <p className="mt-2 text-sm text-muted">{isSamePlace ? 'At the same address' : addressText(place)}</p> : null}
       {forOffice && place ? (
         <p className="mt-1 text-sm text-muted">

@@ -15,7 +15,7 @@ export function PhotoRow({ photos, of }: { photos: PhotoResponse[]; of: string }
       <ul className="my-2 flex flex-wrap gap-3">
         {photos.map((photo, index) => (
           <li key={photo.id}>
-            <button type="button" className="block h-20 w-20 overflow-hidden rounded-lg border border-line" aria-label={`Photo ${index + 1} of ${of}`} onClick={() => setBig(photo)}>
+            <button type="button" className="block h-20 w-20 overflow-hidden rounded-lg border border-line" aria-label={`Picture ${index + 1}: ${of}`} onClick={() => setBig(photo)}>
               <Picture id={photo.id} />
             </button>
           </li>

@@ -11,8 +11,9 @@ import { LoadError } from '@/components/ui/load-error'
 import { Skeleton } from '@/components/ui/skeleton'
 import { apiFetch } from '@/lib/api'
 import { addDays, dayText, isOver, today } from '@/lib/days'
-import { isMissed, isOpenVisit } from '@/lib/orders'
+import { isMissed, isOpenVisit, visitInside } from '@/lib/orders'
 import { isForSameDay, pickupsFor, returnsOn, withoutOrder } from '@/lib/same-day'
+import { toast } from '@/lib/toast'
 import { useAction } from '@/lib/use-action'
 import { formatBdt } from '@/lib/utils'
 import type { AddressResponse, CustomerDetailResponse, OrderResponse, StopResponse } from '@/types'
@@ -40,6 +41,7 @@ export function MoveVisits({ order, forOffice = false, onMoved, onClose }: MoveV
   const [staysAsBefore, setStaysAsBefore] = useState(false)
   const [staysFast, setStaysFast] = useState(true)
   const [laterFor, setLaterFor] = useState<'shop' | 'customer'>('shop')
+  const [isFree, setIsFree] = useState(false)
   const [reason, setReason] = useState('')
   const { days: allDays, error, later, reload } = useDays()
   const { busy, run } = useAction()
@@ -70,9 +72,17 @@ export function MoveVisits({ order, forOffice = false, onMoved, onClose }: MoveV
   const earliestReturn = earliestAfter(pickup)
   const returnDays = returnDaysAfter(pickup)
   const back = chosenBack ?? returnAfter(pickup, timeOf(order.delivery), returnAgain)
+  // The new return can lie behind the days that are loaded
+  const needsMore = Boolean(days && later && fitsTogether && !hours && !isPossible(days, back, earliestReturn, count))
+  useEffect(() => {
+    if (needsMore) later?.()
+    // "later" is another function each time
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [needsMore])
   const tooEarly = fitsTogether && back.day < earliestReturn
   const noReturn = Boolean(hours && returnDays && !returnDays[0]?.windows.some((window) => window.id === back.windowId))
-  const cost = (pickupAgain ? order.nextPickupCost : 0) + (returnAgain ? order.nextDeliveryCost : 0)
+  const usualCost = (pickupAgain ? order.nextPickupCost : 0) + (returnAgain ? order.nextDeliveryCost : 0)
+  const cost = isFree ? 0 : usualCost
 
   // After the pickup a later day takes the extra price off, unless the customer wants it or was not there
   const comesLater = Boolean(promise?.charge) && isCollected && back.day > order.delivery.day
@@ -103,10 +113,12 @@ export function MoveVisits({ order, forOffice = false, onMoved, onClose }: MoveV
     if (chosenBack) setBack(returnAfter(next, chosenBack))
   }
 
+  const returnMoves = back.day !== order.delivery.day || back.windowId !== order.delivery.windowId
+
   /** Only what is different. Null: nothing. */
   function change(visit: VisitTime, stop: StopResponse, addressId: string) {
     if (stop.kind === 'pickup' ? isMissed(stop) : returnAgain) {
-      return { day: visit.day, windowId: visit.windowId, addressId: addressId || null, cost: stop.kind === 'pickup' ? order.nextPickupCost : order.nextDeliveryCost }
+      return { day: visit.day, windowId: visit.windowId, addressId: addressId || null, ...(isFree ? { cost: 0, free: true } : { cost: stop.kind === 'pickup' ? order.nextPickupCost : order.nextDeliveryCost }) }
     }
     const sameTime = visit.day === stop.day && visit.windowId === stop.windowId
     if (sameTime && !addressId) return null
@@ -121,14 +133,14 @@ export function MoveVisits({ order, forOffice = false, onMoved, onClose }: MoveV
   function save(event: FormEvent) {
     event.preventDefault()
     void run(async () => {
-      onMoved(
-        await apiFetch<OrderResponse>(`/orders/${order.id}/reschedule`, {
-          method: 'PATCH',
-          body: { pickup: newPickup, delivery: newReturn, reason: reason.trim() || null, customersWish: asksWhy ? laterFor === 'customer' : null }
-        })
-      )
+      const next = await apiFetch<OrderResponse>(`/orders/${order.id}/reschedule`, {
+        method: 'PATCH',
+        body: { pickup: newPickup, delivery: newReturn, reason: reason.trim() || null, customersWish: asksWhy ? laterFor === 'customer' : null }
+      })
+      onMoved(next)
       onClose()
-    }, 'Changed')
+      toast.success(newPickup && newReturn ? `Changed. Pickup ${visitInside(next.pickup)}, return ${visitInside(next.delivery)}` : 'Changed')
+    })
   }
 
   // One box at a time. What was chosen here stays
@@ -181,6 +193,11 @@ export function MoveVisits({ order, forOffice = false, onMoved, onClose }: MoveV
             planned={returnAgain ? undefined : timeOf(order.delivery)}
             later={hours ? null : later}
           />
+          {!returnAgain && !chosenBack && returnMoves ? (
+            <p className="note-warn text-sm font-bold" role="status">
+              The return moves too, because the work needs its time: {dayText(back.day)}.
+            </p>
+          ) : null}
           {tooEarly ? <p className="note-warn text-sm font-bold">The work needs some time. Please choose a return date from {dayText(earliestReturn)} onwards.</p> : null}
           {noReturn ? <p className="note-warn text-sm font-bold">There is no later return on this day. Please choose another pickup, or a normal return.</p> : null}
           {comesLater && !asksWhy ? (
@@ -223,9 +240,15 @@ export function MoveVisits({ order, forOffice = false, onMoved, onClose }: MoveV
       {forOffice ? (
         <ReasonField value={reason} onChange={setReason} often={['The customer called', 'No delivery man at this time', 'We are late']} label="Reason (kept in the history)" />
       ) : null}
-      {cost > 0 ? <p className="font-bold">Nobody was home on two visits, so another visit costs {formatBdt(cost)}.</p> : null}
+      {usualCost > 0 ? <p className={isFree ? 'text-muted line-through' : 'font-bold'}>Nobody was home on two visits, so another visit costs {formatBdt(usualCost)}.</p> : null}
+      {usualCost > 0 && forOffice ? (
+        <label className="tap-target flex items-center gap-3 font-bold">
+          <input type="checkbox" checked={isFree} onChange={(event) => setIsFree(event.target.checked)} />
+          This visit is free for the customer
+        </label>
+      ) : null}
       {pickupAgain || returnAgain ? null : (
-        <p className="text-sm text-muted">Visits can only be moved to a later time. You can change the pickup until the delivery man is on the way.</p>
+        <p className="text-sm text-muted">{order.canMovePickup ? 'Visits can only be moved to a later time. You can change the pickup until the delivery man is on the way.' : 'The return can only be moved to a later time, until the parcel leaves the shop.'}</p>
       )}
     </Dialog>
   )

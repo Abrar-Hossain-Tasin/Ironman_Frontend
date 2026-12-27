@@ -1,6 +1,7 @@
 'use client'
 
 import { useState, type FormEvent } from 'react'
+import { dayText } from '@/lib/days'
 
 type Typed = HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement
 
@@ -9,13 +10,20 @@ function inWords(field: Typed) {
   const { validity, type } = field
   const { min, max, minLength, title } = field as HTMLInputElement
   if (validity.customError) return field.validationMessage
-  if (validity.valueMissing) return type === 'checkbox' ? 'Please tick this box.' : type.startsWith('select') || type.startsWith('date') ? 'Please choose one.' : 'Please fill in this field.'
+  // A half typed date counts as empty in some browsers
+  if (validity.valueMissing && !validity.badInput) return type === 'checkbox' ? 'Please tick this box.' : type.startsWith('select') || type.startsWith('date') ? 'Please choose one.' : 'Please fill in this field.'
   if (validity.typeMismatch && type === 'email') return 'Please enter a complete email address.'
-  if (type.startsWith('date')) return 'This date is not possible here.'
+  if (type.startsWith('date')) {
+    if (validity.badInput) return type === 'date' ? 'Please fill in day, month and year.' : 'Please fill in the date and the time.'
+    if (validity.rangeUnderflow) return `Please choose ${dayText(min.slice(0, 10), false)} or later.`
+    if (validity.rangeOverflow) return `Please choose ${dayText(max.slice(0, 10), false)} or earlier.`
+    return 'This date is not possible here.'
+  }
   if (validity.rangeUnderflow) return `Please enter ${min} or more.`
   if (validity.rangeOverflow) return `Please enter ${max} or less.`
   if (validity.stepMismatch) return 'Please enter a whole number, without a comma or point.'
   if (validity.badInput) return 'Please enter a number.'
+  if (validity.patternMismatch && title) return title
   if (validity.tooShort) return `Please enter at least ${minLength} characters.`
   return title || 'Please check this field.'
 }
@@ -23,8 +31,9 @@ function inWords(field: Typed) {
 /** What is wrong with a field, right under it. The first one of a form gets the cursor. */
 export function useProblem() {
   const [problem, setProblem] = useState<string | null>(null)
+  const [full, setFull] = useState<number | null>(null)
   return {
-    problem,
+    problem: problem ?? (full ? `No more fits here: at most ${full} letters.` : null),
     watch: {
       onInvalidCapture(event: FormEvent<HTMLElement>) {
         const field = event.target as Typed
@@ -34,8 +43,11 @@ export function useProblem() {
         if (field.form?.querySelector(':invalid:not(fieldset)') === field) field.focus()
       },
       onInput(event: FormEvent<HTMLElement>) {
-        ;(event.target as Typed).removeAttribute('aria-invalid')
+        const field = event.target as HTMLInputElement
+        field.removeAttribute('aria-invalid')
         setProblem(null)
+        // The browser cuts the rest without a word
+        setFull(field.maxLength > 0 && field.value.length >= field.maxLength ? field.maxLength : null)
       }
     }
   }

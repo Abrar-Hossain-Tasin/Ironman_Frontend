@@ -2,13 +2,17 @@
 
 import { useCallback, useEffect, useState, type FormEvent } from 'react'
 import { Pencil, Plus } from 'lucide-react'
+import { useLocale } from 'next-intl'
 import { Dialog, Field, inputStyle, mainButton, ReasonField } from '@/components/ui/form'
+import { Sure } from '@/components/ui/sure'
+import { DateInput } from '@/components/ui/date-input'
 import { AmountInput } from '@/components/ui/amount-input'
 import { LoadError } from '@/components/ui/load-error'
 import { TableSkeleton } from '@/components/ui/skeleton'
 import { Badge, StatusBadge } from '@/components/ui/status-badge'
 import { apiFetch } from '@/lib/api'
-import { momentText } from '@/lib/days'
+import { momentText, shopTime } from '@/lib/days'
+import { inLanguage } from '@/lib/shop'
 import { useAction } from '@/lib/use-action'
 import { formatBdt } from '@/lib/utils'
 import type { CouponResponse } from '@/types'
@@ -23,6 +27,7 @@ function CouponBadge({ coupon }: { coupon: CouponResponse }) {
 }
 
 export function AdminCoupons() {
+  const language = useLocale()
   const [coupons, setCoupons] = useState<CouponResponse[] | null>(null)
   const [error, setError] = useState<string | null>(null)
   /** The one in the form, or "new". */
@@ -58,7 +63,7 @@ export function AdminCoupons() {
                   </strong>
                   <CouponBadge coupon={coupon} />
                 </p>
-                {coupon.description ? <p translate="no">{coupon.description}</p> : null}
+                {coupon.description ? <p translate="no">{inLanguage(language, coupon.description, coupon.descriptionBn)}</p> : null}
                 <p className="text-sm text-muted">
                   {[
                     coupon.minOrderAmount ? `from ${formatBdt(coupon.minOrderAmount)} on` : '',
@@ -93,7 +98,7 @@ export function AdminCoupons() {
 }
 
 /** The clock of the shop in a field, and back. */
-const inField = (moment?: string | null) => (moment ? new Date(new Date(moment).getTime() + 6 * 3_600_000).toISOString().slice(0, 16) : '')
+const inField = (moment?: string | null) => (moment ? shopTime(moment) : '')
 const moment = (typed: string) => (typed ? new Date(`${typed}:00+06:00`).toISOString() : null)
 const amount = (typed: string) => (typed ? Number(typed) : null)
 
@@ -101,6 +106,7 @@ function CouponForm({ coupon, onSaved, onClose }: { coupon: CouponResponse | nul
   const [draft, setDraft] = useState({
     code: coupon?.code ?? '',
     description: coupon?.description ?? '',
+    descriptionBn: coupon?.descriptionBn ?? '',
     discountType: coupon?.discountType ?? 'percent',
     discountValue: String(coupon?.discountValue ?? ''),
     minOrderAmount: String(coupon?.minOrderAmount ?? ''),
@@ -115,6 +121,12 @@ function CouponForm({ coupon, onSaved, onClose }: { coupon: CouponResponse | nul
   const { busy, run } = useAction()
   const typed = (name: keyof typeof draft) => ({ className: inputStyle, value: draft[name], onChange: (event: { target: { value: string } }) => setDraft({ ...draft, [name]: event.target.value }) })
 
+  // One digit too many, or half of the price for everybody and for ever
+  const value = Number(draft.discountValue)
+  const isPercent = draft.discountType === 'percent'
+  const isBig = isPercent ? value >= 50 && value <= 100 && !Number(draft.maxDiscountAmount) : value > 500
+  const hasNoEnd = !draft.validTo && !draft.maxUses
+
   const endsTooEarly = Boolean(draft.validFrom && draft.validTo && draft.validTo <= draft.validFrom)
 
   function save(event: FormEvent) {
@@ -124,6 +136,7 @@ function CouponForm({ coupon, onSaved, onClose }: { coupon: CouponResponse | nul
       const body = {
         code: draft.code.trim().toUpperCase(),
         description: draft.description.trim() || null,
+        descriptionBn: draft.descriptionBn.trim() || null,
         discountType: draft.discountType,
         discountValue: Number(draft.discountValue),
         minOrderAmount: amount(draft.minOrderAmount),
@@ -147,7 +160,10 @@ function CouponForm({ coupon, onSaved, onClose }: { coupon: CouponResponse | nul
         <input {...typed('code')} className={`${inputStyle} font-bold uppercase placeholder:font-normal placeholder:normal-case`} required maxLength={64} placeholder="For example SUMMER25" />
       </Field>
       <Field label="Description (optional)">
-        <input {...typed('description')} />
+        <input {...typed('description')} maxLength={300} />
+      </Field>
+      <Field label="Description in Bangla (optional)">
+        <input {...typed('descriptionBn')} maxLength={300} lang="bn" />
       </Field>
       <div className="grid grid-cols-2 gap-4">
         <Field label="Type">
@@ -157,7 +173,7 @@ function CouponForm({ coupon, onSaved, onClose }: { coupon: CouponResponse | nul
           </select>
         </Field>
         <Field label="Value">
-          <AmountInput {...typed('discountValue')} whole={draft.discountType === 'fixed'} max={draft.discountType === 'percent' ? 100 : undefined} />
+          <AmountInput {...typed('discountValue')} whole={draft.discountType === 'fixed'} max={draft.discountType === 'percent' ? 100 : undefined} pieces={draft.discountType === 'percent'} />
         </Field>
         <Field label="Minimum order">
           <AmountInput {...typed('minOrderAmount')} min={0} whole required={false} />
@@ -173,15 +189,20 @@ function CouponForm({ coupon, onSaved, onClose }: { coupon: CouponResponse | nul
         </Field>
       </div>
       <Field label="Valid from">
-        <input {...typed('validFrom')} type="datetime-local" />
+        <DateInput {...typed('validFrom')} className="mt-1" withTime />
       </Field>
       <Field label="Valid until" wrong={endsTooEarly ? 'The coupon has to end after it begins.' : undefined}>
-        <input {...typed('validTo')} type="datetime-local" />
+        <DateInput {...typed('validTo')} className="mt-1" withTime />
       </Field>
       <label className="tap-target flex items-center gap-3 font-bold">
         <input type="checkbox" checked={active} onChange={(event) => setActive(event.target.checked)} />
         Customers can use it
       </label>
+      {active && isBig ? (
+        <Sure key={`${draft.discountType} ${value} ${hasNoEnd}`}>
+          <span>{`Yes, ${isPercent ? `${value}%` : formatBdt(value)} off each order is right.`}</span> {hasNoEnd ? <span>It has no last day and no limit of uses.</span> : null}
+        </Sure>
+      ) : null}
       {coupon ? <ReasonField value={reason} onChange={setReason} often={['Typing mistake', 'The offer is over']} /> : null}
     </Dialog>
   )

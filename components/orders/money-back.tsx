@@ -20,7 +20,7 @@ import type { BackResponse } from '@/types/money'
 export function MoneyBack({ order, onChanged }: { order: OrderResponse; onChanged?: (order: OrderResponse) => void }) {
   const givesBack = useRight('REFUNDS')
   const givesCredit = useRight('CREDITS')
-  const [back, setBack] = useState<BackResponse>({ refunds: [], credits: [] })
+  const [back, setBack] = useState<BackResponse>({ refunds: [], credits: [], creditLimit: null })
   const [open, setOpen] = useState<'refund' | 'credit' | { what: string; path: string; text: string } | null>(null)
   const tooMuch = -order.money.due
 
@@ -69,8 +69,12 @@ export function MoneyBack({ order, onChanged }: { order: OrderResponse; onChange
                 <p>
                   “{one.reason}”{one.givenBy ? `, given by ${one.givenBy}` : ''}.{' '}
                   {one.state === 'open' ? `It is applied automatically to the next booking, until ${dayText(one.expiresOn, false)}.` : one.usedOn ? `${formatBdt(one.usedAmount ?? 0)} used on ${one.usedOn}.` : ''}
-                  {one.struck ? ` Struck out: “${one.struck}”` : ''}
                 </p>
+                {one.struck ? (
+                  <p className="font-bold">
+                    Does not count: “{one.struck}”{one.struckBy ? `, ${one.struckBy}` : ''}{one.struckAt ? `, ${momentText(one.struckAt)}` : ''}
+                  </p>
+                ) : null}
               </div>
               {givesCredit && one.state === 'open' ? (
                 <button type="button" className={plainButton} aria-label={`Strike out the credit of ${formatBdt(one.amount)}`} onClick={() => setOpen({ what: `credit of ${formatBdt(one.amount)}`, path: `/admin/credits/${one.id}/strike-out`, text: 'The customer cannot use it any more. This works only as long as it is not used.' })}>
@@ -109,14 +113,15 @@ export function MoneyBack({ order, onChanged }: { order: OrderResponse; onChange
           onClose={() => setOpen(null)}
         />
       ) : null}
-      {open === 'credit' ? <GiveCredit order={order} onDone={() => void done()} onClose={() => setOpen(null)} /> : null}
+      {open === 'credit' ? <GiveCredit order={order} limit={back.creditLimit} given={back.credits.filter((one) => !one.struck).reduce((sum, one) => sum + one.amount, 0)} onDone={() => void done()} onClose={() => setOpen(null)} /> : null}
       {open && typeof open === 'object' ? <StrikeOut {...open} onDone={() => void done()} onClose={() => setOpen(null)} /> : null}
     </div>
   )
 }
 
-function GiveCredit({ order, onDone, onClose }: { order: OrderResponse; onDone: () => void; onClose: () => void }) {
-  const hasLimit = !useRight('ALL_CREDITS')
+/** @param given what the customer has got for this order already */
+function GiveCredit({ order, limit, given, onDone, onClose }: { order: OrderResponse; limit: BackResponse['creditLimit']; given: number; onDone: () => void; onClose: () => void }) {
+  const left = limit?.left
   const [amount, setAmount] = useState('')
   const [reason, setReason] = useState('')
   const { busy, run } = useAction()
@@ -130,14 +135,15 @@ function GiveCredit({ order, onDone, onClose }: { order: OrderResponse; onDone: 
   }
 
   return (
-    <Dialog title={`Credit for ${order.customer.fullName}`} save={busy ? 'Saving…' : 'Give the credit'} busy={busy || !reason.trim()} onSubmit={save} onClose={onClose}>
+    <Dialog title={`Credit for ${order.customer.fullName}`} save={busy ? 'Saving…' : 'Give the credit'} busy={busy || !reason.trim() || left === 0} onSubmit={save} onClose={onClose}>
       <p>
-        It is taken off the next order by itself. No money goes out. {hasLimit ? 'You have a limit for each order. For more, ask the accounts admin.' : ''}
+        It is taken off the next order by itself. No money goes out. {left === undefined ? null : <span className="font-bold">{`You can give up to ${formatBdt(limit!.most)} for an order. For this one ${formatBdt(left)} are left. For more, please ask the accounts admin.`}</span>}
       </p>
       <Field label="Amount in taka">
-        <AmountInput min={1} whole className={inputStyle} value={amount} onChange={(event) => setAmount(event.target.value)} />
+        <AmountInput min={1} max={left || undefined} whole className={inputStyle} value={amount} onChange={(event) => setAmount(event.target.value)} />
       </Field>
-      {Number(amount) > order.totalAmount ? (
+      {given > 0 && left !== 0 ? <Sure>Yes, one more credit. For this order {formatBdt(given)} are given already.</Sure> : null}
+      {Number(amount) > order.totalAmount && (left === undefined || Number(amount) <= left) ? (
         <Sure key={amount}>
           Yes, {formatBdt(Number(amount))} is right. The whole order costs {formatBdt(order.totalAmount)}.
         </Sure>

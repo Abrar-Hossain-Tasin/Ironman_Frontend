@@ -2,13 +2,13 @@
 
 import { useState, type FormEvent } from 'react'
 import { Dialog, Field, inputStyle, plainButton, ReasonField } from '@/components/ui/form'
+import { TrxField } from '@/components/money/trx-field'
 import { AmountInput } from '@/components/ui/amount-input'
 import { apiFetch } from '@/lib/api'
 import { useRight } from '@/lib/auth-store'
 import { momentText } from '@/lib/days'
-import { bkashNumber } from '@/lib/orders'
 import { useAction } from '@/lib/use-action'
-import { formatBdt, latinDigits } from '@/lib/utils'
+import { formatBdt } from '@/lib/utils'
 import type { OrderResponse, PaidWith } from '@/types'
 
 type OfficePaymentProps = { order: OrderResponse; onChanged: (order: OrderResponse) => void }
@@ -67,7 +67,7 @@ function PaymentDialog({ order, onChanged, onClose }: DialogProps) {
   function save(event: FormEvent) {
     event.preventDefault()
     void run(async () => {
-      if (method === 'bkash' && !bkashNumber.test(transactionId)) throw new Error('The transaction number has 6 to 20 letters and digits.')
+
       onChanged(
         await apiFetch<OrderResponse>(`/payments/orders/${order.id}`, {
           method: 'POST',
@@ -91,9 +91,7 @@ function PaymentDialog({ order, onChanged, onClose }: DialogProps) {
         <AmountInput className={inputStyle} min={1} max={order.money.due} value={amount} onChange={(event) => setAmount(event.target.value)} />
       </Field>
       {method === 'bkash' ? (
-        <Field label="Transaction number">
-          <input className={inputStyle} required maxLength={20} value={transactionId} onChange={(event) => setTransactionId(latinDigits(event.target.value).replace(/\s/g, '').toUpperCase())} />
-        </Field>
+        <TrxField label="Transaction number (TrxID)" value={transactionId} onChange={setTransactionId} />
       ) : null}
       <Field label="Paid by">
         <input className={inputStyle} required maxLength={120} value={paidBy} onChange={(event) => setPaidBy(event.target.value)} />

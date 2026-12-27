@@ -2,6 +2,7 @@
 
 import Link from 'next/link'
 import { useState, type FormEvent } from 'react'
+import { useLocale } from 'next-intl'
 import { AskWorker } from '@/components/claims/ask-worker'
 import { PhotoRow } from '@/components/photos/photo-row'
 import { Choice } from '@/components/ui/choice'
@@ -12,22 +13,27 @@ import { apiFetch } from '@/lib/api'
 import { useRight } from '@/lib/auth-store'
 import { ageText, issueNames, solutionNames } from '@/lib/claims'
 import { momentText } from '@/lib/days'
+import { pieces } from '@/lib/orders'
 import { isApp } from '@/lib/phone'
 import { markName } from '@/lib/shop'
 import { useAction } from '@/lib/use-action'
 import { cn, formatBdt, localPhone } from '@/lib/utils'
+import { say } from '@/lib/words/words'
 import type { ClaimSolution, IssueResponse } from '@/types/claims'
 
 const card = 'card p-5 sm:p-6'
 
 /** One report with everything that is needed to decide it: photos from before, who had it, the limit and the proposal. */
-export function ClaimCard({ issue, onChanged }: { issue: IssueResponse; onChanged: () => void }) {
+export function ClaimCard({ issue, all, onChanged }: { issue: IssueResponse; all: IssueResponse[]; onChanged: () => void }) {
   const decides = useRight('DECIDE')
   const [open, setOpen] = useState<'answer' | 'withdraw' | 'cut' | null>(null)
   const [isLate, setIsLate] = useState(() => new Date(issue.answerDueAt).getTime() < Date.now())
   const office = issue.office
   const isOpen = issue.status === 'open' || issue.status === 'in_review'
+  const groups = office ? sameSaid(office.pieces) : []
   const people = office ? [...new Map(office.pieces.flatMap((one) => one.people).map((person) => [person.id, person])).values()] : []
+  // Two reports about the same kind of clothes in one order: two pieces, or one piece told twice
+  const alike = issue.reportedBy && issue.piece ? all.filter((one) => one.id !== issue.id && one.orderId === issue.orderId && one.piece === issue.piece && one.reportedBy && !one.withdrawn).length : 0
   const done = () => (setOpen(null), setIsLate(false), onChanged())
 
   return (
@@ -56,6 +62,7 @@ export function ClaimCard({ issue, onChanged }: { issue: IssueResponse; onChange
         </p>
       ) : null}
       {issue.reportedBy ? <p className="mt-2">“{issue.description}”, {momentText(issue.createdAt)}</p> : null}
+      {isOpen && alike ? <p className="note-warn mt-2 font-bold">There is another report about the same kind of clothes in this order. Please ask the customer first: is it a second piece, or the same one reported twice?</p> : null}
       {issue.photos.length ? (
         <div className="mt-2">
           <p className="text-sm font-bold">From the customer</p>
@@ -66,8 +73,9 @@ export function ClaimCard({ issue, onChanged }: { issue: IssueResponse; onChange
       {office && office.pieces.length ? (
         <div className="well mt-4 space-y-2 p-4 text-sm text-muted">
           <p className="font-bold">{office.pieces.length > 1 ? `What we know about the ${office.pieces.length} pieces of this line` : 'What we know about it'}</p>
-          {office.pieces.map(({ note, lost, people: hands }, index) => (
+          {groups.map(({ count, one: { note, lost, people: hands } }, index) => (
             <div key={note.id} className={index ? 'border-t border-line pt-2' : undefined}>
+              {groups.length > 1 ? <p className="font-bold">{pieces(count)}</p> : null}
               <p>
                 {note.marks.length || note.notes.length ? `Recorded before the work: ${[...note.marks.map((mark) => markName(mark).toLowerCase()), ...note.notes.map((text) => `“${text}”`)].join(', ')}.` : 'Nothing was written down before the work.'}
                 {note.photos.length ? '' : ' No photo from before.'}
@@ -137,6 +145,21 @@ export function ClaimCard({ issue, onChanged }: { issue: IssueResponse; onChange
   )
 }
 
+type Known = NonNullable<IssueResponse['office']>['pieces'][number]
+
+/** Five towels with the same story need it only once. */
+function sameSaid(all: Known[]) {
+  const groups = new Map<string, { count: number; one: Known }>()
+  for (const one of all) {
+    const { note, lost, people } = one
+    const said = note.photos.length ? note.id : JSON.stringify([note.marks, note.notes, note.foundInWork, lost, people.map((person) => [person.id, person.what])])
+    const group = groups.get(said)
+    if (group) group.count++
+    else groups.set(said, { count: 1, one })
+  }
+  return [...groups.values()]
+}
+
 const openings: Record<ClaimSolution, string> = {
   repair: 'We are sorry. We will repair the item at no cost to you.',
   replacement: 'We are sorry. We will replace the item with a new one of the same kind.',
@@ -150,6 +173,10 @@ function AnswerDialog({ issue, decides, onDone, onClose }: { issue: IssueRespons
   const [amount, setAmount] = useState(String(issue.office?.proposedAmount ?? ''))
   const [answer, setAnswer] = useState(issue.office?.proposedAnswer ?? '')
   const { busy, run } = useAction()
+  // A ready sentence is kept in English, so the customer reads it in the own language. The box shows it like the page
+  const language = useLocale()
+  const ready = Object.values(openings)
+  const keep = (typed: string) => setAnswer(ready.find((text) => say(text, language) === typed) ?? typed)
   const possible = (Object.entries(solutionNames) as [ClaimSolution, string][]).filter(([one]) => issue.piece || one === 'nothing').filter(([one]) => (one === 'exchange') === (issue.type === 'wrong_item') || one === 'money' || one === 'nothing')
 
   function choose(one: ClaimSolution) {
@@ -176,7 +203,7 @@ function AnswerDialog({ issue, decides, onDone, onClose }: { issue: IssueRespons
       ) : null}
       {solution === 'money' && issue.work ? <p className="text-sm text-muted">The {formatBdt(issue.work)} for the work go back on top.</p> : null}
       <Field label="What the customer reads">
-        <textarea className={inputStyle} rows={5} required maxLength={1000} value={answer} onChange={(event) => setAnswer(event.target.value)} />
+        <textarea className={inputStyle} rows={5} required maxLength={1000} value={ready.includes(answer) ? say(answer, language) : answer} onChange={(event) => keep(event.target.value)} />
       </Field>
       {decides ? <p className="text-sm font-bold">A decision cannot be changed. {solution === 'money' ? 'The accounts admin gets a message and pays it within 5 working days.' : ''}</p> : null}
     </Dialog>

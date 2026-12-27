@@ -62,12 +62,13 @@ export function PublicTracker() {
             placeholder="For example: IRM-20270501-0042"
           />
         </Field>
-        <Field label="Last 4 digits of the customer’s phone number">
+        <Field label="Last 4 digits of your phone number">
           <input
             value={lastDigits}
             onChange={(event) => setLastDigits(latinDigits(event.target.value).replace(/\D/g, '').slice(0, 4))}
             required
-            minLength={4}
+            pattern="\d{4}"
+            title="Please enter 4 digits."
             inputMode="numeric"
             className={inputStyle}
             placeholder="For example: 5678"

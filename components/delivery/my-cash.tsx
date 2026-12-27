@@ -7,6 +7,7 @@ import { AmountInput, amountProblem } from '@/components/ui/amount-input'
 import { Dialog, Field, inputStyle, mainButton, plainButton, ReasonField } from '@/components/ui/form'
 import { LoadError } from '@/components/ui/load-error'
 import { DetailSkeleton } from '@/components/ui/skeleton'
+import { Sure } from '@/components/ui/sure'
 import { apiFetch, hadNoAnswer } from '@/lib/api'
 import { useAuthStore } from '@/lib/auth-store'
 import { clockText, dayOf, dayText, momentText, today } from '@/lib/days'
@@ -75,13 +76,13 @@ export function MyCash() {
   return (
     <div className="max-w-xl space-y-5">
       <section className="card p-5" aria-label="In your pocket">
-        <p className="font-bold">Should be in your pocket now</p>
+        <p className="font-bold">{mine.before > 0 ? 'On your name now' : 'Should be in your pocket now'}</p>
         <p className="text-4xl font-bold">{formatBdt(pocket)}</p>
         <ul className="mt-3 space-y-1">
           {mine.given.map((one) => (
             <Line key={one.id} text={`Change from ${one.madeBy}, ${dayOf(one.at) === today() ? clockText(one.at) : momentText(one.at)}`} amount={one.amount} />
           ))}
-          {mine.before !== 0 ? <Line text={mine.before > 0 ? 'Still open from an earlier envelope' : 'Too much in an earlier envelope'} amount={mine.before} /> : null}
+          {mine.before !== 0 ? <Line text={mine.before > 0 ? 'Not yet found in your envelope' : 'Too much in an earlier envelope'} amount={Math.abs(mine.before)} /> : null}
           {onThePhone ? <Line text="On this phone, not sent yet" amount={onThePhone} /> : null}
         </ul>
         {mine.before > 0 ? <p className="mt-2 text-sm text-muted">What is still open: count it together with the accounts admin. Nobody takes it from your pay.</p> : null}
@@ -108,6 +109,19 @@ export function MyCash() {
             </li>
           ))}
         </ul>
+        {mine.removed?.length ? (
+          <ul className="card lines mt-3 px-5" aria-label="Taken off by the office">
+            {mine.removed.map((line) => (
+              <li key={line.orderId + line.at} className="flex items-center justify-between gap-3 py-3">
+                <span className="min-w-0">
+                  <span>{`${line.orderNumber}: taken off by the office`}</span>
+                  <span className="block text-sm text-muted typed">“{line.reason}”</span>
+                </span>
+                <s className="whitespace-nowrap text-muted">{formatBdt(line.amount)}</s>
+              </li>
+            ))}
+          </ul>
+        ) : null}
       </section>
 
       {mine.envelopes.length ? (
@@ -149,12 +163,24 @@ function OwnWords({ envelope, onClose }: { envelope: EnvelopeResponse; onClose: 
 
   async function send(event: FormEvent) {
     event.preventDefault()
-    if (await run(() => apiFetch(`/delivery/cash/envelopes/${envelope.id}/answer`, { method: 'PUT', body: { reason: words.trim() } }), 'It stands beside the count now')) onClose()
+    if (
+      await run(
+        () =>
+          apiFetch(`/delivery/cash/envelopes/${envelope.id}/answer`, {
+            method: 'PUT',
+            body: { reason: words.trim() }
+          }),
+        'It stands beside the count now'
+      )
+    )
+      onClose()
   }
 
   return (
     <Dialog title={`${dayText(envelope.day)}: ${differenceText(envelope)}`} save={busy ? 'Sending…' : 'Send'} busy={busy || !words.trim()} onSubmit={(event) => void send(event)} onClose={onClose}>
-      <p>You wrote {formatBdt(envelope.amount)} on it, {envelope.countedBy} counted {formatBdt(envelope.counted ?? 0)}. The accounts admin and the owner read your words. You can say it once.</p>
+      <p>
+        You wrote {formatBdt(envelope.amount)} on it, {envelope.countedBy} counted {formatBdt(envelope.counted ?? 0)}. The accounts admin and the owner read your words. You can say it once.
+      </p>
       <ReasonField label="Your words" value={words} onChange={setWords} often={[`I put ${formatBdt(envelope.amount)} into it`, 'I do not know why', 'I have found it, I bring it']} />
     </Dialog>
   )
@@ -170,7 +196,20 @@ function CloseEnvelope({ mine, pocket, waiting, onRefused, onClose }: { mine: My
 
   async function save(event: FormEvent) {
     event.preventDefault()
-    const worked = await run(() => apiFetch('/delivery/cash/envelopes', { method: 'POST', body: { expected: mine.expected, amount: Number(amount), handedTo, note: note.trim() || null, waiting } }), 'The envelope is closed')
+    const worked = await run(
+      () =>
+        apiFetch('/delivery/cash/envelopes', {
+          method: 'POST',
+          body: {
+            expected: mine.expected,
+            amount: Number(amount),
+            handedTo,
+            note: note.trim() || null,
+            waiting
+          }
+        }),
+      'The envelope is closed'
+    )
     // Refused: the list can have changed meanwhile, so the page shows the new one and the typed amount stays
     await (worked ? onClose() : onRefused())
   }
@@ -178,7 +217,7 @@ function CloseEnvelope({ mine, pocket, waiting, onRefused, onClose }: { mine: My
   return (
     <Dialog title="Close the envelope" save={busy ? 'Saving…' : 'It is closed'} busy={busy} onSubmit={(event) => void save(event)} onClose={onClose}>
       <p>
-        Put everything into it, also the change: <strong>{formatBdt(pocket)}</strong>. Write your name, the date and the amount on it.
+        {mine.given.length ? 'Put everything into it, also the change:' : 'Put everything into it:'} <strong>{formatBdt(pocket)}</strong>. Write your name, the date and the amount on it.
       </p>
       <Field label="Count it. How much is in it?">
         <AmountInput min={0.01} autoFocus className={`${inputStyle} text-xl font-bold`} value={amount} onChange={(event) => setAmount(event.target.value)} />
@@ -188,11 +227,25 @@ function CloseEnvelope({ mine, pocket, waiting, onRefused, onClose }: { mine: My
           That is {formatBdt(Math.abs(difference))} {difference < 0 ? 'less' : 'more'}. Please count once more. If it stays like that, close it anyway and write what you know.
         </p>
       ) : null}
-      <Choice label="Where does it go?" options={[['box', 'Into the box with the slot'], ['accounts', 'To the accounts admin']]} chosen={[handedTo]} onChoose={setHandedTo} />
+      {/* A closed envelope cannot be changed any more, and one digit too many makes a big sum */}
+      {Math.abs(difference) >= 100 ? <Sure key={amount}>{`Yes, I have counted twice: ${formatBdt(Number(amount))} are in it.`}</Sure> : null}
+      <Choice
+        label="Where does it go?"
+        options={[
+          ['box', 'Into the box with the slot'],
+          ['accounts', 'To the accounts admin']
+        ]}
+        chosen={[handedTo]}
+        onChoose={setHandedTo}
+      />
       <Field label={difference !== 0 ? 'What do you know about it?' : 'Note (optional)'}>
         <input className={inputStyle} maxLength={200} value={note} onChange={(event) => setNote(event.target.value)} />
       </Field>
-      {waiting ? <p className="text-sm text-muted">{waiting} {waiting === 1 ? 'step still waits' : 'steps still wait'} on this phone. The office sees that, and the cash of it joins this envelope later by itself.</p> : null}
+      {waiting ? (
+        <p className="text-sm text-muted">
+          {waiting} {waiting === 1 ? 'step still waits' : 'steps still wait'} on this phone. The office sees that, and the cash of it joins this envelope later by itself.
+        </p>
+      ) : null}
     </Dialog>
   )
 }

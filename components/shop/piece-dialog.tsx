@@ -8,10 +8,10 @@ import { Choice } from '@/components/ui/choice'
 import { Field, inputStyle, mainButton, plainButton, ReasonField } from '@/components/ui/form'
 import { Modal } from '@/components/ui/modal'
 import { apiFetch } from '@/lib/api'
-import { useRight } from '@/lib/auth-store'
-import { deadlineText } from '@/lib/days'
+import { useAuthStore, useRight } from '@/lib/auth-store'
+import { clockText, deadlineText } from '@/lib/days'
 import { asideText, careNames, isAside, isBeforeWork, pieceName, signsOf } from '@/lib/pieces'
-import { marksToChoose } from '@/lib/shop'
+import { markName, marksToChoose } from '@/lib/shop'
 import { useAction } from '@/lib/use-action'
 import type { Care, ShopOrder, ShopPiece } from '@/types'
 
@@ -58,7 +58,7 @@ export function PieceDialog({ order, pieceId, place, onChanged, onClose }: Piece
           <p>
             {now.orderNumber}, {line.service} <FinishPicture finish={line.finish} />
           </p>
-          {line.notes ? <p>“{line.notes}”</p> : null}
+          {line.notes ? <p className="typed">“{line.notes}”</p> : null}
           {place ? <p className="mt-2 heading">{place}</p> : null}
           {isAside(piece) || piece.mark === 'refused' ? <p className="mt-2 font-bold text-warn">This piece {asideText(piece)}.</p> : null}
         </div>
@@ -91,6 +91,8 @@ export function PieceDialog({ order, pieceId, place, onChanged, onClose }: Piece
         ) : null}
         {piece.needsPhoto && canChange && looksAtStains ? <p className="text-sm font-bold text-warn">This piece needs a photo before the work. It proves how it came to us.</p> : null}
 
+        <Fresh piece={piece} onTakenBack={changed} />
+
         {form === 'see' ? <SeeForm piece={piece} before={before} onSaved={changed} /> : null}
         {!hasPhoto && (form === 'ask' || form === 'refuse') ? <p role="status" className="note-warn font-bold">Please take a photo of this piece first. The customer sees it together with your words.</p> : null}
         {hasPhoto && form === 'ask' ? <TextForm key="ask" path={`/shop/pieces/${pieceId}/question`} label="Your question. The customer answers yes or no" often={QUESTIONS} save="Send the question" done="The customer has the question now" hint="It goes out as an SMS too. The piece waits, the others go on. Without an answer until tomorrow night it is cleaned gently, and the stain can stay." onSaved={changed} /> : null}
@@ -98,6 +100,37 @@ export function PieceDialog({ order, pieceId, place, onChanged, onClose }: Piece
         {form === 'tag' ? <TagForm pieceId={pieceId} onSaved={changed} /> : null}
       </div>
     </Modal>
+  )
+}
+
+/** A mark or a photo on the wrong piece. Only the own ones, and only for a short time: later it is proof. */
+function Fresh({ piece, onTakenBack }: { piece: ShopPiece; onTakenBack: (next: ShopOrder) => void }) {
+  const me = useAuthStore((state) => state.user?.id)
+  const { busy, run } = useAction()
+  const own = piece.fresh.filter((one) => one.by === me)
+  if (!own.length) return null
+  return (
+    <ul className="well lines px-4" aria-label="Just written down by you">
+      {own.map((one) => {
+        const what = one.photo ? 'Your photo' : [...one.marks.map(markName), one.care && one.care !== 'normal' ? careNames[one.care] : null, one.note].filter(Boolean).join(', ') || careNames.normal
+        return (
+          <li key={one.id} className="flex flex-wrap items-center justify-between gap-2 py-2">
+            <p className="min-w-0 flex-1 basis-40">
+              <span className="block font-bold typed">{what}</span>
+              <span className="block text-sm text-muted">Can be taken back until {clockText(one.until)}</span>
+            </p>
+            <button
+              type="button"
+              disabled={busy}
+              className={plainButton}
+              onClick={() => void run(async () => onTakenBack(await apiFetch<ShopOrder>(`/shop/pieces/${piece.id}/${one.photo ? 'photos' : 'condition'}/${one.id}/wrong`, { method: 'POST' })), 'Taken back')}
+            >
+              That was wrong
+            </button>
+          </li>
+        )
+      })}
+    </ul>
   )
 }
 

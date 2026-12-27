@@ -27,7 +27,7 @@ export function AddressChoice({ title, addresses, selectedId, onSelect, onAdd }:
         {onAdd ? (
           <button type="button" onClick={onAdd} className="btn-plain min-h-16">
             <Plus className="h-5 w-5" aria-hidden />
-            {addresses.length ? 'Another address' : 'Add your address'}
+            {addresses.length ? 'Another address' : 'Add an address'}
           </button>
         ) : null}
       </div>

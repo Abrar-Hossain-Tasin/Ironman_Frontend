@@ -73,7 +73,7 @@ export function Decisions() {
       {claims.length ? (
         <section className="space-y-4" aria-label="Reports">
           <h2 className="heading">Lost, damaged or wrong</h2>
-          {claims.map((issue) => <ClaimCard key={issue.id} issue={issue} onChanged={() => void load()} />)}
+          {claims.map((issue) => <ClaimCard key={issue.id} issue={issue} all={claims} onChanged={() => void load()} />)}
         </section>
       ) : null}
       {cuts.length ? (

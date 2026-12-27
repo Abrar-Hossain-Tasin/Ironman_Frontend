@@ -5,6 +5,8 @@ type Message = {
   /** Empty: an old message, from before the backend wrote this down. */
   kind?: MessageKind | null
   order?: string | null
+  /** The first message of a new customer, who wants to book now. */
+  isWelcome?: boolean
 }
 
 /** Where the office does something about a message. Of two pages the first one that the person has, for example the app knows only "Money". */
@@ -27,11 +29,11 @@ const ofTheRoad: MessageKind[] = ['visits', 'bag', 'payment', 'new_time']
  * The page that a tap on a message opens: the order, or the list where this person has something to do about it.
  * Null: the message says everything, or this person has no page for it here.
  */
-export function messagePage({ kind, order }: Message, user: UserSummary): string | null {
+export function messagePage({ kind, order, isWelcome }: Message, user: UserSummary): string | null {
   const rights = user.rights ?? []
   const at = (page: string) => (order ? `${page}?order=${order}` : page)
   if (kind === 'news') return null
-  if (rights.includes('BOOK')) return order ? orderPage(order) : kind === 'account' ? '/customer/profile' : null
+  if (rights.includes('BOOK')) return order ? orderPage(order) : kind === 'account' ? (isWelcome ? '/customer/orders/new' : '/customer/profile') : null
   if (kind === 'account' || kind === 'wage') return '/account'
 
   const menu = menuOf(user).map((item) => item.href)

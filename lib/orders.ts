@@ -30,8 +30,14 @@ export const activeStatuses = allStatuses.filter((status) => !['delivered', 'clo
 /** The customer has cancelled after the pickup and said yes to the cost. The clothes only have to go home. */
 export const goesBack = (order: Pick<OrderResponse, 'status' | 'stopped'>) => Boolean(order.stopped?.agreedAt) && activeStatuses.includes(order.status)
 export const goingBack: { label: string; tone: Tone } = { label: 'Cancelled, goes back', tone: 'red' }
-/** The word for the whole order in a list. */
-export const orderLabel = (order: Pick<OrderResponse, 'status' | 'stopped'>) => (goesBack(order) ? goingBack : orderStatuses[order.status]).label
+/** Nobody took the parcel. It is on its way to the shop, not to the customer. */
+export const backToShop: { label: string; tone: Tone } = { label: 'Goes back to the shop', tone: 'red' }
+/** The word for the whole order, and its colour. */
+export function orderState(order: Pick<OrderResponse, 'status' | 'stopped' | 'delivery'>) {
+  if (order.status === 'out_for_delivery' && isMissed(order.delivery)) return backToShop
+  return goesBack(order) ? goingBack : orderStatuses[order.status]
+}
+export const orderLabel = (order: Pick<OrderResponse, 'status' | 'stopped' | 'delivery'>) => orderState(order).label
 
 export const partSteps: Record<PartStep, { label: string; tone: Tone }> = {
   waiting: { label: 'Bag not opened yet', tone: 'gray' },
@@ -97,7 +103,7 @@ export const inWork: OrderStatus[] = ['picked_up', 'in_shop', 'sorted', 'cleanin
 export const bkashKinds: Record<BkashKind, string> = { send_money: 'Send Money', payment: 'Payment' }
 
 /** The transaction number in the message of bKash. */
-export const bkashNumber = /^[A-Za-z0-9]{6,20}$/
+export const bkashNumber = /^(?=.*\d)[A-Za-z0-9]{10}$/
 
 export function pieces(count: number) {
   return `${count} ${count === 1 ? 'piece' : 'pieces'}`
@@ -107,3 +113,5 @@ export function pieces(count: number) {
 export function isOnTheRoad(order: OrderResponse) {
   return [order.pickup, order.delivery].some((stop) => stop.state === 'on_the_way' || stop.state === 'arrived')
 }
+
+export const missingText = (count: number) => (count === 1 ? '1 item is missing. We are looking for it.' : `${count} items are missing. We are looking for them.`)

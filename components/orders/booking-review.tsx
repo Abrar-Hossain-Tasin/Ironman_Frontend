@@ -1,6 +1,7 @@
 'use client'
 
-import { useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
+import { useLocale } from 'next-intl'
 import { addressText } from '@/components/customer/address-editor'
 import { Bill } from '@/components/orders/bill'
 import { ItemLines } from '@/components/orders/item-lines'
@@ -8,6 +9,7 @@ import { Field, inputStyle, plainButton } from '@/components/ui/form'
 import { dayText, timeText } from '@/lib/days'
 import type { Bill as BillNumbers } from '@/lib/price-rule'
 import { bkashKinds } from '@/lib/orders'
+import { inLanguage } from '@/lib/shop'
 import { formatBdt, localPhone } from '@/lib/utils'
 import type { AddressResponse, CouponResponse, DayResponse, Finish, PaymentMethod, QuoteResponse, ShopNumbersResponse } from '@/types'
 
@@ -29,10 +31,14 @@ type BookingReviewProps = {
   couponCode: string | null
   /** Why the coupon does not count for these clothes. */
   couponOff: string | null
+  /** Why the last code was not taken at all. */
+  couponNo: string | null
   onCoupon: (code: string | null) => void
   specialInstructions: string
   onSpecialInstructions: (text: string) => void
   onEdit: (step: number) => void
+  /** The office books for a caller, so nothing here says "your". */
+  forCaller?: boolean
 }
 
 /** Everything once more, before the last button. */
@@ -67,8 +73,8 @@ export function BookingReview(props: BookingReviewProps) {
         <Field label="Special instructions (optional)">
           <textarea className={`${inputStyle} min-h-20`} maxLength={1000} value={props.specialInstructions} onChange={(event) => props.onSpecialInstructions(event.target.value)} />
         </Field>
-        <Coupon coupons={props.coupons} code={props.couponCode} off={props.couponOff} onCoupon={props.onCoupon} />
-        {quote?.credits.length ? <Credits quote={quote} used={props.useCredit} onUse={props.onUseCredit} /> : null}
+        <Coupon coupons={props.coupons} code={props.couponCode} off={props.couponOff} no={props.couponNo} hasSameDay={bill.sameDay > 0} onCoupon={props.onCoupon} />
+        {quote?.credits.length ? <Credits quote={quote} forCaller={props.forCaller} used={props.useCredit} onUse={props.onUseCredit} /> : null}
       </div>
 
       <div className="card p-5">
@@ -155,13 +161,13 @@ function PayBy({ active, title, text, onChoose }: { active: boolean; title: stri
 }
 
 /** Used by itself. The customer can keep it, for example if a big credit would be lost on a small order. */
-function Credits({ quote, used, onUse }: { quote: QuoteResponse; used: boolean; onUse: (use: boolean) => void }) {
+function Credits({ quote, used, forCaller = false, onUse }: { quote: QuoteResponse; used: boolean; forCaller?: boolean; onUse: (use: boolean) => void }) {
   const all = quote.credits.reduce((sum, credit) => sum + credit.amount, 0)
   return (
-    <div className="well px-4 py-3 text-sm text-muted" role="group" aria-label="Your credit">
+    <div className="well px-4 py-3 text-sm text-muted" role="group" aria-label={forCaller ? 'Credit of the caller' : 'Your credit'}>
       <label className="flex min-h-11 items-center gap-3 font-bold">
         <input type="checkbox" checked={used} onChange={(event) => onUse(event.target.checked)} />
-        <span>{quote.credits.length > 1 ? `Use your ${quote.credits.length} credits, together ${formatBdt(all)}` : `Use your credit of ${formatBdt(all)}`}</span>
+        <span>{forCaller ? `Use the credit of the caller, ${formatBdt(all)}` : quote.credits.length > 1 ? `Use your ${quote.credits.length} credits, together ${formatBdt(all)}` : `Use your credit of ${formatBdt(all)}`}</span>
       </label>
       <ul>
         {quote.credits.map((credit) => (
@@ -171,14 +177,23 @@ function Credits({ quote, used, onUse }: { quote: QuoteResponse; used: boolean; 
         ))}
       </ul>
       {used && quote.creditLost > 0 ? (
-        <p className="mt-1 font-bold text-warn">This order needs only {formatBdt(quote.creditAmount)} of it. A credit cannot be split between two orders, so {formatBdt(quote.creditLost)} would be lost. You may prefer to keep it for a larger order.</p>
+        <p className="mt-1 font-bold text-warn">This order needs only {formatBdt(quote.creditAmount)} of it. A credit cannot be split between two orders, so {formatBdt(quote.creditLost)} would be lost. {forCaller ? 'Please ask the caller whether to keep it for a larger order.' : 'You may prefer to keep it for a larger order.'}</p>
       ) : null}
     </div>
   )
 }
 
-function Coupon({ coupons, code, off, onCoupon }: { coupons: CouponResponse[]; code: string | null; off: string | null; onCoupon: (code: string | null) => void }) {
+type CouponProps = { coupons: CouponResponse[]; code: string | null; off: string | null; no: string | null; hasSameDay: boolean; onCoupon: (code: string | null) => void }
+
+function Coupon({ coupons, code, off, no, hasSameDay, onCoupon }: CouponProps) {
+  const language = useLocale()
   const [typed, setTyped] = useState('')
+  const reason = useRef<HTMLParagraphElement>(null)
+  // With large letters the field can be far away from where somebody looks
+  useEffect(() => {
+    if (no) reason.current?.scrollIntoView({ block: 'center' })
+  }, [no])
+  const onlyWork = hasSameDay ? <p className="mt-2 text-sm text-muted">A coupon counts only for the price of the work, not for the extra price of the same day.</p> : null
   if (code) {
     return (
       <div className="well px-4 py-2">
@@ -194,15 +209,16 @@ function Coupon({ coupons, code, off, onCoupon }: { coupons: CouponResponse[]; c
             <p>So it does not count now. As soon as the order fits, it counts again by itself.</p>
           </div>
         ) : null}
+        {onlyWork}
       </div>
     )
   }
   return (
     <div>
       <Field label="Coupon (optional)">
-        <span className="flex gap-2">
+        <span className="flex flex-wrap gap-x-2">
           <input
-            className={`${inputStyle} uppercase`}
+            className={`${inputStyle} w-auto min-w-[min(9rem,100%)] flex-1 uppercase`}
             value={typed}
             autoCapitalize="characters"
             onChange={(event) => setTyped(event.target.value)}
@@ -215,15 +231,26 @@ function Coupon({ coupons, code, off, onCoupon }: { coupons: CouponResponse[]; c
           </button>
         </span>
       </Field>
+      {no ? (
+        <p ref={reason} className="note-bad mt-2 font-bold" role="alert">
+          {no}
+        </p>
+      ) : null}
+      {onlyWork}
       {coupons.length ? (
         <ul className="mt-2 space-y-2">
           {coupons.map((coupon) => (
-            <li key={coupon.id} className="well flex items-center justify-between gap-3 px-4 py-2 text-sm">
-              <span>
-                <strong>{coupon.code}</strong>{' '}
-                {coupon.discountType === 'percent' ? `${coupon.discountValue}% off` : `${formatBdt(coupon.discountValue)} off`}
-                {coupon.minOrderAmount ? `, for orders of ${formatBdt(coupon.minOrderAmount)} or more` : ''}
-                {coupon.description ? <span className="block text-muted">{coupon.description}</span> : null}
+            <li key={coupon.id} className="well flex flex-wrap items-center justify-between gap-x-3 px-4 py-2 text-sm">
+              <span className="min-w-0">
+                <strong translate="no">{coupon.code}</strong>{' '}
+                <span>{coupon.discountType === 'percent' ? `${coupon.discountValue}% off` : `${formatBdt(coupon.discountValue)} off`}</span>
+                {coupon.maxDiscountAmount ? <span>{`, at most ${formatBdt(coupon.maxDiscountAmount)}`}</span> : null}
+                {coupon.minOrderAmount ? <span>{`, for ${formatBdt(coupon.minOrderAmount)} or more of work`}</span> : null}
+                {(language === 'bn' ? coupon.descriptionBn : coupon.description) ? (
+                  <span className="block text-muted" translate="no">
+                    {inLanguage(language, coupon.description, coupon.descriptionBn)}
+                  </span>
+                ) : null}
               </span>
               <button type="button" className="btn-text" onClick={() => onCoupon(coupon.code)}>
                 Use

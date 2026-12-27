@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useState, type FormEvent } from 'react'
 import { IroningCounts } from '@/components/shop/ironing-counts'
 import { Choice } from '@/components/ui/choice'
+import { DateInput } from '@/components/ui/date-input'
 import { Dialog, Field, inputStyle, plainButton, ReasonField } from '@/components/ui/form'
 import { AmountInput } from '@/components/ui/amount-input'
 import { TableSkeleton } from '@/components/ui/skeleton'
@@ -105,7 +106,7 @@ function ChangeRate({ rate, onSaved, onClose }: { rate: IroningRate; onSaved: (r
       {!isFirst && begins ? <Choice label="Applies to which work?" options={[['now', 'From now on'], ['gap', `Work before ${momentText(begins)} without a rate`]]} chosen={[when]} onChoose={setWhen} /> : null}
       {isPast ? (
         <Field label="Effective from">
-          <input className={inputStyle} type="date" max={when === 'gap' && begins ? dayOf(begins) : today()} value={from} onChange={(event) => setFrom(event.target.value)} required />
+          <DateInput className="mt-1.5" max={when === 'gap' && begins ? dayOf(begins) : today()} value={from} onChange={(event) => setFrom(event.target.value)} required />
         </Field>
       ) : null}
       <ReasonField value={reason} onChange={setReason} often={isFirst ? ['First rate'] : ['New rate agreed', 'Entered by mistake']} />

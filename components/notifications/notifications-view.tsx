@@ -36,7 +36,7 @@ export function NotificationsView() {
   const user = useAuthStore((state) => state.user)
   const openId = useSearchParams().get('open')
   const opened = all?.find((one) => one.id === openId) ?? null
-  const pageOf = (one: NotificationResponse) => user && messagePage({ kind: one.kind, order: one.referenceId }, user)
+  const pageOf = (one: NotificationResponse) => user && messagePage({ kind: one.kind, order: one.referenceId, isWelcome: /^(Welcome to |.*স্বাগতম$)/.test(one.title) }, user)
   const goesTo = opened && pageOf(opened)
   /** The app has no pages of the office, but the browser of the phone opens them. */
   const hasMoreOnTheWebsite = isApp && user?.rights?.includes('SEE_ALL_ORDERS')
@@ -119,7 +119,7 @@ export function NotificationsView() {
                       </a>
                     ) : null}
                     {one.read ? null : (
-                      <button type="button" disabled={busy} onClick={() => void run(() => mark(one.id))} className="btn-text relative -my-2 flex-none">
+                      <button type="button" disabled={busy} onClick={() => void run(() => mark(one.id))} className="btn-text relative -my-2">
                         Mark as read
                       </button>
                     )}

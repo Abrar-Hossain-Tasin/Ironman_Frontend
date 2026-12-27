@@ -16,6 +16,11 @@
     --tint: 253 238 239;
   }
 
+  /* The total at the bottom of the booking lies above the page. What gets the focus must not end up below it */
+  html:has([data-dock]) {
+    scroll-padding-bottom: 10rem;
+  }
+
   html {
     scroll-behavior: smooth;
     -webkit-tap-highlight-color: transparent;
@@ -64,7 +69,7 @@
 
   input[type='checkbox'],
   input[type='radio'] {
-    @apply h-5 w-5 flex-none accent-ironman-red;
+    @apply h-6 w-6 flex-none accent-ironman-red;
   }
 
   /* Behind an open box the page stands still. On a phone only: with a mouse the page would jump, because its scroll bar goes away */
@@ -97,6 +102,22 @@
   html [data-sonner-toaster] [data-sonner-toast][data-styled='true'] {
     font-size: 1rem;
     box-shadow: 0 10px 30px rgb(var(--navy) / 0.25);
+    max-width: calc(100vw - 1rem);
+    padding-right: 3.5rem;
+    overflow-wrap: anywhere;
+  }
+
+  /* A tap goes through a green message to the button below it. Only its X takes one */
+  html [data-sonner-toaster] [data-sonner-toast][data-type='success'] {
+    pointer-events: none;
+  }
+
+  html [data-sonner-toaster] [data-sonner-toast][data-type='success'] :is([data-close-button], [data-button]) {
+    pointer-events: auto;
+  }
+
+  html [data-sonner-toaster] [data-sonner-toast][data-styled='true'] [data-content] {
+    min-width: 0;
   }
 
   html [data-sonner-toaster] [data-sonner-toast][data-styled='true'] [data-title] {
@@ -104,8 +125,19 @@
   }
 
   html [data-sonner-toaster] [data-sonner-toast][data-styled='true'] [data-close-button] {
-    width: 1.75rem;
-    height: 1.75rem;
+    top: 50%;
+    left: auto;
+    right: 0.5rem;
+    width: 2.5rem;
+    height: 2.5rem;
+    transform: translateY(-50%);
+    border-color: transparent;
+    background: transparent;
+  }
+
+  html [data-sonner-toaster] [data-sonner-toast][data-styled='true'] [data-close-button] svg {
+    width: 1.25rem;
+    height: 1.25rem;
   }
 
   html [data-sonner-toaster] [data-sonner-toast][data-styled='true'] [data-button] {
@@ -149,6 +181,11 @@
   }
 
   /* Big enough for a thumb */
+  /* Words that somebody typed. One of 300 letters without a space breaks, and does not push the page to the side */
+  .typed {
+    overflow-wrap: anywhere;
+  }
+
   .tap-target {
     @apply min-h-11 min-w-11;
   }
@@ -179,7 +216,7 @@
 
   /* An icon on a small light red square */
   .tile {
-    @apply grid h-11 w-11 flex-none place-items-center rounded-lg bg-ironman-tint text-ironman-red;
+    @apply grid h-[min(2.75rem,14.5vw)] w-[min(2.75rem,14.5vw)] flex-none place-items-center rounded-lg bg-ironman-tint text-ironman-red;
   }
 
   /* A state or a small number */
@@ -205,16 +242,14 @@
     @apply border-white/60 bg-transparent text-white hover:border-white hover:bg-white/10 hover:text-white active:bg-white/20;
   }
 
-  /* "FREE" on the card: a word in a red block. Each line has a block of its own */
+  /* "FREE" on the card: a word in a red block. It stays one block, also where the words need two lines */
   .mark {
-    @apply rounded-[0.12em] bg-ironman-red px-[0.28em] text-white;
-    box-decoration-break: clone;
-    -webkit-box-decoration-break: clone;
+    @apply inline-block rounded-[0.12em] bg-ironman-red px-[0.28em] text-white;
   }
 
   /* The phone number on the card: white, with a red edge on the left */
   .plate {
-    @apply inline-flex min-h-12 items-center gap-3 rounded-r-xl border border-l-[6px] border-line border-l-ironman-red bg-surface py-2 pl-4 pr-5 font-bold text-ironman-navy transition duration-150 hover:text-ironman-red-dark;
+    @apply inline-flex min-h-12 max-w-full items-center gap-3 rounded-r-xl border border-l-[6px] border-line border-l-ironman-red bg-surface py-2 pl-4 pr-5 font-bold text-ironman-navy transition duration-150 hover:text-ironman-red-dark;
   }
 
   /* Something that has to be read: wrong, to watch, or done */
@@ -236,7 +271,7 @@
 
   /* The next step, once on a page */
   .btn-main {
-    @apply btn bg-ironman-red text-white hover:bg-ironman-red-dark;
+    @apply btn bg-ironman-red text-white hover:bg-ironman-red-dark disabled:bg-line disabled:text-muted disabled:opacity-100;
   }
 
   .btn-plain {
@@ -297,7 +332,7 @@
 
   /* From … until: side by side, also on a phone. A very narrow one puts them under each other */
   .dates {
-    @apply grid basis-full grid-cols-[repeat(auto-fit,minmax(9rem,1fr))] gap-3 sm:flex sm:basis-auto sm:flex-wrap;
+    @apply grid basis-full grid-cols-[repeat(auto-fit,minmax(min(9rem,100%),1fr))] gap-3 sm:flex sm:basis-auto sm:flex-wrap;
   }
 
   .heading {

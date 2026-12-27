@@ -2,7 +2,7 @@
 
 import Link from 'next/link'
 import { useSearchParams } from 'next/navigation'
-import { useCallback, useEffect, useState, type FormEvent } from 'react'
+import { useCallback, useEffect, useRef, useState, type FormEvent } from 'react'
 import { Phone, RotateCcw } from 'lucide-react'
 import { ItemLines } from '@/components/orders/item-lines'
 import { OrderWizard } from '@/components/orders/order-wizard'
@@ -11,16 +11,18 @@ import { DetailSkeleton } from '@/components/ui/skeleton'
 import { OrderBadge } from '@/components/ui/status-badge'
 import { addressText } from '@/components/customer/address-editor'
 import { apiFetch } from '@/lib/api'
+import { dropDraft, readDraft } from '@/lib/cart'
 import { activeStatuses, pieces, visitInside } from '@/lib/orders'
 import { useAction } from '@/lib/use-action'
 import { formatBdt, latinDigits, localPhone, phoneNumber } from '@/lib/utils'
-import type { CustomerDetailResponse, CustomerListResponse, OrderResponse } from '@/types'
+import type { CustomerDetailResponse, CustomerListResponse, MessageResponse, OrderResponse } from '@/types'
 
 const card = 'card p-5 sm:p-6'
 
 /** Somebody calls and wants to give clothes: find the person, book, and read the order back. Everything on one page. */
 export function OrderByPhone() {
-  const [asked, setAsked] = useState(useSearchParams().get('customer'))
+  const inAddress = useSearchParams().get('customer')
+  const [asked, setAsked] = useState(inAddress)
   const [caller, setCaller] = useState<CustomerDetailResponse | null>(null)
   const [booking, setBooking] = useState<{ again: OrderResponse | null } | null>(null)
   const [booked, setBooked] = useState<OrderResponse | null>(null)
@@ -43,6 +45,13 @@ export function OrderByPhone() {
     setBooked(null)
     window.history.replaceState(null, '', window.location.pathname)
   }, [])
+
+  // The link of the menu on this page means: the next call
+  const last = useRef(inAddress)
+  useEffect(() => {
+    if (last.current && !inAddress) nextCall()
+    last.current = inAddress
+  }, [inAddress, nextCall])
 
   useEffect(() => {
     if (asked) apiFetch<CustomerDetailResponse>(`/admin/customers/${asked}`).then(setCaller, nextCall)
@@ -190,8 +199,29 @@ function OpenOrders({ orders }: { orders: OrderResponse[] }) {
 
 function WhatToBook({ caller, onChoose }: { caller: CustomerDetailResponse; onChoose: (again: OrderResponse | null) => void }) {
   const last = caller.orders.find((order) => order.status !== 'cancelled' && !order.stopped)
+  const [left, setLeft] = useState(() => (readDraft(caller.id).lines ?? []).reduce((sum, line) => sum + line.quantity, 0))
   return (
     <section className={card}>
+      {left > 0 ? (
+        <div className="note-warn mb-5" role="status">
+          <p className="font-bold">{`A booking with ${pieces(left)} was begun for this caller and not finished.`}</p>
+          <div className="mt-3 flex flex-wrap gap-3">
+            <button type="button" onClick={() => onChoose(null)} className={plainButton}>
+              Go on with it
+            </button>
+            <button
+              type="button"
+              onClick={() => {
+                dropDraft()
+                setLeft(0)
+              }}
+              className={plainButton}
+            >
+              Throw it away
+            </button>
+          </div>
+        </div>
+      ) : null}
       {last ? (
         <>
           <h3 className="heading">The last order</h3>
@@ -204,11 +234,33 @@ function WhatToBook({ caller, onChoose }: { caller: CustomerDetailResponse; onCh
             <RotateCcw className="h-5 w-5" aria-hidden /> Repeat this order
           </button>
         ) : null}
-        <button type="button" onClick={() => onChoose(null)} className={last ? plainButton : mainButton}>
+        <button
+          type="button"
+          onClick={() => {
+            dropDraft()
+            onChoose(null)
+          }}
+          className={last ? plainButton : mainButton}
+        >
           {last ? 'Something else' : 'Choose the clothes'}
         </button>
       </div>
     </section>
+  )
+}
+
+/** Whether the caller gets a copy, and how. Without one the office reads more slowly. */
+function CopyNote({ orderId }: { orderId: string }) {
+  const [ways, setWays] = useState<MessageResponse[] | null>(null)
+  useEffect(() => {
+    apiFetch<MessageResponse[]>(`/admin/orders/${orderId}/messages`).then((all) => setWays(all.filter((one) => one.role === 'customer')), () => {})
+  }, [orderId])
+  if (!ways) return null
+  const way = (['push', 'sms', 'email'] as const).find((one) => ways.some((message) => message.way === one))
+  return way ? (
+    <p className="note-good mt-4">{way === 'push' ? 'The caller gets a copy in the app.' : way === 'sms' ? 'The caller gets a copy as an SMS.' : 'The caller gets a copy by email.'}</p>
+  ) : (
+    <p className="note-warn mt-4 font-bold">The caller gets no copy. Please let them write down the number of the order and both times.</p>
   )
 }
 
@@ -237,6 +289,7 @@ function ReadBack({ order, caller, onNext }: { order: OrderResponse; caller: Cus
           The number of the order is <strong>{order.orderNumber}</strong>.
         </p>
       </div>
+      <CopyNote orderId={order.id} />
       <div className="mt-6 flex flex-wrap gap-3">
         <button type="button" onClick={onNext} className={mainButton}>
           Next call

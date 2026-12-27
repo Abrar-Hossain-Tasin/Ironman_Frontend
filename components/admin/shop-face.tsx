@@ -6,7 +6,7 @@ import { PolicyEditor } from '@/components/admin/policy-editor'
 import { ShopIdentity } from '@/components/admin/shop-identity'
 import { SiteTextEditor } from '@/components/admin/site-text-editor'
 import { WordLists } from '@/components/admin/word-lists'
-import { mainButton, plainButton } from '@/components/ui/form'
+import { plainButton } from '@/components/ui/form'
 
 const pages = [
   { name: 'Name and look', Page: ShopIdentity },
@@ -24,7 +24,7 @@ export function ShopFacePage() {
     <>
       <div className="mb-5 flex flex-wrap items-center gap-3">
         {pages.map(({ name }, index) => (
-          <button key={name} type="button" aria-pressed={index === shown} className={index === shown ? mainButton : plainButton} onClick={() => setShown(index)}>
+          <button key={name} type="button" aria-pressed={index === shown} className={plainButton} onClick={() => setShown(index)}>
             {name}
           </button>
         ))}

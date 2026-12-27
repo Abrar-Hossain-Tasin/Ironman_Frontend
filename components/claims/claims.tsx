@@ -35,12 +35,12 @@ export function Claims() {
       <ShownOrder list={issues} />
       <section className="space-y-4" aria-label="Without an answer">
         {open.length ? <h2 className="heading">Without an answer: {open.length}</h2> : <p className="card p-5 font-bold">All reports have been answered.</p>}
-        {open.map((issue) => <ClaimCard key={issue.id} issue={issue} onChanged={() => void load()} />)}
+        {open.map((issue) => <ClaimCard key={issue.id} issue={issue} all={issues} onChanged={() => void load()} />)}
       </section>
       {over.length ? (
         <section className="space-y-4" aria-label="Answered">
           <h2 className="heading">Answered in the last 60 days</h2>
-          {over.map((issue) => <ClaimCard key={issue.id} issue={issue} onChanged={() => void load()} />)}
+          {over.map((issue) => <ClaimCard key={issue.id} issue={issue} all={issues} onChanged={() => void load()} />)}
         </section>
       ) : null}
     </div>

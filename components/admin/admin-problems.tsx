@@ -6,9 +6,10 @@ import { LoadError } from '@/components/ui/load-error'
 import { TableSkeleton } from '@/components/ui/skeleton'
 import { apiFetch } from '@/lib/api'
 import { problemKinds } from '@/lib/claims'
-import { agoText } from '@/lib/days'
+import { agoText, isOver } from '@/lib/days'
+import { stopNames, visitText } from '@/lib/orders'
 import { useRefresh } from '@/lib/use-refresh'
-import { localPhone } from '@/lib/utils'
+import { formatBdt, localPhone } from '@/lib/utils'
 import type { Problem } from '@/types/claims'
 
 const order = Object.keys(problemKinds)
@@ -50,13 +51,19 @@ export function AdminProblems() {
             <ul className="lines mt-2">
               {rows.map((one, index) => (
                 <li key={index} className="gap-x-4 py-3 sm:flex sm:items-baseline sm:justify-between">
-                  <div>
+                  <div className="min-w-0 [overflow-wrap:anywhere]">
                     {one.orderNumber ? (
                       <Link href={words.href(one.orderId)} className="link">
                         {one.orderNumber}
                       </Link>
                     ) : null}
+                    {one.amount ? (
+                      <Link href={words.href(one.orderId)} className="link">
+                        {one.amount > 0 ? `Missing cash ${formatBdt(one.amount)}` : `Too much cash ${formatBdt(-one.amount)}`}
+                      </Link>
+                    ) : null}
                     {one.piece ? <span>{one.orderNumber ? ', ' : ''}{one.piece}</span> : null}
+                    {one.visit ? <span className={isOver(one.visit) ? 'block text-sm font-bold text-bad' : 'block text-sm font-bold'}>{`${stopNames[one.visit.kind]}: ${visitText(one.visit)}`}{isOver(one.visit) ? <span>. The time is over</span> : null}</span> : null}
                     {one.customer ? (
                       <span className="block text-sm">
                         {one.customer}
@@ -71,7 +78,7 @@ export function AdminProblems() {
                       </span>
                     ) : null}
                   </div>
-                  <div className="text-sm sm:text-right">
+                  <div className="text-sm sm:max-w-[45%] sm:flex-none sm:text-right">
                     {words.oneDoesIt ? null : <span className="block font-bold text-ironman-navy">{words.who ? words.who(one) : one.isCustomer ? 'Call the customer' : (one.person ?? 'Nobody yet')}</span>}
                     <span>{agoText(one.since)}</span>
                   </div>
