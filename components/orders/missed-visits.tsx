@@ -30,10 +30,13 @@ export function MissedVisits({ order, forOffice = false, children }: { order: Or
             <strong>
               {stopNames[visit.kind]}, {visitText(visit)}:{' '}
             </strong>
-            {visit.deliveryMan} came at {clockText(visit.arrivedAt)}
-            {visit.firstCallAt ? `, called at ${clockText(visit.firstCallAt)} and ${clockText(visit.secondCallAt)}` : ''}, and left at {clockText(visit.finishedAt)}.
-            {visit.state === 'not_paid' ? ' The full amount was not paid.' : ''}
-            {visit.shopAtFault ? ' This was outside the agreed time, so the next visit is free.' : ''}
+            <span>
+              {visit.firstCallAt
+                ? `${visit.deliveryMan} came at ${clockText(visit.arrivedAt)}, called at ${clockText(visit.firstCallAt)} and ${clockText(visit.secondCallAt)}, and left at ${clockText(visit.finishedAt)}.`
+                : `${visit.deliveryMan} came at ${clockText(visit.arrivedAt)} and left at ${clockText(visit.finishedAt)}.`}
+            </span>
+            {visit.state === 'not_paid' ? <span> The full amount was not paid.</span> : null}
+            {visit.shopAtFault ? <span> This was outside the agreed time, so the next visit is free.</span> : null}
             {forOffice && visit.place?.stoodAtLatitude ? (
               <>
                 {' '}
@@ -47,7 +50,7 @@ export function MissedVisits({ order, forOffice = false, children }: { order: Or
                 </a>
               </>
             ) : forOffice ? (
-              ' The location was not recorded.'
+              <span> The location was not recorded.</span>
             ) : null}
           </li>
         ))}

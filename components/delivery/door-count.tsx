@@ -6,7 +6,7 @@ import { peopleAt, PersonChoice } from '@/components/delivery/person-choice'
 import { FinishPicture } from '@/components/orders/finish-picture'
 import { bigMain, bigPlain, Field, inputStyle, plainButton } from '@/components/ui/form'
 import { endpoints } from '@/lib/api'
-import { doorBill, useDoorAction, useSaved, whereAmI } from '@/lib/door'
+import { doorBill, useDoorAction, useSaved } from '@/lib/door'
 import { pieces } from '@/lib/orders'
 import { loadWithCopy } from '@/lib/saved-copy'
 import { cn, formatBdt, latinDigits } from '@/lib/utils'
@@ -48,7 +48,16 @@ export function DoorCount({ door, onDone, onBack }: DoorCountProps) {
   const missing = lines.filter((line) => line.quantity === undefined).length
   const count = lines.reduce((sum, line) => sum + (line.quantity ?? 0), 0)
   const bill = doorBill(door, lines.map((line) => ({ quantity: line.quantity ?? line.booked, unitPrice: line.unitPrice })))
-  const isComplete = missing === 0 && count > 0 && /^[A-Za-z0-9-]{1,12}$/.test(draft.bagNumber)
+  const todo =
+    missing > 0
+      ? 'Count every line first: tap the number if it is right.'
+      : count === 0
+        ? 'Nothing is counted. Without clothes there is no pickup.'
+        : !draft.bagNumber
+          ? 'Write down the number on the bag.'
+          : !/^[A-Za-z0-9-]{1,12}$/.test(draft.bagNumber)
+            ? 'A bag number has only English letters and digits.'
+            : null
 
   function setQuantity(key: string, quantity: number) {
     const next = Math.max(0, Math.min(500, quantity))
@@ -68,10 +77,10 @@ export function DoorCount({ door, onDone, onBack }: DoorCountProps) {
         agreedHow: slipNumber ? 'slip' : 'phone',
         slipNumber,
         bagNumber: draft.bagNumber,
-        bagCount: draft.bagCount,
-        ...(await whereAmI())
+        bagCount: draft.bagCount
       },
-      `Collected: bag ${draft.bagNumber}`
+      `Collected: bag ${draft.bagNumber}`,
+      true
     )
   }
 
@@ -98,6 +107,12 @@ export function DoorCount({ door, onDone, onBack }: DoorCountProps) {
             <span>Pickup and return</span>
             <span>{bill.delivery + bill.extraTrips > 0 ? formatBdt(bill.delivery + bill.extraTrips) : 'free'}</span>
           </li>
+          {bill.sameDay > 0 ? (
+            <li className="flex justify-between gap-3">
+              <span>Back on the same day</span>
+              <span>{formatBdt(bill.sameDay)}</span>
+            </li>
+          ) : null}
           {bill.discount + bill.credit > 0 ? (
             <li className="flex justify-between gap-3">
               <span>Discount</span>
@@ -114,7 +129,7 @@ export function DoorCount({ door, onDone, onBack }: DoorCountProps) {
     <section className="max-w-xl" aria-label="Count the clothes">
       <div className="card space-y-5 p-5">
         <h2 className="text-xl font-bold">Count with {door.stop.place?.contactName}</h2>
-        <ul className="lines border-y border-soft-line">
+        <ul className="lines border-y border-line">
           {lines.map((line) => (
             <li key={line.key} className="py-4">
               <p className="text-lg font-bold">
@@ -198,16 +213,17 @@ export function DoorCount({ door, onDone, onBack }: DoorCountProps) {
         {callShop}
       </div>
 
-      <div className="sticky bottom-[calc(0.75rem+env(safe-area-inset-bottom))] z-20 mt-6 space-y-3 rounded-3xl bg-soft p-3 shadow-dock">
+      <div className="sticky bottom-[calc(0.75rem+env(safe-area-inset-bottom))] z-20 mt-6 space-y-3 rounded-xl bg-surface p-3 shadow-dock">
         <p className="flex justify-between gap-3 px-2 text-xl font-bold">
           <span>{missing ? `${missing} ${missing === 1 ? 'line' : 'lines'} left to count` : pieces(count)}</span>
           <span>{formatBdt(bill.total)}</span>
         </p>
+        {todo ? <p className="px-2 font-bold text-warn">{todo}</p> : null}
         <div className="grid grid-cols-[1fr_2fr] gap-3">
           <button type="button" className={bigPlain} onClick={onBack}>
             Back
           </button>
-          <button type="button" className={bigMain} disabled={!isComplete} onClick={() => (change({ isAsking: true }), window.scrollTo({ top: 0 }))}>
+          <button type="button" className={bigMain} disabled={todo !== null} onClick={() => (change({ isAsking: true }), window.scrollTo({ top: 0 }))}>
             Show the customer
           </button>
         </div>

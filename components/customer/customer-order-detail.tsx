@@ -16,19 +16,22 @@ import { MoveVisits } from '@/components/orders/move-visits'
 import { OrderTrack } from '@/components/orders/order-track'
 import { PieceNotes } from '@/components/orders/piece-notes'
 import { PaymentPanel } from '@/components/orders/payment-panel'
+import { SameDayMark, SameDayNote } from '@/components/orders/same-day'
 import { StoppedWork } from '@/components/orders/stopped-work'
 import { VisitCard } from '@/components/orders/visit-card'
 import { LiveLocationPanel } from '@/components/tracking/live-location-panel'
 import { mainButton, plainButton } from '@/components/ui/form'
 import { SavedNote } from '@/components/ui/saved-note'
+import { LoadError } from '@/components/ui/load-error'
 import { DetailSkeleton } from '@/components/ui/skeleton'
-import { StatusBadge } from '@/components/ui/status-badge'
+import { OrderBadge } from '@/components/ui/status-badge'
 import { TrackingTimeline } from '@/components/ui/tracking-timeline'
 import { apiFetch, endpoints } from '@/lib/api'
 import { dayText } from '@/lib/days'
 import { keptOrder } from '@/lib/my-orders'
 import { useAuthStore } from '@/lib/auth-store'
 import { inWork, isOnTheRoad, needsNewTime, pieces } from '@/lib/orders'
+import { isForSameDay } from '@/lib/same-day'
 import { useOrderLiveLocation } from '@/lib/use-live-location'
 import { useRefresh } from '@/lib/use-refresh'
 import { localPhone } from '@/lib/utils'
@@ -44,13 +47,18 @@ function CallToCancel() {
   }, [])
   return (
     <p className="mt-3 text-sm text-muted">
-      Would you like to cancel now? Please call us{phone ? ': ' : '. '}
       {phone ? (
-        <a href={`tel:${phone}`} className="link">
-          {localPhone(phone)}
-        </a>
-      ) : null}
-      {phone ? '. ' : ''}You pay only for completed work, and we show you the cost before you confirm.
+        <span>
+          Would you like to cancel now? Please call us:{' '}
+          <a href={`tel:${phone}`} className="link">
+            {localPhone(phone)}
+          </a>
+          .
+        </span>
+      ) : (
+        <span>Would you like to cancel now? Please call us.</span>
+      )}{' '}
+      <span>You pay only for the work that is completed, and for pickup and return. We show you the cost before you confirm.</span>
     </p>
   )
 }
@@ -90,7 +98,7 @@ export function CustomerOrderDetail({ id }: { id: string }) {
   }, [load])
   useRefresh(load, 30, !moving)
 
-  if (!order) return error ? <p className="note-bad font-bold">{error}</p> : <DetailSkeleton />
+  if (!order) return error ? <LoadError text={error} onRetry={load} /> : <DetailSkeleton />
 
   const cancelled = order.status === 'cancelled'
   const isBack = order.status === 'delivered' || order.status === 'closed'
@@ -109,11 +117,14 @@ export function CustomerOrderDetail({ id }: { id: string }) {
                 {cancelled || isBack ? '' : `, back on ${dayText(order.promisedDay, false)}`}
               </p>
             </div>
-            <StatusBadge status={order.status} />
+            <div className="flex flex-wrap gap-2">
+              {isForSameDay(order) ? <SameDayMark /> : null}
+              <OrderBadge order={order} />
+            </div>
           </div>
           {cancelled ? (
             <p className="note-bad mt-3 text-sm font-bold">
-              This order is cancelled. {order.money.paid > 0 ? 'Your payment will be refunded.' : 'No payment is required.'}{order.cancelReason ? ` Reason: ${order.cancelReason}` : ''}
+              This order is cancelled. {order.money.notChecked > 0 ? 'We are still checking your bKash payment. Once we have found it, we will refund it.' : order.money.paid > 0 ? 'Your payment will be refunded.' : 'No payment is required.'}{order.cancelReason ? ` Reason: ${order.cancelReason}` : ''}
             </p>
           ) : (
             <>
@@ -164,11 +175,13 @@ export function CustomerOrderDetail({ id }: { id: string }) {
               services={order.servicesTotal}
               delivery={order.deliveryCharge}
               extraTrips={order.extraTripCharge}
+              sameDay={order.sameDay?.charge}
               discount={order.discountAmount}
               couponCode={order.couponCode}
               credit={order.creditAmount}
               total={order.totalAmount}
             />
+            <SameDayNote order={order} />
           </div>
         </section>
 

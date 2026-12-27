@@ -3,12 +3,14 @@
 import { useCallback, useEffect, useState, type FormEvent } from 'react'
 import { PayCuts } from '@/components/claims/pay-cuts'
 import { PaidFrom } from '@/components/admin/admin-expenses'
+import { AmountInput } from '@/components/ui/amount-input'
 import { Dialog, Field, inputStyle, mainButton, plainButton } from '@/components/ui/form'
+import { LoadError } from '@/components/ui/load-error'
 import { TableSkeleton } from '@/components/ui/skeleton'
+import { Sure } from '@/components/ui/sure'
 import { apiFetch } from '@/lib/api'
 import { useAuthStore } from '@/lib/auth-store'
 import { addDays, dayText, momentText, today } from '@/lib/days'
-import { amountInput } from '@/lib/money'
 import { pieces } from '@/lib/orders'
 import { useAction } from '@/lib/use-action'
 import { formatBdt, statusLabel } from '@/lib/utils'
@@ -63,7 +65,7 @@ export function AdminWages() {
           </button>
         ))}
       </div>
-      {error ? <p className="note-bad font-bold">{error}</p> : null}
+      {error ? <LoadError text={error} onRetry={load} /> : null}
       {!wages && !error ? <TableSkeleton rows={5} /> : null}
       <ul className="space-y-5">
         {wages?.map((wage) => (
@@ -92,7 +94,7 @@ export function AdminWages() {
                 <p className="text-sm text-muted">Your own wages are recorded by the owner.</p>
               ) : wage.left === null || wage.left > 0 ? (
                 <button type="button" className={`${mainButton} mt-2`} aria-label={`Pay ${wage.name}`} onClick={() => setPaying(wage)}>
-                  Paid
+                  Write down the payment
                 </button>
               ) : null}
             </div>
@@ -110,6 +112,7 @@ function PayWage({ wage, from, until, onDone, onClose }: { wage: WageResponse; f
   const [paidFrom, setPaidFrom] = useState<MoneyPlace>('shop_cash')
   const [note, setNote] = useState('')
   const { busy, run } = useAction()
+  const before = wage.paid.filter((paid) => paid.from <= until && paid.until >= from)
 
   function save(event: FormEvent) {
     event.preventDefault()
@@ -124,8 +127,13 @@ function PayWage({ wage, from, until, onDone, onClose }: { wage: WageResponse; f
         For {dayText(from, false)} to {dayText(until, false)}. Record this only after the money has been paid. {wage.role === 'washer' ? '' : `${wage.name} gets a message with the amount.`}
       </p>
       <Field label={wage.left !== null ? `Amount in taka, at most ${formatBdt(wage.left)}` : 'Amount in taka'}>
-        <input {...amountInput} min={0.01} max={wage.left ?? undefined} className={inputStyle} value={amount} onChange={(event) => setAmount(event.target.value)} />
+        <AmountInput min={0.01} max={wage.left ?? undefined} className={inputStyle} value={amount} onChange={(event) => setAmount(event.target.value)} />
       </Field>
+      {before.length && wage.left === null ? (
+        <Sure>
+          Yes, this is one more payment. {before.map((one) => formatBdt(one.amount)).join(' + ')} is written down for these days already.
+        </Sure>
+      ) : null}
       <PaidFrom value={paidFrom} onChange={setPaidFrom} />
       <Field label="Note (optional)">
         <input className={inputStyle} maxLength={300} value={note} onChange={(event) => setNote(event.target.value)} />

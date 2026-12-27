@@ -11,9 +11,13 @@ export type BookingDraft = {
   returnAddressId: string
   pickup: VisitTime | null
   back: VisitTime | null
+  /** Back on the day of the pickup, for a higher price. */
+  sameDay: boolean
   paymentMethod: PaymentMethod
   specialInstructions: string
   couponCode: string | null
+  /** So a booking whose answer got lost is not booked twice. */
+  bookingKey: string
 }
 
 const KEY = 'ironman-booking'

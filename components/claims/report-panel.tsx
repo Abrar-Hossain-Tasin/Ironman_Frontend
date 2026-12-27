@@ -7,7 +7,7 @@ import { PhotoRow } from '@/components/photos/photo-row'
 import { Choice } from '@/components/ui/choice'
 import { Field, inputStyle, mainButton, plainButton } from '@/components/ui/form'
 import { apiFetch, endpoints } from '@/lib/api'
-import { issueNames, needsPiece, solutionNames } from '@/lib/claims'
+import { ageText, issueNames, needsPiece, solutionNames } from '@/lib/claims'
 import { momentText } from '@/lib/days'
 import { useAction } from '@/lib/use-action'
 import { formatBdt, localPhone } from '@/lib/utils'
@@ -155,6 +155,11 @@ function Report({ issue, onChanged }: { issue: IssueResponse; onChanged: (issue:
         {issue.piece ? `: ${issue.piece}` : ''}
       </p>
       <p>{issue.reportedBy ? `“${issue.description}”` : 'We searched for 48 hours and now consider this item lost. You will not be charged for the work on it, and we will compensate you for the item.'}</p>
+      {issue.customerPrice === null ? null : (
+        <p className="text-sm">
+          Price when it was new: {formatBdt(issue.customerPrice)}. Age of the item: {ageText(issue.ageMonths ?? 0)}.
+        </p>
+      )}
       <p className="text-sm">{momentText(issue.createdAt)}</p>
       {issue.photos.length ? (
         <div className="mt-2">
@@ -168,7 +173,7 @@ function Report({ issue, onChanged }: { issue: IssueResponse; onChanged: (issue:
         </p>
       ) : null}
       {mayBePaid && issue.customerPrice === null ? (
-        <form onSubmit={saveWorth} className="mt-3 space-y-3 border-t border-soft-line pt-3">
+        <form onSubmit={saveWorth} className="mt-3 space-y-3 border-t border-line pt-3">
           <p className="font-bold">We need this information to answer you. An estimate is fine:</p>
           <WorthFields worth={worth} onChange={setWorth} required />
           <button type="submit" className={mainButton} disabled={busy || !worthOf(worth)}>
@@ -184,7 +189,7 @@ function Report({ issue, onChanged }: { issue: IssueResponse; onChanged: (issue:
           </div>
         </>
       ) : (
-        <div className="mt-3 border-t border-soft-line pt-3">
+        <div className="mt-3 border-t border-line pt-3">
           <p className="font-bold">
             Our answer: {solutionNames[issue.solution ?? 'nothing']}
             {issue.amount ? `, ${formatBdt(issue.amount)}` : ''}

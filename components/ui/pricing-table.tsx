@@ -18,8 +18,8 @@ export function PricingTable({ categories, clothingTypes, pricing, onChoose }: P
       <div className="overflow-x-auto px-2 sm:px-5">
         <table className="w-full min-w-[680px]">
           <thead>
-            <tr className="border-b border-soft-line text-sm text-muted">
-              <th className="sticky left-0 bg-soft px-3 py-4 text-left">Clothing</th>
+            <tr className="border-b border-line text-sm text-muted">
+              <th className="sticky left-0 bg-surface px-3 py-4 text-left">Clothing</th>
               {categories.map((category) => (
                 <th key={category.id} className="px-3 py-4 text-right">
                   {category.name}
@@ -30,7 +30,7 @@ export function PricingTable({ categories, clothingTypes, pricing, onChoose }: P
           <tbody className="lines">
             {clothingTypes.map((clothing) => (
               <tr key={clothing.id}>
-                <th className="sticky left-0 bg-soft px-3 py-3 text-left">
+                <th className="sticky left-0 bg-surface px-3 py-3 text-left">
                   <span className="flex items-center gap-3">
                     <ClothIcon name={clothing.name} className="h-5 w-5 flex-none text-ironman-red" />
                     {clothing.name}

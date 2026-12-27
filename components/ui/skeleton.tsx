@@ -1,7 +1,7 @@
 import { cn } from '@/lib/utils'
 
 export function Skeleton({ className }: { className?: string }) {
-  return <div className={cn('animate-pulse rounded-lg bg-soft shadow-in-sm', className)} aria-hidden />
+  return <div className={cn('animate-pulse rounded-lg bg-line', className)} aria-hidden />
 }
 
 function CardSkeleton() {
@@ -52,7 +52,7 @@ export function DetailSkeleton() {
 /** While the page of somebody who is signed in is on its way. The menu stands on the left of a big screen. */
 export function PageSkeleton() {
   return (
-    <main className="lg:pl-72">
+    <main className="min-h-dvh bg-page lg:pl-72">
       <div className="container-page pt-24">
         <DashboardSkeleton />
       </div>

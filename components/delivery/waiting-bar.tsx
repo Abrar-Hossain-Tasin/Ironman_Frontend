@@ -6,6 +6,8 @@ import { useEffect } from 'react'
 import { readTaps, sendWaiting, useTapList, waitingOf } from '@/lib/tap-list'
 
 const HERE = '/delivery/waiting'
+/** Says it in its own note. */
+const DAY = '/delivery/dashboard'
 
 /** Sends what waits on this phone, on every page, and says so as long as something waits. */
 export function WaitingBar({ userId }: { userId: string }) {
@@ -30,7 +32,7 @@ export function WaitingBar({ userId }: { userId: string }) {
   }, [userId])
 
   // In the app every address ends with a slash
-  if (pathname?.startsWith(HERE) || waiting + refused === 0) return null
+  if (pathname?.startsWith(HERE) || waiting + refused === 0 || (!refused && pathname?.startsWith(DAY))) return null
   return (
     <Link href={HERE} className={`mb-5 block text-center font-bold ${refused ? 'note-bad' : 'note-warn'}`}>
       {refused ? `${refused} ${refused === 1 ? 'step' : 'steps'} did not fit. Please look here.` : `${waiting} ${waiting === 1 ? 'step waits' : 'steps wait'} on this phone until the internet is back.`}

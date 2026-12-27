@@ -1,11 +1,11 @@
 'use client'
 
 import { useState, type FormEvent } from 'react'
+import { AmountInput } from '@/components/ui/amount-input'
 import { Dialog, Field, inputStyle, mainButton } from '@/components/ui/form'
 import { apiFetch } from '@/lib/api'
 import { useRight } from '@/lib/auth-store'
 import { momentText } from '@/lib/days'
-import { amountInput } from '@/lib/money'
 import { useAction } from '@/lib/use-action'
 import { formatBdt } from '@/lib/utils'
 import type { PayCut } from '@/types/claims'
@@ -64,7 +64,7 @@ function DecideDialog({ cut, onDone, onClose }: { cut: PayCut; onDone: () => voi
     <Dialog title={`Decide about ${cut.worker}`} save={busy ? 'Saving…' : Number(amount) > 0 ? `Cut ${formatBdt(Number(amount))}` : 'Cut nothing'} busy={busy || !text.trim()} onSubmit={save} onClose={onClose}>
       <p className="note-warn text-sm">The labour law limits what may be cut from a pay. Please ask a lawyer before the first cut.</p>
       <Field label={`How much, in taka? 0 is nothing, at most ${formatBdt(cut.loss)}`}>
-        <input {...amountInput} min={0} max={cut.loss} className={inputStyle} value={amount} onChange={(event) => setAmount(event.target.value)} />
+        <AmountInput min={0} max={cut.loss} className={inputStyle} value={amount} onChange={(event) => setAmount(event.target.value)} />
       </Field>
       <Field label={`Why? ${cut.worker} reads it`}>
         <textarea className={inputStyle} rows={3} required maxLength={1000} value={text} onChange={(event) => setText(event.target.value)} />

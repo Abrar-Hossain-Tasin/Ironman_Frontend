@@ -3,12 +3,14 @@
 import { useCallback, useEffect, useState, type FormEvent } from 'react'
 import { GiveBack } from '@/components/money/give-back'
 import { StrikeOut } from '@/components/money/strike-out'
+import { AmountInput } from '@/components/ui/amount-input'
 import { Dialog, Field, inputStyle, plainButton, ReasonField } from '@/components/ui/form'
 import { Badge } from '@/components/ui/status-badge'
+import { Sure } from '@/components/ui/sure'
 import { apiFetch } from '@/lib/api'
 import { useRight } from '@/lib/auth-store'
 import { dayText, momentText } from '@/lib/days'
-import { amountInput, creditStates } from '@/lib/money'
+import { creditStates } from '@/lib/money'
 import { useAction } from '@/lib/use-action'
 import { cn, formatBdt } from '@/lib/utils'
 import type { OrderResponse } from '@/types'
@@ -39,7 +41,7 @@ export function MoneyBack({ order, onChanged }: { order: OrderResponse; onChange
   if (!back.refunds.length && !back.credits.length && !refundButton && !givesCredit) return null
 
   return (
-    <div className="mt-4 border-t border-soft-line pt-3" role="group" aria-label="Refunds and credits">
+    <div className="mt-4 border-t border-line pt-3" role="group" aria-label="Refunds and credits">
       {back.refunds.length || back.credits.length ? (
         <ul className="lines text-sm text-muted">
           {back.refunds.map((one) => (
@@ -133,8 +135,13 @@ function GiveCredit({ order, onDone, onClose }: { order: OrderResponse; onDone: 
         It is taken off the next order by itself. No money goes out. {hasLimit ? 'You have a limit for each order. For more, ask the accounts admin.' : ''}
       </p>
       <Field label="Amount in taka">
-        <input {...amountInput} min={1} className={inputStyle} value={amount} onChange={(event) => setAmount(event.target.value)} />
+        <AmountInput min={1} whole className={inputStyle} value={amount} onChange={(event) => setAmount(event.target.value)} />
       </Field>
+      {Number(amount) > order.totalAmount ? (
+        <Sure key={amount}>
+          Yes, {formatBdt(Number(amount))} is right. The whole order costs {formatBdt(order.totalAmount)}.
+        </Sure>
+      ) : null}
       <ReasonField label="Reason (visible to the customer)" value={reason} onChange={setReason} often={['Sorry that we were late', 'Sorry for the mistake']} />
     </Dialog>
   )

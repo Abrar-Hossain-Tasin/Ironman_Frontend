@@ -1,6 +1,6 @@
 'use client'
 
-import { useState, type FormEvent } from 'react'
+import { useState, type FormEvent, type ReactNode } from 'react'
 import { FinishPicture } from '@/components/orders/finish-picture'
 import { PhotoRow } from '@/components/photos/photo-row'
 import { TakePhoto } from '@/components/shop/take-photo'
@@ -40,6 +40,8 @@ export function PieceDialog({ order, pieceId, place, onChanged, onClose }: Piece
   const piece = line.pieces[index]
   const before = isBeforeWork(piece, part.step)
   const name = `${pieceName(piece, index)}: ${line.clothing}`
+  // The customer reads the words and wants to see what is meant
+  const hasPhoto = piece.photos.length > 0
   const canChange = part.step !== 'waiting' && !piece.packed && piece.mark !== 'missing' && piece.mark !== 'lost'
 
   function changed(next: ShopOrder) {
@@ -65,7 +67,7 @@ export function PieceDialog({ order, pieceId, place, onChanged, onClose }: Piece
 
         {canChange && (looksAtStains || !before) ? (
           <div className="flex flex-wrap gap-3">
-            <TakePhoto pieceId={pieceId} name={name} isNeeded={piece.needsPhoto} onTaken={changed} />
+            <TakePhoto pieceId={pieceId} name={name} isNeeded={piece.needsPhoto || (!hasPhoto && (form === 'ask' || form === 'refuse'))} onTaken={(next) => (setNow(next), onChanged())} />
             <FormButton name="see" form={form} onOpen={setForm}>
               What do you see?
             </FormButton>
@@ -89,8 +91,9 @@ export function PieceDialog({ order, pieceId, place, onChanged, onClose }: Piece
         {piece.needsPhoto && canChange && looksAtStains ? <p className="text-sm font-bold text-warn">This piece needs a photo before the work. It proves how it came to us.</p> : null}
 
         {form === 'see' ? <SeeForm piece={piece} before={before} onSaved={changed} /> : null}
-        {form === 'ask' ? <TextForm key="ask" path={`/shop/pieces/${pieceId}/question`} label="Your question. The customer answers yes or no" often={QUESTIONS} save="Send the question" done="The customer has the question now" hint="It goes out as an SMS too. The piece waits, the others go on. Without an answer until tomorrow night it is cleaned gently, and the stain can stay." onSaved={changed} /> : null}
-        {form === 'refuse' ? <TextForm key="refuse" path={`/shop/pieces/${pieceId}/refuse`} label="Why? The customer reads it" often={REASONS} save="Send it back without work" done="The customer knows it, and does not pay for it" hint="The piece goes back untouched and costs nothing. This cannot be undone." onSaved={changed} /> : null}
+        {!hasPhoto && (form === 'ask' || form === 'refuse') ? <p role="status" className="note-warn font-bold">Please take a photo of this piece first. The customer sees it together with your words.</p> : null}
+        {hasPhoto && form === 'ask' ? <TextForm key="ask" path={`/shop/pieces/${pieceId}/question`} label="Your question. The customer answers yes or no" often={QUESTIONS} save="Send the question" done="The customer has the question now" hint="It goes out as an SMS too. The piece waits, the others go on. Without an answer until tomorrow night it is cleaned gently, and the stain can stay." onSaved={changed} /> : null}
+        {hasPhoto && form === 'refuse' ? <TextForm key="refuse" ask={(reason) => <RefuseQuestion clothing={line.clothing} reason={reason} />} path={`/shop/pieces/${pieceId}/refuse`} label="Why? The customer reads it" often={REASONS} save="Send it back without work" done="The customer knows it, and does not pay for it" hint="The piece goes back untouched and costs nothing. This cannot be undone." onSaved={changed} /> : null}
         {form === 'tag' ? <TagForm pieceId={pieceId} onSaved={changed} /> : null}
       </div>
     </Modal>
@@ -145,7 +148,7 @@ function SeeForm({ piece, before, onSaved }: { piece: ShopPiece; before: boolean
   }
 
   return (
-    <form onSubmit={save} className="space-y-4 border-t border-soft-line pt-4">
+    <form onSubmit={save} className="space-y-4 border-t border-line pt-4">
       <Choice label={before ? 'What was there before the work?' : 'What have you found?'} options={Object.entries(markNames) as [ConditionMark, string][]} chosen={marks} onChoose={(mark) => setMarks(marks.includes(mark) ? marks.filter((one) => one !== mark) : [...marks, mark])} />
       <Choice label="For the ironer" options={(Object.entries(careNames) as [Care, string][]).filter(([one]) => one !== 'normal' || piece.care)} chosen={care ? [care] : []} onChoose={(one) => setCare(care === one ? null : one)} />
       <Field label="In words, if you want">
@@ -158,24 +161,63 @@ function SeeForm({ piece, before, onSaved }: { piece: ShopPiece; before: boolean
   )
 }
 
-type TextFormProps = { path: string; label: string; often: string[]; save: string; done: string; hint: string; onSaved: (order: ShopOrder) => void }
+/** What the customer is going to read, before it goes out. */
+function RefuseQuestion({ clothing, reason }: { clothing: string; reason: string }) {
+  return (
+    <div role="alert" className="note-warn space-y-2">
+      <p>
+        The customer reads now: <strong>“{clothing}: {reason}”</strong>
+      </p>
+      <p>The piece goes back without work, and the total gets smaller. This cannot be undone.</p>
+    </div>
+  )
+}
 
-function TextForm({ path, label, often, save, done, hint, onSaved }: TextFormProps) {
+type TextFormProps = {
+  path: string
+  label: string
+  often: string[]
+  save: string
+  done: string
+  hint: string
+  /** What stands there before the second tap, for something that cannot be undone. */
+  ask?: (text: string) => ReactNode
+  onSaved: (order: ShopOrder) => void
+}
+
+function TextForm({ path, label, often, save, done, hint, ask, onSaved }: TextFormProps) {
   const [text, setText] = useState('')
+  const [isAsked, setIsAsked] = useState(false)
   const { busy, run } = useAction()
   return (
     <form
-      className="space-y-4 border-t border-soft-line pt-4"
+      className="space-y-4 border-t border-line pt-4"
       onSubmit={(event) => {
         event.preventDefault()
-        void run(async () => onSaved(await apiFetch<ShopOrder>(path, { method: 'POST', body: { text: text.trim() } })), done)
+        if (ask && !isAsked) setIsAsked(true)
+        else void run(async () => onSaved(await apiFetch<ShopOrder>(path, { method: 'POST', body: { text: text.trim() } })), done)
       }}
     >
-      <ReasonField label={label} value={text} onChange={setText} often={often} />
-      <p className="text-sm text-muted">{hint}</p>
-      <button type="submit" className={mainButton} disabled={busy || !text.trim()}>
-        {save}
-      </button>
+      <ReasonField
+        label={label}
+        value={text}
+        onChange={(next) => {
+          setText(next)
+          setIsAsked(false)
+        }}
+        often={often}
+      />
+      {ask && isAsked ? ask(text.trim()) : <p className="text-sm text-muted">{hint}</p>}
+      <div className="flex flex-wrap gap-3">
+        {ask && isAsked ? (
+          <button type="button" className={plainButton} onClick={() => setIsAsked(false)}>
+            Not yet
+          </button>
+        ) : null}
+        <button type="submit" className={mainButton} disabled={busy || !text.trim()}>
+          {ask && !isAsked ? 'Next' : save}
+        </button>
+      </div>
     </form>
   )
 }
@@ -185,7 +227,7 @@ function TagForm({ pieceId, onSaved }: { pieceId: string; onSaved: (order: ShopO
   const { busy, run } = useAction()
   return (
     <form
-      className="space-y-4 border-t border-soft-line pt-4"
+      className="space-y-4 border-t border-line pt-4"
       onSubmit={(event) => {
         event.preventDefault()
         void run(async () => onSaved(await apiFetch<ShopOrder>(`/shop/pieces/${pieceId}/tag`, { method: 'PUT', body: { number: Number(number) } })), 'Saved')

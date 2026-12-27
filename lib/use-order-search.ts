@@ -4,6 +4,7 @@ import { useEffect, useState } from 'react'
 import { apiFetch } from '@/lib/api'
 import { useAuthStore } from '@/lib/auth-store'
 import { keepOrders, keptOrders } from '@/lib/my-orders'
+import { useRefresh } from '@/lib/use-refresh'
 import type { OrderSearchResponse, OrderStatus } from '@/types'
 
 export type OrderFilter = { words?: string; status?: OrderStatus[]; from?: string; to?: string }
@@ -21,16 +22,21 @@ export function orderSearch(filter: OrderFilter, page: number, size: number) {
  * One page of orders, the newest first. Another filter begins at the first page again.
  *
  * @param stays this list also stays on the phone, for the time without internet
+ * @param first the page to begin with
  */
-export function useOrderSearch(filter: OrderFilter, size: number, stays = false) {
+export function useOrderSearch(filter: OrderFilter, size: number, stays = false, first = 0) {
   const userId = useAuthStore((state) => state.user?.id)
   const key = JSON.stringify(filter)
-  const [place, setPlace] = useState({ key, page: 0 })
+  const [place, setPlace] = useState({ key, page: first })
   const page = place.key === key ? place.page : 0
   const [found, setFound] = useState<OrderSearchResponse | null>(null)
   const [savedAt, setSavedAt] = useState<string | null>(null)
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<string | null>(null)
+  const [asked, setAsked] = useState(0)
+  const reload = () => setAsked((times) => times + 1)
+  // The copy on the phone goes as soon as there is internet
+  useRefresh(reload, 60, Boolean(savedAt))
 
   useEffect(() => {
     let old = false
@@ -59,7 +65,7 @@ export function useOrderSearch(filter: OrderFilter, size: number, stays = false)
       old = true
       window.clearTimeout(timer)
     }
-  }, [key, page, size, stays, userId])
+  }, [key, page, size, stays, userId, asked])
 
-  return { found, savedAt, busy, error, page, setPage: (next: number) => setPlace({ key, page: next }) }
+  return { found, savedAt, busy, error, reload, page, setPage: (next: number) => setPlace({ key, page: next }) }
 }

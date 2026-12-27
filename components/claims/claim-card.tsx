@@ -5,13 +5,13 @@ import { useState, type FormEvent } from 'react'
 import { AskWorker } from '@/components/claims/ask-worker'
 import { PhotoRow } from '@/components/photos/photo-row'
 import { Choice } from '@/components/ui/choice'
+import { AmountInput } from '@/components/ui/amount-input'
 import { Dialog, Field, inputStyle, mainButton, plainButton, ReasonField } from '@/components/ui/form'
 import { Badge } from '@/components/ui/status-badge'
 import { apiFetch } from '@/lib/api'
 import { useRight } from '@/lib/auth-store'
 import { ageText, issueNames, solutionNames } from '@/lib/claims'
 import { momentText } from '@/lib/days'
-import { amountInput } from '@/lib/money'
 import { markNames } from '@/lib/pieces'
 import { isApp } from '@/lib/phone'
 import { useAction } from '@/lib/use-action'
@@ -31,7 +31,7 @@ export function ClaimCard({ issue, onChanged }: { issue: IssueResponse; onChange
   const done = () => (setOpen(null), setIsLate(false), onChanged())
 
   return (
-    <article className={cn(card, isOpen && isLate && 'border-2 border-ironman-red')} aria-label={`${issueNames[issue.type]}, ${issue.orderNumber}`}>
+    <article data-order={issue.orderId} className={cn(card, isOpen && isLate && 'border-2 border-ironman-red')} aria-label={`${issueNames[issue.type]}, ${issue.orderNumber}`}>
       <div className="flex flex-wrap items-start justify-between gap-2">
         <h2 className="heading">
           {issue.reportedBy ? issueNames[issue.type] : 'Lost, nobody found it for 48 hours'}
@@ -67,7 +67,7 @@ export function ClaimCard({ issue, onChanged }: { issue: IssueResponse; onChange
         <div className="well mt-4 space-y-2 p-4 text-sm text-muted">
           <p className="font-bold">{office.pieces.length > 1 ? `What we know about the ${office.pieces.length} pieces of this line` : 'What we know about it'}</p>
           {office.pieces.map(({ note, lost, people: hands }, index) => (
-            <div key={note.id} className={index ? 'border-t border-soft-line pt-2' : undefined}>
+            <div key={note.id} className={index ? 'border-t border-line pt-2' : undefined}>
               <p>
                 {note.marks.length || note.notes.length ? `Recorded before the work: ${[...note.marks.map((mark) => markNames[mark].toLowerCase()), ...note.notes.map((text) => `“${text}”`)].join(', ')}.` : 'Nothing was written down before the work.'}
                 {note.photos.length ? '' : ' No photo from before.'}
@@ -171,7 +171,7 @@ function AnswerDialog({ issue, decides, onDone, onClose }: { issue: IssueRespons
       <Choice label="What do we do?" options={possible.map(([one, name]) => [one, !issue.piece && one === 'nothing' ? 'Only an answer' : name])} chosen={solution ? [solution] : []} onChoose={choose} />
       {solution === 'money' ? (
         <Field label={`Amount in taka, at most ${formatBdt(issue.limit ?? 0)}`}>
-          <input {...amountInput} min={1} max={issue.limit ?? undefined} className={`${inputStyle} text-2xl font-bold`} value={amount} onChange={(event) => setAmount(event.target.value)} />
+          <AmountInput min={1} max={issue.limit ?? undefined} className={`${inputStyle} text-2xl font-bold`} value={amount} onChange={(event) => setAmount(event.target.value)} />
         </Field>
       ) : null}
       {solution === 'money' && issue.work ? <p className="text-sm text-muted">The {formatBdt(issue.work)} for the work go back on top.</p> : null}

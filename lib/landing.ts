@@ -3,7 +3,7 @@ import { endpoints } from '@/lib/api'
 import { today } from '@/lib/days'
 import { recall, remember } from '@/lib/memory'
 import { isApp } from '@/lib/phone'
-import type { Announcement, AreaResponse, ClothingType, DayResponse, HeroSlide, LandingResponse, PricingCell, ServiceCategory } from '@/types'
+import type { Announcement, AreaResponse, ClothingType, DayResponse, HeroSlide, LandingResponse, PricingCell, ServiceCategory, ShopNumbersResponse } from '@/types'
 
 export type LandingData = LandingResponse & {
   categories: ServiceCategory[]
@@ -11,41 +11,54 @@ export type LandingData = LandingResponse & {
   pricing: PricingCell[]
   areas: AreaResponse[]
   days: DayResponse[]
+  numbers: ShopNumbersResponse
 }
 
 /** Everything that the landing page shows. The server of the website asks for it, and the browser if that did not work. */
 export async function loadLanding(ask: <T>(path: string) => Promise<T>): Promise<LandingData> {
-  const [landing, categories, clothingTypes, pricing, areas, days] = await Promise.all([
+  const [landing, categories, clothingTypes, pricing, areas, days, numbers] = await Promise.all([
     ask<LandingResponse>(endpoints.landing),
     ask<ServiceCategory[]>(endpoints.categories),
     ask<ClothingType[]>(endpoints.clothingTypes),
     ask<PricingCell[]>(endpoints.pricing),
     ask<AreaResponse[]>(endpoints.areas),
-    ask<DayResponse[]>(endpoints.days(undefined, 7))
+    ask<DayResponse[]>(endpoints.days(undefined, 7)),
+    ask<ShopNumbersResponse>(endpoints.shopNumbers)
   ])
-  return { ...landing, categories, clothingTypes, pricing, areas, days }
+  return { ...landing, categories, clothingTypes, pricing, areas, days, numbers }
 }
 
-/** The top of the page while the backend is away, or if the office has switched every slide off. */
+/** The top of the page while the backend is away, or if the office has switched every slide or the whole hero off. */
 export const firstSlide: HeroSlide = {
   id: 'first',
   title: 'Professional laundry care,',
-  titleBn: 'আপনার কাপড় ধুয়ে, ইস্ত্রি করে',
+  titleBn: 'পেশাদার লন্ড্রি সেবা,',
   titleEnd: 'delivered to your door',
-  titleEndBn: 'আবার আপনার দরজায়',
+  titleEndBn: 'আপনার দোরগোড়ায়',
   text: 'Book a pickup online. We collect, clean, press and return your clothes, and you can follow your order at every step.',
-  textBn: 'আপনি শুধু বুক করুন, বাকি কাজ আমাদের। কাপড় কোথায় আছে, সব সময় দেখতে পাবেন।',
+  textBn: 'অনলাইনে পিকআপ বুক করুন। আমরা কাপড় সংগ্রহ করে যত্নের সঙ্গে ধুয়ে, ইস্ত্রি করে পৌঁছে দিই। প্রতিটি ধাপে অর্ডারের অবস্থা দেখতে পারবেন।',
   drawing: 'iron',
-  pictureId: null
+  pictureId: null,
+  wholePicture: false
 }
 
 export const pictureUrl = (id: string) => `${API_URL}/services/landing/pictures/${id}`
 
 type Written = Pick<Announcement, 'title' | 'titleBn' | 'text' | 'textBn'>
 
-/** What the office has written, in the language of the reader. Where the English is missing, the Bangla is shown. */
+/** What the office has written, in the language of the reader. What is missing in it is shown in the other one. A design of the shop may have no words at all. */
 export function written({ title, titleBn, text, textBn }: Written, language: string) {
-  return language === 'bn' ? { title: titleBn, text: textBn } : { title: title ?? titleBn, text: text ?? textBn }
+  return language === 'bn' ? { title: titleBn ?? title, text: textBn ?? text } : { title: title ?? titleBn, text: text ?? textBn }
+}
+
+/** Every price with its cloth and its kind of work, in the order of the office. */
+export function pricesOf({ categories, clothingTypes, pricing }: Pick<LandingData, 'categories' | 'clothingTypes' | 'pricing'>) {
+  return categories.flatMap((work) =>
+    clothingTypes.flatMap((cloth) => {
+      const cell = pricing.find((one) => one.serviceCategoryId === work.id && one.clothingTypeId === cloth.id)
+      return cell ? [{ work, cloth, price: cell.price }] : []
+    })
+  )
 }
 
 export const nameIn = (one: { name: string; nameBn: string }, language: string) => (language === 'bn' ? one.nameBn : one.name)

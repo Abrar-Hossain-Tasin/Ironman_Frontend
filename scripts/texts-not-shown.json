@@ -49,13 +49,15 @@
   "Nobody decided who may use {0}",
   "Online laundry, dry cleaning, ironing, delivery tracking, and fully logged COD payments for Dhaka customers.",
   "Only the app gets messages.",
-  "order,customer,phone,status,pickup day,return day,pays with,work,delivery charge,discount,total,booked at",
+  "order,customer,phone,status,pickup day,return day,pays with,work,delivery charge,extra for the same day,discount,total,booked at",
   "Outside the folder of the photos",
   "PackageCheck",
   "PanelTop",
   "payment checked",
   "Payment provider is required",
   "payment struck out",
+  "refund struck out",
+  "credit struck out",
   "People make the calls",
   "perspective(800px) rotateX({0}deg) rotateY({1}deg) translateZ(8px)",
   "perspective(800px) rotateX(0) rotateY(0) translateZ(0)",
@@ -81,5 +83,6 @@
   "Waves",
   "Webhook signing secret is not configured for provider {0}",
   "Webhook timestamp is outside the replay window",
-  "X-CSRF-Token"
+  "X-CSRF-Token",
+  "xMidYMid slice"
 ]

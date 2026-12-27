@@ -22,16 +22,19 @@ export function CookieConsentBanner() {
 
   return (
     // At the end of the page and sticky, so it has room of its own and never hides the last button. Not beside the work of
-    // somebody who is signed in: the big buttons at the bottom would lie below it, and on the way in it was there already
-    <section className="sticky bottom-0 z-30 px-3 pb-3 [body:has([data-portal])_&]:hidden" aria-label="Cookies">
-      <div className="mx-auto flex max-w-3xl items-center justify-between gap-4 rounded-3xl bg-soft py-3 pl-5 pr-3 shadow-dock">
-        <p className="text-sm">
-          This website uses essential cookies only.{' '}
+    // somebody who is signed in: the big buttons at the bottom would lie below it, and on the way in it was there already.
+    // And not together with a box above the page: one thing after the other. On the smallest phones it only stands at the end
+    // of the page, because there it would lie on the big buttons of the first screen
+    <section className="sticky bottom-0 z-30 border-t border-line bg-surface shadow-dock max-[359px]:static [body:has([data-portal])_&]:hidden [body:has([aria-modal=true])_&]:hidden" aria-label="Cookies">
+      {/* One low line also on a small phone, or it lies on the buttons above it */}
+      <div className="container-page flex items-center justify-between gap-x-3 py-1.5 sm:py-2.5">
+        <p className="min-w-0 flex-1 text-xs sm:text-sm">
+          Essential cookies only.{' '}
           <Link href="/legal/privacy" className="font-bold text-ironman-red-dark underline underline-offset-4">
             Learn more
           </Link>
         </p>
-        <button type="button" onClick={accept} className="btn-plain flex-none whitespace-nowrap">
+        <button type="button" onClick={accept} className="btn-plain flex-none whitespace-nowrap px-4 sm:px-5">
           OK
         </button>
       </div>

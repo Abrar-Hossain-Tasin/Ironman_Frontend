@@ -14,11 +14,13 @@ export const metadata: Metadata = {
   title: 'IRONMAN Laundry',
   description,
   manifest: '/manifest.webmanifest',
+  // The name under the icon on the Home Screen of an iPhone. The icon is app/apple-icon.png
+  appleWebApp: { title: 'IRONMAN' },
   openGraph: { title: 'IRONMAN Laundry', description, type: 'website' }
 }
 
 /** The colour of the page, so that the bar of the phone does not stand out. */
-export const viewport: Viewport = { themeColor: '#e6eaf5' }
+export const viewport: Viewport = { themeColor: '#ffffff' }
 
 const supportedLocales = ['en', 'bn'] as const
 type SupportedLocale = (typeof supportedLocales)[number]

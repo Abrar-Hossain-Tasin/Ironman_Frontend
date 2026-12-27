@@ -3,18 +3,21 @@
 import { useCallback, useEffect, useState } from 'react'
 import { ChooseIroner } from '@/components/shop/choose-ironer'
 import { CountFinished } from '@/components/shop/count-finished'
+import { NoPhoto } from '@/components/shop/no-photo'
 import { StopNote } from '@/components/shop/stop-note'
 import { OpenBag } from '@/components/shop/open-bag'
 import { PieceButtons } from '@/components/shop/piece-buttons'
 import { OrderHeading, ShopLines } from '@/components/shop/shop-order'
 import { mainButton, plainButton } from '@/components/ui/form'
+import { LoadError } from '@/components/ui/load-error'
 import { Modal } from '@/components/ui/modal'
+import { ShownOrder } from '@/components/ui/shown-order'
 import { TableSkeleton } from '@/components/ui/skeleton'
 import { PartBadge } from '@/components/ui/status-badge'
 import { apiFetch } from '@/lib/api'
 import { momentText } from '@/lib/days'
 import { partNames, partSteps, pieces } from '@/lib/orders'
-import { here, together } from '@/lib/pieces'
+import { together, withoutPhoto } from '@/lib/pieces'
 import { useAction } from '@/lib/use-action'
 import { useRefresh } from '@/lib/use-refresh'
 import { cn } from '@/lib/utils'
@@ -34,6 +37,7 @@ export function Board() {
   const [counting, setCounting] = useState<ShopOrder | null>(null)
   const [choosing, setChoosing] = useState<Row | null>(null)
   const [looking, setLooking] = useState<string | null>(null)
+  const [asking, setAsking] = useState<Row | null>(null)
   const { busy, run } = useAction()
 
   const load = useCallback(async () => {
@@ -48,9 +52,9 @@ export function Board() {
   useEffect(() => {
     void load()
   }, [load])
-  useRefresh(load, 20, !opening && !counting && !choosing && !looking)
+  useRefresh(load, 20, !opening && !counting && !choosing && !looking && !asking)
 
-  if (!board) return error ? <p className="note-bad font-bold">{error}</p> : <TableSkeleton rows={5} />
+  if (!board) return error ? <LoadError text={error} onRetry={load} /> : <TableSkeleton rows={5} />
 
   // A bag is one thing until it is opened. A part that is ready waits at the packer's
   const rows: Row[] = board.orders.flatMap((order) =>
@@ -66,9 +70,17 @@ export function Board() {
         await apiFetch(`/shop/parts/${row.part.id}/${way}`, { method: 'POST', body: { from: row.part.step, ironerId } })
       } finally {
         setChoosing(null)
+        setAsking(null)
         await load()
       }
     })
+  }
+
+  function goOn(row: Row) {
+    if (row.part.step === 'sorted' && withoutPhoto(row.part).length && !asking) return setAsking(row)
+    setAsking(null)
+    if (row.part.next === 'ironing') setChoosing(row)
+    else move(row, 'next')
   }
 
   function changeIroner(row: Row, ironerId: string) {
@@ -89,11 +101,12 @@ export function Board() {
           return <Chip key={step} label={`${step === 'waiting' ? 'Open the bag' : partSteps[step].label} ${count}`} active={only === step} onClick={() => setOnly(only === step ? null : step)} />
         })}
       </div>
+      <ShownOrder list={board} />
       {shown.length === 0 ? <p className="card p-5 font-bold">Nothing here.</p> : null}
       <ul className="space-y-5">
         {shown.map((row) => (
           <li key={row.part.id}>
-            <PartCard row={row} busy={busy} onOpen={() => setOpening(row.order)} onCount={() => setCounting(row.order)} onNext={() => (row.part.next === 'ironing' ? setChoosing(row) : move(row, 'next'))} onBack={() => move(row, 'back')} onIroner={() => setChoosing(row)} onPieces={() => setLooking(row.part.id)} />
+            <PartCard row={row} busy={busy} onOpen={() => setOpening(row.order)} onCount={() => setCounting(row.order)} onNext={() => goOn(row)} onBack={() => move(row, 'back')} onIroner={() => setChoosing(row)} onPieces={() => setLooking(row.part.id)} />
           </li>
         ))}
       </ul>
@@ -103,6 +116,7 @@ export function Board() {
       {choosing ? (
         <ChooseIroner now={choosing.part.step === 'ironing' ? choosing.part.ironerId : null} busy={busy} onClose={() => setChoosing(null)} onChoose={(id) => (choosing.part.step === 'ironing' ? changeIroner(choosing, id) : move(choosing, 'next', id))} />
       ) : null}
+      {asking ? <NoPhoto part={asking.part} busy={busy} go="Go on without photos" onGo={() => goOn(asking)} onClose={() => setAsking(null)} /> : null}
       {looked ? (
         <Modal title={`Pieces of ${looked.order.orderNumber.slice(-4)}`} onClose={() => setLooking(null)}>
           <PieceButtons order={looked.order} part={looked.part} onChanged={() => void load()} />
@@ -126,10 +140,10 @@ function PartCard({ row: { order, part }, busy, onOpen, onCount, onNext, onBack,
   const isClosed = part.step === 'waiting'
   const isHeld = order.stopped === 'count' || order.stopped === 'wait'
   const all = part.lines.flatMap(together)
-  const withoutPhoto = part.step === 'sorted' ? part.lines.flatMap(here).filter((piece) => piece.needsPhoto).length : 0
+  const noPhoto = part.step === 'sorted' ? withoutPhoto(part).length : 0
   const name = `${order.orderNumber}${order.parts.length > 1 && !isClosed ? `, ${partNames[part.kind]}` : ''}`
   return (
-    <article className={cn('card p-5', order.late && 'border-2 border-ironman-red')} aria-label={name}>
+    <article data-order={order.orderId} className={cn('card p-5', order.late && 'border-2 border-ironman-red')} aria-label={name}>
       <OrderHeading order={order}>
         <PartBadge step={part.step} />
       </OrderHeading>
@@ -146,7 +160,7 @@ function PartCard({ row: { order, part }, busy, onOpen, onCount, onNext, onBack,
       </p>
       {part.washedAt ? <p className="mt-2 font-bold text-good">Washed {momentText(part.washedAt)}. Now choose who irons it.</p> : null}
       {part.waiting && !part.next && part.step !== 'final_check' ? <p className="mt-2 font-bold text-warn">Nothing to do until the customer has answered.</p> : null}
-      {withoutPhoto ? <p className="mt-2 font-bold text-warn">{pieces(withoutPhoto)} without a photo. After the work begins it is too late for one.</p> : null}
+      {noPhoto ? <p className="mt-2 font-bold text-warn">{pieces(noPhoto)} without a photo. After the work begins it is too late for one.</p> : null}
       <div className="mt-4 flex flex-wrap items-center gap-3">
         {isHeld && !isClosed ? (
           <button type="button" className={order.stopped === 'count' ? mainButton : plainButton} aria-label={`Count what is finished: ${order.orderNumber}`} onClick={onCount}>

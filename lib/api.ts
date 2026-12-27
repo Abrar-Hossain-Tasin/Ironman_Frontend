@@ -1,8 +1,8 @@
-import { API_URL, ApiError } from '@/lib/api-base'
+import { API_URL, ApiError, ask, hadNoAnswer } from '@/lib/api-base'
 import { addSignIn, credentials, isRunningOut, mayTryAgain, readAnswer, renewal, signInAddress } from '@/lib/session'
 import type { AuthResponse } from '@/types'
 
-export { ApiError }
+export { ApiError, hadNoAnswer }
 
 type ApiOptions = Omit<RequestInit, 'body'> & {
   /**
@@ -84,7 +84,7 @@ async function apiRequest(path: string, init?: ApiOptions): Promise<Response> {
 
   const body = normalizeBody(init?.body, headers)
 
-  const response = await fetch(`${API_URL}${signInAddress(path)}`, {
+  const response = await ask(`${API_URL}${signInAddress(path)}`, {
     ...init,
     headers,
     body,
@@ -107,15 +107,17 @@ async function apiRequest(path: string, init?: ApiOptions): Promise<Response> {
   if (!response.ok) {
     let detail = `The request failed: ${response.status}`
     let isKept = false
+    let rule: string | null = null
     const resClone = response.clone()
     try {
       const problem = await response.json()
       detail = problem.detail ?? problem.title ?? problem.message ?? detail
       isKept = problem.kept === true
+      rule = problem.rule ?? null
     } catch {
       detail = await resClone.text()
     }
-    throw new ApiError(detail, response.status, detail, isKept)
+    throw new ApiError(detail, response.status, detail, isKept, rule)
   }
 
   return response

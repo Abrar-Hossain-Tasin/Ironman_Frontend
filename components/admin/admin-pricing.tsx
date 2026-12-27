@@ -1,9 +1,11 @@
 'use client'
 
 import { FormEvent, useEffect, useState } from 'react'
-import { toast } from '@/lib/toast'
 import { Dialog, Field, inputStyle, ReasonField } from '@/components/ui/form'
+import { AmountInput, amountProblem } from '@/components/ui/amount-input'
+import { LoadError } from '@/components/ui/load-error'
 import { PricingTable } from '@/components/ui/pricing-table'
+import { Sure } from '@/components/ui/sure'
 import { apiFetch, endpoints } from '@/lib/api'
 import { useAction } from '@/lib/use-action'
 import { dateAndTime, formatBdt } from '@/lib/utils'
@@ -22,6 +24,7 @@ export function AdminPricing() {
   const [clothingTypes, setClothingTypes] = useState<ClothingType[]>([])
   const [pricing, setPricing] = useState<PricingCell[]>([])
   const [history, setHistory] = useState<PriceHistoryResponse[] | null>(null)
+  const [error, setError] = useState<string | null>(null)
   const [showsAll, setShowsAll] = useState(false)
   const [choice, setChoice] = useState<Choice | null>(null)
   const [price, setPrice] = useState('')
@@ -42,13 +45,25 @@ export function AdminPricing() {
     setHistory(nextHistory)
   }
 
+  const show = () =>
+    load().then(
+      () => setError(null),
+      (err) => setError(err instanceof Error ? err.message : 'The prices could not be loaded.')
+    )
   useEffect(() => {
-    load().catch((err) => toast.error(err instanceof Error ? err.message : 'The prices could not be loaded.'))
+    void show()
+    // Only once, when the page opens
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [])
 
   const today = choice
     ? pricing.find((cell) => cell.clothingTypeId === choice.clothingTypeId && cell.serviceCategoryId === choice.serviceCategoryId)
     : undefined
+
+  // A digit too much would be the price of every order from this moment on
+  const typed = amountProblem(price, { min: 1, whole: true }) ? 0 : Number(price)
+  const highest = Math.max(0, ...pricing.map((cell) => cell.price))
+  const isOdd = typed > 0 && (today ? typed >= today.price * 2 || typed <= today.price / 2 : highest > 0 && typed >= highest * 2)
 
   function open(next: Choice) {
     setChoice(next)
@@ -75,6 +90,7 @@ export function AdminPricing() {
     ? [clothingTypes.find((row) => row.id === choice.clothingTypeId)?.name, categories.find((row) => row.id === choice.serviceCategoryId)?.name].join(', ')
     : ''
 
+  if (error) return <LoadError text={error} onRetry={show} />
   return (
     <div className="space-y-6">
       <section>
@@ -119,18 +135,13 @@ export function AdminPricing() {
           <p className="text-sm text-muted">{today ? `Today: ${formatBdt(today.price)}` : 'Not offered today.'}</p>
           {offered ? (
             <Field label="New price in taka">
-              <input
-                className={inputStyle}
-                type="number"
-                inputMode="decimal"
-                min="1"
-                step="any"
-                value={price}
-                onChange={(e) => setPrice(e.target.value)}
-                autoFocus
-                required
-              />
+              <AmountInput className={inputStyle} min={1} whole value={price} onChange={(event) => setPrice(event.target.value)} autoFocus />
             </Field>
+          ) : null}
+          {offered && isOdd ? (
+            <Sure key={price}>
+              Yes, {formatBdt(typed)} is right. {today ? `Today it costs ${formatBdt(today.price)}.` : `The highest price today is ${formatBdt(highest)}.`}
+            </Sure>
           ) : null}
           {today ? (
             <label className="tap-target flex items-center gap-2 text-sm">

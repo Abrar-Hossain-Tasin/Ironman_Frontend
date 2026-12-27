@@ -2,25 +2,20 @@
 
 import Link from 'next/link'
 import { useEffect, useState } from 'react'
-import { ArrowRight, ListChecks, MapPin, ShieldCheck, Tag, Truck } from 'lucide-react'
+import { MapPin } from 'lucide-react'
 import { useLocale } from 'next-intl'
+import { HomeScreenHint } from '@/components/home-screen-hint'
 import { SiteFooter } from '@/components/layout/site-footer'
 import { SiteHeader } from '@/components/layout/site-header'
-import { Hero } from '@/components/public/hero'
-import { News } from '@/components/public/news'
-import { WorkIcon } from '@/components/ui/cloth-icon'
-import { mainButton } from '@/components/ui/form'
+import { HeroDrawing, Steam } from '@/components/public/drawings'
+import { BookOrTrack, Hero, HeroWords, NextPickup, RedField } from '@/components/public/hero'
+import { Banners, News } from '@/components/public/news'
+import { promises } from '@/components/public/promises'
+import { ServiceTabs } from '@/components/public/service-tabs'
+import { plainButton } from '@/components/ui/form'
 import { apiFetch } from '@/lib/api'
 import { firstSlide, loadLanding, nameIn, townsOf, type LandingData } from '@/lib/landing'
-import { formatBdt } from '@/lib/utils'
-
-// Only what the shop really does. Figures and reviews come in here when there are real ones
-const promises = [
-  { title: 'Pickup and return', text: 'At your door, at a time that suits you', icon: Truck },
-  { title: 'Verified count', text: 'Items are counted with you and confirmed by you', icon: ListChecks },
-  { title: 'Transparent pricing', text: 'You see the full price before you book', icon: Tag },
-  { title: 'Item protection', text: 'We compensate for loss or damage, up to the limit shown when you book', icon: ShieldCheck }
-]
+import { cn } from '@/lib/utils'
 
 const steps = [
   { title: 'Book online', text: 'Select your items, the services you need and a convenient time.' },
@@ -34,6 +29,7 @@ export function LandingPage({ given }: { given: LandingData | null }) {
   const [loaded, setLoaded] = useState<LandingData | null>(null)
   const data = given ?? loaded
   const slides = data?.slides.length ? data.slides : [firstSlide]
+  const news = data?.announcements ?? []
 
   useEffect(() => {
     // The page can be read without an answer too: with its first slide, but without prices
@@ -42,107 +38,143 @@ export function LandingPage({ given }: { given: LandingData | null }) {
 
   return (
     <>
-      <News news={data?.announcements ?? []} opens className="container-page pt-3" />
+      <News news={news} opens wide />
       <SiteHeader />
       <main>
-        <Hero key={slides.map((slide) => slide.id).join()} slides={slides} data={data} />
-        <ul className="container-page grid grid-cols-2 gap-4 pt-10 sm:gap-5 lg:grid-cols-4">
-          {promises.map(({ title, text, icon: Icon }) => (
-            <li key={title} className="card flex flex-col gap-3 p-4 sm:p-5 xl:flex-row xl:items-center">
-              <span className="tile">
-                <Icon className="h-5 w-5" aria-hidden />
-              </span>
-              <div>
-                <h2 className="font-bold">{title}</h2>
-                <p className="text-sm text-muted">{text}</p>
-              </div>
-            </li>
-          ))}
-        </ul>
-        {data ? <Services data={data} /> : null}
-        <Steps areas={data?.areas ?? []} />
+        {data && !data.heroShown ? (
+          <>
+            <Banners news={news} className="py-8" />
+            <ServicesFirst data={data} />
+            <Promises className="pt-12 sm:pt-16" />
+          </>
+        ) : (
+          <>
+            <Hero key={slides.map((slide) => slide.id).join()} slides={slides} data={data} />
+            <Promises className="relative z-10 -mt-10 lg:-mt-14" />
+            <Banners news={news} className="pt-12" />
+            {data ? <Services data={data} /> : null}
+          </>
+        )}
+        <Steps />
+        <BookNow areas={data?.areas ?? []} />
+        <HomeScreenHint className="container-page pb-12" />
       </main>
       <SiteFooter />
     </>
   )
 }
 
-function Services({ data }: { data: LandingData }) {
-  const language = useLocale()
-  const services = data.categories.flatMap((service) => {
-    const prices = data.pricing.filter((cell) => cell.serviceCategoryId === service.id).map((cell) => cell.price)
-    return prices.length ? [{ ...service, from: Math.min(...prices) }] : []
-  })
-  if (!services.length) return null
+/** The page without its hero: the headline is short, and the services with their prices are the first thing. */
+function ServicesFirst({ data }: { data: LandingData }) {
   return (
-    <section className="container-page pt-16 sm:pt-20">
-      <div className="mb-5 flex flex-wrap items-center justify-between gap-x-6">
-        <h2 className="text-3xl font-bold">Our services</h2>
-        <Link href="/pricing" className="btn-text text-base">
-          View all prices
-          <ArrowRight className="h-5 w-5" aria-hidden />
-        </Link>
-      </div>
-      {/* One list on a phone, a row of boxes on a big screen */}
-      <ul className="card lines px-5 lg:flex lg:gap-5 lg:divide-y-0 lg:rounded-none lg:bg-transparent lg:px-0 lg:shadow-none">
-        {services.map((service) => (
-          <li key={service.id} className="lg:card reveal flex items-center gap-4 py-4 lg:flex-1 lg:flex-col lg:items-start lg:p-5">
+    <>
+      <section className="relative overflow-hidden bg-ironman-navy-dark text-white">
+        <Steam />
+        <RedField className="hidden w-[42%] lg:block" />
+        <div className="container-page relative grid pb-36 pt-10 sm:pb-40 sm:pt-14 lg:grid-cols-[minmax(0,1fr)_24rem] lg:items-center lg:gap-10">
+          <div>
+            <NextPickup data={data} />
+            <HeroWords slide={firstSlide} isHeadline onDark size="medium" />
+            <BookOrTrack onDark className="mt-7" />
+          </div>
+          <HeroDrawing drawing="iron" onRed className="hidden w-72 justify-self-end lg:block" />
+        </div>
+      </section>
+      <section className="container-page relative -mt-24" aria-label="Our services">
+        <h2 className="sr-only">Our services</h2>
+        <ServiceTabs data={data} />
+      </section>
+    </>
+  )
+}
+
+function Heading({ title, text }: { title: string; text: string }) {
+  return (
+    <div className="mx-auto mb-8 max-w-2xl text-center sm:mb-12">
+      <h2 className="text-3xl font-bold sm:text-4xl">{title}</h2>
+      <p className="mt-2 text-lg text-muted">{text}</p>
+    </div>
+  )
+}
+
+function Promises({ className }: { className?: string }) {
+  return (
+    <div className={cn('container-page', className)}>
+      <ul className="card grid gap-x-8 gap-y-5 p-5 shadow-lift sm:grid-cols-2 sm:p-7 lg:grid-cols-4 lg:gap-x-0 lg:divide-x lg:divide-line lg:px-2">
+        {promises.map(({ title, text, icon: Icon }) => (
+          <li key={title} className="flex items-start gap-4 lg:px-5">
             <span className="tile">
-              <WorkIcon name={service.name} className="h-5 w-5" />
+              <Icon className="h-5 w-5" aria-hidden />
             </span>
-            <div className="min-w-0 flex-1">
-              <h3 className="heading" translate="no">
-                {nameIn(service, language)}
-              </h3>
-              <p className="text-sm text-muted">{service.description}</p>
+            <div>
+              <h2 className="font-bold">{title}</h2>
+              <p className="text-sm text-muted">{text}</p>
             </div>
-            <p className="flex-none text-right font-bold">From {formatBdt(service.from)}</p>
           </li>
         ))}
       </ul>
+    </div>
+  )
+}
+
+function Services({ data }: { data: LandingData }) {
+  return (
+    <section className="container-page pt-16 sm:pt-24">
+      <Heading title="Our services" text="Choose a service to see its prices." />
+      <ServiceTabs data={data} />
     </section>
   )
 }
 
-function Steps({ areas }: { areas: LandingData['areas'] }) {
-  const language = useLocale()
+function Steps() {
   return (
-    <section className="container-page pt-16 sm:pt-20">
-      <h2 className="mb-5 text-3xl font-bold">How it works</h2>
-      <div className="card p-6 sm:p-8">
-        <ol className="grid gap-8 lg:grid-cols-4 lg:gap-6">
+    <section className="mt-16 border-y border-line bg-page py-14 sm:mt-24 sm:py-20">
+      <div className="container-page">
+        <Heading title="How it works" text="From your door and back, in four steps." />
+        <ol className="grid gap-4 sm:grid-cols-2 sm:gap-6 lg:grid-cols-4">
           {steps.map((step, index) => (
-            <li key={step.title} className="reveal relative flex gap-5 lg:block">
-              {index < steps.length - 1 ? (
-                <span className="absolute -bottom-6 left-[1.3125rem] top-14 w-1.5 rounded-full bg-soft-line shadow-rail lg:-right-4 lg:bottom-auto lg:left-14 lg:top-[1.3125rem] lg:h-1.5 lg:w-auto" aria-hidden />
-              ) : null}
-              <span className="grid h-12 w-12 flex-none place-items-center rounded-full bg-main text-xl font-bold text-white shadow-main" aria-hidden>
+            <li key={step.title} className="card reveal relative flex gap-4 p-5 sm:block sm:p-6">
+              <span className="grid h-12 w-12 flex-none place-items-center rounded-full bg-ironman-red text-xl font-bold text-white" aria-hidden>
                 {index + 1}
               </span>
-              <div className="lg:mt-4">
+              {/* There is one more after this */}
+              {index < steps.length - 1 ? <span className="absolute left-[5.25rem] right-6 top-12 hidden h-0.5 bg-line lg:block" aria-hidden /> : null}
+              <div className="min-w-0 sm:mt-5">
                 <h3 className="heading">{step.title}</h3>
                 <p className="mt-1 text-muted">{step.text}</p>
               </div>
             </li>
           ))}
         </ol>
-        <div className="mt-8 flex flex-wrap items-center justify-between gap-x-10 gap-y-6 border-t border-soft-line pt-6">
-          {areas.length ? (
-            <div className="flex min-w-0 flex-1 basis-72 items-center gap-4">
-              <span className="tile">
-                <MapPin className="h-5 w-5" aria-hidden />
-              </span>
-              <div>
-                <h3 className="font-bold">Areas we serve</h3>
-                {townsOf(areas.map((area) => nameIn(area, language))).map((town) => (
-                  <p key={town} className="text-muted" translate="no">
-                    {town}
-                  </p>
-                ))}
+      </div>
+    </section>
+  )
+}
+
+function BookNow({ areas }: { areas: LandingData['areas'] }) {
+  const language = useLocale()
+  return (
+    <section className="container-page py-14 sm:py-20">
+      <div className="relative overflow-hidden rounded-xl bg-ironman-red px-6 py-10 text-white sm:px-12 sm:py-14">
+        <Steam />
+        <div className="relative flex flex-wrap items-center justify-between gap-x-12 gap-y-8">
+          <div className="min-w-0 flex-1 basis-80">
+            <h2 className="text-3xl font-bold sm:text-4xl">Leave your laundry to us.</h2>
+            {areas.length ? (
+              <div className="mt-5 flex items-start gap-3">
+                <MapPin className="mt-0.5 h-6 w-6 flex-none" aria-hidden />
+                <div>
+                  <h3 className="font-bold">Areas we serve</h3>
+                  {townsOf(areas.map((area) => nameIn(area, language))).map((town) => (
+                    <p key={town} translate="no">
+                      {town}
+                    </p>
+                  ))}
+                </div>
               </div>
-            </div>
-          ) : null}
-          <Link href="/customer/orders/new" className={`${mainButton} min-h-14 w-full px-7 text-base sm:w-auto`}>
+            ) : null}
+          </div>
+          <Link href="/customer/orders/new" className={`${plainButton} min-h-14 w-full border-white px-8 text-base sm:w-auto`}>
             Book a pickup
           </Link>
         </div>

@@ -1,14 +1,18 @@
 'use client'
 
 import { useEffect, useState, type FormEvent } from 'react'
+import { AddressEditor, addressText } from '@/components/customer/address-editor'
 import { AddressChoice } from '@/components/orders/address-choice'
+import { SameDayChoice } from '@/components/orders/same-day'
 import { firstVisit, isPossible, useDays, VisitPicker, type VisitTime } from '@/components/orders/visit-picker'
+import { Choice } from '@/components/ui/choice'
 import { Dialog, ReasonField } from '@/components/ui/form'
+import { LoadError } from '@/components/ui/load-error'
 import { Skeleton } from '@/components/ui/skeleton'
 import { apiFetch } from '@/lib/api'
-import { addDays, dayText, today } from '@/lib/days'
-import { isMissed } from '@/lib/orders'
-
+import { addDays, dayText, isOver, today } from '@/lib/days'
+import { isMissed, isOpenVisit } from '@/lib/orders'
+import { isForSameDay, pickupsFor, returnsOn, withoutOrder } from '@/lib/same-day'
 import { useAction } from '@/lib/use-action'
 import { formatBdt } from '@/lib/utils'
 import type { AddressResponse, CustomerDetailResponse, OrderResponse, StopResponse } from '@/types'
@@ -28,12 +32,16 @@ function timeOf(visit: StopResponse): VisitTime & { startsAt: string } {
 /** Another time or address for the pickup, the return or both. What cannot be changed any more is not shown. */
 export function MoveVisits({ order, forOffice = false, onMoved, onClose }: MoveVisitsProps) {
   const [addresses, setAddresses] = useState<AddressResponse[]>([])
+  const [adding, setAdding] = useState<((id: string) => void) | null>(null)
   const [chosenPickup, setPickup] = useState<VisitTime | null>(null)
   const [chosenBack, setBack] = useState<VisitTime | null>(null)
   const [pickupAddressId, setPickupAddressId] = useState('')
   const [returnAddressId, setReturnAddressId] = useState('')
+  const [staysAsBefore, setStaysAsBefore] = useState(false)
+  const [staysFast, setStaysFast] = useState(true)
+  const [laterFor, setLaterFor] = useState<'shop' | 'customer'>('shop')
   const [reason, setReason] = useState('')
-  const { days, error, later } = useDays()
+  const { days: allDays, error, later, reload } = useDays()
   const { busy, run } = useAction()
 
   useEffect(() => {
@@ -48,21 +56,51 @@ export function MoveVisits({ order, forOffice = false, onMoved, onClose }: MoveV
   // After a missed visit there is one more, and it can be at any time from now on
   const pickupAgain = order.canMovePickup && isMissed(order.pickup)
   const returnAgain = order.canMoveDelivery && (isMissed(order.delivery) || order.restNeedsTime)
-  const pickup = chosenPickup ?? (pickupAgain && days ? firstVisit(days, today()) : null) ?? timeOf(order.pickup)
-  const earliestReturn = order.canMovePickup ? addDays(pickup.day, order.serviceDays) : today()
-  const back = chosenBack ?? returnFor(earliestReturn, timeOf(order.delivery), returnAgain)
-  const tooEarly = order.canMovePickup && back.day < earliestReturn
+
+  // Promised for the same day. Before the pickup both visits stay on one day, or it becomes a normal order without the extra price
+  const promise = isForSameDay(order) ? order.sameDay : null
+  const isCollected = order.pickup.state === 'done'
+  const fitsTogether = order.canMovePickup || Boolean(promise && !isCollected)
+  const hours = promise && !isCollected && staysFast ? promise.hours : null
+  const days = allDays && promise ? withoutOrder(allDays, order, [order.pickup, order.delivery].filter(isOpenVisit)) : allDays
+  const fastDays = days && promise?.hours ? pickupsFor(days, count, promise.hours, today()) : null
+  const pickupDays = hours ? fastDays : days
+
+  const pickup = chosenPickup ?? (pickupAgain && pickupDays ? firstVisit(pickupDays, today()) : null) ?? timeOf(order.pickup)
+  const earliestReturn = earliestAfter(pickup)
+  const returnDays = returnDaysAfter(pickup)
+  const back = chosenBack ?? returnAfter(pickup, timeOf(order.delivery), returnAgain)
+  const tooEarly = fitsTogether && back.day < earliestReturn
+  const noReturn = Boolean(hours && returnDays && !returnDays[0]?.windows.some((window) => window.id === back.windowId))
   const cost = (pickupAgain ? order.nextPickupCost : 0) + (returnAgain ? order.nextDeliveryCost : 0)
 
+  // After the pickup a later day takes the extra price off, unless the customer wants it or was not there
+  const comesLater = Boolean(promise?.charge) && isCollected && back.day > order.delivery.day
+  const wasInTime = isMissed(order.delivery) ? !order.delivery.shopAtFault : isOpenVisit(order.delivery) && !isOver(order.delivery)
+  const asksWhy = comesLater && wasInTime && forOffice && !isMissed(order.delivery)
+
+  function earliestAfter(from: VisitTime) {
+    return fitsTogether ? addDays(from.day, hours ? 0 : order.serviceDays) : today()
+  }
+
+  function returnDaysAfter(from: VisitTime) {
+    if (!days || !hours) return days
+    const day = days.find((one) => one.day === from.day)
+    return day ? [returnsOn(day, day.windows.find((one) => one.id === from.windowId)?.endsAt ?? order.pickup.endsAt, hours)] : []
+  }
+
   /** A later pickup can push the return. Then the next possible time is filled in, and the person sees it. */
-  function returnFor(earliest: string, wish: VisitTime, again = false) {
-    if (!days || (!again && wish.day >= earliest)) return wish
-    return isPossible(days, wish, earliest, count) ? wish : (firstVisit(days, earliest, count) ?? wish)
+  function returnAfter(from: VisitTime, wish: VisitTime, again = false) {
+    const possible = returnDaysAfter(from)
+    const earliest = earliestAfter(from)
+    const wished = hours ? { ...wish, day: from.day } : wish
+    if (!possible || (!hours && !again && wish.day >= earliest)) return wish
+    return isPossible(possible, wished, earliest, count) ? wished : (firstVisit(possible, earliest, count) ?? wished)
   }
 
   function choosePickup(next: VisitTime) {
     setPickup(next)
-    if (chosenBack) setBack(returnFor(addDays(next.day, order.serviceDays), chosenBack))
+    if (chosenBack) setBack(returnAfter(next, chosenBack))
   }
 
   /** Only what is different. Null: nothing. */
@@ -75,7 +113,10 @@ export function MoveVisits({ order, forOffice = false, onMoved, onClose }: MoveV
     return { ...(sameTime ? {} : { day: visit.day, windowId: visit.windowId }), addressId: addressId || null }
   }
   const newPickup = order.canMovePickup ? change(pickup, order.pickup, pickupAddressId) : null
-  const newReturn = order.canMoveDelivery ? change(back, order.delivery, returnAddressId) : null
+  // Whoever moves the pickup to another door wants the clothes back there too, unless both doors were different before
+  const wasSamePlace = Boolean(order.pickup.place && order.delivery.place && addressText(order.pickup.place) === addressText(order.delivery.place))
+  const newPlace = order.canMovePickup && order.canMoveDelivery && wasSamePlace ? addresses.find((address) => address.id === pickupAddressId) : undefined
+  const newReturn = order.canMoveDelivery ? change(back, order.delivery, returnAddressId || (newPlace && !staysAsBefore ? newPlace.id : '')) : null
 
   function save(event: FormEvent) {
     event.preventDefault()
@@ -83,41 +124,100 @@ export function MoveVisits({ order, forOffice = false, onMoved, onClose }: MoveV
       onMoved(
         await apiFetch<OrderResponse>(`/orders/${order.id}/reschedule`, {
           method: 'PATCH',
-          body: { pickup: newPickup, delivery: newReturn, reason: reason.trim() || null }
+          body: { pickup: newPickup, delivery: newReturn, reason: reason.trim() || null, customersWish: asksWhy ? laterFor === 'customer' : null }
         })
       )
       onClose()
     }, 'Changed')
   }
 
+  // One box at a time. What was chosen here stays
+  if (adding) {
+    return (
+      <AddressEditor
+        first={addresses.length === 0}
+        path={forOffice ? `/admin/customers/${order.customer.id}/addresses` : undefined}
+        onSaved={(address) => {
+          setAddresses((old) => [...old, address])
+          adding(address.id)
+        }}
+        onClose={() => setAdding(null)}
+      />
+    )
+  }
+
   return (
-    <Dialog title={pickupAgain || returnAgain ? 'Choose a new time' : 'Change time or address'} save={busy ? 'Saving…' : cost > 0 ? `Save (additional ${formatBdt(cost)})` : 'Save'} busy={busy || !days || (!newPickup && !newReturn) || tooEarly} onSubmit={save} onClose={onClose}>
-      {error ? <p className="note-bad font-bold">{error}</p> : null}
-      {!days ? <Skeleton className="h-40 w-full" /> : null}
-      {days && order.canMovePickup ? (
+    <Dialog title={pickupAgain || returnAgain ? 'Choose a new time' : 'Change time or address'} save={busy ? 'Saving…' : cost > 0 ? `Save (additional ${formatBdt(cost)})` : 'Save'} busy={busy || !days || (!newPickup && !newReturn) || tooEarly || noReturn} onSubmit={save} onClose={onClose}>
+      {error ? <LoadError text={error} onRetry={reload} /> : null}
+      {!days && !error ? <Skeleton className="h-40 w-full" /> : null}
+      {days && promise && !isCollected ? (
+        <SameDayChoice
+          days={order.serviceDays}
+          hours={promise.hours}
+          extra={promise.charge}
+          chosen={staysFast}
+          onChoose={(fast) => {
+            setStaysFast(fast)
+            setBack(null)
+          }}
+          whyNot={null}
+        />
+      ) : null}
+      {pickupDays && order.canMovePickup ? (
         <>
-          <VisitPicker title="Pickup" days={days} value={pickup} onChange={choosePickup} from={pickupAgain ? today() : order.pickup.day} planned={pickupAgain ? undefined : timeOf(order.pickup)} later={later} />
-          {addresses.length > 1 ? (
-            <AddressChoice title="Collect from another address (optional)" addresses={addresses} selectedId={pickupAddressId} onSelect={(id) => setPickupAddressId(id === pickupAddressId ? '' : id)} />
-          ) : null}
+          <VisitPicker title="Pickup" days={pickupDays} value={pickup} onChange={choosePickup} from={pickupAgain ? today() : order.pickup.day} planned={pickupAgain ? undefined : timeOf(order.pickup)} later={later} />
+          <AddressChoice title="Collect from another address (optional)" addresses={addresses} selectedId={pickupAddressId} onSelect={(id) => setPickupAddressId(id === pickupAddressId ? '' : id)} onAdd={() => setAdding(() => setPickupAddressId)} />
         </>
       ) : null}
-      {days && order.canMoveDelivery ? (
+      {returnDays && order.canMoveDelivery ? (
         <>
           <VisitPicker
             title="Return"
-            days={days}
+            days={returnDays}
             value={back}
             onChange={setBack}
             from={returnAgain || earliestReturn > order.delivery.day ? earliestReturn : order.delivery.day}
             forPieces={count}
             planned={returnAgain ? undefined : timeOf(order.delivery)}
-            later={later}
+            later={hours ? null : later}
           />
           {tooEarly ? <p className="note-warn text-sm font-bold">The work needs some time. Please choose a return date from {dayText(earliestReturn)} onwards.</p> : null}
-          {addresses.length > 1 ? (
-            <AddressChoice title="Return to another address (optional)" addresses={addresses} selectedId={returnAddressId} onSelect={(id) => setReturnAddressId(id === returnAddressId ? '' : id)} />
+          {noReturn ? <p className="note-warn text-sm font-bold">There is no later return on this day. Please choose another pickup, or a normal return.</p> : null}
+          {comesLater && !asksWhy ? (
+            <p className="font-bold">
+              {!wasInTime
+                ? `We did not bring the clothes back in time, so the extra price of ${formatBdt(promise!.charge)} for the same day goes off.`
+                : isMissed(order.delivery)
+                  ? `The delivery man was there in time, so the extra price of ${formatBdt(promise!.charge)} for the same day stays.`
+                  : `You choose a later day, so the extra price of ${formatBdt(promise!.charge)} for the same day stays.`}
+            </p>
           ) : null}
+          {asksWhy ? (
+            <Choice
+              label={`Why does it come later? It is about the extra price of ${formatBdt(promise!.charge)} for the same day.`}
+              options={[
+                ['shop', 'Because of us: the extra price goes off'],
+                ['customer', 'The customer wants it later: the extra price stays']
+              ]}
+              chosen={[laterFor]}
+              onChoose={setLaterFor}
+            />
+          ) : null}
+          {newPlace && order.delivery.place ? (
+            <Choice
+              label="Where shall we bring the clothes back?"
+              options={[
+                ['new', `To the new address: ${addressText(newPlace)}`],
+                ['before', `As before: ${addressText(order.delivery.place)}`]
+              ]}
+              chosen={returnAddressId ? [] : [staysAsBefore ? 'before' : 'new']}
+              onChoose={(place) => {
+                setStaysAsBefore(place === 'before')
+                setReturnAddressId('')
+              }}
+            />
+          ) : null}
+          <AddressChoice title="Return to another address (optional)" addresses={addresses} selectedId={returnAddressId} onSelect={(id) => setReturnAddressId(id === returnAddressId ? '' : id)} onAdd={() => setAdding(() => setReturnAddressId)} />
         </>
       ) : null}
       {forOffice ? (

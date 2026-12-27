@@ -1,7 +1,7 @@
 'use client'
 
-import { useEffect, useState } from 'react'
-import { toast } from '@/lib/toast'
+import { useCallback, useEffect, useState } from 'react'
+import { LoadError } from '@/components/ui/load-error'
 import { Modal } from '@/components/ui/modal'
 import { Skeleton } from '@/components/ui/skeleton'
 import { apiFetch } from '@/lib/api'
@@ -28,12 +28,15 @@ function inWords({ what, oldValue, newValue }: Change) {
 /** For the owner: who changed this account, when and why, and where the person was signed in. */
 export function AccountHistory({ person, onClose }: { person: UserSummary; onClose: () => void }) {
   const [history, setHistory] = useState<AccountHistoryResponse | null>(null)
+  const [error, setError] = useState<string | null>(null)
 
+  const load = useCallback(
+    () => apiFetch<AccountHistoryResponse>(`/auth/admin/staff/${person.id}/history`).then(setHistory, (err) => setError(err instanceof Error ? err.message : 'The history could not be loaded.')),
+    [person.id]
+  )
   useEffect(() => {
-    apiFetch<AccountHistoryResponse>(`/auth/admin/staff/${person.id}/history`)
-      .then(setHistory)
-      .catch((err) => toast.error(err instanceof Error ? err.message : 'The history could not be loaded.'))
-  }, [person.id])
+    void load()
+  }, [load])
 
   return (
     <Modal title={`History of ${person.fullName}`} onClose={onClose}>
@@ -67,6 +70,8 @@ export function AccountHistory({ person, onClose }: { person: UserSummary; onClo
           </ul>
           {history.signIns.length === 0 ? <p className="mt-2 text-sm text-muted">None.</p> : null}
         </>
+      ) : error ? (
+        <LoadError text={error} onRetry={load} />
       ) : (
         <Skeleton className="h-40 w-full" />
       )}

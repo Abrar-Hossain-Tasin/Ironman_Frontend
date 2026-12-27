@@ -18,11 +18,19 @@ export function EnvelopeCard({ envelope, title, children }: { envelope: Envelope
         <Number label="Written on it" amount={envelope.amount} />
         <Number label="Counted" amount={counted} />
       </dl>
-      <p className="mt-2 text-sm text-muted">
-        Closed {momentText(envelope.closedAt)}, {envelope.handedTo === 'box' ? 'put into the box' : 'given to the accounts admin'}.
-        {counted !== null && envelope.countedAt ? ` Counted by ${envelope.countedBy}, ${dayOf(envelope.countedAt) === dayOf(envelope.closedAt) ? clockText(envelope.countedAt) : momentText(envelope.countedAt)}.` : ''}
-        {envelope.before > 0 ? ` ${formatBdt(envelope.before)} of it were open from before.` : envelope.before < 0 ? ` There were ${formatBdt(-envelope.before)} too much before.` : ''}
-      </p>
+      {/* Each its own sentence, so each has its own words in Bangla */}
+      <div className="mt-2 text-sm text-muted">
+        <p>{envelope.handedTo === 'box' ? `Closed and put into the box on ${momentText(envelope.closedAt)}.` : `Closed and given to the accounts admin on ${momentText(envelope.closedAt)}.`}</p>
+        {counted !== null && envelope.countedAt ? (
+          <p>
+            {dayOf(envelope.countedAt) === dayOf(envelope.closedAt)
+              ? `Counted by ${envelope.countedBy} at ${clockText(envelope.countedAt)}.`
+              : `Counted by ${envelope.countedBy} on ${momentText(envelope.countedAt)}.`}
+          </p>
+        ) : null}
+        {envelope.before > 0 ? <p>{formatBdt(envelope.before)} of it were open from before.</p> : null}
+        {envelope.before < 0 ? <p>There were {formatBdt(-envelope.before)} too much before.</p> : null}
+      </div>
       {envelope.note ? <p className="mt-1 text-sm text-muted">“{envelope.note}”</p> : null}
       {envelope.answer ? (
         <p className="mt-1 text-sm text-muted">

@@ -3,6 +3,7 @@
 import { useEffect, useState } from 'react'
 import { Field, inputStyle, plainButton } from '@/components/ui/form'
 import { HistoryList } from '@/components/ui/history-list'
+import { LoadError } from '@/components/ui/load-error'
 import { TableSkeleton } from '@/components/ui/skeleton'
 import { apiFetch } from '@/lib/api'
 import { useRight } from '@/lib/auth-store'
@@ -20,6 +21,8 @@ export function AdminHistory() {
   const [page, setPage] = useState(0)
   const [answer, setAnswer] = useState<HistoryResponse | null>(null)
   const [error, setError] = useState<string | null>(null)
+  const [asked, setAsked] = useState(0)
+  const reload = () => setAsked((times) => times + 1)
 
   useEffect(() => {
     let old = false
@@ -38,7 +41,7 @@ export function AdminHistory() {
       old = true
       window.clearTimeout(timer)
     }
-  }, [from, to, subject, text, page])
+  }, [from, to, subject, text, page, asked])
 
   /** Another question begins at the first page. */
   const ask = (change: () => void) => {
@@ -72,7 +75,7 @@ export function AdminHistory() {
         </Field>
       </section>
 
-      {error ? <p className="note-bad mt-4 font-bold">{error}</p> : null}
+      {error ? <LoadError text={error} onRetry={reload} className="mt-4" /> : null}
       {!answer && !error ? <TableSkeleton rows={8} /> : null}
       {answer && !error ? (
         <section className="card mt-6 p-5 sm:p-6" aria-live="polite">

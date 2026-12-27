@@ -5,6 +5,7 @@ import { useEffect, useState } from 'react'
 import { Bell } from 'lucide-react'
 import { apiFetch } from '@/lib/api'
 import { useAuthStore } from '@/lib/auth-store'
+import { whenRead } from '@/lib/messages'
 import { useRefresh } from '@/lib/use-refresh'
 import type { NotificationResponse } from '@/types'
 
@@ -25,6 +26,7 @@ export function NotificationBell() {
 
   useEffect(() => {
     void load()
+    return whenRead(() => void load())
     // Again only for another person
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [token])

@@ -2,7 +2,8 @@ import Link from 'next/link'
 import type { ReactNode } from 'react'
 import { LanguageToggle } from '@/components/language-toggle'
 import { Logo } from '@/components/layout/logo'
-import { Balls, HeroDrawing } from '@/components/public/drawings'
+import { HeroDrawing, Steam } from '@/components/public/drawings'
+import { promises } from '@/components/public/promises'
 
 type AuthShellProps = {
   title: string
@@ -15,27 +16,41 @@ type AuthShellProps = {
 /** Around everything that has to do with signing in. */
 export function AuthShell({ title, text, children, below }: AuthShellProps) {
   return (
-    <div className="container-page flex min-h-dvh flex-col py-5">
-      <header className="flex items-center justify-between gap-3">
-        <Link href="/" className="flex min-h-11 items-center rounded-lg">
-          <Logo />
-        </Link>
-        <LanguageToggle />
-      </header>
-      <main className="mx-auto grid w-full max-w-md flex-1 content-center gap-10 py-8 lg:max-w-5xl lg:grid-cols-2 lg:items-center lg:gap-16">
-        <div className="relative hidden aspect-[4/3] place-items-center lg:grid" aria-hidden>
-          <Balls />
-          <HeroDrawing drawing="iron" className="w-4/5 animate-float" />
+    <div className="min-h-dvh lg:grid lg:grid-cols-[minmax(0,1fr)_minmax(0,1.15fr)]">
+      {/* Beside the form on a big screen: whose page this is, and what the shop promises */}
+      <aside className="relative hidden overflow-hidden bg-ironman-red text-white lg:block">
+        <Steam />
+        <div className="sticky top-0 flex h-dvh max-h-[60rem] flex-col justify-between gap-8 overflow-hidden p-12 xl:p-16">
+          <HeroDrawing drawing="iron" onRed className="w-3/5 max-w-72" />
+          <ul className="space-y-5">
+            {promises.map(({ title, text: more, icon: Icon }) => (
+              <li key={title} className="flex max-w-md items-start gap-4">
+                <span className="grid h-11 w-11 flex-none place-items-center rounded-lg bg-white/15">
+                  <Icon className="h-5 w-5" aria-hidden />
+                </span>
+                <div>
+                  <p className="text-lg font-bold">{title}</p>
+                  <p>{more}</p>
+                </div>
+              </li>
+            ))}
+          </ul>
         </div>
-        <div>
-          <section className="card p-6 sm:p-8">
-            <h1 className="text-2xl font-bold sm:text-3xl">{title}</h1>
-            {text ? <p className="mt-2 text-muted">{text}</p> : null}
-            {children}
-          </section>
-          {below ? <p className="mt-6 text-center text-muted">{below}</p> : null}
-        </div>
-      </main>
+      </aside>
+      <div className="flex min-h-dvh flex-col px-[min(1.25rem,5vw)] py-4 sm:px-10 sm:py-6">
+        <header className="flex items-center justify-between gap-3">
+          <Link href="/" className="flex min-h-11 items-center rounded-lg">
+            <Logo />
+          </Link>
+          <LanguageToggle />
+        </header>
+        <main className="mx-auto grid w-full max-w-md flex-1 content-center py-8">
+          <h1 className="text-3xl font-bold sm:text-4xl">{title}</h1>
+          {text ? <p className="mt-2 text-muted">{text}</p> : null}
+          {children}
+          {below ? <p className="mt-8 border-t border-line pt-6 text-center text-muted">{below}</p> : null}
+        </main>
+      </div>
     </div>
   )
 }

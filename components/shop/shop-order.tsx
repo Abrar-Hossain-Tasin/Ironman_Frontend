@@ -1,12 +1,15 @@
 import { FinishPicture } from '@/components/orders/finish-picture'
+import { SameDayMark } from '@/components/orders/same-day'
 import { Badge } from '@/components/ui/status-badge'
 import { dayInside, hourText } from '@/lib/days'
 import { cn } from '@/lib/utils'
 import { asideText, careNames, here, isAside, pieceName, signsOf, tagText } from '@/lib/pieces'
-import type { ShopLine, ShopOrder } from '@/types'
+import type { OrderStatus, ShopLine, ShopOrder } from '@/types'
+
+const overStatuses: OrderStatus[] = ['delivered', 'closed', 'cancelled']
 
 /** The last four digits are what people call out to each other. */
-export function OrderHeading({ order, children }: { order: Pick<ShopOrder, 'orderNumber' | 'dueDay' | 'dueTime' | 'late'>; children?: React.ReactNode }) {
+export function OrderHeading({ order, children }: { order: Pick<ShopOrder, 'orderNumber' | 'dueDay' | 'dueTime' | 'late'> & { sameDay?: boolean; status?: OrderStatus }; children?: React.ReactNode }) {
   const cut = order.orderNumber.length - 4
   return (
     <div className="flex flex-wrap items-start justify-between gap-2">
@@ -15,11 +18,14 @@ export function OrderHeading({ order, children }: { order: Pick<ShopOrder, 'orde
           <span className="text-sm">{order.orderNumber.slice(0, cut)}</span>
           <span className="text-2xl font-bold">{order.orderNumber.slice(cut)}</span>
         </h3>
-        <p className={cn('text-sm font-bold', order.late ? 'text-ironman-red-dark' : '')}>
-          Goes back {dayInside(order.dueDay)}, {hourText(order.dueTime)}
-        </p>
+        {order.status && overStatuses.includes(order.status) ? null : (
+          <p className={cn('text-sm font-bold', order.late ? 'text-ironman-red-dark' : '')}>
+            Goes back {dayInside(order.dueDay)}, {hourText(order.dueTime)}
+          </p>
+        )}
       </div>
       <div className="flex flex-wrap gap-2">
+        {order.sameDay ? <SameDayMark /> : null}
         {order.late ? <Badge label="Late" tone="red" /> : null}
         {children}
       </div>

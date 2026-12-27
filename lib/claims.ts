@@ -37,6 +37,7 @@ const orderPage = (id: string | null) => (id ? `/admin/orders/${id}` : '/admin/o
 /** What stands in the list of problems, in the order in which it hurts. */
 export const problemKinds: Record<string, ProblemKind> = {
   late: { title: 'Late or at risk', todo: 'Call the customer proactively', href: orderPage },
+  nobody_has_it: { title: 'Visit without a delivery man', todo: 'Assign somebody on the page “Plan visits”', href: () => '/admin/assignments?who=nobody', who: () => 'Operations admin: assign' },
   claim: { title: 'Report without an answer', todo: 'Propose an answer, the owner decides', href: () => '/admin/issues', who: (one) => (one.isCustomer || !one.person ? 'Operations admin: propose' : `Owner: decide. ${one.person} has proposed`) },
   missing_piece: { title: 'Missing item', todo: 'Look for it. After 48 hours it counts as lost', href: orderPage },
   waiting_for_cancel_yes: { title: 'Stopped, awaiting approval', todo: 'Tell the customer the cost', href: orderPage },

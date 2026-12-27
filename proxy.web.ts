@@ -1,4 +1,5 @@
 import { NextResponse, type NextRequest } from 'next/server'
+import { pageWithWish } from '@/lib/own-page'
 
 const protectedPrefixes = ['/admin', '/customer', '/delivery', '/worker', '/notifications', '/account']
 const authCookieNames = ['ironman_access_token', 'IRONMAN_ACCESS_TOKEN', 'ironman_session']
@@ -16,7 +17,9 @@ export function proxy(request: NextRequest) {
   if (!hasAuthCookie) {
     const url = request.nextUrl.clone()
     url.pathname = '/login'
-    url.searchParams.set('next', pathname)
+    // A link of an e-mail says which message it is about; that must live through the sign-in
+    url.search = ''
+    url.searchParams.set('next', pageWithWish(pathname, request.nextUrl.search))
     return NextResponse.redirect(url)
   }
 

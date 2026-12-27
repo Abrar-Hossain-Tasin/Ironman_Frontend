@@ -21,6 +21,7 @@ export function StoppedWork({ order, forOffice = false, onChanged }: StoppedWork
   const stopped = order.stopped
   if (!stopped) return null
   const { total } = stopped
+  const [work, trips, sameDay] = [stopped.services ?? 0, stopped.delivery ?? 0, stopped.sameDay ?? 0]
   const parts = [
     `${stopped.finished} finished`,
     ...(stopped.washed ? [`${stopped.washed} washed and not ironed`] : []),
@@ -55,16 +56,22 @@ export function StoppedWork({ order, forOffice = false, onChanged }: StoppedWork
           <dl className="mt-2 max-w-xs space-y-1">
             <div className="flex justify-between gap-3">
               <dt>Completed work</dt>
-              <dd className="font-bold text-ironman-navy">{formatBdt(stopped.services ?? 0)}</dd>
+              <dd className="font-bold text-ironman-navy">{formatBdt(work)}</dd>
             </div>
             <div className="flex justify-between gap-3">
               <dt>Pickup and return</dt>
-              <dd className="font-bold text-ironman-navy">{formatBdt(stopped.delivery ?? 0)}</dd>
+              <dd className="font-bold text-ironman-navy">{formatBdt(trips)}</dd>
             </div>
-            {(stopped.services ?? 0) + (stopped.delivery ?? 0) !== total ? (
+            {sameDay > 0 ? (
+              <div className="flex justify-between gap-3">
+                <dt>Back on the same day</dt>
+                <dd className="font-bold text-ironman-navy">{formatBdt(sameDay)}</dd>
+              </div>
+            ) : null}
+            {work + trips + sameDay !== total ? (
               <div className="flex justify-between gap-3">
                 <dt>Coupon, credit and extra visits</dt>
-                <dd className="font-bold text-ironman-navy">{formatBdt(total - (stopped.services ?? 0) - (stopped.delivery ?? 0))}</dd>
+                <dd className="font-bold text-ironman-navy">{formatBdt(total - work - trips - sameDay)}</dd>
               </div>
             ) : null}
             <div className="flex justify-between gap-3 border-t border-warn/30 pt-1 text-xl font-bold">

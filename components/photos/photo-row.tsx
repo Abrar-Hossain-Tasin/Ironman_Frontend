@@ -15,7 +15,7 @@ export function PhotoRow({ photos, of }: { photos: PhotoResponse[]; of: string }
       <ul className="my-2 flex flex-wrap gap-3">
         {photos.map((photo, index) => (
           <li key={photo.id}>
-            <button type="button" className="block h-20 w-20 overflow-hidden rounded-2xl shadow-out-sm" aria-label={`Photo ${index + 1} of ${of}`} onClick={() => setBig(photo)}>
+            <button type="button" className="block h-20 w-20 overflow-hidden rounded-lg border border-line" aria-label={`Photo ${index + 1} of ${of}`} onClick={() => setBig(photo)}>
               <Picture id={photo.id} />
             </button>
           </li>
@@ -57,5 +57,5 @@ function Picture({ id, big = false }: { id: string; big?: boolean }) {
 
   if (isGone) return <span className="block p-2 text-xs text-muted">The photo could not be loaded.</span>
   // eslint-disable-next-line @next/next/no-img-element
-  return url ? <img src={url} alt="" className={big ? 'w-full rounded-2xl' : 'h-full w-full object-cover'} /> : <span className="block h-full min-h-20 w-full animate-pulse bg-soft-line" />
+  return url ? <img src={url} alt="" className={big ? 'w-full rounded-lg' : 'h-full w-full object-cover'} /> : <span className="block h-full min-h-20 w-full animate-pulse bg-line" />
 }

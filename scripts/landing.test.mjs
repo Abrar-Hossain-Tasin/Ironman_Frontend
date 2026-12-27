@@ -75,6 +75,22 @@ test('without English the Bangla is shown', () => {
   assert.deepEqual(website.written({ ...sale, title: 'Sale' }, 'bn'), { title: 'ছাড়', text: 'সব কাপড়ে' })
 })
 
+test('a design of the shop may have words in one language, or none at all', () => {
+  const design = { ...sale, titleBn: null, textBn: null, wholePicture: true }
+  assert.deepEqual(website.written(design, 'bn'), { title: null, text: null })
+  assert.deepEqual(website.written(design, 'en'), { title: null, text: null })
+  assert.deepEqual(website.written({ ...design, title: 'Sale' }, 'bn'), { title: 'Sale', text: null })
+})
+
+test('the prices stand in the order of the office, and what has no price is left out', () => {
+  const [wash, iron] = [{ id: 'w', name: 'Wash' }, { id: 'i', name: 'Iron' }]
+  const [shirt, saree] = [{ id: 's', name: 'Shirt' }, { id: 'a', name: 'Saree' }]
+  const pricing = [{ serviceCategoryId: 'i', clothingTypeId: 's', price: 8 }, { serviceCategoryId: 'w', clothingTypeId: 'a', price: 60 }, { serviceCategoryId: 'w', clothingTypeId: 's', price: 10 }, { serviceCategoryId: 'gone', clothingTypeId: 's', price: 1 }]
+  assert.deepEqual(website.pricesOf({ categories: [wash, iron], clothingTypes: [shirt, saree], pricing }).map(({ work, cloth, price }) => [work.name, cloth.name, price]), [
+    ['Wash', 'Shirt', 10], ['Wash', 'Saree', 60], ['Iron', 'Shirt', 8]
+  ])
+})
+
 test('a part of the town is named only once', () => {
   assert.deepEqual(website.townsOf(['Bashundhara R/A, Block A to D', 'Bashundhara R/A, Block E to H', 'Banani', 'Mirpur, Section 10, Block C']), [
     'Bashundhara R/A: Block A to D · Block E to H', 'Banani', 'Mirpur: Section 10, Block C'

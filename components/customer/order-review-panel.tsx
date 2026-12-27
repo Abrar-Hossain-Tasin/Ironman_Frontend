@@ -105,4 +105,4 @@ function Stars({ label, value, onChange }: { label: string; value: number; onCha
   )
 }
 
-const OneStar = ({ isFull }: { isFull: boolean }) => <Star className={isFull ? 'h-6 w-6 fill-ironman-red text-ironman-red' : 'h-6 w-6 text-soft-edge'} aria-hidden />
+const OneStar = ({ isFull }: { isFull: boolean }) => <Star className={isFull ? 'h-6 w-6 fill-ironman-red text-ironman-red' : 'h-6 w-6 text-edge'} aria-hidden />

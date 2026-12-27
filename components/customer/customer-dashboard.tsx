@@ -9,6 +9,7 @@ import { MetricCard } from '@/components/ui/metric-card'
 import { SavedNote } from '@/components/ui/saved-note'
 import { DashboardSkeleton } from '@/components/ui/skeleton'
 import { activeStatuses } from '@/lib/orders'
+import { LoadError } from '@/components/ui/load-error'
 import { useOrderSearch } from '@/lib/use-order-search'
 
 /** Orders that are not finished get a card of their own, so many at most. */
@@ -19,7 +20,7 @@ export function CustomerDashboard() {
   const active = useOrderSearch({ status: activeStatuses }, 1)
   const back = useOrderSearch({ status: ['delivered', 'closed'] }, 1)
 
-  if (!recent.found) return recent.error ? <p className="note-bad font-bold">{recent.error}</p> : <DashboardSkeleton />
+  if (!recent.found) return recent.error ? <LoadError text={recent.error} onRetry={recent.reload} /> : <DashboardSkeleton />
 
   const orders = recent.found.content
   const cards = orders.filter((order) => activeStatuses.includes(order.status)).slice(0, MOST_CARDS)
@@ -34,7 +35,7 @@ export function CustomerDashboard() {
   if (!orders.length) {
     return (
       <section className="card mx-auto grid max-w-lg justify-items-center p-8 text-center">
-        <HeroDrawing drawing="iron" className="w-48" />
+        <HeroDrawing drawing="iron" className="w-40" />
         <h2 className="mt-6 text-xl font-bold">You have no orders yet.</h2>
         <p className="mb-6 mt-2 text-muted">Choose a convenient time. We collect your clothes at your door and return them clean.</p>
         {book}

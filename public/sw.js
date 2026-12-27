@@ -1,13 +1,16 @@
-const CACHE_NAME = 'ironman-offline-v3'
+const CACHE_NAME = 'ironman-offline-v4'
 const OFFLINE_URL = '/offline'
 const FILES = ['/Ironman-logo.png', '/manifest.webmanifest']
-const SHELL_URLS = [
-  OFFLINE_URL,
-  '/',
-  '/delivery/dashboard',
-  '/customer/dashboard',
-  ...FILES
-]
+const SHELL_URLS = [OFFLINE_URL, '/', ...FILES]
+// The Home Screen leads to these. Without a sign-in the answer is another page, so they are kept when somebody opens them
+const FIRST_PAGES = ['/customer/dashboard', '/delivery/dashboard']
+
+/** For the time without internet. Not the sign-in page that came instead of another one, no error page and no download. */
+async function keepPage(request, answer) {
+  if (!answer.ok || answer.redirected || !answer.headers.get('content-type')?.startsWith('text/html')) return
+  const cache = await caches.open(CACHE_NAME)
+  await cache.put(request, answer)
+}
 
 self.addEventListener('install', (event) => {
   event.waitUntil(
@@ -36,8 +39,7 @@ self.addEventListener('fetch', (event) => {
     event.respondWith(
       fetch(request)
         .then((response) => {
-          const copy = response.clone()
-          caches.open(CACHE_NAME).then((cache) => cache.put(request, copy))
+          event.waitUntil(keepPage(request, response.clone()))
           return response
         })
         .catch(async () => {
@@ -45,6 +47,12 @@ self.addEventListener('fetch', (event) => {
           return cached || caches.match(OFFLINE_URL)
         })
     )
+    return
+  }
+
+  // From one page to the next the website asks only for the part that changes. Without internet it needs the whole page
+  if (FIRST_PAGES.includes(url.pathname) && request.headers.has('RSC')) {
+    event.waitUntil(fetch(url.pathname).then((page) => keepPage(url.pathname, page)).catch(() => {}))
     return
   }
 

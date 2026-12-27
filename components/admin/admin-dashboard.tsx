@@ -3,19 +3,22 @@
 import Link from 'next/link'
 import { useCallback, useEffect, useState } from 'react'
 import { ChevronRight } from 'lucide-react'
+import { OpenProblems } from '@/components/admin/open-problems'
 import { OrderTable } from '@/components/orders/order-table'
 import { MetricCard } from '@/components/ui/metric-card'
 import { TableSkeleton } from '@/components/ui/skeleton'
 import { apiFetch } from '@/lib/api'
 import { useRight } from '@/lib/auth-store'
 import { momentText } from '@/lib/days'
-import { activeStatuses } from '@/lib/orders'
+import { activeStatuses, isOpenVisit } from '@/lib/orders'
 import { useOrderSearch } from '@/lib/use-order-search'
+import { LoadError } from '@/components/ui/load-error'
 import { useRefresh } from '@/lib/use-refresh'
 import type { OrderNoteResponse, PlanResponse } from '@/types'
 
 export function AdminDashboard() {
   const plansWork = useRight('PLAN_WORK')
+  const seesProblems = useRight('PROBLEMS')
   const [plan, setPlan] = useState<PlanResponse | null>(null)
   const [notes, setNotes] = useState<OrderNoteResponse[]>([])
   const recent = useOrderSearch({}, 10)
@@ -31,6 +34,7 @@ export function AdminDashboard() {
   useRefresh(load, 30)
 
   const count = (states: string[]) => String(plan?.stops.filter((row) => states.includes(row.stop.state)).length ?? '–')
+  const toDo = plan?.stops.filter((row) => isOpenVisit(row.stop)).length
 
   return (
     <div className="space-y-8">
@@ -41,15 +45,16 @@ export function AdminDashboard() {
         </Link>
       ) : null}
       <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">
-        <MetricCard label="Open orders" value={String(active.found?.totalElements ?? '–')} icon="PackageCheck" />
+        <MetricCard label="Open orders" value={String(active.found?.totalElements ?? '–')} icon="PackageCheck" href="/admin/orders?status=active" />
         {plansWork ? (
           <>
-            <MetricCard label="Today’s visits" value={String(plan?.stops.length ?? '–')} icon="Truck" />
-            <MetricCard label="Unassigned today" value={count(['open'])} icon="TriangleAlert" />
-            <MetricCard label="On the way now" value={count(['on_the_way', 'arrived'])} icon="Clock3" />
+            <MetricCard label={plan?.stops.length ? `Visits still to do, of ${plan.stops.length} today` : 'Visits still to do today'} value={String(toDo ?? '–')} icon="Truck" href="/admin/assignments" />
+            <MetricCard label="Unassigned today" value={count(['open'])} icon="TriangleAlert" href="/admin/assignments?who=nobody" />
+            <MetricCard label="Delivery men at work now" value={count(['on_the_way', 'arrived'])} icon="Clock3" href="/admin/assignments" />
           </>
         ) : null}
       </div>
+      {seesProblems ? <OpenProblems /> : null}
       {notes.length ? (
         <section className="card p-5 sm:p-6" aria-label="Notes from the last 24 hours">
           <h2 className="heading">Notes from the last 24 hours</h2>
@@ -76,7 +81,7 @@ export function AdminDashboard() {
             All orders
           </Link>
         </div>
-        {recent.error ? <p className="note-bad mb-4 font-bold">{recent.error}</p> : null}
+        {recent.error ? <LoadError text={recent.error} onRetry={recent.reload} className="mb-4" /> : null}
         {!recent.found ? (
           <TableSkeleton rows={6} />
         ) : recent.found.content.length ? (

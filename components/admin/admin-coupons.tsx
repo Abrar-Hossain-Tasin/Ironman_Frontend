@@ -2,14 +2,25 @@
 
 import { useCallback, useEffect, useState, type FormEvent } from 'react'
 import { Pencil, Plus } from 'lucide-react'
-import { Dialog, Field, inputStyle, mainButton } from '@/components/ui/form'
+import { Dialog, Field, inputStyle, mainButton, ReasonField } from '@/components/ui/form'
+import { AmountInput } from '@/components/ui/amount-input'
+import { LoadError } from '@/components/ui/load-error'
 import { TableSkeleton } from '@/components/ui/skeleton'
-import { StatusBadge } from '@/components/ui/status-badge'
+import { Badge, StatusBadge } from '@/components/ui/status-badge'
 import { apiFetch } from '@/lib/api'
 import { momentText } from '@/lib/days'
 import { useAction } from '@/lib/use-action'
 import { formatBdt } from '@/lib/utils'
 import type { CouponResponse } from '@/types'
+
+/** "Active" only while a customer can really use it. */
+function CouponBadge({ coupon }: { coupon: CouponResponse }) {
+  const now = new Date()
+  if (coupon.active && coupon.validTo && new Date(coupon.validTo) < now) return <Badge label="Expired" tone="gray" />
+  if (coupon.active && coupon.maxUses && coupon.currentUses >= coupon.maxUses) return <Badge label="Used up" tone="gray" />
+  if (coupon.active && coupon.validFrom && new Date(coupon.validFrom) > now) return <Badge label="Starts later" tone="yellow" />
+  return <StatusBadge status={coupon.active ? 'active' : 'switched_off'} />
+}
 
 export function AdminCoupons() {
   const [coupons, setCoupons] = useState<CouponResponse[] | null>(null)
@@ -29,7 +40,7 @@ export function AdminCoupons() {
     void load()
   }, [load])
 
-  if (!coupons) return error ? <p className="note-bad font-bold">{error}</p> : <TableSkeleton rows={6} />
+  if (!coupons) return error ? <LoadError text={error} onRetry={load} /> : <TableSkeleton rows={6} />
   return (
     <>
       <button type="button" onClick={() => setEditing('new')} className={mainButton}>
@@ -45,7 +56,7 @@ export function AdminCoupons() {
                   <strong className="text-lg" translate="no">
                     {coupon.code}
                   </strong>
-                  <StatusBadge status={coupon.active ? 'active' : 'switched_off'} />
+                  <CouponBadge coupon={coupon} />
                 </p>
                 {coupon.description ? <p translate="no">{coupon.description}</p> : null}
                 <p className="text-sm text-muted">
@@ -100,12 +111,15 @@ function CouponForm({ coupon, onSaved, onClose }: { coupon: CouponResponse | nul
     maxUsesPerUser: String(coupon?.maxUsesPerUser ?? 1)
   })
   const [active, setActive] = useState(coupon?.active ?? true)
+  const [reason, setReason] = useState('')
   const { busy, run } = useAction()
   const typed = (name: keyof typeof draft) => ({ className: inputStyle, value: draft[name], onChange: (event: { target: { value: string } }) => setDraft({ ...draft, [name]: event.target.value }) })
-  const number = { type: 'number', inputMode: 'decimal', min: 0 } as const
+
+  const endsTooEarly = Boolean(draft.validFrom && draft.validTo && draft.validTo <= draft.validFrom)
 
   function save(event: FormEvent) {
     event.preventDefault()
+    if (endsTooEarly) return
     void run(async () => {
       const body = {
         code: draft.code.trim().toUpperCase(),
@@ -118,7 +132,8 @@ function CouponForm({ coupon, onSaved, onClose }: { coupon: CouponResponse | nul
         validTo: moment(draft.validTo),
         maxUses: amount(draft.maxUses),
         maxUsesPerUser: Number(draft.maxUsesPerUser) || 1,
-        active
+        active,
+        reason: reason.trim() || null
       }
       await apiFetch(coupon ? `/admin/coupons/${coupon.id}` : '/admin/coupons', { method: coupon ? 'PUT' : 'POST', body })
       onSaved()
@@ -142,31 +157,32 @@ function CouponForm({ coupon, onSaved, onClose }: { coupon: CouponResponse | nul
           </select>
         </Field>
         <Field label="Value">
-          <input {...typed('discountValue')} {...number} min={0.01} step="0.01" required />
+          <AmountInput {...typed('discountValue')} whole={draft.discountType === 'fixed'} max={draft.discountType === 'percent' ? 100 : undefined} />
         </Field>
         <Field label="Minimum order">
-          <input {...typed('minOrderAmount')} {...number} />
+          <AmountInput {...typed('minOrderAmount')} min={0} whole required={false} />
         </Field>
         <Field label="Maximum discount">
-          <input {...typed('maxDiscountAmount')} {...number} />
+          <AmountInput {...typed('maxDiscountAmount')} min={0} whole required={false} />
         </Field>
         <Field label="Maximum uses">
-          <input {...typed('maxUses')} {...number} min={1} />
+          <AmountInput {...typed('maxUses')} min={1} whole required={false} />
         </Field>
         <Field label="Uses per customer">
-          <input {...typed('maxUsesPerUser')} {...number} min={1} />
+          <AmountInput {...typed('maxUsesPerUser')} min={1} whole required={false} />
         </Field>
       </div>
       <Field label="Valid from">
         <input {...typed('validFrom')} type="datetime-local" />
       </Field>
-      <Field label="Valid until">
+      <Field label="Valid until" wrong={endsTooEarly ? 'The coupon has to end after it begins.' : undefined}>
         <input {...typed('validTo')} type="datetime-local" />
       </Field>
       <label className="tap-target flex items-center gap-3 font-bold">
         <input type="checkbox" checked={active} onChange={(event) => setActive(event.target.checked)} />
         Customers can use it
       </label>
+      {coupon ? <ReasonField value={reason} onChange={setReason} often={['Typing mistake', 'The offer is over']} /> : null}
     </Dialog>
   )
 }

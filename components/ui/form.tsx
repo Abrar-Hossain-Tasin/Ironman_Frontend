@@ -1,7 +1,10 @@
 'use client'
 
 import type { FormEvent, ReactNode } from 'react'
+import { useLocale } from 'next-intl'
 import { Modal } from '@/components/ui/modal'
+import { useProblem } from '@/components/ui/problem'
+import { say } from '@/lib/words/words'
 
 // What they look like is in app/globals.css
 export const inputStyle = 'field'
@@ -9,16 +12,34 @@ export const labelStyle = 'label'
 export const mainButton = 'btn-main'
 export const plainButton = 'btn-plain'
 /** For the staff: big enough for wet or cold hands, and with an edge that is seen in the sun. */
-export const bigMain = 'btn-main min-h-16 w-full rounded-[1.25rem] text-xl'
-export const bigPlain = 'btn-plain min-h-16 w-full rounded-[1.25rem] border-soft-edge text-lg'
+export const bigMain = 'btn-main min-h-16 w-full rounded-xl text-xl'
+export const bigPlain = 'btn-plain min-h-16 w-full rounded-xl border-edge text-lg'
 
-export function Field({ label, className = '', children }: { label: string; className?: string; children: ReactNode }) {
+type FieldProps = {
+  label: string
+  className?: string
+  /** A mistake that only the page can know. */
+  wrong?: string
+  children: ReactNode
+}
+
+export function Field({ label, className = '', wrong, children }: FieldProps) {
+  const { problem, watch } = useProblem()
   return (
-    <label className={`block ${className}`}>
+    <label className={`block ${className}`} {...watch}>
       <span className={labelStyle}>{label}</span>
       {children}
+      <Problem text={problem ?? wrong} />
     </label>
   )
+}
+
+export function Problem({ text }: { text?: string | null }) {
+  return text ? (
+    <span role="alert" className="mt-1.5 block text-sm font-bold text-ironman-red-dark">
+      {text}
+    </span>
+  ) : null
 }
 
 type ReasonFieldProps = {
@@ -30,10 +51,14 @@ type ReasonFieldProps = {
 }
 
 export function ReasonField({ value, onChange, often = [], label = 'Reason (visible to the owner in the history)' }: ReasonFieldProps) {
+  const language = useLocale()
+  // A ready-made reason is kept in English, so everybody reads it in their own language. The box shows it like its button
+  const shown = often.includes(value) ? say(value, language) : value
+  const keep = (typed: string) => onChange(often.find((text) => say(text, language) === typed) ?? typed)
   return (
     <div>
       <Field label={label}>
-        <input className={inputStyle} value={value} onChange={(e) => onChange(e.target.value)} required />
+        <input className={inputStyle} value={shown} onChange={(e) => keep(e.target.value)} required />
       </Field>
       {often.length ? (
         <div className="mt-3 flex flex-wrap gap-2">

@@ -1,5 +1,5 @@
+import { AmountInput } from '@/components/ui/amount-input'
 import { Field, inputStyle } from '@/components/ui/form'
-import { amountInput } from '@/lib/money'
 
 export type Worth = { price: string; years: string; months: string }
 
@@ -15,7 +15,7 @@ export function WorthFields({ worth, onChange, required = false }: { worth: Wort
   return (
     <div className="grid gap-3 sm:grid-cols-[2fr_1fr_1fr]">
       <Field label="Purchase price, in taka">
-        <input {...amountInput} min={1} step="1" required={required} className={inputStyle} value={worth.price} onChange={(event) => onChange({ ...worth, price: event.target.value })} />
+        <AmountInput min={1} whole required={required} className={inputStyle} value={worth.price} onChange={(event) => onChange({ ...worth, price: event.target.value })} />
       </Field>
       <Field label="Age in years">
         <input type="number" inputMode="numeric" min={0} max={90} step={1} required={required} className={inputStyle} value={worth.years} onChange={(event) => onChange({ ...worth, years: event.target.value })} />

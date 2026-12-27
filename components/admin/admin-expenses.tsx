@@ -1,11 +1,14 @@
 'use client'
 
 import { useCallback, useEffect, useState, type FormEvent } from 'react'
+import { AmountInput } from '@/components/ui/amount-input'
 import { Dialog, Field, inputStyle, mainButton, plainButton, ReasonField } from '@/components/ui/form'
+import { LoadError } from '@/components/ui/load-error'
 import { TableSkeleton } from '@/components/ui/skeleton'
+import { Sure } from '@/components/ui/sure'
 import { apiFetch } from '@/lib/api'
 import { addDays, dayText, momentText, today } from '@/lib/days'
-import { amountInput, expenseNames, payFrom, placeNames } from '@/lib/money'
+import { expenseNames, payFrom, placeNames } from '@/lib/money'
 import { useAction } from '@/lib/use-action'
 import { useRefresh } from '@/lib/use-refresh'
 import { cn, formatBdt } from '@/lib/utils'
@@ -56,7 +59,7 @@ export function AdminExpenses() {
           Record an expense
         </button>
       </div>
-      {error ? <p className="note-bad font-bold">{error}</p> : null}
+      {error ? <LoadError text={error} onRetry={load} /> : null}
       {!expenses && !error ? <TableSkeleton rows={4} /> : null}
       {expenses ? (
         <p className="mt-4 text-ironman-navy">
@@ -100,11 +103,17 @@ function NewExpense({ onDone, onClose }: { onDone: () => void; onClose: () => vo
   const [paidFrom, setPaidFrom] = useState<MoneyPlace>('shop_cash')
   const [takenBy, setTakenBy] = useState('')
   const [name, setName] = useState('')
+  const [lately, setLately] = useState<ExpenseResponse[]>([])
   const { busy, run } = useAction()
 
   useEffect(() => {
     apiFetch<StaffName[]>('/admin/expenses/people').then(setStaff, () => {})
+    apiFetch<ExpenseResponse[]>(`/admin/expenses?from=${addDays(today(), -7)}&until=${today()}`).then(setLately, () => {})
   }, [])
+
+  const same = (one: string | null, other: string) => (one ?? '').trim().toLowerCase() === other.trim().toLowerCase()
+  const who = takenBy ? (staff.find((one) => one.id === takenBy)?.name ?? '') : name
+  const before = lately.find((one) => !one.struck && one.amount === Number(amount) && ((description.trim() && same(one.description, description)) || (who.trim() && same(one.takenBy, who))))
 
   function save(event: FormEvent) {
     event.preventDefault()
@@ -129,7 +138,7 @@ function NewExpense({ onDone, onClose }: { onDone: () => void; onClose: () => vo
         <input className={inputStyle} required maxLength={300} value={description} onChange={(event) => setDescription(event.target.value)} />
       </Field>
       <Field label="Amount in taka">
-        <input {...amountInput} min={0.01} className={inputStyle} value={amount} onChange={(event) => setAmount(event.target.value)} />
+        <AmountInput min={0.01} className={inputStyle} value={amount} onChange={(event) => setAmount(event.target.value)} />
       </Field>
       <PaidFrom value={paidFrom} onChange={setPaidFrom} />
       <Field label="Paid to">
@@ -146,6 +155,11 @@ function NewExpense({ onDone, onClose }: { onDone: () => void; onClose: () => vo
         <Field label="Name">
           <input className={inputStyle} required maxLength={120} value={name} onChange={(event) => setName(event.target.value)} />
         </Field>
+      ) : null}
+      {before ? (
+        <Sure key={before.id}>
+          Yes, this is one more expense. {formatBdt(before.amount)} for “{before.description}” is written down already: {momentText(before.at)}, taken by {before.takenBy}.
+        </Sure>
       ) : null}
     </Dialog>
   )

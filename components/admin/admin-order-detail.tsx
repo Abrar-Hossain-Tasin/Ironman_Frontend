@@ -8,6 +8,7 @@ import { OfficePayment } from '@/components/admin/office-payment'
 import { StopWork } from '@/components/admin/stop-work'
 import { OrderMessages } from '@/components/admin/order-messages'
 import { OrderHistory } from '@/components/admin/order-history'
+import { NeverCame } from '@/components/admin/never-came'
 import { OrderNotes } from '@/components/admin/order-notes'
 import { OrderCancelPanel } from '@/components/customer/order-cancel-panel'
 import { Bill } from '@/components/orders/bill'
@@ -19,18 +20,21 @@ import { MissingPieces } from '@/components/orders/missing-pieces'
 import { MoveVisits } from '@/components/orders/move-visits'
 import { PieceNotes } from '@/components/orders/piece-notes'
 import { PaymentPanel } from '@/components/orders/payment-panel'
+import { SameDayMark, SameDayNote } from '@/components/orders/same-day'
 import { StoppedWork } from '@/components/orders/stopped-work'
 import { ReportPanel } from '@/components/claims/report-panel'
 import { VisitCard } from '@/components/orders/visit-card'
 import { LiveLocationPanel } from '@/components/tracking/live-location-panel'
 import { plainButton } from '@/components/ui/form'
+import { LoadError } from '@/components/ui/load-error'
 import { DetailSkeleton } from '@/components/ui/skeleton'
-import { PartBadge, StatusBadge } from '@/components/ui/status-badge'
+import { PartBadge, OrderBadge } from '@/components/ui/status-badge'
 import { TrackingTimeline } from '@/components/ui/tracking-timeline'
 import { apiFetch } from '@/lib/api'
 import { useRight } from '@/lib/auth-store'
 import { dayText } from '@/lib/days'
 import { isOnTheRoad, needsNewTime, partNames, pieces } from '@/lib/orders'
+import { isForSameDay } from '@/lib/same-day'
 import { useOrderLiveLocation } from '@/lib/use-live-location'
 import { useRefresh } from '@/lib/use-refresh'
 import { localPhone } from '@/lib/utils'
@@ -74,7 +78,7 @@ export function AdminOrderDetail({ id }: { id: string }) {
     if (plansWork) apiFetch<PlanResponse>('/admin/stops').then((plan) => setDeliveryMen(plan.deliveryMen), () => {})
   }, [plansWork])
 
-  if (!order) return error ? <p className="note-bad font-bold">{error}</p> : <DetailSkeleton />
+  if (!order) return error ? <LoadError text={error} onRetry={load} /> : <DetailSkeleton />
 
   const { customer } = order
   const canGive = (visit: StopResponse) =>
@@ -110,7 +114,10 @@ export function AdminOrderDetail({ id }: { id: string }) {
                 {order.parcelWith ? `. The parcel is with ${order.parcelWith}` : ''}
               </p>
             </div>
-            <StatusBadge status={order.status} />
+            <div className="flex flex-wrap gap-2">
+              {isForSameDay(order) ? <SameDayMark /> : null}
+              <OrderBadge order={order} />
+            </div>
           </div>
           {order.parts.length > 1 ? (
             <ul className="mt-3 flex flex-wrap gap-x-6 gap-y-2 text-sm font-bold">
@@ -159,6 +166,7 @@ export function AdminOrderDetail({ id }: { id: string }) {
           <ItemLines items={order.items} />
           <CountLine order={order} forOffice />
           <MissingPieces order={order} />
+          {plansWork && order.missingPieces.length > 0 ? <NeverCame order={order} onChanged={() => void load()} /> : null}
           <PieceNotes order={order} forOffice onChanged={plansWork ? setOrder : undefined} />
           {plansWork && order.waitingPieces > 0 ? <ExtraPieces order={order} onAnswered={() => void load()} /> : null}
           {order.specialInstructions ? <p className="well mt-3 px-4 py-3 text-sm">“{order.specialInstructions}”</p> : null}
@@ -167,11 +175,13 @@ export function AdminOrderDetail({ id }: { id: string }) {
               services={order.servicesTotal}
               delivery={order.deliveryCharge}
               extraTrips={order.extraTripCharge}
+              sameDay={order.sameDay?.charge}
               discount={order.discountAmount}
               couponCode={order.couponCode}
               credit={order.creditAmount}
               total={order.totalAmount}
             />
+            <SameDayNote order={order} />
           </div>
           {order.money.due > 0 ? <p className="mt-2 text-sm text-muted">The customer wants to pay {order.paymentMethod === 'cod' ? 'in cash' : 'with bKash'}.</p> : null}
         </section>

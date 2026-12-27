@@ -7,16 +7,8 @@ import { billOf, couponDiscount, servicesTotal, type PriceLine } from '@/lib/pri
 import { tapNow } from '@/lib/tap-list'
 import type { TapAction } from '@/lib/taps'
 import { useAction } from '@/lib/use-action'
+import { newId } from '@/lib/utils'
 import type { DoorStop } from '@/types'
-
-/** An id for one tap. crypto.randomUUID is missing on pages without https, for example on a phone in the shop's network. */
-function newId() {
-  const bytes = crypto.getRandomValues(new Uint8Array(16))
-  bytes[6] = (bytes[6] & 0x0f) | 0x40
-  bytes[8] = (bytes[8] & 0x3f) | 0x80
-  const hex = [...bytes].map((byte) => byte.toString(16).padStart(2, '0')).join('')
-  return `${hex.slice(0, 8)}-${hex.slice(8, 12)}-${hex.slice(12, 16)}-${hex.slice(16, 20)}-${hex.slice(20)}`
-}
 
 /**
  * What a delivery man does at a door. It is first saved on the phone and then sent. Without internet he goes on all the same,
@@ -26,12 +18,15 @@ export function useDoorAction(door: DoorStop, onDone: () => void) {
   const { busy, run } = useAction()
   const userId = useAuthStore((state) => state.user?.id)
 
-  function send(action: TapAction, body: Record<string, unknown> = {}, done?: string) {
+  /** @param withPlace also saves where the phone is. The button is grey from the first tap on, also while the phone looks for it */
+  function send(action: TapAction, typed: Record<string, unknown> = {}, done?: string, withPlace = false) {
     return run(async () => {
       if (!userId) throw new Error('Please sign in again.')
       const { stop } = door
+      const doneAt = new Date().toISOString()
+      const body = withPlace ? { ...typed, ...(await whereAmI()) } : typed
       const label = [stop.place?.contactName, stop.place?.addressLine1, door.orderNumber].filter(Boolean).join(', ')
-      const tap = { id: newId(), userId, stopId: stop.id, action, body, doneAt: new Date().toISOString(), late: false, state: 'waiting' as const, reason: null, isKept: false, label }
+      const tap = { id: newId(), userId, stopId: stop.id, action, body, doneAt, late: false, state: 'waiting' as const, reason: null, isKept: false, label }
       const isSent = await tapNow(tap)
       // The bar above says how much waits. The message comes only when a visit is finished
       if (!isSent && done) toast.warning('Saved on this phone. It is sent as soon as there is internet.', { id: 'saved-on-phone' })
@@ -44,7 +39,7 @@ export function useDoorAction(door: DoorStop, onDone: () => void) {
 }
 
 /** Where the phone is. Empty after a few seconds, because no customer waits for that. */
-export function whereAmI() {
+function whereAmI() {
   return new Promise<{ latitude: number | null; longitude: number | null }>((resolve) => {
     const unknown = () => resolve({ latitude: null, longitude: null })
     if (!('geolocation' in navigator)) return unknown()
@@ -56,6 +51,9 @@ export function whereAmI() {
     })
   })
 }
+
+/** Under this name the calls of a visit stay on the phone. */
+export const callsOf = (stopId: string) => `ironman-calls-${stopId}`
 
 /** Stays on the phone. A cheap phone throws the page away while somebody makes a call. */
 export function useSaved<T>(key: string, first: T) {

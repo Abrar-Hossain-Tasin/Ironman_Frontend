@@ -4,6 +4,7 @@ import { useCallback, useEffect, useState, type FormEvent } from 'react'
 import { IroningCounts } from '@/components/shop/ironing-counts'
 import { Choice } from '@/components/ui/choice'
 import { Dialog, Field, inputStyle, plainButton, ReasonField } from '@/components/ui/form'
+import { AmountInput } from '@/components/ui/amount-input'
 import { TableSkeleton } from '@/components/ui/skeleton'
 import { apiFetch } from '@/lib/api'
 import { useRight } from '@/lib/auth-store'
@@ -97,7 +98,7 @@ function ChangeRate({ rate, onSaved, onClose }: { rate: IroningRate; onSaved: (r
     <Dialog title={`${rate.clothing}: pay for one piece`} save={busy ? 'Saving…' : 'Save'} busy={busy || !amount || !reason.trim()} onSubmit={save} onClose={onClose}>
       <p className="text-sm text-muted">{isFirst ? 'No rate has been set yet. The first rate can also apply to past days.' : `Current rate: ${formatBdt(rate.rate ?? 0)}. Items already ironed keep this rate.`}</p>
       <Field label="Rate per piece, in taka">
-        <input className={inputStyle} type="number" inputMode="decimal" min="0.5" step="any" value={amount} onChange={(event) => setAmount(event.target.value)} autoFocus required />
+        <AmountInput className={inputStyle} min={0.5} value={amount} onChange={(event) => setAmount(event.target.value)} autoFocus />
       </Field>
       {!isFirst && begins ? <Choice label="Applies to which work?" options={[['now', 'From now on'], ['gap', `Work before ${momentText(begins)} without a rate`]]} chosen={[when]} onChoose={setWhen} /> : null}
       {isPast ? (

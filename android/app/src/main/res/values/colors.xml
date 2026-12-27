@@ -1,5 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <!-- The colour of every page, see "soft" in tailwind.config.ts -->
-    <color name="page">#E6EAF5</color>
+    <!-- The colour of every page, see "surface" in tailwind.config.ts -->
+    <color name="page">#FFFFFF</color>
+    <color name="brand">#D81B2A</color>
 </resources>

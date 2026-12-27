@@ -2,6 +2,7 @@
 
 import { useState, type FormEvent } from 'react'
 import { Dialog, Field, inputStyle, plainButton, ReasonField } from '@/components/ui/form'
+import { AmountInput } from '@/components/ui/amount-input'
 import { apiFetch } from '@/lib/api'
 import { useRight } from '@/lib/auth-store'
 import { momentText } from '@/lib/days'
@@ -87,7 +88,7 @@ function PaymentDialog({ order, onChanged, onClose }: DialogProps) {
         </select>
       </Field>
       <Field label={`Amount in taka, ${formatBdt(order.money.due)} are due`}>
-        <input className={inputStyle} type="number" required min={1} max={order.money.due} step="0.01" value={amount} onChange={(event) => setAmount(event.target.value)} />
+        <AmountInput className={inputStyle} min={1} max={order.money.due} value={amount} onChange={(event) => setAmount(event.target.value)} />
       </Field>
       {method === 'bkash' ? (
         <Field label="Transaction number">

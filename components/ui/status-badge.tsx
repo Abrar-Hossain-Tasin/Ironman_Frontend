@@ -1,17 +1,17 @@
-import { orderStatuses, partSteps, stopStates, type Tone } from '@/lib/orders'
+import { goesBack, goingBack, orderStatuses, partSteps, stopStates, type Tone } from '@/lib/orders'
 import { cn } from '@/lib/utils'
-import type { MessageResponse, OrderStatus, PartStep, PaymentResponse, StopState } from '@/types'
+import type { MessageResponse, OrderResponse, OrderStatus, PartStep, PaymentResponse, StopState } from '@/types'
 
 const tones: Record<Tone, { text: string; dot: string }> = {
-  gray: { text: 'text-muted', dot: 'bg-soft-edge' },
-  navy: { text: 'text-ironman-navy', dot: 'bg-ironman-navy' },
-  blue: { text: 'text-blue-800', dot: 'bg-blue-600' },
-  cyan: { text: 'text-cyan-900', dot: 'bg-cyan-600' },
-  purple: { text: 'text-purple-800', dot: 'bg-purple-600' },
-  orange: { text: 'text-orange-900', dot: 'bg-orange-500' },
-  yellow: { text: 'text-warn', dot: 'bg-yellow-500' },
-  green: { text: 'text-good', dot: 'bg-green-600' },
-  red: { text: 'text-bad', dot: 'bg-ironman-red' }
+  gray: { text: 'bg-page text-muted', dot: 'bg-edge' },
+  navy: { text: 'bg-[#eaecf6] text-ironman-navy', dot: 'bg-ironman-navy' },
+  blue: { text: 'bg-blue-50 text-blue-800', dot: 'bg-blue-600' },
+  cyan: { text: 'bg-cyan-50 text-cyan-900', dot: 'bg-cyan-600' },
+  purple: { text: 'bg-purple-50 text-purple-800', dot: 'bg-purple-600' },
+  orange: { text: 'bg-orange-50 text-orange-900', dot: 'bg-orange-500' },
+  yellow: { text: 'bg-warn-soft text-warn', dot: 'bg-yellow-500' },
+  green: { text: 'bg-good-soft text-good', dot: 'bg-green-600' },
+  red: { text: 'bg-bad-soft text-bad', dot: 'bg-ironman-red' }
 }
 
 /** Something moves at this moment. */
@@ -36,12 +36,17 @@ export function StatusBadge({ status, className }: { status: OrderStatus | 'acti
   return <Badge label={label} tone={tone} pulse={moving.has(status)} className={className} />
 }
 
+/** The same for a whole order. One that was cancelled after the pickup says so, wherever it is now. */
+export function OrderBadge({ order }: { order: Pick<OrderResponse, 'status' | 'stopped'> }) {
+  return goesBack(order) ? <Badge {...goingBack} /> : <StatusBadge status={order.status} />
+}
+
 export function StopBadge({ state }: { state: StopState }) {
   return <Badge {...stopStates[state]} pulse={moving.has(state)} />
 }
 
 const payments: Record<PaymentResponse['state'], { label: string; tone: Tone }> = {
-  received: { label: 'Received', tone: 'green' },
+  received: { label: 'Money received', tone: 'green' },
   to_check: { label: 'Not verified yet', tone: 'yellow' },
   not_found: { label: 'Not found', tone: 'red' },
   struck_out: { label: 'Struck out', tone: 'gray' }

@@ -48,7 +48,7 @@ export function NewStaff({ onSaved, onClose }: Omit<StaffFormProps, 'person'>) {
       <Field label="Email (optional)">
         <input className={inputStyle} type="email" value={draft.email} onChange={(event) => setDraft({ ...draft, email: event.target.value })} />
       </Field>
-      <PasswordField label="Password for the first sign-in" autoComplete="new-password" minLength={8} value={draft.password} onChange={(event) => setDraft({ ...draft, password: event.target.value })} required={!isWasher} />
+      <PasswordField label="Password for the first sign-in" autoComplete="new-password" value={draft.password} onChange={(event) => setDraft({ ...draft, password: event.target.value })} required={!isWasher} />
       {isWasher ? <p className="text-sm text-muted">With a phone number and password, a washer gets a personal screen. Otherwise the shift lead records the washing.</p> : null}
       {isAdmin(draft.role) ? <OwnPassword value={ownPassword} onChange={setOwnPassword} /> : null}
     </Dialog>
@@ -107,7 +107,7 @@ export function NewPassword({ person, onSaved, onClose }: StaffFormProps) {
       <p className="text-sm text-muted">
         This signs {person.fullName} out of every device, including lost ones. Give {person.fullName} the new password in person or by phone. It can be changed later under “My account”.
       </p>
-      <PasswordField label="New password" autoComplete="new-password" minLength={8} value={newPassword} onChange={(event) => setNewPassword(event.target.value)} required />
+      <PasswordField label="New password" autoComplete="new-password" value={newPassword} onChange={(event) => setNewPassword(event.target.value)} required />
       <ReasonField value={reason} onChange={setReason} often={['Forgot it', 'Phone lost or stolen']} />
       {isAdmin(person.role) ? <OwnPassword value={ownPassword} onChange={setOwnPassword} /> : null}
     </Dialog>
@@ -131,6 +131,7 @@ export function SwitchStaff({ person, onSaved, onClose }: StaffFormProps) {
   return (
     <Dialog title={`Switch ${active ? 'off' : 'on'} ${fullName}`} save={active ? 'Switch off' : 'Switch on'} busy={busy} onSubmit={save} onClose={onClose}>
       <p className="text-sm text-muted">{active ? 'This person will be signed out of every device immediately. Their work and history are kept.' : 'This person can sign in again with the same password.'}</p>
+      {active && person.role === 'delivery_man' ? <p className="note-warn">The visits planned for this person go back to planning, and the office gets a message with all of them. A parcel that is with them has to come back to the shop first.</p> : null}
       <ReasonField value={reason} onChange={setReason} often={active ? ['Left the shop', 'On leave'] : ['Is back']} />
       {!active && isAdmin(person.role) ? <OwnPassword value={ownPassword} onChange={setOwnPassword} /> : null}
     </Dialog>

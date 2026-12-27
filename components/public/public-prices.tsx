@@ -2,33 +2,46 @@
 
 import Link from 'next/link'
 import { useEffect, useState } from 'react'
+import { DeliveryPrice } from '@/components/orders/delivery-price'
 import { ClothIcon } from '@/components/ui/cloth-icon'
 import { mainButton } from '@/components/ui/form'
 import { PricingTable } from '@/components/ui/pricing-table'
+import { LoadError } from '@/components/ui/load-error'
 import { TableSkeleton } from '@/components/ui/skeleton'
 import { apiFetch, endpoints } from '@/lib/api'
 import { formatBdt } from '@/lib/utils'
-import type { ClothingType, PricingCell, ServiceCategory } from '@/types'
+import type { ClothingType, PricingCell, ServiceCategory, ShopNumbersResponse } from '@/types'
 
-type PriceList = { categories: ServiceCategory[]; clothingTypes: ClothingType[]; pricing: PricingCell[] }
+type PriceList = { categories: ServiceCategory[]; clothingTypes: ClothingType[]; pricing: PricingCell[]; numbers: ShopNumbersResponse }
 
 /** Every price. A table on a big screen, and a box for each cloth on a phone, where a table would not fit. */
 export function PublicPrices() {
   const [list, setList] = useState<PriceList | null>(null)
   const [error, setError] = useState<string | null>(null)
+  const [asked, setAsked] = useState(0)
+  const reload = () => setAsked((times) => times + 1)
 
   useEffect(() => {
-    Promise.all([apiFetch<ServiceCategory[]>(endpoints.categories), apiFetch<ClothingType[]>(endpoints.clothingTypes), apiFetch<PricingCell[]>(endpoints.pricing)])
-      .then(([categories, clothingTypes, pricing]) => setList({ categories, clothingTypes, pricing }))
+    Promise.all([
+      apiFetch<ServiceCategory[]>(endpoints.categories),
+      apiFetch<ClothingType[]>(endpoints.clothingTypes),
+      apiFetch<PricingCell[]>(endpoints.pricing),
+      apiFetch<ShopNumbersResponse>(endpoints.shopNumbers)
+    ])
+      .then(([categories, clothingTypes, pricing, numbers]) => {
+        setList({ categories, clothingTypes, pricing, numbers })
+        setError(null)
+      })
       .catch((err) => setError(err instanceof Error ? err.message : 'The price list could not be loaded.'))
-  }, [])
+  }, [asked])
 
-  if (error) return <p className="note-bad font-bold">{error}</p>
+  if (error) return <LoadError text={error} onRetry={reload} />
   // As high as the screen, so that the end of the page does not jump away when the prices are here
   if (!list) return <div className="min-h-dvh"><TableSkeleton rows={6} /></div>
 
   return (
     <>
+      <DeliveryPrice numbers={list.numbers} className="note-good mb-6 font-bold" />
       <div className="hidden md:block">
         <PricingTable {...list} />
       </div>

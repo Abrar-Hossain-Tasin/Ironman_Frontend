@@ -22,7 +22,7 @@ export function LiveLocationPanel({ title, location, path = [], state, error }: 
     <section className="card p-5" aria-label={title}>
       <div className="flex items-center justify-between gap-3">
         <h2 className="heading">{title}</h2>
-        {state === 'live' && location ? <span className="pill text-good">Live</span> : null}
+        {state === 'live' && location ? <span className="pill bg-good-soft text-good">Live</span> : null}
       </div>
       {location ? (
         <>

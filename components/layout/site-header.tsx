@@ -31,57 +31,55 @@ export function SiteHeader() {
       href={page.href}
       onClick={close}
       aria-current={pathname === page.href ? 'page' : undefined}
-      className={cn('flex min-h-11 items-center rounded-2xl px-4 text-sm font-bold hover:text-ironman-red-dark', pathname === page.href && 'text-ironman-red-dark shadow-in-sm')}
+      className={cn('flex min-h-11 items-center px-4 font-bold hover:text-ironman-red-dark lg:min-h-[4.75rem]', pathname === page.href && 'text-ironman-red-dark shadow-here lg:shadow-here-bottom')}
     >
       {page.label}
     </Link>
   ))
 
   return (
-    <header className="sticky top-[env(safe-area-inset-top)] z-30 py-3" onKeyDown={(event) => event.key === 'Escape' && close()}>
+    <header className="sticky top-[env(safe-area-inset-top)] z-30 border-b border-line bg-surface" onKeyDown={(event) => event.key === 'Escape' && close()}>
       <div className="container-page">
-        <div className="card px-4 py-3 sm:px-5">
-          <div className="flex items-center gap-3">
-            <Link href="/" className="mr-auto flex min-h-11 items-center rounded-lg">
-              <Logo className="w-32 sm:w-40" />
+        <div className="flex min-h-16 items-center gap-3 lg:min-h-[4.75rem]">
+          <Link href="/" className="mr-auto flex min-h-11 items-center rounded-lg lg:mr-8">
+            <Logo className="w-32 sm:w-40" />
+          </Link>
+          <nav aria-label="Menu" className="mr-auto hidden items-center lg:flex">
+            {links}
+          </nav>
+          <LanguageToggle className="hidden border-transparent lg:inline-flex" />
+          {user ? (
+            <Link href={homeOf(user)} className={`${mainButton} whitespace-nowrap px-4 sm:px-5`}>
+              <UserRound className="hidden h-4 w-4 sm:block" aria-hidden />
+              My dashboard
             </Link>
-            <nav aria-label="Menu" className="hidden items-center gap-1 md:flex">
-              {links}
-            </nav>
-            <LanguageToggle className="hidden md:inline-flex" />
-            {user ? (
-              <Link href={homeOf(user)} className={`${mainButton} whitespace-nowrap px-4 sm:px-5`}>
-                <UserRound className="hidden h-4 w-4 sm:block" aria-hidden />
-                My dashboard
+          ) : (
+            <>
+              <Link href="/login" className={`${plainButton} whitespace-nowrap px-3 sm:px-5`}>
+                {t('login')}
               </Link>
-            ) : (
-              <>
-                <Link href="/login" className={plainButton}>
-                  {t('login')}
-                </Link>
-                <Link href="/register" className={`${mainButton} hidden sm:inline-flex`}>
+              <Link href="/register" className={`${mainButton} hidden sm:inline-flex`}>
+                {t('getStarted')}
+              </Link>
+            </>
+          )}
+          <button type="button" onClick={() => setIsOpen(!isOpen)} aria-label="Menu" aria-expanded={isOpen} aria-controls="pages" className="btn-round lg:hidden">
+            {isOpen ? <X className="h-5 w-5" aria-hidden /> : <Menu className="h-5 w-5" aria-hidden />}
+          </button>
+        </div>
+        {isOpen ? (
+          <div id="pages" className="animate-appear space-y-1 border-t border-line py-3 lg:hidden">
+            <nav aria-label="Menu">{links}</nav>
+            <div className="flex gap-3 pt-2">
+              <LanguageToggle className="flex-1" />
+              {user ? null : (
+                <Link href="/register" onClick={close} className={`${mainButton} flex-1 sm:hidden`}>
                   {t('getStarted')}
                 </Link>
-              </>
-            )}
-            <button type="button" onClick={() => setIsOpen(!isOpen)} aria-label="Menu" aria-expanded={isOpen} aria-controls="pages" className="btn-round md:hidden">
-              {isOpen ? <X className="h-5 w-5" aria-hidden /> : <Menu className="h-5 w-5" aria-hidden />}
-            </button>
-          </div>
-          {isOpen ? (
-            <div id="pages" className="mt-3 animate-appear space-y-1 border-t border-soft-line pt-3 md:hidden">
-              <nav aria-label="Menu">{links}</nav>
-              <div className="flex gap-3 pt-2">
-                <LanguageToggle className="flex-1" />
-                {user ? null : (
-                  <Link href="/register" onClick={close} className={`${mainButton} flex-1 sm:hidden`}>
-                    {t('getStarted')}
-                  </Link>
-                )}
-              </div>
+              )}
             </div>
-          ) : null}
-        </div>
+          </div>
+        ) : null}
       </div>
     </header>
   )

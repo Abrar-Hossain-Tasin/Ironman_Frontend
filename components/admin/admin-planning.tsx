@@ -1,24 +1,27 @@
 'use client'
 
 import Link from 'next/link'
+import { useSearchParams } from 'next/navigation'
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { TriangleAlert } from 'lucide-react'
 import { toast } from '@/lib/toast'
 import { addressText } from '@/components/customer/address-editor'
 import { AdminLiveLocations } from '@/components/admin/admin-live-locations'
 import { GiveVisits } from '@/components/admin/give-visits'
+import { SameDayMark } from '@/components/orders/same-day'
 import { inputStyle, mainButton, plainButton } from '@/components/ui/form'
+import { LoadError } from '@/components/ui/load-error'
 import { TableSkeleton } from '@/components/ui/skeleton'
 import { StopBadge } from '@/components/ui/status-badge'
 import { apiFetch } from '@/lib/api'
 import { addDays, dayText, timeText, today } from '@/lib/days'
-import { pieces, stopNames, visitText } from '@/lib/orders'
+import { isOpenVisit, pieces, stopNames, visitText } from '@/lib/orders'
 import { useRefresh } from '@/lib/use-refresh'
 import { cn, formatBdt, localPhone } from '@/lib/utils'
 import type { PlanResponse, PlanRow } from '@/types'
 
 const NOBODY = 'Nobody'
-const isOpen = (row: PlanRow) => ['open', 'planned', 'on_the_way', 'arrived'].includes(row.stop.state)
+const isOpen = (row: PlanRow) => isOpenVisit(row.stop)
 /** A parcel that is out has to come back to the shop before somebody else can have it. */
 const canGive = (row: PlanRow) => isOpen(row) && !(row.stop.kind === 'delivery' && row.orderStatus === 'out_for_delivery')
 const manOf = (row: PlanRow) => row.stop.deliveryMan ?? NOBODY
@@ -28,7 +31,8 @@ export function AdminPlanning() {
   const [day, setDay] = useState(today())
   const [plan, setPlan] = useState<PlanResponse | null>(null)
   const [error, setError] = useState<string | null>(null)
-  const [who, setWho] = useState<string | null>(null)
+  const asked = useSearchParams().get('who')
+  const [who, setWho] = useState<string | null>(asked === 'nobody' ? NOBODY : null)
   const [chosen, setChosen] = useState<Set<string>>(new Set())
   const [giving, setGiving] = useState<PlanRow[] | null>(null)
 
@@ -110,7 +114,7 @@ export function AdminPlanning() {
         <input type="date" aria-label="Another day" value={day} onChange={(event) => show(event.target.value)} className={cn(inputStyle, 'mt-0 w-auto')} />
       </div>
 
-      {error ? <p className="note-bad mb-4 font-bold">{error}</p> : null}
+      {error ? <LoadError text={error} onRetry={load} className="mb-4" /> : null}
       {!plan && !error ? <TableSkeleton rows={6} /> : null}
 
       {plan?.leftOver.length ? (
@@ -131,7 +135,7 @@ export function AdminPlanning() {
         <>
           <div className="mb-5 flex flex-wrap items-center gap-3" role="group" aria-label="Show visits for">
             <button type="button" aria-pressed={!who} onClick={() => setWho(null)} className={plainButton}>
-              All {plan.stops.length}
+              All {plan.stops.filter(isOpen).length}
             </button>
             {people.map(([name, count]) => (
               <button key={name} type="button" aria-pressed={who === name} onClick={() => setWho(who === name ? null : name)} className={plainButton}>
@@ -146,7 +150,8 @@ export function AdminPlanning() {
             ) : null}
           </div>
 
-          {rows.length === 0 ? <p className="card p-6 font-bold">No visits on this day.</p> : null}
+          {people.length ? <p className="-mt-2 mb-5 text-sm text-muted">The numbers are the visits that are still to do.</p> : null}
+          {rows.length === 0 ? <p className="card mb-8 p-6 font-bold">{plan.stops.length ? 'Every visit of this day has a delivery man.' : 'No visits on this day.'}</p> : null}
 
           {windows.map(([time, areas]) => (
             <section key={time} className="mb-8" aria-label={time}>
@@ -171,7 +176,7 @@ export function AdminPlanning() {
       ) : null}
 
       {selected.length > 0 ? (
-        <div className="sticky bottom-3 z-20 mb-6 flex flex-wrap items-center justify-between gap-3 rounded-3xl bg-soft py-2.5 pl-5 pr-2.5 shadow-dock">
+        <div className="sticky bottom-3 z-20 mb-6 flex flex-wrap items-center justify-between gap-3 rounded-xl bg-surface py-2.5 pl-5 pr-2.5 shadow-dock">
           <p className="font-bold">{selected.length} chosen</p>
           <div className="flex gap-3">
             <button type="button" className={plainButton} onClick={() => setChosen(new Set())}>
@@ -221,7 +226,10 @@ function VisitRow({ row, withBoxes, chosen, withDay = false, onChoose, onGive }:
             </Link>
             {stop.tripNumber > 1 ? `, trip ${stop.tripNumber}` : ''}
           </p>
-          <StopBadge state={stop.state} />
+          <span className="flex flex-wrap gap-2">
+            {row.sameDay ? <SameDayMark /> : null}
+            <StopBadge state={stop.state} />
+          </span>
         </div>
         {withDay ? <p className="font-bold">{visitText(stop)}</p> : null}
         <p>

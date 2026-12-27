@@ -3,22 +3,27 @@
 import Link from 'next/link'
 import { useEffect, useState } from 'react'
 import { Field, inputStyle } from '@/components/ui/form'
+import { LoadError } from '@/components/ui/load-error'
 import { Pager } from '@/components/ui/pager'
 import { TableSkeleton } from '@/components/ui/skeleton'
 import { Badge } from '@/components/ui/status-badge'
 import { apiFetch } from '@/lib/api'
 import { dayOf, dayText } from '@/lib/days'
+import { useKeptFilter } from '@/lib/use-kept-filter'
 import { formatBdt, localPhone } from '@/lib/utils'
 import type { CustomerListResponse } from '@/types'
 
+const nothing = { words: '', page: '' }
+
 export function AdminCustomers() {
-  const [words, setWords] = useState('')
-  const [place, setPlace] = useState({ words: '', page: 0 })
+  const [filter, change] = useKeptFilter(nothing)
+  const { words } = filter
   const [found, setFound] = useState<CustomerListResponse | null>(null)
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<string | null>(null)
-  // Other words begin at the first page again
-  const page = place.words === words ? place.page : 0
+  const [asked, setAsked] = useState(0)
+  const reload = () => setAsked((times) => times + 1)
+  const page = Number(filter.page) || 0
 
   useEffect(() => {
     let old = false
@@ -40,16 +45,16 @@ export function AdminCustomers() {
       old = true
       window.clearTimeout(timer)
     }
-  }, [words, page])
+  }, [words, page, asked])
 
   return (
     <>
       <div className="mb-5 max-w-xl">
         <Field label="Name, email or phone number">
-          <input type="search" className={inputStyle} value={words} onChange={(event) => setWords(event.target.value)} />
+          <input type="search" className={inputStyle} value={words} onChange={(event) => change({ words: event.target.value, page: '' })} />
         </Field>
       </div>
-      {error ? <p className="note-bad mb-4 font-bold">{error}</p> : null}
+      {error ? <LoadError text={error} onRetry={reload} className="mb-4" /> : null}
       {!found ? (
         error ? null : <TableSkeleton rows={8} />
       ) : !found.content.length ? (
@@ -59,7 +64,7 @@ export function AdminCustomers() {
           <ul className="card lines overflow-hidden">
             {found.content.map((person) => (
               <li key={person.id}>
-                <Link href={`/admin/customers/${person.id}`} className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-4 gap-y-1 px-5 py-4 hover:bg-white/40 md:grid-cols-[1.4fr_1fr_1fr_auto]">
+                <Link href={`/admin/customers/${person.id}`} className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-4 gap-y-1 px-5 py-4 hover:bg-page md:grid-cols-[1.4fr_1fr_1fr_auto]">
                   <span className="min-w-0">
                     <span className="block truncate font-bold" translate="no">
                       {person.fullName}
@@ -81,7 +86,7 @@ export function AdminCustomers() {
               </li>
             ))}
           </ul>
-          <Pager page={page} totalPages={found.totalPages} busy={busy} onPage={(next) => setPlace({ words, page: next })}>
+          <Pager page={page} totalPages={found.totalPages} busy={busy} onPage={(next) => change({ words, page: String(next || '') })}>
             {found.totalElements === 1 ? '1 customer' : `${found.totalElements} customers`}
           </Pager>
         </>

@@ -1,0 +1,44 @@
+'use client'
+
+import Link from 'next/link'
+import { useSearchParams } from 'next/navigation'
+import { useEffect, useRef, useState } from 'react'
+import { useAuthStore } from '@/lib/auth-store'
+import { menuOf } from '@/lib/menu'
+
+/**
+ * For a list that a message can open with ?order=. The card of this order (data-order) moves into view and lights up.
+ *
+ * @param list what the page shows. When it changes, this looks again
+ */
+export function ShownOrder({ list }: { list: unknown }) {
+  const order = useSearchParams().get('order')
+  const user = useAuthStore((state) => state.user)
+  const found = useRef<string | null>(null)
+  const [isMissing, setIsMissing] = useState(false)
+
+  useEffect(() => {
+    if (!order || found.current === order) return
+    const card = document.querySelector<HTMLElement>(`[data-order="${CSS.escape(order)}"]`)
+    setIsMissing(!card)
+    if (!card) return
+    found.current = order
+    card.scrollIntoView({ block: 'center' })
+    // Whoever hears the page goes on from here
+    card.tabIndex = -1
+    card.focus({ preventScroll: true })
+    card.animate([{ backgroundColor: '#fbefc4', offset: 0 }, { backgroundColor: '#fbefc4', offset: 0.4 }], 5000)
+  }, [order, list])
+
+  if (!order || !isMissing) return null
+  return (
+    <p role="status" className="note-warn mb-5 font-bold">
+      This order is not on this list now.{' '}
+      {menuOf(user).some((item) => item.href === '/admin/orders') ? (
+        <Link href={`/admin/orders/${order}`} className="link">
+          Open the order
+        </Link>
+      ) : null}
+    </p>
+  )
+}

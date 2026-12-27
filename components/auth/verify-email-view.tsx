@@ -11,18 +11,20 @@ import { apiFetch } from '@/lib/api'
 import { useAuthStore } from '@/lib/auth-store'
 import { homeOf } from '@/lib/menu'
 import { useAction } from '@/lib/use-action'
+import { useWantedPage, wantedPage } from '@/lib/wanted-page'
 import type { CodeSentResponse } from '@/types'
 
 /** The own address, and nothing else. Nobody has to do it. */
 export function VerifyEmailView() {
   const user = useAuthStore((state) => state.user)
+  const wanted = useWantedPage()
   const open = Boolean(user?.email) && !user?.emailVerified
   return (
     <AuthShell
       title="Verify your email"
       below={
         user ? (
-          <Link href={homeOf(user)} className="btn-text">
+          <Link href={wanted ?? homeOf(user)} className="btn-text">
             {open ? 'Later' : 'Back'}
           </Link>
         ) : null
@@ -57,7 +59,7 @@ function VerifyEmail() {
       await apiFetch('/auth/verify-email', { method: 'POST', body: { code } })
       if (!user) return
       setUser({ ...user, emailVerified: true })
-      router.push(homeOf(user))
+      router.push(wantedPage() ?? homeOf(user))
     }, 'Email verified.')
   }
 

@@ -3,6 +3,7 @@
 
 import type { IssueResponse } from '@/types/claims'
 import type { CreditResponse, WagePaid } from '@/types/money'
+import type { SameDayPrice } from '@/lib/price-rule'
 
 export type UserRole =
   | 'customer'
@@ -140,6 +141,8 @@ export type PaymentResponse = {
 export type PaymentsResponse = {
   /** All of them, whatever the days are. */
   toCheck: PaymentResponse[]
+  /** Numbers of `toCheck` that were not found once before. */
+  refused: { transactionId: string; orderNumber: string; by: string; at: string }[]
   payments: PaymentResponse[]
   cash: number
   bkash: number
@@ -249,6 +252,8 @@ export type ServiceCategory = {
   needsIroning: boolean
   /** So many days lie between pickup and return at least. */
   serviceDays: number
+  /** So many hours after the pickup it can come back on the same day. Null: never. */
+  sameDayHours: number | null
   iconUrl?: string | null
   startingPrice?: number
   displayOrder?: number
@@ -289,9 +294,12 @@ export type PriceHistoryResponse = {
 
 /** What the delivery costs, and how to reach and to pay the shop. */
 export type ShopNumbersResponse = {
+  /** 0, while pickup and return are free. */
   deliveryCharge: number
   freeDeliveryFrom: number
   extraTripCharge: number
+  /** What it costs on top to get the clothes back on the day of the pickup. Null: not offered. */
+  sameDay: SameDayPrice | null
   /** A lost piece is paid with at most so many times its price. */
   lossFactor: number
   bkashNumber: string | null
@@ -315,10 +323,16 @@ export type HistoryResponse = { entries: HistoryEntry[]; page: number; size: num
 
 /** What the shop can finish. weeklyDayOff: 0 is Sunday, null means open every day. */
 export type LimitsResponse = {
-  days: { day: string; open: boolean; note: string | null; limit: number; pieces: number; visits: number }[]
-  services: { id: string; name: string; days: number }[]
+  /** sameDay: so many of the pieces come back on the day of their pickup. */
+  days: { day: string; open: boolean; note: string | null; limit: number; pieces: number; sameDay: number; visits: number }[]
+  /** sameDayHours: null means never. */
+  services: { id: string; name: string; days: number; sameDayHours: number | null }[]
   usualLimit: number
   weeklyDayOff: number | null
+  /** Whether customers can book it at the moment. The accounts admin and the owner switch it. */
+  sameDayOn: boolean
+  /** So many pieces can come back on the day of their pickup, every day. */
+  sameDayPieces: number
   changes: ChangeResponse[]
 }
 
@@ -332,9 +346,14 @@ export type AreasResponse = {
 }
 
 export type NumbersResponse = {
+  /** False: pickup and return are free, and the charge is only kept. */
+  deliveryChargeOn: boolean
   deliveryCharge: number
   freeDeliveryFrom: number
   extraTripCharge: number
+  sameDayOn: boolean
+  sameDayType: DiscountType
+  sameDayValue: number
   changeAmount: number
   creditLimit: number
   creditDays: number
@@ -355,6 +374,8 @@ export type DayResponse = {
   note: string | null
   /** So many pieces can still be promised for this return day. */
   piecesLeft: number
+  /** So many of them can be collected on this day too. 0, while the shop does not offer it. */
+  sameDayLeft: number
   /** Empty on a closed day. Today only the ones that have not begun. */
   windows: { id: number; startsAt: string; endsAt: string; left: number }[]
 }
@@ -366,7 +387,8 @@ export type Drawing = 'iron' | 'van' | 'machine'
 export type HeroSlide = {
   id: string
   title: string | null
-  titleBn: string
+  /** Null: the picture says everything. */
+  titleBn: string | null
   /** The last words of the title, in red. */
   titleEnd: string | null
   titleEndBn: string | null
@@ -375,6 +397,8 @@ export type HeroSlide = {
   /** Shown if there is no picture. */
   drawing: Drawing
   pictureId: string | null
+  /** A design of the shop with words in it. Nothing of it is cut off. */
+  wholePicture: boolean
 }
 
 export type NewsKind = 'notice' | 'promotion' | 'sale'
@@ -384,27 +408,35 @@ export type Announcement = {
   id: string
   kind: NewsKind
   title: string | null
-  titleBn: string
+  /** Null: the picture says everything. */
+  titleBn: string | null
   text: string | null
   textBn: string | null
   pictureId: string | null
+  /** In points. Null: not known. */
+  pictureWidth: number | null
+  pictureHeight: number | null
+  /** The picture is a design of the shop, and it is the announcement. */
+  wholePicture: boolean
   couponCode: string | null
   /** This day too. Null: until the office switches it off. */
   lastDay: string | null
   /** By itself, as soon as somebody comes in. */
   opens: boolean
+  /** Its picture stands on the landing page too. */
+  onPage: boolean
   changedAt: string
 }
 
-/** Only one slide, if the top of the page stands still. */
-export type LandingResponse = { slides: HeroSlide[]; announcements: Announcement[] }
+/** Only one slide, if the top of the page stands still. None, if the page is shown without its top. */
+export type LandingResponse = { heroShown: boolean; slides: HeroSlide[]; announcements: Announcement[] }
 
 /** Null: as it was at the beginning. */
 type ChangedBy = { changedBy: string | null; changedAt: string }
 
 export type OfficeSlide = HeroSlide & ChangedBy & { active: boolean }
 
-export type OfficeAnnouncement = Omit<Announcement, 'couponCode'> & ChangedBy & {
+export type OfficeAnnouncement = Omit<Announcement, 'couponCode' | 'pictureWidth' | 'pictureHeight'> & ChangedBy & {
   couponId: string | null
   firstDay: string
   active: boolean
@@ -413,6 +445,7 @@ export type OfficeAnnouncement = Omit<Announcement, 'couponCode'> & ChangedBy & 
 
 /** What the office sees and changes. The coupons are the ones that every customer can use. */
 export type OfficeLanding = {
+  heroShown: boolean
   heroMoves: boolean
   slides: OfficeSlide[]
   announcements: OfficeAnnouncement[]
@@ -570,6 +603,7 @@ export type OrderResponse = {
     untouched: number
     services: number | null
     delivery: number | null
+    sameDay: number | null
     total: number | null
     agreedAt: string | null
   } | null
@@ -578,6 +612,8 @@ export type OrderResponse = {
   /** Who has the parcel, while it is out. */
   parcelWith: string | null
   items: OrderItemResponse[]
+  /** Booked to come back on the day of the pickup. Null: a normal order. */
+  sameDay: OrderSameDay | null
   /** Decided by the backend, so that no page offers what it would refuse. */
   canMovePickup: boolean
   canMoveDelivery: boolean
@@ -589,6 +625,12 @@ export type OrderResponse = {
   createdAt: string
   updatedAt: string
 }
+
+/**
+ * hours: so long after the pickup the work is done. result: null while the promise is open, 'stays' when it was kept or the
+ * customer wanted a later day, 'off' when the shop was too late.
+ */
+export type OrderSameDay = { charge: number; hours: number | null; result: 'stays' | 'off' | null }
 
 export type OrderSearchResponse = {
   content: OrderResponse[]
@@ -613,6 +655,7 @@ export type QuoteResponse = {
   servicesTotal: number
   deliveryCharge: number
   freeDeliveryFrom: number
+  sameDayCharge: number
   discountAmount: number
   couponCode: string | null
   /** What the credits take off. */
@@ -625,6 +668,8 @@ export type QuoteResponse = {
   serviceDays: number
   /** Null, if no pickup day was sent. */
   earliestReturnDay: string | null
+  /** What the shop offers for the day of the pickup. hours: null, because some of the work never can. Null: nothing at the moment. */
+  sameDay: { hours: number | null; charge: number; never: string[] } | null
 }
 
 // ── Planning ─────────────────────────────────────────────────────────────
@@ -637,6 +682,8 @@ export type PlanRow = {
   pieces: number
   bagNumber: string | null
   total: number
+  /** The clothes shall come back on the day of the pickup. */
+  sameDay: boolean
 }
 
 /** The visits of a day, for the office. */
@@ -703,6 +750,8 @@ export type DoorStop = {
   numbers: {
     deliveryCharge: number
     freeDeliveryFrom: number
+    /** Only for an order that comes back on the day of its pickup. */
+    sameDay: SameDayPrice | null
     extraTrips: number
     credit: number
     services: number
@@ -714,6 +763,8 @@ export type DoorStop = {
   due: number
   /** The owner allows the customer to pay later. */
   payLater: boolean
+  /** The clothes shall come back on the day of the pickup. */
+  sameDay: boolean
 }
 
 export type MyDayResponse = {
@@ -741,6 +792,8 @@ export type ParcelResponse = {
   due: number
   payLater: boolean
   bagCount: number | null
+  /** It was promised for the day of the pickup. */
+  sameDay: boolean
 }
 
 /** A bag that is on its way to the shop. */
@@ -753,6 +806,8 @@ export type BagResponse = {
   promisedDay: string
   deliveryMan: string
   collectedAt: string
+  /** It shall go back today, so it is opened first. */
+  sameDay: boolean
 }
 
 /** An order as the shop floor sees it. No customer, no address and no price. */
@@ -766,6 +821,8 @@ export type ShopOrder = {
   dueDay: string
   dueTime: string
   late: boolean
+  /** It was collected today and shall go back today. */
+  sameDay: boolean
   specialInstructions: string | null
   /** The customer cancels: count what is finished, wait for the yes, or pack everything as it is. */
   stopped: 'count' | 'wait' | 'pack' | null
@@ -866,6 +923,9 @@ export type PieceNote = {
   refused: string | null
   later: boolean
 }
+
+/** An order that was looked for by its number. */
+export type ShopHeading = { orderId: string; orderNumber: string; status: OrderStatus; dueDay: string; dueTime: string; late: boolean; goesBack: boolean }
 
 export type TaggedPieceResponse = { order: ShopOrder; pieceId: string; place: string; person: string | null }
 
@@ -990,12 +1050,25 @@ export type MessagesResponse = {
 }
 
 // ── Notifications ────────────────────────────────────────────────────────
+/** What a message is about, the words of the backend. */
+export type MessageKind =
+  | 'booked' | 'pickup_planned' | 'return_planned' | 'on_the_way' | 'near' | 'count' | 'new_time' | 'cancelled' | 'nobody_home' | 'not_paid' | 'pieces' | 'condition' | 'question'
+  | 'ready' | 'delivered' | 'payment' | 'payment_not_found' | 'pay_later' | 'refund' | 'credit' | 'own_change' | 'complaint' | 'answer' | 'stopped'
+  | 'decide' | 'give_back' | 'to_check' | 'staff_pay' | 'late_tap'
+  | 'visits' | 'bag' | 'ironing' | 'stain' | 'cash' | 'wage'
+  | 'account' | 'news'
+
 export type NotificationResponse = {
   id: string
   title: string
   body: string
   type: string
-  referenceId?: string | null
+  /** Null: an old one. */
+  kind: MessageKind | null
+  /** The order that it is about. */
+  referenceId: string | null
+  /** This message on the website. */
+  link: string | null
   read: boolean
   createdAt: string
 }

@@ -194,8 +194,12 @@ else {
   console.log(`\n${missing.length} of ${found.size} sentences have no Bangla yet, ${missing.reduce((sum, [text]) => sum + text.length, 0)} letters`)
 }
 
-// Names that an owner could write in the settings
-learnNames([['Bed sheet', 'বিছানার চাদর'], ['Sector 4, Block A to D', 'সেক্টর 4, ব্লক এ থেকে ডি']])
+// Names from the settings of the shop. Without them this is not what a phone does
+learnNames([
+  ['Shirt', 'শার্ট'], ['Saree', 'শাড়ি'], ['Bed sheet', 'বিছানার চাদর'], ['Pillow cover', 'বালিশের কভার'],
+  ['Wash', 'ধোয়া'], ['Iron', 'ইস্ত্রি'], ['Wash+Iron', 'ধোয়া ও ইস্ত্রি'], ['Dry Clean', 'ড্রাই ক্লিন'], ['Steam', 'স্টিম'],
+  ['Sector 4, Block A to D', 'সেক্টর 4, ব্লক এ থেকে ডি'], ['Bashundhara R/A, Block A to D', 'বসুন্ধরা আ/এ, ব্লক এ থেকে ডি']
+])
 const examples = JSON.parse(fs.readFileSync(path.join(import.meta.dirname, 'word-examples.json'), 'utf8'))
 const wrong = examples.filter(([english, says]) => say(english, 'bn') !== says)
 wrong.forEach(([english, says]) => console.log(`WRONG  ${english}\n  is:        ${say(english, 'bn')}\n  should be: ${says}`))

@@ -1,11 +1,12 @@
 'use client'
 
-import { useEffect, useState } from 'react'
+import { useCallback, useEffect, useState } from 'react'
 import { History, KeyRound, Pencil, Power, PowerOff, Star, UserPlus } from 'lucide-react'
 import { AccountHistory } from '@/components/admin/account-history'
 import { EditStaff, NewPassword, NewStaff, SwitchStaff } from '@/components/admin/staff-forms'
 import { StaffReviews } from '@/components/admin/staff-reviews'
 import { mainButton } from '@/components/ui/form'
+import { LoadError } from '@/components/ui/load-error'
 import { TableSkeleton } from '@/components/ui/skeleton'
 import { StatusBadge } from '@/components/ui/status-badge'
 import { apiFetch } from '@/lib/api'
@@ -24,13 +25,14 @@ export function AdminStaff() {
   const [open, setOpen] = useState<{ box: keyof typeof boxes; person: UserSummary } | null>(null)
   const Box = open ? boxes[open.box] : null
 
+  const load = useCallback(() => apiFetch<UserSummary[]>('/admin/staff').then(setStaff, (err) => setError(err instanceof Error ? err.message : 'The staff list could not be loaded.')), [])
   useEffect(() => {
-    apiFetch<UserSummary[]>('/admin/staff').then(setStaff, (err) => setError(err instanceof Error ? err.message : 'The staff list could not be loaded.'))
-  }, [])
+    void load()
+  }, [load])
 
   const put = (person: UserSummary) => setStaff((now) => (now?.some((one) => one.id === person.id) ? now.map((one) => (one.id === person.id ? person : one)) : [...(now ?? []), person]))
 
-  if (!staff) return error ? <p className="note-bad font-bold">{error}</p> : <TableSkeleton rows={8} />
+  if (!staff) return error ? <LoadError text={error} onRetry={load} /> : <TableSkeleton rows={8} />
   return (
     <>
       <button type="button" onClick={() => setIsNew(true)} className={mainButton}>

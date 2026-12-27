@@ -6,6 +6,7 @@ import { AskAboutEnvelope } from '@/components/claims/ask-about-envelope'
 import { EnvelopeCard } from '@/components/money/envelope-card'
 import { Places } from '@/components/money/places'
 import { plainButton } from '@/components/ui/form'
+import { LoadError } from '@/components/ui/load-error'
 import { DetailSkeleton } from '@/components/ui/skeleton'
 import { Badge } from '@/components/ui/status-badge'
 import { apiFetch } from '@/lib/api'
@@ -38,7 +39,7 @@ export function MoneyDay() {
   }, [load])
   useRefresh(load, 30)
 
-  if (!money) return error ? <p className="note-bad font-bold">{error}</p> : <DetailSkeleton />
+  if (!money) return error ? <LoadError text={error} onRetry={load} /> : <DetailSkeleton />
 
   const red = money.envelopes.filter((envelope) => envelope.red)
   const due = money.due.reduce((all, one) => all + one.amount, 0)
@@ -87,12 +88,19 @@ export function MoneyDay() {
             {money.notChecked > 0 ? <p className="text-sm text-warn">{formatBdt(money.notChecked)} of the bKash amount has not been verified yet.</p> : null}
             <Line label="Refunded to customers" amount={-money.refunds} />
             <Line label="Expenses" amount={-money.spent} />
-            <div className="flex justify-between gap-3 border-t border-soft-line pt-2 text-xl font-bold">
+            <div className="flex justify-between gap-3 border-t border-line pt-2 text-xl font-bold">
               <dt>Balance</dt>
               <dd className="whitespace-nowrap">{formatBdt(money.left)}</dd>
             </div>
+            {/* The way to the figure of the reports, or the two seem to contradict each other */}
+            {money.notChecked ? <Line label="bKash not verified yet" amount={-money.notChecked} /> : null}
+            <Line label="Wages and overtime" amount={-money.wages} />
+            <div className="flex justify-between gap-3 border-t border-line pt-2 text-xl font-bold">
+              <dt>Left after wages</dt>
+              <dd className="whitespace-nowrap">{formatBdt(money.left - money.notChecked - money.wages)}</dd>
+            </div>
           </dl>
-          <p className="mt-1 text-sm text-muted">{money.wages > 0 ? `Wages of ${formatBdt(money.wages)} were paid on this day and are not deducted here.` : 'Wages are not deducted here.'} Rent and electricity only count when they are written down. So this is not the profit.</p>
+          <p className="mt-1 text-sm text-muted">This is how the reports count this day. Rent and electricity only count when they are written down as expenses. Without them, this is not the profit yet.</p>
           {money.expenses.length ? (
             <ul className="lines mt-3 text-sm text-muted">
               {money.expenses.map((one) => (

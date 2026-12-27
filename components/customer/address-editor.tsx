@@ -21,7 +21,8 @@ type AddressEditorProps = {
 }
 
 export function addressText(address: Pick<AddressResponse, 'addressLine1' | 'addressLine2' | 'area' | 'city' | 'postalCode'>) {
-  return [address.addressLine1, address.addressLine2, address.area, address.city, address.postalCode].filter(Boolean).join(', ')
+  const text = [address.addressLine1, address.addressLine2, address.area, address.city, address.postalCode].filter(Boolean).join(', ')
+  return text.replace(/\S{30}(?=\S)/g, '$&\u200b') // a word without an end may break there, or the page gets wider than the phone
 }
 
 /** What the backend wants to know of an address. */
@@ -71,7 +72,7 @@ export function AddressEditor({ address, first = false, path = '/users/me/addres
   return (
     <Dialog title={address ? 'Change address' : 'Add an address'} save={busy ? 'Saving…' : 'Save address'} busy={busy || draft.areaId === OTHER} onSubmit={save} onClose={onClose}>
       <Field label="Address name">
-        <input className={inputStyle} value={draft.label} onChange={(e) => setDraft({ ...draft, label: e.target.value })} />
+        <input className={inputStyle} value={draft.label} maxLength={40} onChange={(e) => setDraft({ ...draft, label: e.target.value })} />
       </Field>
       <Field label="Area">
         <select className={inputStyle} value={draft.areaId} onChange={(e) => setDraft({ ...draft, areaId: e.target.value })} required>
@@ -102,6 +103,7 @@ export function AddressEditor({ address, first = false, path = '/users/me/addres
         <input
           className={inputStyle}
           value={draft.addressLine1}
+          maxLength={200}
           onChange={(e) => setDraft({ ...draft, addressLine1: e.target.value })}
           autoComplete="address-line1"
           required
@@ -111,6 +113,7 @@ export function AddressEditor({ address, first = false, path = '/users/me/addres
         <input
           className={inputStyle}
           value={draft.addressLine2 ?? ''}
+          maxLength={200}
           onChange={(e) => setDraft({ ...draft, addressLine2: e.target.value })}
           autoComplete="address-line2"
         />
@@ -132,7 +135,7 @@ export function AddressEditor({ address, first = false, path = '/users/me/addres
         <span className="mt-1 block text-xs text-muted">Enter names separated by commas. The delivery man will see them at your door. These people can approve the count and pay on your behalf.</span>
       </Field>
       <Field label="Postal code (optional)">
-        <input className={inputStyle} value={draft.postalCode ?? ''} onChange={(e) => setDraft({ ...draft, postalCode: e.target.value })} />
+        <input className={inputStyle} value={draft.postalCode ?? ''} maxLength={12} onChange={(e) => setDraft({ ...draft, postalCode: e.target.value })} />
       </Field>
       <label className="tap-target flex items-center gap-3 font-bold">
         <input type="checkbox" checked={draft.defaultAddress} onChange={(e) => setDraft({ ...draft, defaultAddress: e.target.checked })} />

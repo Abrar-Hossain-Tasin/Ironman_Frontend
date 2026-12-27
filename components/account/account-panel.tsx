@@ -6,6 +6,7 @@ import { DeleteAccount } from '@/components/account/delete-account'
 import { MessagesOnPhone } from '@/components/account/messages-on-phone'
 import { CodeField } from '@/components/auth/code-field'
 import { LogoutButton } from '@/components/auth/logout-button'
+import { HomeScreenHint } from '@/components/home-screen-hint'
 import { LanguageToggle } from '@/components/language-toggle'
 import { Field, inputStyle, mainButton, plainButton } from '@/components/ui/form'
 import { PasswordField } from '@/components/ui/password-field'
@@ -36,7 +37,7 @@ export function ProfileCard() {
       <ProfileForm key={user.id} user={user} />
       {/* Without a menu of its own the phone has no other place for these two */}
       {fitsInDock(menuOf(user)) ? (
-        <div className="mt-6 flex gap-3 border-t border-soft-line pt-5 lg:hidden">
+        <div className="mt-6 flex flex-wrap gap-3 border-t border-line pt-5 lg:hidden">
           <LanguageToggle className="flex-1" />
           <LogoutButton className="flex-1" />
         </div>
@@ -50,6 +51,7 @@ export function SignInCards() {
   if (!user) return null
   return (
     <>
+      <HomeScreenHint />
       <MessagesOnPhone />
       <PasswordForm />
       <SignIns />
@@ -173,7 +175,7 @@ function PasswordForm() {
       </h2>
       <form className="mt-4 space-y-4" onSubmit={submit}>
         <PasswordField label="Current password" autoComplete="current-password" value={currentPassword} onChange={(event) => setCurrentPassword(event.target.value)} required />
-        <PasswordField label="New password" autoComplete="new-password" value={newPassword} onChange={(event) => setNewPassword(event.target.value)} minLength={8} required />
+        <PasswordField label="New password" autoComplete="new-password" value={newPassword} onChange={(event) => setNewPassword(event.target.value)} required />
         <button type="submit" disabled={busy} className={`${plainButton} w-full sm:w-auto`}>
           {busy ? 'Please wait…' : 'Save new password'}
         </button>

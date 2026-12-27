@@ -23,7 +23,7 @@ export function PublicTracker() {
 
   async function search(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
-    const address = endpoints.tracking(orderNumber.trim(), lastDigits)
+    const address = endpoints.tracking(orderNumber.trim().toUpperCase(), lastDigits)
     setLoading(true)
     setError(null)
     try {
@@ -56,10 +56,10 @@ export function PublicTracker() {
         <Field label="Order number">
           <input
             value={orderNumber}
-            onChange={(event) => setOrderNumber(event.target.value)}
+            onChange={(event) => setOrderNumber(latinDigits(event.target.value))}
             required
             className={inputStyle}
-            placeholder="IRM-20240501-0042"
+            placeholder="For example: IRM-20270501-0042"
           />
         </Field>
         <Field label="Last 4 digits of the customer’s phone number">
@@ -70,7 +70,7 @@ export function PublicTracker() {
             minLength={4}
             inputMode="numeric"
             className={inputStyle}
-            placeholder="5678"
+            placeholder="For example: 5678"
           />
         </Field>
         <button className={`${mainButton} w-full`} type="submit" disabled={loading}>
@@ -84,8 +84,8 @@ export function PublicTracker() {
           <TrackingTimeline events={events} />
         </section>
       ) : (
-        <div className="hidden place-items-center p-6 lg:grid" aria-hidden>
-          <HeroDrawing drawing="van" className="w-full max-w-sm" />
+        <div className="hidden place-items-center rounded-xl border border-dashed border-line bg-page p-10 lg:grid" aria-hidden>
+          <HeroDrawing drawing="van" className="w-full max-w-60" />
         </div>
       )}
     </div>

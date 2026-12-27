@@ -36,7 +36,7 @@ export function DayBars({ title, days, text }: DayBarsProps) {
           <span className="text-sm text-muted">No data for this period</span>
         )}
       </figcaption>
-      <div className="flex h-36 items-stretch border-b border-soft-edge" onMouseLeave={() => setAt(null)}>
+      <div className="flex h-36 items-stretch border-b border-edge" onMouseLeave={() => setAt(null)}>
         {bars.map((bar, index) => (
           <button
             key={bar.day}

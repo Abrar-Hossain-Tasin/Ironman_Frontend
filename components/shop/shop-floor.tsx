@@ -1,5 +1,6 @@
 'use client'
 
+import { useSearchParams } from 'next/navigation'
 import { useState } from 'react'
 import { AllPlaces } from '@/components/shop/all-places'
 import { BagsIn } from '@/components/shop/bags-in'
@@ -27,6 +28,13 @@ export function ShopFloor() {
   const seesPlaces = useRight('SEE_PLACES')
   const setsLimits = useRight('LIMITS')
   const [chosen, setChosen] = useState<string | null>(null)
+  // A message about an order opens the first list, which is the one with the work
+  const order = useSearchParams().get('order')
+  const [asked, setAsked] = useState(order)
+  if (order !== asked) {
+    setAsked(order)
+    setChosen(null)
+  }
   const menu = menuOf(useAuthStore((state) => state.user)).map((item) => item.href)
 
   const pages = [
@@ -54,7 +62,7 @@ export function ShopFloor() {
         </div>
       ) : null}
       <FindTag />
-      {shown?.page}
+      <div key={order}>{shown?.page}</div>
     </div>
   )
 }

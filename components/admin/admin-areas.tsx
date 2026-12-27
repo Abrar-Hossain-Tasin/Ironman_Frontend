@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useState, type FormEvent } from 'react'
 import { ChangeList } from '@/components/ui/change-list'
 import { Dialog, Field, inputStyle, mainButton, plainButton, ReasonField } from '@/components/ui/form'
+import { LoadError } from '@/components/ui/load-error'
 import { TableSkeleton } from '@/components/ui/skeleton'
 import { Badge } from '@/components/ui/status-badge'
 import { apiFetch } from '@/lib/api'
@@ -34,7 +35,7 @@ export function AdminAreas() {
     void load()
   }, [load])
 
-  if (!all) return error ? <p className="note-bad font-bold">{error}</p> : <TableSkeleton rows={5} />
+  if (!all) return error ? <LoadError text={error} onRetry={load} /> : <TableSkeleton rows={5} />
   const gone = (one: Area) => one.usualManId !== null && !all.men.some((man) => man.id === one.usualManId)
   return (
     <div className="space-y-6">

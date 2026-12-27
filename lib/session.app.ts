@@ -1,4 +1,5 @@
 import { SecureStorage } from '@aparajita/capacitor-secure-storage'
+import { onTheWay } from '@/lib/on-the-way'
 import type { AuthResponse } from '@/types'
 
 /**
@@ -42,6 +43,7 @@ export async function keepSignIn(auth: AuthResponse) {
 export async function forgetSignIn() {
   short = null
   long = null
+  void onTheWay.end().catch(() => {}) // nobody is followed after signing out
   await SecureStorage.removeItem(KEY).catch(() => {})
 }
 

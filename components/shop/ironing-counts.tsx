@@ -6,6 +6,7 @@ import { MyPay } from '@/components/money/my-pay'
 import { ChooseIroner } from '@/components/shop/choose-ironer'
 import { Choice } from '@/components/ui/choice'
 import { Dialog, Field, inputStyle, plainButton, ReasonField } from '@/components/ui/form'
+import { LoadError } from '@/components/ui/load-error'
 import { TableSkeleton } from '@/components/ui/skeleton'
 import { apiFetch } from '@/lib/api'
 import { useRight } from '@/lib/auth-store'
@@ -50,7 +51,7 @@ export function IroningCounts({ onlyMine = false }: { onlyMine?: boolean }) {
           <input type="date" className={inputStyle} value={until} min={from} max={today()} onChange={(event) => setUntil(event.target.value)} />
         </Field>
       </div>
-      {error ? <p className="note-bad font-bold">{error}</p> : null}
+      {error ? <LoadError text={error} onRetry={load} /> : null}
       {!counts && !error ? <TableSkeleton rows={3} /> : null}
       {counts?.length === 0 ? <p className="card p-5 font-bold">Nothing was ironed in these days.</p> : null}
       {counts?.map((count) => (

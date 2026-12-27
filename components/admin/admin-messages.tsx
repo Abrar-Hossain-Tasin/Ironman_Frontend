@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { MessageLine, wayNames } from '@/components/admin/message-line'
 import { Field, inputStyle, plainButton } from '@/components/ui/form'
+import { LoadError } from '@/components/ui/load-error'
 import { TableSkeleton } from '@/components/ui/skeleton'
 import { apiFetch } from '@/lib/api'
 import { dayText, today } from '@/lib/days'
@@ -53,7 +54,7 @@ export function AdminMessages() {
     }, 'Saved')
   }
 
-  if (!data) return error ? <p className="note-bad font-bold">{error}</p> : <TableSkeleton rows={6} />
+  if (!data) return error ? <LoadError text={error} onRetry={load} /> : <TableSkeleton rows={6} />
 
   return (
     <div className="space-y-6">

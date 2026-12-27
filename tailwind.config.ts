@@ -1,12 +1,9 @@
 import type { Config } from 'tailwindcss'
 
 /**
- * The Soft look, chosen by the client on 2026-12-25: the page and everything on it has one colour. Light from the top left lifts a
- * thing out of the page (shadow-out) or shows that it is pressed in (shadow-in). The classes made of it are in app/globals.css.
+ * The look since 2026-12-27: white boxes with a fine edge on a light page, one strong red for the next step, dark blue for words.
+ * The classes made of it are in app/globals.css.
  */
-const light = '#ffffff'
-const shade = '#c2cae0'
-
 const config: Config = {
   content: ['./app/**/*.{ts,tsx}', './components/**/*.{ts,tsx}', './lib/**/*.{ts,tsx}'],
   // A finger has no hover. Without this a button stays lit after the tap
@@ -29,52 +26,52 @@ const config: Config = {
         '5xl': ['3rem', '3.8rem']
       },
       colors: {
-        soft: {
-          DEFAULT: '#e6eaf5',
-          /** Between the lines of a list. */
-          line: '#cbd3e8',
-          /** Around a field, 3:1 against the page: it is seen in the sun too. */
-          edge: '#7884b1'
-        },
+        /** Behind the boxes, and for quiet areas inside of them. */
+        page: '#f5f6f9',
+        /** Boxes, fields and bars. */
+        surface: '#ffffff',
+        /** Around a box and between the lines of a list. */
+        line: '#e2e5ee',
+        /** Around a field, 3:1 against the page: it is seen in the sun too. */
+        edge: '#838ba4',
         /** Text beside the important one. */
-        muted: '#4d5786',
+        muted: '#535b76',
         ironman: {
           navy: '#1B2454',
           'navy-dark': '#0f1530',
           red: '#D81B2A',
           /** For small red text, the brighter red cannot be read well on the page. */
-          'red-dark': '#a81220'
+          'red-dark': '#a81220',
+          /** Behind something red: an icon, or the chosen one of several. */
+          tint: '#fdeef0'
         },
-        good: { DEFAULT: '#08522c', soft: '#d5efdf' },
-        warn: { DEFAULT: '#6b4e00', soft: '#fbefc4' },
-        bad: { DEFAULT: '#a81220', soft: '#fbdfe2' }
+        good: { DEFAULT: '#08522c', soft: '#e6f5ec' },
+        warn: { DEFAULT: '#6b4e00', soft: '#fdf4d3' },
+        bad: { DEFAULT: '#a81220', soft: '#fdebed' }
       },
       boxShadow: {
-        out: `10px 10px 22px ${shade}, -10px -10px 22px ${light}`,
-        'out-sm': `6px 6px 13px ${shade}, -6px -6px 13px ${light}`,
-        in: `inset 5px 5px 10px ${shade}, inset -5px -5px 10px ${light}`,
-        'in-sm': `inset 3px 3px 6px ${shade}, inset -3px -3px 6px ${light}`,
-        /** A groove in the page. */
-        rail: 'inset 1px 1px 3px rgba(120, 132, 176, 0.5)',
-        main: `7px 7px 16px #b9c2dc, -7px -7px 16px ${light}, inset 1px 1px 2px rgba(255, 255, 255, 0.35), inset -2px -2px 6px rgba(110, 8, 20, 0.3)`,
-        'main-in': 'inset 5px 5px 10px #8f0e1a, inset -4px -4px 9px #ec4a58',
-        /** The bar at the bottom of a phone. Lines of a list pass below it, so its edge has to be seen. */
-        dock: `0 6px 20px rgba(27, 36, 84, 0.22), 0 0 0 1px ${shade}`,
+        card: '0 1px 2px rgba(15, 21, 48, 0.04), 0 2px 8px rgba(15, 21, 48, 0.04)',
+        /** Lies above something else. */
+        lift: '0 2px 6px rgba(15, 21, 48, 0.05), 0 18px 40px rgba(15, 21, 48, 0.12)',
+        /** A bar that stays while the page moves below it. */
+        dock: '0 0 0 1px rgba(15, 21, 48, 0.08), 0 8px 28px rgba(15, 21, 48, 0.16)',
         /** Above the page, for example an open box. */
-        over: '0 24px 60px rgba(15, 21, 48, 0.4)'
+        over: '0 24px 60px rgba(15, 21, 48, 0.35)',
+        /** The chosen one of several: its edge is twice as thick. */
+        chosen: 'inset 0 0 0 1px #D81B2A',
+        /** The page of the menu where somebody is: a bar at its edge. */
+        here: 'inset 3px 0 0 #D81B2A',
+        'here-top': 'inset 0 3px 0 #D81B2A',
+        'here-bottom': 'inset 0 -3px 0 #D81B2A'
       },
-      borderRadius: { btn: '1.125rem' },
-      /** The next step, and news that has to be seen. */
-      backgroundImage: { main: 'linear-gradient(145deg, #df2a39, #bf1322)' },
+      borderRadius: { btn: '0.5rem' },
       keyframes: {
-        float: { '50%': { transform: 'translateY(-12px) rotate(-1.5deg)' } },
-        rise: { '50%': { transform: 'translateY(-16px)' } },
+        float: { '50%': { transform: 'translateY(-8px)' } },
         appear: { from: { opacity: '0', transform: 'translateY(14px)' } },
         fill: { from: { transform: 'scaleX(0)' } }
       },
       animation: {
-        float: 'float 7s ease-in-out infinite',
-        rise: 'rise 9s ease-in-out infinite',
+        float: 'float 6s ease-in-out infinite',
         appear: 'appear .45s cubic-bezier(.16, 1, .3, 1)',
         /** A box that somebody waits for. */
         pop: 'appear .2s ease-out',

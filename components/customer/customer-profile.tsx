@@ -5,6 +5,7 @@ import { Pencil, Plus, Star, Trash2 } from 'lucide-react'
 import { ProfileCard, SignInCards } from '@/components/account/account-panel'
 import { AddressEditor, addressBody, addressText } from '@/components/customer/address-editor'
 import { plainButton } from '@/components/ui/form'
+import { LoadError } from '@/components/ui/load-error'
 import { Modal } from '@/components/ui/modal'
 import { apiFetch } from '@/lib/api'
 import { useAction } from '@/lib/use-action'
@@ -27,6 +28,8 @@ export function CustomerProfile() {
 function Addresses() {
   const [addresses, setAddresses] = useState<AddressResponse[] | null>(null)
   const [error, setError] = useState<string | null>(null)
+  const [asked, setAsked] = useState(0)
+  const reload = () => setAsked((times) => times + 1)
   /** The one in the form, or "new". */
   const [editing, setEditing] = useState<AddressResponse | 'new' | null>(null)
   const [deleting, setDeleting] = useState<AddressResponse | null>(null)
@@ -35,12 +38,16 @@ function Addresses() {
   useEffect(() => {
     let old = false
     apiFetch<AddressResponse[]>('/users/me/addresses')
-      .then((next) => !old && setAddresses(next))
+      .then((next) => {
+        if (old) return
+        setAddresses(next)
+        setError(null)
+      })
       .catch((err) => !old && setError(err instanceof Error ? err.message : 'The addresses could not be loaded.'))
     return () => {
       old = true
     }
-  }, [])
+  }, [asked])
 
   function saved(address: AddressResponse) {
     setAddresses((now) => {
@@ -66,7 +73,7 @@ function Addresses() {
 
   return (
     <section className="card p-5 sm:p-6" aria-label="Addresses">
-      <div className="flex items-center justify-between gap-3">
+      <div className="flex flex-wrap items-center justify-between gap-3">
         <h2 className="heading">Addresses</h2>
         {addresses ? (
           <button type="button" onClick={() => setEditing('new')} className={plainButton}>
@@ -75,14 +82,14 @@ function Addresses() {
           </button>
         ) : null}
       </div>
-      {error ? <p className="note-bad mt-4 font-bold">{error}</p> : null}
+      {error ? <LoadError text={error} onRetry={reload} className="mt-4" /> : null}
       {addresses && !addresses.length ? <p className="mt-3 text-muted">You have not added an address yet. We need one to collect your clothes.</p> : null}
       <ul className="lines mt-2">
         {addresses?.map((address) => (
           <li key={address.id} className="py-3">
             <p className="flex flex-wrap items-center gap-2 font-bold">
               {address.label}
-              {address.defaultAddress ? <span className="pill text-good">Default address</span> : null}
+              {address.defaultAddress ? <span className="pill bg-good-soft text-good">Default address</span> : null}
             </p>
             <p className="mt-0.5 text-sm text-muted">{addressText(address)}</p>
             <div className="mt-1 flex flex-wrap gap-x-5">

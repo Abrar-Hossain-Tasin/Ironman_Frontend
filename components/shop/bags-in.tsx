@@ -1,7 +1,9 @@
 'use client'
 
 import { useCallback, useEffect, useMemo, useState } from 'react'
+import { SameDayMark } from '@/components/orders/same-day'
 import { mainButton } from '@/components/ui/form'
+import { LoadError } from '@/components/ui/load-error'
 import { TableSkeleton } from '@/components/ui/skeleton'
 import { apiFetch } from '@/lib/api'
 import { clockText, dayInside } from '@/lib/days'
@@ -50,7 +52,7 @@ export function BagsIn() {
     <section className="card p-5" aria-label="Bags in">
       <h2 className="heading">Bags in</h2>
       <p className="text-sm text-muted">Tap “Received” for every bag, in front of the delivery man. The pieces are counted later.</p>
-      {error ? <p className="note-bad font-bold">{error}</p> : null}
+      {error ? <LoadError text={error} onRetry={load} /> : null}
       {!bags && !error ? <TableSkeleton rows={3} /> : null}
       {bags?.length === 0 ? <p className="mt-3 font-bold">No bag is on its way.</p> : null}
       {byMan.map(([man, his]) => (
@@ -69,6 +71,7 @@ export function BagsIn() {
                   <p className="text-sm text-muted">
                     {bag.orderNumber}, {pieces(bag.pieces)}, collected {clockText(bag.collectedAt)}, back {dayInside(bag.promisedDay)}
                   </p>
+                  {bag.sameDay ? <SameDayMark /> : null}
                 </div>
                 <button type="button" disabled={busy} className={`${mainButton} flex-none`} aria-label={`Received: bag ${bag.bagNumber}`} onClick={() => receive(bag)}>
                   Received

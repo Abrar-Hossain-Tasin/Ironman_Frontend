@@ -4,7 +4,7 @@ import { useEffect, useState } from 'react'
 import { BigChoice, peopleAt, PersonChoice } from '@/components/delivery/person-choice'
 import { bigMain, bigPlain, Field, inputStyle, ReasonField } from '@/components/ui/form'
 import { apiFetch, endpoints } from '@/lib/api'
-import { useDoorAction, useSaved, whereAmI } from '@/lib/door'
+import { useDoorAction, useSaved } from '@/lib/door'
 import { bkashKinds, bkashNumber, pieces } from '@/lib/orders'
 import { loadWithCopy } from '@/lib/saved-copy'
 import { useAction } from '@/lib/use-action'
@@ -46,11 +46,25 @@ export function DoorHandover({ door, onReload, onDone, onBack }: DoorHandoverPro
     due === 0 ||
     (how === 'cash' ? true : how === 'bkash' ? bkashNumber.test(transactionId) : how === 'both' ? typed > 0 && typed < due && bkashNumber.test(transactionId) : how === 'later' && typed >= 0 && typed < due)
 
+  const todo =
+    due > 0 && !how
+      ? 'Choose how the customer pays.'
+      : (how === 'both' || how === 'later') && typed >= due && due > 0
+        ? `The cash has to be less than ${formatBdt(due)}. For all of it, choose “Cash”.`
+        : how === 'both' && typed === 0
+          ? 'Write down how much is in cash.'
+          : !isRight
+            ? 'Write down the transaction number of bKash. It has 6 to 20 letters and digits.'
+            : !draft.receivedBy.trim()
+              ? 'Write down who takes the parcel.'
+              : null
+
   async function handOver() {
     await send(
       'handover',
-      { due, cash, bkash, transactionId: bkash > 0 ? transactionId : null, receivedBy: draft.receivedBy.trim(), ...(await whereAmI()) },
-      `Delivered: ${door.orderNumber}`
+      { due, cash, bkash, transactionId: bkash > 0 ? transactionId : null, receivedBy: draft.receivedBy.trim() },
+      `Delivered: ${door.orderNumber}`,
+      true
     )
   }
 
@@ -156,7 +170,8 @@ export function DoorHandover({ door, onReload, onDone, onBack }: DoorHandoverPro
 
       <PersonChoice question="Who takes the parcel?" people={people} name={draft.receivedBy} onName={(receivedBy) => change({ receivedBy })} />
 
-      <button type="button" className={bigMain} disabled={!isRight || !draft.receivedBy.trim()} onClick={() => (change({ isAsking: true }), window.scrollTo({ top: 0 }))}>
+      {todo ? <p className="font-bold text-warn">{todo}</p> : null}
+      <button type="button" className={bigMain} disabled={todo !== null} onClick={() => (change({ isAsking: true }), window.scrollTo({ top: 0 }))}>
         Continue
       </button>
       <button type="button" className={bigPlain} onClick={onBack}>
@@ -185,7 +200,7 @@ function AskOwner({ door, asked, onAsked, onLater }: { door: DoorStop; asked: bo
   }
   if (asked) return <p className="note-warn text-lg font-bold">The owner has your question. Please wait here. You get a message, and after a yes a button for “Pays later” stands here.</p>
   return (
-    <div className="space-y-4 border-t border-soft-line pt-4">
+    <div className="space-y-4 border-t border-line pt-4">
       <ReasonField label="Or ask the owner: may they pay later?" value={question} onChange={setQuestion} often={['Pays tomorrow', 'Has only a part of it', 'Pays at the end of the month']} />
       <button
         type="button"

@@ -5,6 +5,8 @@ import { PieceButtons } from '@/components/shop/piece-buttons'
 import { PieceDialog } from '@/components/shop/piece-dialog'
 import { OrderHeading, ShopLines } from '@/components/shop/shop-order'
 import { plainButton } from '@/components/ui/form'
+import { LoadError } from '@/components/ui/load-error'
+import { ShownOrder } from '@/components/ui/shown-order'
 import { TableSkeleton } from '@/components/ui/skeleton'
 import { PartBadge } from '@/components/ui/status-badge'
 import { apiFetch } from '@/lib/api'
@@ -34,7 +36,7 @@ export function Stains() {
   }, [load])
   useRefresh(load, 20)
 
-  if (!orders) return error ? <p className="note-bad font-bold">{error}</p> : <TableSkeleton rows={4} />
+  if (!orders) return error ? <LoadError text={error} onRetry={load} /> : <TableSkeleton rows={4} />
   const rows = orders.flatMap((order) => order.parts.filter((part) => part.step === 'sorted' || part.step === 'cleaning').map((part) => ({ order, part })))
   const withoutPhoto = (row: (typeof rows)[number]) => (row.part.step === 'sorted' ? row.part.lines.flatMap(here).filter((piece) => piece.needsPhoto).length : 0)
   const first = rows.filter((row) => withoutPhoto(row) > 0)
@@ -46,6 +48,7 @@ export function Stains() {
 
   return (
     <div className="space-y-6">
+      <ShownOrder list={orders} />
       {groups.length === 0 ? <p className="card p-5 font-bold">Nothing to look at now.</p> : null}
       {groups.map((group) => (
         <section key={group.title} aria-label={group.title}>
@@ -54,7 +57,7 @@ export function Stains() {
           </h2>
           <ul className="space-y-5">
             {group.rows.map(({ order, part }) => (
-              <li key={part.id} className="card p-5">
+              <li key={part.id} data-order={order.orderId} className="card p-5">
                 <OrderHeading order={order}>
                   <PartBadge step={part.step} />
                 </OrderHeading>

@@ -6,12 +6,28 @@ import { apiFetch } from '@/lib/api'
 const EVERY_SECONDS = 10
 const AGAIN_AFTER_SECONDS = 2
 
-/** The customer sees on the map where the delivery man is, but only while he is on the way to them. */
-export function useShareLocation(orderId: string | null) {
-  const [state, setState] = useState<'off' | 'on' | 'blocked'>('off')
+export type Sharing = 'off' | 'on' | 'blocked'
+
+export const sharingText = {
+  on: 'The customer can see your location on the map while this page is open.',
+  blocked: 'This phone is not sharing its location, so the customer cannot see the map.'
+}
+
+/** Only the app can open them. */
+export const openLocationSettings: (() => void) | null = null
+
+/**
+ * The customer sees on the map where the delivery man is, but only while he is on the way to them. A browser stops as soon
+ * as the screen is off or another page is open; the app goes on, see use-share-location.app.ts.
+ *
+ * @param orderId the one that he is on the way to. Null: nobody. Undefined: this page does not know it yet
+ * @param isKnown the shop has got his tap
+ */
+export function useShareLocation(orderId: string | null | undefined, isKnown: boolean): Sharing {
+  const [state, setState] = useState<Sharing>('off')
 
   useEffect(() => {
-    if (!orderId) return
+    if (!orderId || !isKnown) return
     if (!('geolocation' in navigator)) {
       setState('blocked')
       return
@@ -47,7 +63,7 @@ export function useShareLocation(orderId: string | null) {
       window.clearInterval(timer)
       setState('off')
     }
-  }, [orderId])
+  }, [orderId, isKnown])
 
   return state
 }

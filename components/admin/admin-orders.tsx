@@ -1,20 +1,23 @@
 'use client'
 
-import { useState } from 'react'
+import { useSearchParams } from 'next/navigation'
 import { Download } from 'lucide-react'
 import { OrderTable } from '@/components/orders/order-table'
 import { Field, inputStyle, plainButton } from '@/components/ui/form'
+import { LoadError } from '@/components/ui/load-error'
 import { Pager } from '@/components/ui/pager'
 import { TableSkeleton } from '@/components/ui/skeleton'
 import { today } from '@/lib/days'
-import { activeStatuses, allStatuses, orderStatuses } from '@/lib/orders'
+import { activeStatuses, allStatuses, orderLabel, orderStatuses } from '@/lib/orders'
+import { saveFile } from '@/lib/phone'
 import { useAction } from '@/lib/use-action'
+import { useKeptFilter } from '@/lib/use-kept-filter'
 import { orderSearch, useOrderSearch, type OrderFilter } from '@/lib/use-order-search'
 import type { OrderResponse, OrderStatus } from '@/types'
 
 /** What fits into one answer of the backend. */
 const LARGEST_PAGE = 100
-const nothing = { words: '', status: '' as OrderStatus | 'active' | '', from: '', to: '' }
+const nothing = { words: '', status: '' as OrderStatus | 'active' | '', from: '', to: '', page: '' }
 
 function cell(value: string | number | null | undefined) {
   let text = value == null ? '' : String(value)
@@ -23,37 +26,40 @@ function cell(value: string | number | null | undefined) {
   return /[",\n]/.test(text) ? `"${text.replace(/"/g, '""')}"` : text
 }
 
-function download(orders: OrderResponse[]) {
+function asCsv(orders: OrderResponse[]) {
   const lines = orders.map((order) =>
     [
       order.orderNumber,
       order.customer.fullName,
       order.customer.phone?.replace(/^\+88/, ''),
-      orderStatuses[order.status].label,
+      orderLabel(order),
       order.pickup.day,
       order.delivery.day,
       order.paymentMethod,
       order.servicesTotal,
       order.deliveryCharge,
+      order.sameDay?.charge ?? 0,
       order.discountAmount,
       order.totalAmount,
       order.createdAt
     ].map(cell).join(',')
   )
-  const head = 'order,customer,phone,status,pickup day,return day,pays with,work,delivery charge,discount,total,booked at'
+  const head = 'order,customer,phone,status,pickup day,return day,pays with,work,delivery charge,extra for the same day,discount,total,booked at'
   // The mark at the beginning tells a spreadsheet that Bangla names are in it
-  const url = URL.createObjectURL(new Blob([`\uFEFF${head}\n${lines.join('\n')}`], { type: 'text/csv;charset=utf-8' }))
-  const link = document.createElement('a')
-  link.href = url
-  link.download = `ironman-orders-${today()}.csv`
-  link.click()
-  URL.revokeObjectURL(url)
+  return new Blob([`\uFEFF${head}\n${lines.join('\n')}`], { type: 'text/csv;charset=utf-8' })
 }
 
 export function AdminOrders() {
-  const [filter, setFilter] = useState(nothing)
-  const wanted: OrderFilter = { ...filter, status: filter.status === 'active' ? activeStatuses : filter.status ? [filter.status] : [] }
-  const { found, busy, error, page, setPage } = useOrderSearch(wanted, 25)
+  // The numbers of the dashboard and of the reports lead here
+  const asked = useSearchParams()
+  const [{ page: firstPage, ...filter }, change] = useKeptFilter(nothing, {
+    status: ['active', ...allStatuses].find((status) => status === asked.get('status')) as typeof nothing.status | undefined ?? '',
+    from: /^\d{4}-\d\d-\d\d$/.exec(asked.get('from') ?? '')?.[0] ?? ''
+  })
+  const setFilter = (next: typeof filter) => change({ ...next, page: '' })
+  const { words, from, to } = filter
+  const wanted: OrderFilter = { words, from, to, status: filter.status === 'active' ? activeStatuses : filter.status ? [filter.status] : [] }
+  const { found, busy, error, reload, page, setPage } = useOrderSearch(wanted, 25, false, Number(firstPage) || 0)
   const { busy: exporting, run } = useAction()
 
   function exportAll() {
@@ -64,7 +70,7 @@ export function AdminOrders() {
         orders.push(...answer.content)
         pages = answer.totalPages
       }
-      download(orders)
+      await saveFile(asCsv(orders), `ironman-orders-${today()}.csv`)
     })
   }
 
@@ -104,7 +110,8 @@ export function AdminOrders() {
         </button>
       </div>
 
-      {error ? <p className="note-bad mb-4 font-bold">{error}</p> : null}
+      {from && to && from > to ? <p className="note-warn mb-4 font-bold">The first day is after the last day, so no order can be found.</p> : null}
+      {error ? <LoadError text={error} onRetry={reload} className="mb-4" /> : null}
       {!found ? (
         <TableSkeleton rows={8} />
       ) : found.content.length === 0 ? (
@@ -112,7 +119,7 @@ export function AdminOrders() {
       ) : (
         <>
           <OrderTable orders={found.content} withCustomer />
-          <Pager page={page} totalPages={found.totalPages} busy={busy} onPage={setPage}>
+          <Pager page={page} totalPages={found.totalPages} busy={busy} onPage={(next) => (setPage(next), change({ ...filter, page: String(next || '') }))}>
             {found.totalElements === 1 ? '1 order' : `${found.totalElements} orders`}
           </Pager>
         </>

@@ -2,17 +2,19 @@
 
 import { MapPin, Phone } from 'lucide-react'
 import { FinishPicture } from '@/components/orders/finish-picture'
+import { SameDayMark } from '@/components/orders/same-day'
 import { bigMain, bigPlain } from '@/components/ui/form'
 import { StopBadge } from '@/components/ui/status-badge'
 import { timeText } from '@/lib/days'
-import { useDoorAction } from '@/lib/door'
+import { callsOf, useDoorAction, useSaved } from '@/lib/door'
 import { doorVerbs, pieces } from '@/lib/orders'
 import { cn, formatBdt } from '@/lib/utils'
+import { openLocationSettings, sharingText, type Sharing } from '@/lib/use-share-location'
 import type { DoorStop } from '@/types'
 
 type DoorCardProps = {
   door: DoorStop
-  sharing: 'off' | 'on' | 'blocked'
+  sharing: Sharing
   onChanged: () => void
   onStep: (step: 'count' | 'handover' | 'nobody') => void
 }
@@ -22,6 +24,7 @@ export function DoorCard({ door, sharing, onChanged, onStep }: DoorCardProps) {
   const { stop } = door
   const { place } = stop
   const { busy, send } = useDoorAction(door, onChanged)
+  const [, saveCalls] = useSaved<string[]>(callsOf(stop.id), [])
   const toCollect = stop.kind === 'pickup'
   if (!place) return null
 
@@ -34,17 +37,20 @@ export function DoorCard({ door, sharing, onChanged, onStep }: DoorCardProps) {
   ) as [string, () => void]
 
   return (
-    <article className="card" aria-label={`${doorVerbs[stop.kind]}: ${door.orderNumber}`}>
-      <div className={cn('flex items-center justify-between gap-3 rounded-t-3xl px-5 py-3 text-white', toCollect ? 'bg-ironman-navy' : 'bg-good')}>
-        <p className="text-2xl font-bold">{doorVerbs[stop.kind]}</p>
-        <p className="text-lg font-bold">{timeText(stop)}</p>
+    <article data-order={door.orderId} className="card" aria-label={`${doorVerbs[stop.kind]}: ${door.orderNumber}`}>
+      <div className={cn('flex items-center justify-between gap-3 rounded-t-[0.6875rem] px-5 py-3 text-white', toCollect ? 'bg-ironman-navy' : 'bg-good')}>
+        <p className="whitespace-nowrap text-xl font-bold">{doorVerbs[stop.kind]}</p>
+        <p className="text-right font-bold">{timeText(stop)}</p>
       </div>
 
       <div className="space-y-4 p-5">
         <div>
           <div className="flex items-start justify-between gap-3">
             <h2 className="text-2xl font-bold">{place.contactName}</h2>
-            {stop.state === 'planned' ? null : <StopBadge state={stop.state} />}
+            <span className="flex flex-wrap justify-end gap-2">
+              {door.sameDay ? <SameDayMark /> : null}
+              {stop.state === 'planned' ? null : <StopBadge state={stop.state} />}
+            </span>
           </div>
           <p className="text-lg">
             {place.addressLine1}
@@ -73,8 +79,9 @@ export function DoorCard({ door, sharing, onChanged, onStep }: DoorCardProps) {
             {door.bagNumber ? `Bag ${door.bagNumber}, ` : ''}
             {pieces(door.pieces)}
           </p>
-          {toCollect ? <p>{formatBdt(door.total)}</p> : <p className={door.due > 0 ? 'text-3xl text-ironman-red-dark' : 'text-3xl text-good'}>{door.due > 0 ? `Due ${formatBdt(door.due)}` : 'Paid'}</p>}
+          {toCollect ? <p>Booked for {formatBdt(door.total)}</p> : <p className={door.due > 0 ? 'text-3xl text-ironman-red-dark' : 'text-3xl text-good'}>{door.due > 0 ? `Due ${formatBdt(door.due)}` : 'Paid'}</p>}
         </div>
+        {toCollect ? <p className="text-sm text-muted">{door.due > 0 ? 'Take no money now. The customer pays when the clothes come back.' : 'Take no money now. It is paid already.'}</p> : null}
         {door.payLater ? <p className="note-warn font-bold">The owner allows this customer to pay later.</p> : null}
         {[...(door.specialInstructions ? [door.specialInstructions] : []), ...door.notes].map((note, index) => (
           <p key={index} className="note-warn">
@@ -84,7 +91,7 @@ export function DoorCard({ door, sharing, onChanged, onStep }: DoorCardProps) {
         {stop.tripNumber > 1 ? <p>This is trip {stop.tripNumber}. It did not work out before.</p> : null}
 
         {door.canBegin ? (
-          <div className="sticky bottom-[calc(6.25rem+env(safe-area-inset-bottom))] z-10 lg:bottom-4">
+          <div className="sticky bottom-[calc(4.5rem+env(safe-area-inset-bottom))] z-10 -mx-5 bg-surface px-5 py-2 lg:bottom-4">
             <button type="button" disabled={busy} className={bigMain} onClick={begin}>
               {next}
             </button>
@@ -98,10 +105,17 @@ export function DoorCard({ door, sharing, onChanged, onStep }: DoorCardProps) {
           </button>
         ) : null}
         {stop.state === 'on_the_way' && sharing !== 'off' ? (
-          <p className="text-sm text-muted">{sharing === 'on' ? 'The customer can see your location on the map.' : 'This phone is not sharing its location, so the customer cannot see the map.'}</p>
+          <div className={sharing === 'on' ? 'text-sm text-muted' : 'note-warn'}>
+            <p>{sharingText[sharing]}</p>
+            {sharing === 'blocked' && openLocationSettings ? (
+              <button type="button" className={cn(bigPlain, 'mt-3 min-h-14')} onClick={openLocationSettings}>
+                Open the settings
+              </button>
+            ) : null}
+          </div>
         ) : null}
 
-        <ul className="space-y-1 border-t border-soft-line pt-4">
+        <ul className="space-y-1 border-t border-line pt-4">
           {door.lines.map((line) => (
             <li key={line.itemId}>
               <strong>
@@ -113,6 +127,20 @@ export function DoorCard({ door, sharing, onChanged, onStep }: DoorCardProps) {
           ))}
           <li className="text-sm text-muted">{door.orderNumber}</li>
         </ul>
+        {/* At the end, so that nobody takes something back by mistake too */}
+        {stop.state === 'on_the_way' || stop.state === 'arrived' ? (
+          <button
+            type="button"
+            disabled={busy}
+            className="btn-text"
+            onClick={() => {
+              saveCalls(null) // they belonged to the visit that did not happen
+              void send('one-step-back', {}, stop.state === 'arrived' ? 'Taken back: you are not there yet' : 'Taken back: you are not on the way')
+            }}
+          >
+            {stop.state === 'arrived' ? 'Not there yet? Take it back' : 'Tapped by mistake? Take it back'}
+          </button>
+        ) : null}
       </div>
     </article>
   )

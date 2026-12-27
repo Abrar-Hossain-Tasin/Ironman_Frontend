@@ -1,8 +1,10 @@
 'use client'
 
 import { useCallback, useEffect, useState, type FormEvent } from 'react'
+import { SameDayMark } from '@/components/orders/same-day'
 import { SendBack } from '@/components/shop/send-back'
 import { Dialog, Field, inputStyle, mainButton, plainButton } from '@/components/ui/form'
+import { LoadError } from '@/components/ui/load-error'
 import { TableSkeleton } from '@/components/ui/skeleton'
 import { Badge } from '@/components/ui/status-badge'
 import { apiFetch } from '@/lib/api'
@@ -34,7 +36,7 @@ export function Parcels() {
   }, [load])
   useRefresh(load, 20, !chosen && !opened)
 
-  if (!parcels) return error ? <p className="note-bad font-bold">{error}</p> : <TableSkeleton rows={4} />
+  if (!parcels) return error ? <LoadError text={error} onRetry={load} /> : <TableSkeleton rows={4} />
 
   // Somebody sees a crease in the packed parcel
   const open = (parcel: ParcelResponse) => void run(async () => setOpened(await apiFetch<ShopOrder>(`/shop/orders/${parcel.orderId}`)))
@@ -85,6 +87,7 @@ function Group({ title, parcels, button, onChoose, onBad }: GroupProps) {
                 {parcel.due > 0 ? `Due ${formatBdt(parcel.due)}` : 'Paid'}
                 {parcel.payLater && parcel.due > 0 ? ', may pay later' : ''}
               </p>
+              {parcel.sameDay ? <SameDayMark /> : null}
               {!parcel.out && (parcel.needsNewTime || !parcel.deliveryMan) ? (
                 <Badge label={parcel.needsNewTime ? 'The customer chooses a new time' : 'No delivery man yet'} tone="yellow" className="mt-1 whitespace-normal" />
               ) : null}
@@ -109,16 +112,23 @@ function Group({ title, parcels, button, onChoose, onBad }: GroupProps) {
 
 /** The question before a parcel leaves, and when it comes back. */
 function ChangeHands({ parcel, onDone, onClose }: { parcel: ParcelResponse; onDone: () => Promise<void>; onClose: () => void }) {
-  const [bagCount, setBagCount] = useState(parcel.bagCount ?? 1)
+  const wentOut = parcel.bagCount ?? 1
+  const [bagCount, setBagCount] = useState(wentOut)
+  const [isSure, setIsSure] = useState(false)
   const { busy, run } = useAction()
   const name = parcel.deliveryMan
+  const isFewer = parcel.out && bagCount < wentOut
 
   function save(event: FormEvent) {
     event.preventDefault()
+    if (isFewer && !isSure) {
+      setIsSure(true)
+      return
+    }
     void run(
       async () => {
         try {
-          await apiFetch(`/shop/orders/${parcel.orderId}/${parcel.out ? 'take-back' : 'hand-out'}`, { method: 'POST', body: parcel.out ? { bagCount } : { due: parcel.due, bagCount } })
+          await apiFetch(`/shop/orders/${parcel.orderId}/${parcel.out ? 'take-back' : 'hand-out'}`, { method: 'POST', body: parcel.out ? { bagCount, fewer: isFewer } : { due: parcel.due, bagCount } })
         } finally {
           await onDone()
           onClose()
@@ -131,7 +141,7 @@ function ChangeHands({ parcel, onDone, onClose }: { parcel: ParcelResponse; onDo
   return (
     <Dialog
       title={parcel.out ? `Back from ${name}` : `Give to ${name}`}
-      save={busy ? 'Saving…' : parcel.out ? 'I have it' : `${name} has checked both`}
+      save={busy ? 'Saving…' : isFewer && isSure ? 'A bag is missing' : parcel.out ? 'I have it' : `${name} has checked both`}
       busy={busy}
       onSubmit={save}
       onClose={onClose}
@@ -143,15 +153,28 @@ function ChangeHands({ parcel, onDone, onClose }: { parcel: ParcelResponse; onDo
         <p className="mt-2 text-lg">{pieces(parcel.pieces)}</p>
       </div>
       {parcel.out ? null : <p>Read the number and the amount to each other. {parcel.due > 0 ? 'This is what the customer has to pay at the door.' : ''}</p>}
-      <Field label="Bags">
-        <select className={`${inputStyle} text-lg`} value={bagCount} onChange={(event) => setBagCount(Number(event.target.value))}>
-          {Array.from({ length: 10 }, (_, index) => (
+      {parcel.out ? <p className="font-bold">{wentOut === 1 ? 'One bag' : `${wentOut} bags`} went out with {name}.</p> : null}
+      <Field label={parcel.out ? 'So many bags came back' : 'Bags'}>
+        <select
+          className={`${inputStyle} text-lg`}
+          value={bagCount}
+          onChange={(event) => {
+            setBagCount(Number(event.target.value))
+            setIsSure(false)
+          }}
+        >
+          {Array.from({ length: parcel.out ? wentOut : 10 }, (_, index) => (
             <option key={index} value={index + 1}>
               {index + 1}
             </option>
           ))}
         </select>
       </Field>
+      {isFewer && isSure ? (
+        <p role="alert" className="note-bad font-bold">
+          {bagCount} of {wentOut} bags. Please ask {name} where the rest is. If you go on, the office and the owner get a message at once.
+        </p>
+      ) : null}
     </Dialog>
   )
 }

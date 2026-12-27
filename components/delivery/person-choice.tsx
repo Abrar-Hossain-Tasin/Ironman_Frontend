@@ -36,7 +36,7 @@ export function PersonChoice({ question, people, name, onName }: PersonChoicePro
 
 export function BigChoice({ label, active, onClick }: { label: string; active: boolean; onClick: () => void }) {
   return (
-    <button type="button" aria-pressed={active} onClick={onClick} className={`${plainButton} min-h-12 border-soft-edge text-lg`}>
+    <button type="button" aria-pressed={active} onClick={onClick} className={`${plainButton} min-h-12 border-edge text-lg`}>
       {label}
     </button>
   )

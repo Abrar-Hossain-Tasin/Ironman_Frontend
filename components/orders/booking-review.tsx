@@ -27,6 +27,8 @@ type BookingReviewProps = {
   onPaymentMethod: (method: PaymentMethod) => void
   coupons: CouponResponse[]
   couponCode: string | null
+  /** Why the coupon does not count for these clothes. */
+  couponOff: string | null
   onCoupon: (code: string | null) => void
   specialInstructions: string
   onSpecialInstructions: (text: string) => void
@@ -65,12 +67,13 @@ export function BookingReview(props: BookingReviewProps) {
         <Field label="Special instructions (optional)">
           <textarea className={`${inputStyle} min-h-20`} maxLength={1000} value={props.specialInstructions} onChange={(event) => props.onSpecialInstructions(event.target.value)} />
         </Field>
-        <Coupon coupons={props.coupons} code={props.couponCode} onCoupon={props.onCoupon} />
+        <Coupon coupons={props.coupons} code={props.couponCode} off={props.couponOff} onCoupon={props.onCoupon} />
         {quote?.credits.length ? <Credits quote={quote} used={props.useCredit} onUse={props.onUseCredit} /> : null}
       </div>
 
       <div className="card p-5">
-        <Bill services={bill.services} delivery={bill.delivery} freeDeliveryFrom={numbers.freeDeliveryFrom} discount={bill.discount} couponCode={props.couponCode} credit={bill.credit} total={bill.total} />
+        <Bill services={bill.services} delivery={bill.delivery} freeDeliveryFrom={numbers.freeDeliveryFrom} sameDay={bill.sameDay} discount={bill.discount} couponCode={props.couponCode} credit={bill.credit} total={bill.total} />
+        {bill.sameDay > 0 ? <p className="mt-3 text-sm text-muted">If we do not bring your clothes back on this day, you do not pay the {formatBdt(bill.sameDay)} for it.</p> : null}
         <p className="mt-3 text-sm text-muted">
           The total changes only if the count at your door differs from your booking, and only after you approve the new total.
         </p>
@@ -86,7 +89,7 @@ function IfItIsLost({ items, factor }: { items: BookingReviewProps['items']; fac
   return (
     <div className="well p-5 text-sm text-muted" role="group" aria-label="If an item is lost or damaged">
       <p className="font-bold">If we lose or damage an item</p>
-      <p>We pay its current value, up to {factor} times the price of the work, and refund the price of that work:</p>
+      <p>Where possible, we repair or replace it. Otherwise we pay its current value, up to {factor} times the price of the work, and refund the price of that work:</p>
       <ul className="mt-1">
         {kinds.map(([name, price]) => (
           <li key={name}>
@@ -158,7 +161,7 @@ function Credits({ quote, used, onUse }: { quote: QuoteResponse; used: boolean; 
     <div className="well px-4 py-3 text-sm text-muted" role="group" aria-label="Your credit">
       <label className="flex min-h-11 items-center gap-3 font-bold">
         <input type="checkbox" checked={used} onChange={(event) => onUse(event.target.checked)} />
-        Use your credit of {formatBdt(all)}
+        <span>{quote.credits.length > 1 ? `Use your ${quote.credits.length} credits, together ${formatBdt(all)}` : `Use your credit of ${formatBdt(all)}`}</span>
       </label>
       <ul>
         {quote.credits.map((credit) => (
@@ -168,22 +171,30 @@ function Credits({ quote, used, onUse }: { quote: QuoteResponse; used: boolean; 
         ))}
       </ul>
       {used && quote.creditLost > 0 ? (
-        <p className="mt-1 font-bold text-warn">A credit can be used for one order only. You would lose {formatBdt(quote.creditLost)} of it here, so you may prefer to keep it for a larger order.</p>
+        <p className="mt-1 font-bold text-warn">This order needs only {formatBdt(quote.creditAmount)} of it. A credit cannot be split between two orders, so {formatBdt(quote.creditLost)} would be lost. You may prefer to keep it for a larger order.</p>
       ) : null}
     </div>
   )
 }
 
-function Coupon({ coupons, code, onCoupon }: { coupons: CouponResponse[]; code: string | null; onCoupon: (code: string | null) => void }) {
+function Coupon({ coupons, code, off, onCoupon }: { coupons: CouponResponse[]; code: string | null; off: string | null; onCoupon: (code: string | null) => void }) {
   const [typed, setTyped] = useState('')
   if (code) {
     return (
-      <p className="well flex flex-wrap items-center justify-between gap-2 px-4 py-2 font-bold">
-        Coupon {code}
-        <button type="button" className="btn-text" onClick={() => onCoupon(null)}>
-          Remove
-        </button>
-      </p>
+      <div className="well px-4 py-2">
+        <p className="flex flex-wrap items-center justify-between gap-2 font-bold">
+          Coupon {code}
+          <button type="button" className="btn-text" onClick={() => onCoupon(null)}>
+            Remove
+          </button>
+        </p>
+        {off ? (
+          <div className="pb-2 text-sm text-warn">
+            <p className="font-bold">{off}</p>
+            <p>So it does not count now. As soon as the order fits, it counts again by itself.</p>
+          </div>
+        ) : null}
+      </div>
     )
   }
   return (

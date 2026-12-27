@@ -6,6 +6,7 @@ import { addressText } from '@/components/customer/address-editor'
 import { OrderTable } from '@/components/orders/order-table'
 import { mainButton } from '@/components/ui/form'
 import { MetricCard } from '@/components/ui/metric-card'
+import { LoadError } from '@/components/ui/load-error'
 import { DashboardSkeleton } from '@/components/ui/skeleton'
 import { Badge } from '@/components/ui/status-badge'
 import { apiFetch } from '@/lib/api'
@@ -21,6 +22,8 @@ export function AdminCustomerDetail({ customerId }: { customerId: string }) {
   const books = useRight('BOOK_FOR_CALLER')
   const [customer, setCustomer] = useState<CustomerDetailResponse | null>(null)
   const [error, setError] = useState<string | null>(null)
+  const [asked, setAsked] = useState(0)
+  const reload = () => setAsked((times) => times + 1)
 
   useEffect(() => {
     let old = false
@@ -30,9 +33,9 @@ export function AdminCustomerDetail({ customerId }: { customerId: string }) {
     return () => {
       old = true
     }
-  }, [customerId])
+  }, [customerId, asked])
 
-  if (!customer) return error ? <p className="note-bad font-bold">{error}</p> : <DashboardSkeleton />
+  if (!customer) return error ? <LoadError text={error} onRetry={reload} /> : <DashboardSkeleton />
   return (
     <div className="space-y-6">
       <section className={card} aria-label="Customer">
@@ -62,12 +65,12 @@ export function AdminCustomerDetail({ customerId }: { customerId: string }) {
           ) : null}
         </div>
         {customer.addresses.length ? (
-          <ul className="lines mt-4 border-t border-soft-line pt-1">
+          <ul className="lines mt-4 border-t border-line pt-1">
             {customer.addresses.map((address) => (
               <li key={address.id} className="py-3">
                 <p className="flex flex-wrap items-center gap-2 font-bold">
                   {address.label}
-                  {address.defaultAddress ? <span className="pill text-good">Default address</span> : null}
+                  {address.defaultAddress ? <span className="pill bg-good-soft text-good">Default address</span> : null}
                 </p>
                 <p className="text-sm text-muted">{addressText(address)}</p>
               </li>

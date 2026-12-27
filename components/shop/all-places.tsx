@@ -2,6 +2,7 @@
 
 import Link from 'next/link'
 import { useCallback, useEffect, useState } from 'react'
+import { LoadError } from '@/components/ui/load-error'
 import { TableSkeleton } from '@/components/ui/skeleton'
 import { apiFetch } from '@/lib/api'
 import { momentText } from '@/lib/days'
@@ -36,7 +37,7 @@ export function AllPlaces() {
   }, [load])
   useRefresh(load, 30)
 
-  if (!places) return error ? <p className="note-bad font-bold">{error}</p> : <TableSkeleton rows={5} />
+  if (!places) return error ? <LoadError text={error} onRetry={load} /> : <TableSkeleton rows={5} />
   const order = Object.keys(placeNames)
   const rows = [...places.places].sort((one, other) => order.indexOf(one.place) - order.indexOf(other.place))
 
@@ -44,7 +45,7 @@ export function AllPlaces() {
     <section aria-label="Where everything is" className="card p-5">
       <p className="text-3xl font-bold">{pieces(places.total)}</p>
       <p className="text-sm text-muted">collected and not yet returned. {loadedAt ? `This list is from ${momentText(loadedAt)}.` : ''}</p>
-      {error ? <p className="note-bad mt-3 font-bold">{error}</p> : null}
+      {error ? <LoadError text={error} onRetry={load} className="mt-3" /> : null}
       <ul className="lines mt-3">
         {rows.map((row) => {
           const key = `${row.place}-${row.personId}`

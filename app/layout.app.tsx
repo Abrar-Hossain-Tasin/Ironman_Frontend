@@ -7,7 +7,7 @@ import 'leaflet/dist/leaflet.css'
 
 export const metadata: Metadata = { title: 'IRONMAN Laundry' }
 
-export const viewport: Viewport = { width: 'device-width', initialScale: 1, viewportFit: 'cover', themeColor: '#e6eaf5' }
+export const viewport: Viewport = { width: 'device-width', initialScale: 1, viewportFit: 'cover', themeColor: '#ffffff' }
 
 /** The app has no server behind its pages. So the language is chosen on the phone, and nothing is loaded from other companies. */
 export default function AppLayout({ children }: { children: ReactNode }) {

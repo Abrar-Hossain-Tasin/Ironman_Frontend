@@ -4,7 +4,7 @@ import type { DoorStop, MyDayResponse, StopState } from '@/types'
  * What a delivery man taps is kept on the phone until the backend has it. This file only calculates, see tap-list.ts for
  * the sending. A list from before is shown as it will be when all taps have arrived.
  */
-export type TapAction = 'on-my-way' | 'arrived' | 'count' | 'handover' | 'nobody-home' | 'not-paid'
+export type TapAction = 'on-my-way' | 'one-step-back' | 'arrived' | 'count' | 'handover' | 'nobody-home' | 'not-paid'
 
 export type SavedTap = {
   id: string
@@ -24,12 +24,15 @@ export type SavedTap = {
   reason: string | null
   /** The office has it on its list too. */
   isKept: boolean
+  /** The rule of the database that was in the way. With some of them he can help himself. */
+  rule?: string | null
   /** For the page with everything that waits. */
   label: string
 }
 
 const mayFollow: Record<TapAction, StopState[]> = {
   'on-my-way': ['planned'],
+  'one-step-back': ['on_the_way', 'arrived'],
   arrived: ['planned', 'on_the_way'],
   count: ['planned', 'on_the_way', 'arrived'],
   handover: ['planned', 'on_the_way', 'arrived'],
@@ -47,6 +50,10 @@ export function afterTap(door: DoorStop, tap: Pick<SavedTap, 'action' | 'body' |
   switch (tap.action) {
     case 'on-my-way':
       return { ...door, stop: { ...stop, state: 'on_the_way', onTheWayAt: tap.doneAt } }
+    case 'one-step-back': {
+      const wasOnTheWay = stop.state === 'arrived' && stop.onTheWayAt !== null
+      return { ...door, stop: { ...stop, state: wasOnTheWay ? 'on_the_way' : 'planned', onTheWayAt: wasOnTheWay ? stop.onTheWayAt : null, arrivedAt: null } }
+    }
     case 'arrived':
       return { ...door, stop: { ...stop, state: 'arrived', arrivedAt: tap.doneAt } }
     case 'nobody-home':
@@ -98,15 +105,15 @@ export function withTaps(day: MyDayResponse, taps: SavedTap[]): MyDayResponse {
 }
 
 /** What the answer to a tap means. */
-export type Answer = { kind: 'done' } | { kind: 'refused'; reason: string; isKept: boolean } | { kind: 'no-internet' }
+export type Answer = { kind: 'done' } | { kind: 'refused'; reason: string; isKept: boolean; rule?: string } | { kind: 'no-internet' }
 
 /**
  * @param status the number of the answer, or null if there was none
  * @returns 'no-internet' also if the server is broken, busy, or wants a new sign-in: the tap is sent again later
  */
-export function answerOf(status: number | null, reason: string, isKept: boolean): Answer {
+export function answerOf(status: number | null, reason: string, isKept: boolean, rule: string | null = null): Answer {
   if (status === null || status >= 500 || [401, 408, 425, 426, 429].includes(status)) return { kind: 'no-internet' }
-  return status < 400 ? { kind: 'done' } : { kind: 'refused', reason, isKept }
+  return status < 400 ? { kind: 'done' } : { kind: 'refused', reason, isKept, ...(rule ? { rule } : {}) }
 }
 
 /**
@@ -123,7 +130,15 @@ export function afterAnswer(taps: SavedTap[], sent: SavedTap, answer: Answer): S
     if (!tap.late) return []
     if (!sent.late) return [tap]
     // Nothing has changed hands yet, so there is nothing to talk about. His list shows what is right
-    if (tap.action === 'on-my-way' || tap.action === 'arrived') return []
-    return [{ ...tap, state: 'refused' as const, reason: answer.reason, isKept: answer.isKept }]
+    if (['on-my-way', 'arrived', 'one-step-back'].includes(tap.action)) return []
+    return [{ ...tap, state: 'refused' as const, reason: answer.reason, isKept: answer.isKept, ...(answer.rule ? { rule: answer.rule } : {}) }]
   })
+}
+
+/** The bag is in his hands, so he can write another number on it. */
+export const needsOtherBagNumber = (tap: SavedTap) => tap.state === 'refused' && tap.action === 'count' && tap.rule === 'bag_number_in_use'
+
+/** A refused tap that he has put right. It goes out as a new one, with the time of the first. */
+export function putRight(tap: SavedTap, id: string, typed: Record<string, unknown>): SavedTap {
+  return { ...tap, id, body: { ...tap.body, ...typed }, state: 'waiting', late: true, reason: null, isKept: false, rule: null }
 }

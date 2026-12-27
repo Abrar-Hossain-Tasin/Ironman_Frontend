@@ -4,8 +4,10 @@ import { useEffect, useState } from 'react'
 import { DayBars } from '@/components/admin/day-bars'
 import { mainButton, plainButton } from '@/components/ui/form'
 import { MetricCard } from '@/components/ui/metric-card'
+import { LoadError } from '@/components/ui/load-error'
 import { DashboardSkeleton } from '@/components/ui/skeleton'
 import { apiFetch } from '@/lib/api'
+import { addDays, today } from '@/lib/days'
 import { cn, formatBdt } from '@/lib/utils'
 import type { ReportSummaryResponse } from '@/types'
 
@@ -23,6 +25,8 @@ export function AdminReports() {
   const [data, setData] = useState<ReportSummaryResponse | null>(null)
   const [busy, setBusy] = useState(true)
   const [error, setError] = useState<string | null>(null)
+  const [asked, setAsked] = useState(0)
+  const reload = () => setAsked((times) => times + 1)
 
   useEffect(() => {
     let old = false
@@ -38,10 +42,12 @@ export function AdminReports() {
     return () => {
       old = true
     }
-  }, [span])
+  }, [span, asked])
 
   // Money is null for those who may not see it
   const seesMoney = data?.netRevenue != null
+  const since = data ? addDays(today(), 1 - data.windowDays) : ''
+  const finished = data ? data.deliveredCount + data.failedCount : 0
 
   return (
     <>
@@ -52,15 +58,15 @@ export function AdminReports() {
           </button>
         ))}
       </div>
-      {error ? <p className="note-bad mb-4 font-bold">{error}</p> : null}
+      {error ? <LoadError text={error} onRetry={reload} className="mb-4" /> : null}
       {!data && !error ? <DashboardSkeleton /> : null}
       {data ? (
         // The old numbers stay until the new ones are there, so the page does not jump
         <div className={cn('space-y-6 transition-opacity', busy && 'opacity-50')} aria-busy={busy}>
           <div className={cn('grid grid-cols-2 gap-4', seesMoney ? 'lg:grid-cols-4' : 'lg:grid-cols-3')}>
-            <MetricCard label="Orders" value={String(data.orderCount)} icon="ListChecks" />
-            <MetricCard label="Delivery success rate" value={data.deliverySuccessPct == null ? '–' : `${data.deliverySuccessPct.toFixed(1)}%`} icon="Truck" />
-            <MetricCard label="Failed orders" value={String(data.failedCount)} icon="TriangleAlert" />
+            <MetricCard label="Orders" value={String(data.orderCount)} icon="ListChecks" href={`/admin/orders?from=${since}`} />
+            <MetricCard label="Finished orders that were brought back. The others were cancelled" value={finished ? `${data.deliveredCount} / ${finished}` : '–'} icon="Truck" />
+            <MetricCard label="Cancelled orders" value={String(data.failedCount)} icon="TriangleAlert" href={`/admin/orders?status=cancelled&from=${since}`} />
             {seesMoney ? <MetricCard label="Average order value, as booked" value={formatBdt(Math.round(data.averageOrderValue ?? 0))} icon="Shirt" /> : null}
           </div>
 
@@ -97,22 +103,23 @@ function MoneySum({ data }: { data: ReportSummaryResponse }) {
     <section className={card} aria-label="Money">
       <h2 className="heading">Money</h2>
       <dl className="mt-2">
-        <Sum name="Paid by customers" amount={paid} />
-        <Sum name="Refunded" amount={-refunded} />
-        <Sum name="Paid, less refunds" amount={data.netRevenue ?? 0} strong />
-        <Sum name="Expenses" amount={-spent} />
-        <Sum name="Wages and overtime" amount={-wages} />
-        <Sum name="Left, after all that" amount={(data.netRevenue ?? 0) - spent - wages} strong />
+        <Sum label="Paid by customers" amount={paid} />
+        <Sum label="Refunded" amount={-refunded} />
+        <Sum label="Paid, less refunds" amount={data.netRevenue ?? 0} strong />
+        <Sum label="Expenses" amount={-spent} />
+        <Sum label="Wages and overtime" amount={-wages} />
+        <Sum label="Left after wages" amount={(data.netRevenue ?? 0) - spent - wages} strong />
       </dl>
+      <p className="text-sm text-muted">Rent and electricity only count when they are written down as expenses. Without them, this is not the profit yet.</p>
       {data.notChecked ? <p className="note-warn mt-4 text-sm">{formatBdt(data.notChecked)} paid by bKash has not been verified yet and is not included in these totals.</p> : null}
     </section>
   )
 }
 
-function Sum({ name, amount, strong = false }: { name: string; amount: number; strong?: boolean }) {
+function Sum({ label, amount, strong = false }: { label: string; amount: number; strong?: boolean }) {
   return (
-    <div className={cn('flex items-baseline justify-between gap-4 py-2', strong && 'mb-2 border-t border-soft-edge font-bold')}>
-      <dt className={strong ? undefined : 'text-muted'}>{name}</dt>
+    <div className={cn('flex items-baseline justify-between gap-4 py-2', strong && 'mb-2 border-t border-edge font-bold')}>
+      <dt className={strong ? undefined : 'text-muted'}>{label}</dt>
       <dd className={cn('tabular-nums', strong && 'text-xl')}>{formatBdt(amount)}</dd>
     </div>
   )

@@ -57,12 +57,12 @@ function Step({ tone, line, label, children }: StepProps) {
             'grid h-7 w-7 flex-none place-items-center rounded-full',
             tone === 'done' && 'bg-ironman-red text-white',
             tone === 'now' && 'bg-ironman-red text-white ring-4 ring-ironman-red/20',
-            tone === 'to-come' && 'text-soft-edge shadow-in-sm'
+            tone === 'to-come' && 'border border-line bg-page text-edge'
           )}
         >
           {tone === 'done' ? <Check className="h-4 w-4" aria-hidden /> : <span className="h-2 w-2 rounded-full bg-current" />}
         </div>
-        {line ? <div className={cn('min-h-5 w-1 flex-1', tone === 'done' ? 'bg-ironman-red' : 'bg-soft-line')} /> : null}
+        {line ? <div className={cn('min-h-5 w-1 flex-1', tone === 'done' ? 'bg-ironman-red' : 'bg-line')} /> : null}
       </div>
       <div className="pb-4">
         <p className={cn(tone === 'to-come' ? 'text-muted' : 'font-bold', tone === 'now' && 'text-lg text-ironman-red-dark')}>{label}</p>

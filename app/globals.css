@@ -2,7 +2,7 @@
 @tailwind components;
 @tailwind utilities;
 
-/* The Soft look. The colours, shadows and sizes are in tailwind.config.ts, here are the things that are made of them. */
+/* The look of website and app. The colours, shadows and sizes are in tailwind.config.ts, here are the things that are made of them. */
 
 @layer base {
   html {
@@ -12,14 +12,20 @@
 
   /* In the app the page reaches below the clock and the line at the bottom of the phone */
   body {
-    @apply min-h-dvh bg-soft font-sans text-base text-ironman-navy antialiased;
+    @apply min-h-dvh bg-surface font-sans text-base text-ironman-navy antialiased;
     padding: env(safe-area-inset-top) env(safe-area-inset-right) 0 env(safe-area-inset-left);
+    overflow-wrap: break-word;
   }
 
   h1,
   h2,
   h3 {
     text-wrap: balance;
+  }
+
+  /* Big English letters stand a little closer. Bangla ones have to keep their place */
+  :lang(en) :where(h1, h2) {
+    letter-spacing: -0.015em;
   }
 
   /* What stands out in a quieter text has the full colour. Any colour of its own wins */
@@ -53,7 +59,7 @@
   /* The short messages of sonner in the same look. Its own style comes later, so these need to be stronger */
   html [data-sonner-toaster][data-sonner-theme] {
     font-family: inherit;
-    --border-radius: theme('borderRadius.2xl');
+    --border-radius: theme('borderRadius.lg');
     --success-bg: theme('colors.good.soft');
     --success-border: theme('colors.good.DEFAULT / 30%');
     --success-text: theme('colors.good.DEFAULT');
@@ -79,6 +85,16 @@
     height: 1.75rem;
   }
 
+  html [data-sonner-toaster] [data-sonner-toast][data-styled='true'] [data-button] {
+    height: auto;
+    min-height: 2.75rem;
+    padding: 0.25rem 1rem;
+    border-radius: theme('borderRadius.btn');
+    background: theme('colors.good.DEFAULT');
+    font-size: 1rem;
+    font-weight: 700;
+  }
+
   /* Edge has an eye of its own, and ours is there already */
   input::-ms-reveal {
     display: none;
@@ -100,8 +116,13 @@
 }
 
 @layer components {
+  /* With big letters something inside may be wider than its column. Then it breaks, and the page does not get wider */
+  .grid > * {
+    min-width: 0;
+  }
+
   .container-page {
-    @apply mx-auto w-full max-w-7xl px-4 sm:px-6 lg:px-8;
+    @apply mx-auto w-full max-w-7xl px-[min(1rem,5vw)] sm:px-6 lg:px-8;
   }
 
   /* Big enough for a thumb */
@@ -109,14 +130,14 @@
     @apply min-h-11 min-w-11;
   }
 
-  /* Lifted out of the page */
+  /* A box on the page */
   .card {
-    @apply rounded-3xl bg-soft shadow-out;
+    @apply rounded-xl border border-line bg-surface shadow-card;
   }
 
-  /* Pressed into the page: something inside a card */
+  /* A quiet area inside a box */
   .well {
-    @apply rounded-2xl bg-soft shadow-in-sm;
+    @apply rounded-lg border border-line bg-page;
   }
 
   /* Comes up while the page is scrolled to it. A browser that cannot do that just shows it */
@@ -128,37 +149,32 @@
     }
   }
 
-  /* A drawing that stands out of the page */
-  .raised {
-    filter: drop-shadow(10px 12px 12px #b4bdd8) drop-shadow(-9px -9px 11px #ffffff);
-  }
-
   /* Lines of a list */
   .lines {
-    @apply divide-y divide-soft-line;
+    @apply divide-y divide-line;
   }
 
-  /* An icon on a small raised square */
+  /* An icon on a small light red square */
   .tile {
-    @apply grid h-11 w-11 flex-none place-items-center rounded-2xl bg-soft text-ironman-red shadow-out-sm;
+    @apply grid h-11 w-11 flex-none place-items-center rounded-lg bg-ironman-tint text-ironman-red;
   }
 
   /* A state or a small number */
   .pill {
-    @apply inline-flex items-center gap-1.5 whitespace-nowrap rounded-full bg-soft px-3 py-1 text-xs font-bold shadow-in-sm;
+    @apply inline-flex items-center gap-1.5 max-w-full rounded-full bg-page px-2.5 py-1 [overflow-wrap:normal] sm:whitespace-nowrap text-xs font-bold;
   }
 
   /* Something that has to be read: wrong, to watch, or done */
   .note-bad {
-    @apply rounded-2xl border border-bad/30 bg-bad-soft px-4 py-3 text-ironman-navy;
+    @apply rounded-lg border border-bad/25 bg-bad-soft px-4 py-3 text-ironman-navy;
   }
 
   .note-warn {
-    @apply rounded-2xl border border-warn/30 bg-warn-soft px-4 py-3 text-ironman-navy;
+    @apply rounded-lg border border-warn/25 bg-warn-soft px-4 py-3 text-ironman-navy;
   }
 
   .note-good {
-    @apply rounded-2xl border border-good/30 bg-good-soft px-4 py-3 text-ironman-navy;
+    @apply rounded-lg border border-good/25 bg-good-soft px-4 py-3 text-ironman-navy;
   }
 
   .btn {
@@ -167,27 +183,27 @@
 
   /* The next step, once on a page */
   .btn-main {
-    @apply btn bg-main text-white shadow-main hover:brightness-105 active:shadow-main-in;
+    @apply btn bg-ironman-red text-white hover:bg-ironman-red-dark;
   }
 
   .btn-plain {
-    @apply btn border border-soft-line bg-soft text-ironman-navy shadow-out-sm hover:text-ironman-red-dark active:shadow-in;
+    @apply btn border border-edge/50 bg-surface text-ironman-navy hover:border-ironman-red hover:text-ironman-red-dark active:bg-page;
   }
 
   /* One of several things to choose from, with more than a word in it */
   .option {
-    @apply min-h-11 rounded-btn border border-soft-line bg-soft p-4 text-left shadow-out-sm transition duration-150 hover:text-ironman-red-dark disabled:pointer-events-none disabled:opacity-50;
+    @apply min-h-11 rounded-btn border border-edge/50 bg-surface p-4 text-left transition duration-150 hover:border-ironman-red hover:text-ironman-red-dark disabled:pointer-events-none disabled:opacity-50;
   }
 
-  /* The chosen one is pressed in. The red edge is there for the sun, where nobody sees the shadow */
+  /* The chosen one. Its thick red edge is there for the sun, where nobody sees the light red */
   .btn-plain[aria-pressed='true'],
   .option[aria-pressed='true'] {
-    @apply border-ironman-red text-ironman-red-dark shadow-in-sm;
+    @apply border-ironman-red bg-ironman-tint text-ironman-red-dark shadow-chosen;
   }
 
   /* Only an icon */
   .btn-round {
-    @apply grid h-11 w-11 flex-none place-items-center rounded-full bg-soft text-ironman-navy shadow-out-sm transition duration-150 hover:text-ironman-red-dark active:shadow-in disabled:pointer-events-none disabled:opacity-50;
+    @apply grid h-11 max-h-[56px] w-11 max-w-[56px] flex-none place-items-center rounded-full border border-line bg-surface text-ironman-navy transition duration-150 hover:border-ironman-red hover:text-ironman-red-dark active:bg-page disabled:pointer-events-none disabled:opacity-50;
   }
 
   /* An action that is only a word */
@@ -201,13 +217,25 @@
   }
 
   .field {
-    @apply mt-1 block min-h-12 w-full rounded-2xl border border-soft-edge bg-soft px-4 py-2 text-base text-ironman-navy shadow-in-sm placeholder:text-muted disabled:opacity-60;
+    @apply mt-1 block min-h-12 w-full rounded-btn border border-edge bg-surface px-4 py-2 text-base text-ironman-navy placeholder:text-muted disabled:opacity-60;
+  }
+
+  .field[aria-invalid='true'] {
+    @apply border-2 border-ironman-red;
   }
 
   select.field {
     @apply cursor-pointer appearance-none bg-no-repeat pr-11;
     background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='20' height='20' fill='none' stroke='%231B2454' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m5 8 5 5 5-5'/%3E%3C/svg%3E");
     background-position: right 0.9rem center;
+  }
+
+  /* Shows that there is more below: a bar that stays, and entries that fade out */
+  .menu-scroll {
+    @apply overflow-y-scroll overscroll-contain pb-12;
+    scrollbar-width: thin;
+    scrollbar-color: theme('colors.edge') transparent;
+    mask-image: linear-gradient(to bottom, black calc(100% - 3rem), transparent);
   }
 
   .label {

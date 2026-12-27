@@ -1,4 +1,4 @@
-import type { Care, ConditionMark, PartStep, ShopLine, ShopPiece } from '@/types'
+import type { Care, ConditionMark, PartStep, ShopLine, ShopPart, ShopPiece } from '@/types'
 
 export const markNames: Record<ConditionMark, string> = {
   old_stain: 'Old stain',
@@ -39,6 +39,11 @@ export function isAside(piece: ShopPiece) {
 /** What goes on together with one tap. */
 export function together(line: ShopLine) {
   return here(line).filter((piece) => !isAside(piece))
+}
+
+/** The photo has to be taken before the work. */
+export function withoutPhoto(part: ShopPart) {
+  return part.lines.flatMap(here).filter((piece) => piece.needsPhoto)
 }
 
 /** Nothing was done with it yet, so what is seen now was there before. */

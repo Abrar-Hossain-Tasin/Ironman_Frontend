@@ -1,7 +1,8 @@
 'use client'
 
-import { useEffect, useState, type FormEvent } from 'react'
+import { useCallback, useEffect, useState, type FormEvent } from 'react'
 import { Dialog, Field, inputStyle, mainButton, plainButton, ReasonField } from '@/components/ui/form'
+import { LoadError } from '@/components/ui/load-error'
 import { TableSkeleton } from '@/components/ui/skeleton'
 import { Badge } from '@/components/ui/status-badge'
 import { apiFetch } from '@/lib/api'
@@ -14,11 +15,12 @@ export function ClothTypes({ onPrices }: { onPrices: () => void }) {
   const [error, setError] = useState<string | null>(null)
   const [open, setOpen] = useState<ClothTypeResponse | 'new' | null>(null)
 
+  const load = useCallback(() => apiFetch<ClothTypeResponse[]>('/admin/pricing/clothes').then(setTypes, (err) => setError(err instanceof Error ? err.message : 'The clothing types could not be loaded.')), [])
   useEffect(() => {
-    apiFetch<ClothTypeResponse[]>('/admin/pricing/clothes').then(setTypes, (err) => setError(err instanceof Error ? err.message : 'The clothing types could not be loaded.'))
-  }, [])
+    void load()
+  }, [load])
 
-  if (!types) return error ? <p className="note-bad font-bold">{error}</p> : <TableSkeleton rows={6} />
+  if (!types) return error ? <LoadError text={error} onRetry={load} /> : <TableSkeleton rows={6} />
   return (
     <section aria-label="Clothing types">
       <div className="flex flex-wrap items-center justify-between gap-3">

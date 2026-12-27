@@ -21,7 +21,19 @@ type Line = {
 function Differences({ item: { quantity, counted, inShop, pieces } }: { item: Line }) {
   if (pieces == null) return null
   const others = [quantity === 0 ? 'not booked' : quantity !== pieces ? `${quantity} booked` : '', counted != null && counted !== pieces ? `${counted} at the door` : '', inShop != null && inShop !== pieces ? `${inShop} in the shop` : ''].filter(Boolean)
-  return others.length ? <span className="font-normal text-muted"> ({others.join(', ')})</span> : null
+  if (!others.length) return null
+  return (
+    <span className="font-normal text-muted">
+      {' ('}
+      {others.map((text, index) => (
+        <span key={text}>
+          {index ? ', ' : ''}
+          {text}
+        </span>
+      ))}
+      {')'}
+    </span>
+  )
 }
 
 /** The pieces of an order, line by line, with "hanger" or "fold" and the note. */

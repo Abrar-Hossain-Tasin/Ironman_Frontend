@@ -61,6 +61,11 @@ export function clockText(moment: string | null) {
   return moment ? new Date(moment).toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit', timeZone: 'Asia/Dhaka' }) : ''
 }
 
+/** The time that was promised for a visit has passed. */
+export function isOver(visit: { day: string; endsAt: string }) {
+  return `${visit.day} ${visit.endsAt}` < `${today()} ${clockText(new Date().toISOString())}`
+}
+
 /** A moment as the shop's clock shows it: "26 Dec, 14:05". */
 export function momentText(moment: string) {
   return new Date(moment).toLocaleString('en-GB', {

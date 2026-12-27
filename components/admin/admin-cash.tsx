@@ -5,12 +5,14 @@ import { useCallback, useEffect, useState, type FormEvent } from 'react'
 import { AskAboutEnvelope } from '@/components/claims/ask-about-envelope'
 import { EnvelopeCard } from '@/components/money/envelope-card'
 import { Places } from '@/components/money/places'
+import { AmountInput } from '@/components/ui/amount-input'
 import { Dialog, Field, inputStyle, mainButton, plainButton, ReasonField } from '@/components/ui/form'
+import { LoadError } from '@/components/ui/load-error'
 import { TableSkeleton } from '@/components/ui/skeleton'
 import { apiFetch } from '@/lib/api'
 import { useRight } from '@/lib/auth-store'
 import { dayText, momentText } from '@/lib/days'
-import { amountInput, placeNames } from '@/lib/money'
+import { placeNames } from '@/lib/money'
 import { useAction } from '@/lib/use-action'
 import { useRefresh } from '@/lib/use-refresh'
 import { formatBdt } from '@/lib/utils'
@@ -41,7 +43,7 @@ export function AdminCash() {
   }, [load])
   useRefresh(load, 30, !open)
 
-  if (!office) return error ? <p className="note-bad font-bold">{error}</p> : <TableSkeleton rows={6} />
+  if (!office) return error ? <LoadError text={error} onRetry={load} /> : <TableSkeleton rows={6} />
 
   return (
     <div className="grid gap-6 xl:grid-cols-[minmax(0,1fr)_380px]">
@@ -203,7 +205,7 @@ function CashDialog({ open, usualChange, onDone, onClose }: { open: Open; usualC
           The amount written on it is {formatBdt(envelope.amount)}. Please count the actual contents. The count is saved under your name and cannot be changed later.
         </p>
         <Field label="Counted">
-          <input {...amountInput} min={0} autoFocus className={`${inputStyle} text-xl font-bold`} value={amount} onChange={(event) => setAmount(event.target.value)} />
+          <AmountInput min={0} whole autoFocus className={`${inputStyle} text-xl font-bold`} value={amount} onChange={(event) => setAmount(event.target.value)} />
         </Field>
         {amount !== '' && Number(amount) !== envelope.expected ? (
           <p className="note-warn font-bold" role="status">
@@ -227,7 +229,7 @@ function CashDialog({ open, usualChange, onDone, onClose }: { open: Open; usualC
       <Dialog title={`Change for ${open.man.name}`} save={busy ? 'Saving…' : 'Given'} busy={busy} onSubmit={send('change', 'POST', { personId: open.man.id, amount: Number(amount) }, `${open.man.name} has the change`)} onClose={onClose}>
         <p>Coins and small notes from the shop&apos;s cash. It stands on the name and comes back with the envelope.</p>
         <Field label="Amount in taka">
-          <input {...amountInput} min={1} className={inputStyle} value={amount} onChange={(event) => setAmount(event.target.value)} />
+          <AmountInput min={1} whole className={inputStyle} value={amount} onChange={(event) => setAmount(event.target.value)} />
         </Field>
       </Dialog>
     )
@@ -265,7 +267,7 @@ function CashDialog({ open, usualChange, onDone, onClose }: { open: Open; usualC
         </select>
       </Field>
       <Field label="Amount in taka">
-        <input {...amountInput} min={0.01} className={inputStyle} value={amount} onChange={(event) => setAmount(event.target.value)} />
+        <AmountInput min={0.01} className={inputStyle} value={amount} onChange={(event) => setAmount(event.target.value)} />
       </Field>
       <ReasonField label="Purpose" value={reason} onChange={setReason} often={['To the bank', 'For small change']} />
     </Dialog>

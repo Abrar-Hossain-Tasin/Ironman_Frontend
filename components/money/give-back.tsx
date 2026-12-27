@@ -2,9 +2,9 @@
 
 import { useState, type FormEvent } from 'react'
 import { Choice } from '@/components/ui/choice'
+import { AmountInput } from '@/components/ui/amount-input'
 import { Dialog, Field, inputStyle, ReasonField } from '@/components/ui/form'
 import { apiFetch } from '@/lib/api'
-import { amountInput } from '@/lib/money'
 import { bkashNumber } from '@/lib/orders'
 import { useAction } from '@/lib/use-action'
 import { formatBdt, latinDigits, localPhone } from '@/lib/utils'
@@ -55,7 +55,7 @@ export function GiveBack({ orderId, issueId, orderNumber, customer, tooMuch, bka
       </p>
       <Choice label="Refund method" options={[['bkash', 'With bKash'], ['cash', 'In cash']]} chosen={[method]} onChoose={setMethod} />
       <Field label={`Amount in taka, at most ${formatBdt(tooMuch)}`}>
-        <input {...amountInput} min={0.01} max={tooMuch} className={inputStyle} value={amount} onChange={(event) => setAmount(event.target.value)} />
+        <AmountInput min={0.01} max={tooMuch} className={inputStyle} value={amount} onChange={(event) => setAmount(event.target.value)} />
       </Field>
       {method === 'bkash' ? (
         <Field label="Transaction number of bKash">

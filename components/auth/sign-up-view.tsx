@@ -6,14 +6,18 @@ import { useRouter } from 'next/navigation'
 import { useLocale } from 'next-intl'
 import { CodeField } from '@/components/auth/code-field'
 import { AuthShell } from '@/components/layout/auth-shell'
-import { Field, inputStyle, mainButton } from '@/components/ui/form'
+import { legalDate, PrivacyText, TermsText } from '@/components/layout/legal-texts'
+import { Field, inputStyle, mainButton, Problem } from '@/components/ui/form'
+import { Modal } from '@/components/ui/modal'
 import { PasswordField } from '@/components/ui/password-field'
 import { apiFetch } from '@/lib/api'
 import { useAuthStore } from '@/lib/auth-store'
 import { homeOf } from '@/lib/menu'
+import { isGoodPassword, passwordRule } from '@/lib/password'
 import { toast } from '@/lib/toast'
 import { useAction } from '@/lib/use-action'
 import { phoneNumber } from '@/lib/utils'
+import { useWantedPage, wantedPage, withWish } from '@/lib/wanted-page'
 import type { AuthResponse, CodeSentResponse } from '@/types'
 
 /** First the code goes to the phone number, then the same form makes the account with it. */
@@ -22,6 +26,7 @@ export function SignUpView() {
   const language = useLocale()
   const setAuth = useAuthStore((state) => state.setAuth)
   const { busy, run } = useAction()
+  const wanted = useWantedPage()
   const [fullName, setFullName] = useState('')
   const [phone, setPhone] = useState('')
   const [email, setEmail] = useState('')
@@ -30,14 +35,19 @@ export function SignUpView() {
   const [sent, setSent] = useState<CodeSentResponse | null>(null)
   const [code, setCode] = useState('')
 
-  function whatIsWrong() {
-    if (!fullName.trim()) return 'Please enter your name.'
-    if (!phoneNumber(phone)) return 'Please enter a valid Bangladeshi phone number (e.g. 01XXXXXXXXX).'
-    if (email.trim() && !/^\S+@\S+\.\S+$/.test(email.trim())) return 'Please enter a complete email address, or leave this field empty.'
-    if (password.length < 8 || !/[A-Za-z]/.test(password) || !/\d/.test(password)) return 'Your password must have at least 8 characters, including a letter and a digit.'
-    if (!acceptedTerms) return 'Please accept the Terms of Service and Privacy Policy to continue.'
-    return null
+  const [tried, setTried] = useState(false)
+  /** Over the form, because another page would throw away what is typed. */
+  const [reading, setReading] = useState<'terms' | 'privacy' | null>(null)
+
+  /** By the name of its field, from top to bottom. */
+  const mistakes: Record<string, string | false> = {
+    fullName: !fullName.trim() && 'Please enter your name.',
+    phone: !phoneNumber(phone) && 'Please enter a valid Bangladeshi phone number (e.g. 01XXXXXXXXX).',
+    email: Boolean(email.trim()) && !/^\S+@\S+\.\S+$/.test(email.trim()) && 'Please enter a complete email address, or leave this field empty.',
+    password: !isGoodPassword(password) && passwordRule.mistake,
+    terms: !acceptedTerms && 'Please accept the Terms of Service and Privacy Policy to continue.'
   }
+  const wrong = (name: string) => (tried && mistakes[name]) || undefined
 
   async function sendCode() {
     setSent(await apiFetch<CodeSentResponse>('/auth/phone-code', { method: 'POST', body: { phone, language } }))
@@ -48,13 +58,14 @@ export function SignUpView() {
     const auth = await apiFetch<AuthResponse>('/auth/register', { method: 'POST', body: { fullName, phone, code, password, email, language } })
     await setAuth(auth)
     toast.success(`Welcome, ${auth.user.fullName}.`)
-    router.push(auth.user.email ? '/verify-email' : homeOf(auth.user))
+    router.push(auth.user.email ? withWish('/verify-email', wantedPage()) : (wantedPage() ?? homeOf(auth.user)))
   }
 
   function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
-    const wrong = whatIsWrong()
-    if (wrong) toast.error(wrong)
+    const first = Object.keys(mistakes).find((name) => mistakes[name])
+    setTried(Boolean(first))
+    if (first) event.currentTarget.querySelector<HTMLInputElement>(`[name="${first}"]`)?.focus()
     else void run(sent ? register : sendCode)
   }
 
@@ -64,19 +75,20 @@ export function SignUpView() {
       below={
         <>
           Already have an account?{' '}
-          <Link href="/login" className="btn-text">
+          <Link href={withWish('/login', wanted)} className="btn-text">
             Sign in
           </Link>
         </>
       }
     >
       <form className="mt-6 space-y-5" onSubmit={submit} noValidate>
-        <Field label="Your name">
-          <input name="fullName" autoComplete="name" required value={fullName} onChange={(event) => setFullName(event.target.value)} className={inputStyle} />
+        <Field label="Your name" wrong={wrong('fullName')}>
+          <input name="fullName" maxLength={120} aria-invalid={Boolean(wrong('fullName'))} autoComplete="name" required value={fullName} onChange={(event) => setFullName(event.target.value)} className={inputStyle} />
         </Field>
-        <Field label="Phone number">
+        <Field label="Phone number" wrong={wrong('phone')}>
           <input
             name="phone"
+            aria-invalid={Boolean(wrong('phone'))}
             autoComplete="tel"
             inputMode="tel"
             placeholder="01XXXXXXXXX"
@@ -89,29 +101,36 @@ export function SignUpView() {
             className={inputStyle}
           />
         </Field>
-        <Field label="Email (optional)">
-          <input type="email" name="email" autoComplete="email" value={email} onChange={(event) => setEmail(event.target.value)} className={inputStyle} />
+        <Field label="Email (optional)" wrong={wrong('email')}>
+          <input type="email" name="email" aria-invalid={Boolean(wrong('email'))} autoComplete="email" value={email} onChange={(event) => setEmail(event.target.value)} className={inputStyle} />
         </Field>
+        <PasswordField
+          label="Password"
+          name="password"
+          autoComplete="new-password"
+          required
+          wrong={wrong('password')}
+          aria-invalid={Boolean(wrong('password'))}
+          value={password}
+          onChange={(event) => setPassword(event.target.value)}
+        />
         <div>
-          <PasswordField label="Password" name="password" autoComplete="new-password" required value={password} onChange={(event) => setPassword(event.target.value)} aria-describedby="password-rule" />
-          <p id="password-rule" className="mt-1 text-sm text-muted">
-            At least 8 characters, including a letter and a digit.
-          </p>
-        </div>
         <label className="flex items-start gap-3 py-3 text-sm">
-          <input type="checkbox" checked={acceptedTerms} onChange={(event) => setAcceptedTerms(event.target.checked)} />
+          <input type="checkbox" name="terms" checked={acceptedTerms} onChange={(event) => setAcceptedTerms(event.target.checked)} />
           <span>
             I agree to the{' '}
-            <Link href="/legal/terms" className="font-bold text-ironman-red-dark underline underline-offset-4">
+            <button type="button" onClick={() => setReading('terms')} className="font-bold text-ironman-red-dark underline underline-offset-4">
               Terms of Service
-            </Link>{' '}
+            </button>{' '}
             and{' '}
-            <Link href="/legal/privacy" className="font-bold text-ironman-red-dark underline underline-offset-4">
+            <button type="button" onClick={() => setReading('privacy')} className="font-bold text-ironman-red-dark underline underline-offset-4">
               Privacy Policy
-            </Link>
+            </button>
             .
           </span>
         </label>
+        <Problem text={wrong('terms')} />
+        </div>
 
         {sent ? (
           <div className="well p-4">
@@ -126,6 +145,17 @@ export function SignUpView() {
           {busy ? 'Please wait…' : sent ? 'Create an account' : 'Send code'}
         </button>
       </form>
+      {reading ? (
+        <Modal title={reading === 'terms' ? 'Terms of Service' : 'Privacy Policy'} onClose={() => setReading(null)}>
+          <div className="space-y-6">
+            {reading === 'terms' ? <TermsText /> : <PrivacyText />}
+            <p className="text-sm text-muted">Effective {legalDate}</p>
+            <button type="button" className={`${mainButton} w-full`} onClick={() => setReading(null)}>
+              Back to the form
+            </button>
+          </div>
+        </Modal>
+      ) : null}
     </AuthShell>
   )
 }

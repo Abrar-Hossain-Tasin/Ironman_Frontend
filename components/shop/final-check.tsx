@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useState } from 'react'
 import { Check } from 'lucide-react'
 import { FinishPicture } from '@/components/orders/finish-picture'
+import { FoundPiece } from '@/components/shop/found-piece'
 import { PieceButtons, PieceWords } from '@/components/shop/piece-buttons'
 import { SendBack } from '@/components/shop/send-back'
 import { OrderHeading } from '@/components/shop/shop-order'
@@ -10,16 +11,21 @@ import { MissingList } from '@/components/shop/missing-list'
 import { StopNote } from '@/components/shop/stop-note'
 import { SinglePieces } from '@/components/shop/single-pieces'
 import { mainButton, plainButton } from '@/components/ui/form'
+import { LoadError } from '@/components/ui/load-error'
 import { Modal } from '@/components/ui/modal'
 import { TableSkeleton } from '@/components/ui/skeleton'
 import { PartBadge } from '@/components/ui/status-badge'
 import { apiFetch } from '@/lib/api'
+import { useSaved } from '@/lib/door'
 import { partNames, pieces } from '@/lib/orders'
 import { asideText, here, isAside, pieceName, together } from '@/lib/pieces'
 import { useAction } from '@/lib/use-action'
 import { useRefresh } from '@/lib/use-refresh'
 import { cn } from '@/lib/utils'
-import type { ShopLine, ShopOrder, ShopPart } from '@/types'
+import type { ShopLine, ShopOrder, ShopPart, ShopPiece } from '@/types'
+
+/** After it was sent back and done again it has to be tapped once more, so an old tap does not count. */
+const tapOf = (piece: ShopPiece) => (piece.sentBack ? `${piece.id} ${piece.sentBack.at}` : piece.id)
 
 /** Every piece is tapped when it lies on the table. "Ready" can only be chosen when all of them are there. */
 export function FinalCheck() {
@@ -40,7 +46,7 @@ export function FinalCheck() {
   }, [load])
   useRefresh(load, 20)
 
-  if (!orders) return error ? <p className="note-bad font-bold">{error}</p> : <TableSkeleton rows={4} />
+  if (!orders) return error ? <LoadError text={error} onRetry={load} /> : <TableSkeleton rows={4} />
 
   return (
     <section aria-label="Final check" className="space-y-5">
@@ -76,26 +82,28 @@ function PartCheck({ order, part, isOnly, onChanged }: PartCheckProps) {
   const all = part.lines.flatMap(together)
   // They come back alone, and the parcel waits for them, unless the customer takes the others first
   const away = part.lines.flatMap(here).filter((piece) => isAside(piece) && !piece.later).length
-  // Only what this person has tapped. The rest comes from the backend, so two people can check at once
-  const [tapped, setTapped] = useState<Record<string, boolean>>({})
+  // Only what this person has tapped. The rest comes from the backend, so two people can check at once.
+  // It stays on this phone when another page is opened, until it is saved
+  const [tapped, setTapped] = useSaved<Record<string, boolean>>(`ironman-check-${part.id}`, {})
   const [asking, setAsking] = useState<ShopLine | null>(null)
+  const [found, setFound] = useState<{ piece: ShopPiece; name: string } | null>(null)
   const [isBad, setIsBad] = useState(false)
   const [isLooking, setIsLooking] = useState(false)
   const { busy, run } = useAction()
-  const isThere = (id: string) => tapped[id] ?? all.find((piece) => piece.id === id)?.arrived ?? false
-  const arrived = all.filter((piece) => isThere(piece.id)).map((piece) => piece.id)
+  const isThere = (piece: ShopPiece) => tapped[tapOf(piece)] ?? piece.arrived
+  const arrived = all.filter(isThere).map((piece) => piece.id)
   const isHeld = order.stopped === 'count' || order.stopped === 'wait'
   const isComplete = arrived.length === all.length && away === 0 && !isHeld
-  const isChanged = all.some((piece) => piece.arrived !== isThere(piece.id))
+  const isChanged = all.some((piece) => piece.arrived !== isThere(piece))
 
-  const put = (ids: string[], there: boolean) => setTapped((old) => ({ ...old, ...Object.fromEntries(ids.map((id) => [id, there])) }))
+  const put = (some: ShopPiece[], there: boolean) => setTapped({ ...tapped, ...Object.fromEntries(some.map((piece) => [tapOf(piece), there])) })
 
   function save(ready: boolean) {
     void run(
       async () => {
         try {
           await apiFetch(`/shop/parts/${part.id}/check`, { method: 'POST', body: { arrived, ready } })
-          setTapped({})
+          setTapped(null)
         } finally {
           await onChanged()
         }
@@ -104,15 +112,12 @@ function PartCheck({ order, part, isOnly, onChanged }: PartCheckProps) {
     )
   }
 
-  function report(id: string, what: 'missing' | 'found') {
-    void run(
-      async () => {
-        await apiFetch(`/shop/pieces/${id}/${what}`, { method: 'POST' })
-        setAsking(null)
-        await onChanged()
-      },
-      what === 'missing' ? 'The office and the owner know it now' : 'Found'
-    )
+  function isMissing(id: string) {
+    void run(async () => {
+      await apiFetch(`/shop/pieces/${id}/missing`, { method: 'POST' })
+      setAsking(null)
+      await onChanged()
+    }, 'The office and the owner know it now')
   }
 
   return (
@@ -122,7 +127,7 @@ function PartCheck({ order, part, isOnly, onChanged }: PartCheckProps) {
         {part.lines.map((line) => {
           const now = together(line)
           const special = here(line).map((piece, index) => ({ piece, name: pieceName(piece, index) }))
-          const open = now.filter((piece) => !isThere(piece.id))
+          const open = now.filter((piece) => !isThere(piece))
           const lost = line.pieces.filter((piece) => piece.mark === 'missing' || piece.mark === 'lost')
           const name = `${line.clothing}, ${line.service}`
           return (
@@ -136,15 +141,15 @@ function PartCheck({ order, part, isOnly, onChanged }: PartCheckProps) {
               </p>
               <div className="mt-2 flex flex-wrap gap-3">
                 {now.map((piece, index) => {
-                  const there = isThere(piece.id)
+                  const there = isThere(piece)
                   return (
                     <button
                       key={piece.id}
                       type="button"
                       aria-pressed={there}
                       aria-label={`${name}, ${piece.tag ? `tag ${piece.tag}` : `piece ${index + 1}`}`}
-                      onClick={() => put([piece.id], !there)}
-                      className={cn('flex h-16 min-w-16 items-center justify-center gap-1 rounded-btn border-2 px-3 text-2xl font-bold', there ? 'border-good bg-good text-white' : 'border-dashed border-soft-edge shadow-out-sm')}
+                      onClick={() => put([piece], !there)}
+                      className={cn('flex h-16 min-w-16 items-center justify-center gap-1 rounded-btn border-2 px-3 text-2xl font-bold', there ? 'border-good bg-good text-white' : 'border-dashed border-edge bg-surface')}
                     >
                       {there ? <Check className="h-5 w-5" aria-hidden /> : null}
                       {piece.tag ?? index + 1}
@@ -152,7 +157,7 @@ function PartCheck({ order, part, isOnly, onChanged }: PartCheckProps) {
                   )
                 })}
                 {open.length > 1 ? (
-                  <button type="button" className={`${plainButton} h-16`} aria-label={`All are here: ${name}`} onClick={() => put(open.map((piece) => piece.id), true)}>
+                  <button type="button" className={`${plainButton} h-16`} aria-label={`All are here: ${name}`} onClick={() => put(open, true)}>
                     All are here
                   </button>
                 ) : null}
@@ -176,21 +181,29 @@ function PartCheck({ order, part, isOnly, onChanged }: PartCheckProps) {
                 </button>
               ) : null}
               {lost.length ? (
-                <p className="mt-2 flex flex-wrap items-center gap-2 font-bold text-ironman-red-dark">
-                  {lost.length} missing
-                  <button type="button" disabled={busy} className={plainButton} onClick={() => report(lost[0].id, 'found')}>
-                    One is found
-                  </button>
-                </p>
+                <div className="mt-2 flex flex-wrap items-center gap-2 font-bold text-ironman-red-dark">
+                  <p>{lost.length} missing</p>
+                  {/* With a tag everybody knows which one it is. Those that were never in the bag have none, and any of them is right */}
+                  {lost
+                    .filter((piece, index) => piece.tag || index === lost.findIndex((one) => !one.tag))
+                    .map((piece) => (
+                      <button key={piece.id} type="button" className={plainButton} onClick={() => setFound({ piece, name })}>
+                        {piece.tag ? `Tag ${piece.tag} is found` : 'One is found'}
+                      </button>
+                    ))}
+                </div>
               ) : null}
             </li>
           )
         })}
       </ul>
-      <div className="mt-4 flex flex-wrap items-center justify-between gap-3 border-t border-soft-line pt-3">
-        <p className={cn('text-lg font-bold', isComplete && 'text-good')}>
-          {arrived.length} of {pieces(all.length + away)}
-        </p>
+      <div className="mt-4 flex flex-wrap items-center justify-between gap-3 border-t border-line pt-3">
+        <div className="font-bold">
+          <p className={cn('text-lg', isComplete && 'text-good')}>
+            {arrived.length} of {pieces(all.length + away)}
+          </p>
+          {isChanged ? <p className="text-sm text-warn">Not saved yet. The others do not see it.</p> : null}
+        </div>
         <div className="grid w-full grid-cols-2 gap-3 sm:flex sm:w-auto sm:flex-wrap sm:justify-end">
           <button type="button" className={plainButton} aria-label={`Photos and notes: ${order.orderNumber}`} onClick={() => setIsLooking(true)}>
             Photos and notes
@@ -209,6 +222,7 @@ function PartCheck({ order, part, isOnly, onChanged }: PartCheckProps) {
         </div>
       </div>
 
+      {found ? <FoundPiece piece={found.piece} name={found.name} orderNumber={order.orderNumber} onChanged={() => void onChanged()} onClose={() => setFound(null)} /> : null}
       {isBad ? <SendBack order={{ ...order, parts: [part] }} onDone={onChanged} onClose={() => setIsBad(false)} /> : null}
       {isLooking ? (
         <Modal title={`Pieces of ${order.orderNumber.slice(-4)}`} onClose={() => setIsLooking(false)}>
@@ -224,7 +238,7 @@ function PartCheck({ order, part, isOnly, onChanged }: PartCheckProps) {
             <button type="button" className={plainButton} onClick={() => setAsking(null)}>
               I look again
             </button>
-            <button type="button" className={mainButton} disabled={busy} onClick={() => report(together(asking).filter((piece) => !isThere(piece.id))[0].id, 'missing')}>
+            <button type="button" className={mainButton} disabled={busy} onClick={() => isMissing(together(asking).filter((piece) => !isThere(piece))[0].id)}>
               It is missing
             </button>
           </div>

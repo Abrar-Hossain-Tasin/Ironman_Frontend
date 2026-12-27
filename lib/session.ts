@@ -1,4 +1,4 @@
-import { API_URL, ApiError } from '@/lib/api-base'
+import { API_URL, ApiError, ask } from '@/lib/api-base'
 import type { AuthResponse } from '@/types'
 
 /**
@@ -75,7 +75,7 @@ async function ensureCsrfToken() {
   if (inFlightCsrf) return inFlightCsrf
 
   inFlightCsrf = (async () => {
-    const response = await fetch(`${API_URL}/auth/csrf`, {
+    const response = await ask(`${API_URL}/auth/csrf`, {
       headers: { Accept: 'application/json' },
       cache: 'no-store',
       credentials

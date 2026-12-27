@@ -5,6 +5,8 @@ type BillProps = {
   delivery: number
   freeDeliveryFrom?: number
   extraTrips?: number
+  /** On top, because the clothes come back on the day of the pickup. */
+  sameDay?: number
   discount?: number
   couponCode?: string | null
   credit?: number
@@ -12,7 +14,7 @@ type BillProps = {
 }
 
 /** How the total comes about. The same lines at booking, on the order page and at the door. */
-export function Bill({ services, delivery, freeDeliveryFrom, extraTrips = 0, discount = 0, couponCode, credit = 0, total }: BillProps) {
+export function Bill({ services, delivery, freeDeliveryFrom, extraTrips = 0, sameDay = 0, discount = 0, couponCode, credit = 0, total }: BillProps) {
   return (
     <dl className="space-y-1 text-sm text-muted">
       <Line label="Work" amount={services} />
@@ -23,9 +25,10 @@ export function Bill({ services, delivery, freeDeliveryFrom, extraTrips = 0, dis
         </p>
       ) : null}
       {extraTrips > 0 ? <Line label="Extra visits" amount={extraTrips} /> : null}
+      {sameDay > 0 ? <Line label="Back on the same day" amount={sameDay} /> : null}
       {discount > 0 ? <Line label={couponCode ? `Coupon ${couponCode}` : 'Discount'} amount={-discount} /> : null}
       {credit > 0 ? <Line label="Credit" amount={-credit} /> : null}
-      <div className="flex justify-between gap-3 border-t border-soft-line pt-2 heading">
+      <div className="flex justify-between gap-3 border-t border-line pt-2 heading">
         <dt>Total</dt>
         <dd>{formatBdt(total)}</dd>
       </div>

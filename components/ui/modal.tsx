@@ -27,6 +27,11 @@ export function Overlay({ label, onClose, closeOutside = false, className, child
     }
   }, [before])
 
+  // The button that was pressed can be gone, for example after "Next". Without this Escape would reach nobody
+  useEffect(() => {
+    if (document.activeElement === document.body) box.current?.focus()
+  })
+
   function onKeyDown(event: KeyboardEvent) {
     if (event.key === 'Escape') {
       event.stopPropagation()
@@ -56,7 +61,7 @@ export function Overlay({ label, onClose, closeOutside = false, className, child
         aria-label={label}
         tabIndex={-1}
         onKeyDown={onKeyDown}
-        className={cn('flex max-h-full w-full max-w-md animate-pop flex-col overflow-hidden rounded-3xl bg-soft shadow-over outline-none', className)}
+        className={cn('flex max-h-full w-full min-w-0 max-w-md animate-pop flex-col overflow-hidden rounded-xl bg-surface shadow-over outline-none', className)}
       >
         {children}
       </div>

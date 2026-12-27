@@ -2,10 +2,12 @@
 
 import { useEffect, useState } from 'react'
 import { Download, Mail } from 'lucide-react'
+import { CorrectPayment } from '@/components/money/correct-payment'
 import { MoneyBack } from '@/components/orders/money-back'
 import { plainButton } from '@/components/ui/form'
 import { PaymentBadge } from '@/components/ui/status-badge'
 import { apiFetch, loadFile } from '@/lib/api'
+import { useRight } from '@/lib/auth-store'
 import { momentText } from '@/lib/days'
 import { saveFile } from '@/lib/phone'
 import { useAction } from '@/lib/use-action'
@@ -25,6 +27,7 @@ export function PaymentPanel({ order, forOffice = false, onChanged, children }: 
   const { money } = order
   const [payments, setPayments] = useState<PaymentResponse[]>([])
   const { busy, run } = useAction()
+  const corrects = useRight('CHECK_PAYMENTS') && forOffice && onChanged
   const shown = payments.filter((payment) => forOffice || payment.state !== 'struck_out')
   const hasReceipt = money.paid > 0 || order.status === 'delivered' || order.status === 'closed'
 
@@ -43,8 +46,8 @@ export function PaymentPanel({ order, forOffice = false, onChanged, children }: 
       {money.due !== money.dueNow && money.dueNow >= 0 && order.status !== 'cancelled' ? (
         <p className="mt-1 text-sm text-muted">{formatBdt(money.dueNow)} is due at the door, because a piece is missing. {forOffice ? '' : 'You pay only for the items we return.'}</p>
       ) : null}
-      {money.notChecked > 0 && !forOffice ? <p className="mt-1 text-sm text-muted">We will verify your bKash transaction by the next morning and send you a message. If we cannot find it, the amount will be due again.</p> : null}
-      {money.due < 0 && !forOffice ? <p className="mt-1 text-sm text-muted">You will receive your refund within 5 working days.</p> : null}
+      {money.notChecked > 0 && !forOffice ? <p className="mt-1 text-sm text-muted">We will verify your bKash transaction by the next morning and send you a message. {order.status === 'cancelled' ? 'If we find it, you will receive the money back within 5 working days.' : 'If we cannot find it, the amount will be due again.'}</p> : null}
+      {money.due < 0 && money.notChecked === 0 && !forOffice ? <p className="mt-1 text-sm text-muted">You will receive your refund within 5 working days.</p> : null}
 
       {shown.length ? (
         <ul className="lines mt-3 text-sm text-muted">
@@ -62,7 +65,10 @@ export function PaymentPanel({ order, forOffice = false, onChanged, children }: 
                 </p>
                 {forOffice && payment.note ? <p>“{payment.note}”</p> : null}
               </div>
-              <PaymentBadge state={payment.state} />
+              <div className="flex flex-col items-end gap-2">
+                <PaymentBadge state={payment.state} />
+                {corrects ? <CorrectPayment payment={payment} onDone={async () => corrects(await apiFetch<OrderResponse>(`/orders/${order.id}`))} /> : null}
+              </div>
             </li>
           ))}
         </ul>

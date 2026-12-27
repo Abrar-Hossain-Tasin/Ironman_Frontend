@@ -3,12 +3,15 @@
 import { useCallback, useEffect, useState, type FormEvent } from 'react'
 import { EnvelopeCard } from '@/components/money/envelope-card'
 import { Choice } from '@/components/ui/choice'
+import { AmountInput, amountProblem } from '@/components/ui/amount-input'
 import { Dialog, Field, inputStyle, mainButton, plainButton, ReasonField } from '@/components/ui/form'
+import { LoadError } from '@/components/ui/load-error'
 import { DetailSkeleton } from '@/components/ui/skeleton'
-import { apiFetch } from '@/lib/api'
+import { apiFetch, hadNoAnswer } from '@/lib/api'
 import { useAuthStore } from '@/lib/auth-store'
 import { clockText, dayOf, dayText, momentText, today } from '@/lib/days'
-import { amountInput, differenceText } from '@/lib/money'
+import { differenceText } from '@/lib/money'
+import { saveCash, savedCash } from '@/lib/my-day'
 import { useTapList, waitingOf } from '@/lib/tap-list'
 import { useAction } from '@/lib/use-action'
 import { useRefresh } from '@/lib/use-refresh'
@@ -21,18 +24,28 @@ export function MyCash() {
   const taps = useTapList((state) => state.taps)
   const waiting = waitingOf(taps, userId)
   const [mine, setMine] = useState<MyCashResponse | null>(null)
+  const [savedAt, setSavedAt] = useState<string | null>(null)
   const [error, setError] = useState<string | null>(null)
   const [closing, setClosing] = useState(false)
   const [saying, setSaying] = useState<EnvelopeResponse | null>(null)
 
   const load = useCallback(async () => {
+    if (!userId) return
     try {
-      setMine(await apiFetch<MyCashResponse>('/delivery/cash'))
+      const next = await apiFetch<MyCashResponse>('/delivery/cash')
+      setMine(next)
+      setSavedAt(null)
       setError(null)
+      await saveCash(userId, next)
     } catch (err) {
+      const copy = hadNoAnswer(err) ? await savedCash(userId) : null
+      if (copy) {
+        setMine((now) => now ?? copy.value)
+        setSavedAt(copy.savedAt)
+      }
       setError(err instanceof Error ? err.message : 'Your cash could not be loaded.')
     }
-  }, [])
+  }, [userId])
   // What waits on this phone changes the list as soon as it is sent
   useEffect(() => {
     void load()
@@ -42,7 +55,7 @@ export function MyCash() {
   const onThePhone = waiting.reduce((sum, tap) => sum + (tap.action === 'handover' ? Number(tap.body.cash ?? 0) : 0), 0)
   const waits = waiting.length ? (
     <p className="note-warn font-bold">
-      {waiting.length} {waiting.length === 1 ? 'step waits' : 'steps wait'} on this phone{onThePhone ? `, with ${formatBdt(onThePhone)} in cash` : ''}. {onThePhone ? `The ${formatBdt(onThePhone)} are in the sum above already, and they go into the envelope too.` : ''}
+      {waiting.length} {waiting.length === 1 ? 'step waits' : 'steps wait'} on this phone{onThePhone ? `, with ${formatBdt(onThePhone)} in cash` : ''}. {onThePhone && mine ? `The ${formatBdt(onThePhone)} are in the sum above already, and they go into the envelope too.` : ''}
     </p>
   ) : null
 
@@ -50,14 +63,15 @@ export function MyCash() {
     return error ? (
       <div className="max-w-xl space-y-4">
         {waits}
-        <p className="note-bad font-bold">{error}</p>
+        <LoadError text={error} onRetry={load} />
       </div>
     ) : (
       <DetailSkeleton />
     )
   }
 
-  const pocket = mine.expected + onThePhone
+  // Below 0 after an envelope with too much in it. Nobody has less than nothing in the pocket, the line below says why
+  const pocket = Math.max(0, mine.expected + onThePhone)
   return (
     <div className="max-w-xl space-y-5">
       <section className="card p-5" aria-label="In your pocket">
@@ -71,14 +85,14 @@ export function MyCash() {
           {onThePhone ? <Line text="On this phone, not sent yet" amount={onThePhone} /> : null}
         </ul>
         {mine.before > 0 ? <p className="mt-2 text-sm text-muted">What is still open: count it together with the accounts admin. Nobody takes it from your pay.</p> : null}
-        {mine.expected !== 0 ? (
+        {mine.expected > 0 ? (
           <button type="button" className={`${mainButton} mt-5 min-h-14 w-full text-lg`} onClick={() => setClosing(true)}>
             Close the envelope
           </button>
         ) : null}
       </section>
       {waits}
-      {error ? <p className="font-bold text-ironman-red-dark">No internet. This is what the page knew before. At the end of the shift: write the amount on the envelope and put it into the box. Close it here as soon as you have internet again.</p> : null}
+      {error ? <p className="note-warn font-bold">No internet. These amounts are from {savedAt ? momentText(savedAt) : 'before'}. At the end of the shift: write the amount on the envelope and put it into the box. Close it here as soon as you have internet again.</p> : null}
 
       <section aria-label="Order by order">
         <h2 className="heading mb-3">Taken at the door</h2>
@@ -152,7 +166,7 @@ function CloseEnvelope({ mine, pocket, waiting, onRefused, onClose }: { mine: My
   const [handedTo, setHandedTo] = useState<'box' | 'accounts'>('box')
   const [note, setNote] = useState('')
   const { busy, run } = useAction()
-  const difference = amount === '' ? 0 : Math.round((Number(amount) - pocket) * 100) / 100
+  const difference = amount === '' || amountProblem(amount, {}) ? 0 : Math.round((Number(amount) - pocket) * 100) / 100
 
   async function save(event: FormEvent) {
     event.preventDefault()
@@ -167,7 +181,7 @@ function CloseEnvelope({ mine, pocket, waiting, onRefused, onClose }: { mine: My
         Put everything into it, also the change: <strong>{formatBdt(pocket)}</strong>. Write your name, the date and the amount on it.
       </p>
       <Field label="Count it. How much is in it?">
-        <input {...amountInput} min={0.01} autoFocus className={`${inputStyle} text-xl font-bold`} value={amount} onChange={(event) => setAmount(event.target.value)} />
+        <AmountInput min={0.01} autoFocus className={`${inputStyle} text-xl font-bold`} value={amount} onChange={(event) => setAmount(event.target.value)} />
       </Field>
       {difference !== 0 ? (
         <p className="note-warn font-bold" role="status">

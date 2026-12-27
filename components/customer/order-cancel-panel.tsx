@@ -4,6 +4,7 @@ import { useState, type FormEvent } from 'react'
 import { Dialog, Field, inputStyle, plainButton, ReasonField } from '@/components/ui/form'
 import { apiFetch } from '@/lib/api'
 import { useAction } from '@/lib/use-action'
+import { formatBdt } from '@/lib/utils'
 import type { OrderResponse } from '@/types'
 
 type OrderCancelPanelProps = {
@@ -20,6 +21,8 @@ export function OrderCancelPanel({ order, forOffice = false, onCancelled }: Orde
   const { busy, run } = useAction()
 
   if (!order.canCancel) return null
+  const { notChecked } = order.money
+  const sure = order.money.paid - notChecked
 
   function cancel(event: FormEvent) {
     event.preventDefault()
@@ -37,6 +40,8 @@ export function OrderCancelPanel({ order, forOffice = false, onCancelled }: Orde
       {open ? (
         <Dialog title={`Cancel ${order.orderNumber}?`} save={busy ? 'Cancelling…' : 'Yes, cancel it'} no="No, keep the order" busy={busy} onSubmit={cancel} onClose={() => setOpen(false)}>
           <p className="text-sm text-muted">Cancelling is free because we have not collected the clothes yet. A cancelled order cannot be reopened, but you can book again at any time.</p>
+          {sure > 0 ? <p className="note-good font-bold">{formatBdt(sure)} were paid for this order already. They are given back within 5 working days.</p> : null}
+          {notChecked > 0 ? <p className="note-warn font-bold">A bKash payment of {formatBdt(notChecked)} is still being checked. If we find it, it is given back within 5 working days.</p> : null}
           {forOffice ? (
             <ReasonField value={reason} onChange={setReason} often={['The customer called', 'Twice nobody home', 'Booked by mistake']} label="Reason (visible to the customer)" />
           ) : (

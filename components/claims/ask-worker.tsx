@@ -2,9 +2,9 @@
 
 import { useEffect, useState, type FormEvent } from 'react'
 import { Choice } from '@/components/ui/choice'
+import { AmountInput } from '@/components/ui/amount-input'
 import { Dialog, Field, inputStyle } from '@/components/ui/form'
 import { apiFetch } from '@/lib/api'
-import { amountInput } from '@/lib/money'
 import { useAction } from '@/lib/use-action'
 import type { NumbersResponse } from '@/types'
 
@@ -44,7 +44,7 @@ export function AskWorker({ issueId, envelopeId, people, loss, about, onDone, on
       <p>Nothing is cut from a pay now. The person reads this and answers. After that you decide, and you can also cut nothing.</p>
       <Choice label="Who?" options={people.map((person) => [person.id, person.what ? `${person.name}, ${person.what}` : person.name])} chosen={[workerId]} onChoose={setWorkerId} />
       <Field label="What the shop has lost, in taka">
-        <input {...amountInput} min={1} className={inputStyle} value={amount} onChange={(event) => setAmount(event.target.value)} />
+        <AmountInput min={1} className={inputStyle} value={amount} onChange={(event) => setAmount(event.target.value)} />
       </Field>
       <Field label="What happened?">
         <textarea className={inputStyle} rows={3} required maxLength={1000} value={record} onChange={(event) => setRecord(event.target.value)} />

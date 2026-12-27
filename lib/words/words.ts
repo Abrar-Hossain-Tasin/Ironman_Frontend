@@ -65,8 +65,8 @@ function dayInBangla(text: string) {
   return words.every((word) => word in dayWords) ? clock.replace(/[A-Za-z]+/g, (word) => dayWords[word]) : null
 }
 
-/** Two small words one after the other: then somebody has typed this, or it has no Bangla yet. The same for an icon with a word. */
-const isSentence = (text: string) => /[a-z]{2,} [a-z]{2,}|\u0002 ?[A-Za-z]/.test(text.replace(/“[^”]*”/g, ''))
+/** Two small words one after the other, also with an "a" between them: then somebody has typed this, or it has no Bangla yet. The same for an icon with a word. */
+const isSentence = (text: string) => /[a-z]{2,} (?:a )?[a-z]{2,}|\u0002 ?[A-Za-z]/.test(text.replace(/“[^”]*”/g, ''))
 
 /** What stands between “ and ” somebody has typed, or it is a reason that the page offers. */
 const quoted = (text: string) => (/^“[^”]*”$/.test(text) ? `“${small.get(text.slice(1, -1).toLowerCase()) ?? text.slice(1, -1)}”` : text)
@@ -80,7 +80,7 @@ function listInBangla(text: string, depth: number): string | null {
   const pieces = text.split(separators).filter((piece) => piece !== undefined)
   if (pieces.length < 3) return null
   // "House 3, mess on the 2nd floor, Sector 4, Block A to D": the street is typed, the area behind it has a Bangla name
-  const isAddress = [...names.keys()].some((name) => text.includes(`, ${name}`))
+  const isAddress = (behind: string) => [...names.keys()].some((name) => behind.includes(`, ${name}`))
   let answer = ''
   for (let first = 0; first < pieces.length; first++) {
     const separator = first > 0 && separators.exec(pieces[first])?.[0] === pieces[first]
@@ -94,7 +94,8 @@ function listInBangla(text: string, depth: number): string | null {
     while (last > first && !isOne(pieces.slice(first, last + 1).join(''))) last--
     const piece = pieces.slice(first, last + 1).join('')
     const spoken = part(piece, depth + 1)
-    if (spoken === piece && isSentence(piece) && !isAddress) return null
+    // "plus a refund of BDT 90": only the amount at the end was understood
+    if (piece.startsWith(spoken.replace(/ [\d.,-]+ টাকা$/, '')) && isSentence(piece) && !isAddress(pieces.slice(last + 1).join(''))) return null
     answer += spoken
     first = last
   }

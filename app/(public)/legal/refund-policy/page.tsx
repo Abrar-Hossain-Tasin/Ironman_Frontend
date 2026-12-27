@@ -16,9 +16,10 @@ export default function RefundPolicyPage() {
       </LegalSection>
       <LegalSection title="2. If we cannot complete the work">
         <p>You pay nothing for any item that we cannot clean or cannot find.</p>
+        <p>If you have booked the same day and we bring your clothes back later, you do not pay the extra price for it. If you have paid it already, we refund it.</p>
       </LegalSection>
       <LegalSection title="3. Lost or damaged items">
-        <p>We repair the item, replace it, or pay its current value, up to <ShopFact of="lossFactor" /> times the price of the work on it. The price of that work is refunded as well.</p>
+        <p>Where possible, we repair the item or replace it. Otherwise we pay its current value, up to <ShopFact of="lossFactor" /> times the price of the work on it, and refund the price of that work. An item that cannot be found within 48 hours is considered lost.</p>
         <p>Please report the problem within <ShopFact of="claimHours" /> hours of the return: open the order, select “Report a problem” and describe what happened. You can add photos after sending the report. Our written answer will appear on the same page within 48 hours.</p>
       </LegalSection>
       <LegalSection title="4. How refunds are paid">

@@ -4,6 +4,8 @@ import { useCallback, useEffect, useState, type FormEvent } from 'react'
 import { ClaimCard } from '@/components/claims/claim-card'
 import { PayCutCard } from '@/components/claims/pay-cut-card'
 import { Dialog, mainButton, plainButton, ReasonField } from '@/components/ui/form'
+import { LoadError } from '@/components/ui/load-error'
+import { ShownOrder } from '@/components/ui/shown-order'
 import { TableSkeleton } from '@/components/ui/skeleton'
 import { apiFetch } from '@/lib/api'
 import { momentText } from '@/lib/days'
@@ -33,17 +35,18 @@ export function Decisions() {
   }, [load])
   useRefresh(load, 20, !answering)
 
-  if (!data) return error ? <p className="note-bad font-bold">{error}</p> : <TableSkeleton rows={4} />
+  if (!data) return error ? <LoadError text={error} onRetry={load} /> : <TableSkeleton rows={4} />
   const { payLater, claims, cuts } = data
-  if (!payLater.length && !claims.length && !cuts.length) return <p className="card p-5 text-lg font-bold">There is nothing waiting for your decision.</p>
 
   return (
     <div className="max-w-3xl space-y-6">
+      <ShownOrder list={data} />
+      {payLater.length || claims.length || cuts.length ? null : <p className="card p-5 text-lg font-bold">There is nothing waiting for your decision.</p>}
       {payLater.length ? (
         <section className="space-y-4" aria-label="Pay later">
           <h2 className="heading">May they pay later?</h2>
           {payLater.map((asked) => (
-            <article key={asked.orderId} className="card p-5 sm:p-6">
+            <article key={asked.orderId} data-order={asked.orderId} className="card p-5 sm:p-6">
               <p className="text-2xl font-bold">{formatBdt(asked.due)}</p>
               <p>
                 {asked.customer},{' '}

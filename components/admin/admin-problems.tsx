@@ -2,6 +2,7 @@
 
 import Link from 'next/link'
 import { useCallback, useEffect, useState } from 'react'
+import { LoadError } from '@/components/ui/load-error'
 import { TableSkeleton } from '@/components/ui/skeleton'
 import { apiFetch } from '@/lib/api'
 import { problemKinds } from '@/lib/claims'
@@ -30,18 +31,18 @@ export function AdminProblems() {
   }, [load])
   useRefresh(load, 30, true)
 
-  if (!problems) return error ? <p className="note-bad font-bold">{error}</p> : <TableSkeleton rows={6} />
+  if (!problems) return error ? <LoadError text={error} onRetry={load} /> : <TableSkeleton rows={6} />
   if (problems.length === 0) return <p className="card p-5 text-lg font-bold">There are no open problems.</p>
 
   const kinds = [...new Set(problems.map((one) => one.kind))].sort((one, other) => place(one) - place(other))
   return (
     <div className="space-y-5">
-      {error ? <p className="note-bad font-bold">{error}</p> : null}
+      {error ? <LoadError text={error} onRetry={load} /> : null}
       {kinds.map((kind) => {
         const rows = problems.filter((one) => one.kind === kind)
         const words: (typeof problemKinds)[string] = problemKinds[kind] ?? { title: kind.replaceAll('_', ' '), todo: 'View the order', href: (id: string | null) => `/admin/orders/${id ?? ''}` }
         return (
-          <section key={kind} className="card p-5 sm:p-6" aria-label={words.title}>
+          <section key={kind} id={kind} className="card scroll-mt-5 p-5 sm:p-6" aria-label={words.title}>
             <h2 className="heading">
               {words.title}: {rows.length}
             </h2>

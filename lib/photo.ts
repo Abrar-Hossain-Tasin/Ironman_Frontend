@@ -2,10 +2,10 @@
 const LONGEST_SIDE = 1600
 
 /** The same picture as a small JPEG, the right way up. */
-export async function smaller(file: Blob, longestSide = LONGEST_SIDE): Promise<Blob> {
+export async function smaller(file: Blob, quality = 0.8): Promise<Blob> {
   const picture = await createImageBitmap(file).catch(() => null)
   if (!picture) throw new Error('This photo could not be read. Please take it again.')
-  const scale = Math.min(1, longestSide / Math.max(picture.width, picture.height))
+  const scale = Math.min(1, LONGEST_SIDE / Math.max(picture.width, picture.height))
   const canvas = document.createElement('canvas')
   canvas.width = Math.round(picture.width * scale)
   canvas.height = Math.round(picture.height * scale)
@@ -18,6 +18,6 @@ export async function smaller(file: Blob, longestSide = LONGEST_SIDE): Promise<B
   }
   picture.close()
   return new Promise((resolve, reject) =>
-    canvas.toBlob((blob) => (blob ? resolve(blob) : reject(new Error('This photo could not be processed. Please take it again.'))), 'image/jpeg', 0.8)
+    canvas.toBlob((blob) => (blob ? resolve(blob) : reject(new Error('This photo could not be processed. Please take it again.'))), 'image/jpeg', quality)
   )
 }

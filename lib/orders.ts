@@ -27,6 +27,12 @@ export const allStatuses = Object.keys(orderStatuses) as OrderStatus[]
 /** Something still has to happen. */
 export const activeStatuses = allStatuses.filter((status) => !['delivered', 'closed', 'cancelled'].includes(status))
 
+/** The customer has cancelled after the pickup and said yes to the cost. The clothes only have to go home. */
+export const goesBack = (order: Pick<OrderResponse, 'status' | 'stopped'>) => Boolean(order.stopped?.agreedAt) && activeStatuses.includes(order.status)
+export const goingBack: { label: string; tone: Tone } = { label: 'Cancelled, goes back', tone: 'red' }
+/** The word for the whole order in a list. */
+export const orderLabel = (order: Pick<OrderResponse, 'status' | 'stopped'>) => (goesBack(order) ? goingBack : orderStatuses[order.status]).label
+
 export const partSteps: Record<PartStep, { label: string; tone: Tone }> = {
   waiting: { label: 'Bag not opened yet', tone: 'gray' },
   sorted: orderStatuses.sorted,

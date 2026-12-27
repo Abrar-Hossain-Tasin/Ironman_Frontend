@@ -4,8 +4,8 @@ import { orderStatuses, partSteps } from '@/lib/orders'
 import { formatBdt } from '@/lib/utils'
 import type { HistoryEntry } from '@/types'
 
-const money = new Set(['price', 'payment struck out', 'refund', 'credit', 'expense', 'expense struck out', 'transfer', 'payment checked', 'envelope counted', 'claim', 'claim withdrawn', 'cut from pay'])
-const moneyWords = new Set(['delivery_charge', 'free_delivery_from', 'extra_trip_charge', 'change_amount', 'credit_limit', 'ironing_rate', 'price'])
+const money = new Set(['price', 'payment struck out', 'refund', 'refund struck out', 'credit', 'credit struck out', 'expense', 'expense struck out', 'transfer', 'payment checked', 'envelope counted', 'claim', 'claim withdrawn', 'cut from pay'])
+const moneyWords = new Set(['delivery_charge', 'free_delivery_from', 'extra_trip_charge', 'change_amount', 'credit_limit', 'ironing_rate', 'price', 'min_order', 'max_discount'])
 const weekdays = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday']
 
 /** "delivery_man" becomes "Delivery man". */
@@ -24,6 +24,7 @@ export function whatText({ subject, what }: HistoryEntry) {
   if (subject === 'price') return 'Price'
   if (subject === 'transfer') return what.split(' to ').map((place) => historyWords[place] ?? plain(place)).join(' → ')
   if (what.startsWith('price_')) return 'Price for the ironer'
+  if (subject === 'order' && what === 'same_day') return 'Extra price for the same day'
   if (subject === 'status' && what.includes(': ')) {
     const [part, step] = what.split(': ')
     return `${historyWords[part] ?? plain(part)}: ${word(step) ?? plain(step)}`
@@ -33,7 +34,9 @@ export function whatText({ subject, what }: HistoryEntry) {
 
 export function aboutText({ subject, about }: HistoryEntry) {
   if (!about) return null
-  if (/^\d{4}-\d\d-\d\d$/.test(about)) return dayText(about, false)
+  // The day alone, or behind the name of the one whose envelope it is
+  const day = /^(.+, )?(\d{4}-\d\d-\d\d)$/.exec(about)
+  if (day) return (day[1] ?? '') + dayText(day[2], false)
   if (subject === 'window') {
     const [startsAt, endsAt] = about.split('-')
     return timeText({ startsAt, endsAt })

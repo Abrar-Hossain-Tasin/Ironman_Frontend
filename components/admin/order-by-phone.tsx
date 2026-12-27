@@ -2,13 +2,13 @@
 
 import Link from 'next/link'
 import { useSearchParams } from 'next/navigation'
-import { useEffect, useState, type FormEvent } from 'react'
+import { useCallback, useEffect, useState, type FormEvent } from 'react'
 import { Phone, RotateCcw } from 'lucide-react'
 import { ItemLines } from '@/components/orders/item-lines'
 import { OrderWizard } from '@/components/orders/order-wizard'
 import { Field, inputStyle, mainButton, plainButton } from '@/components/ui/form'
 import { DetailSkeleton } from '@/components/ui/skeleton'
-import { StatusBadge } from '@/components/ui/status-badge'
+import { OrderBadge } from '@/components/ui/status-badge'
 import { addressText } from '@/components/customer/address-editor'
 import { apiFetch } from '@/lib/api'
 import { activeStatuses, pieces, visitInside } from '@/lib/orders'
@@ -20,28 +20,36 @@ const card = 'card p-5 sm:p-6'
 
 /** Somebody calls and wants to give clothes: find the person, book, and read the order back. Everything on one page. */
 export function OrderByPhone() {
-  const asked = useSearchParams().get('customer')
+  const [asked, setAsked] = useState(useSearchParams().get('customer'))
   const [caller, setCaller] = useState<CustomerDetailResponse | null>(null)
   const [booking, setBooking] = useState<{ again: OrderResponse | null } | null>(null)
   const [booked, setBooked] = useState<OrderResponse | null>(null)
   const { run } = useAction()
 
-  function open(id: string) {
-    void run(async () => setCaller(await apiFetch<CustomerDetailResponse>(`/admin/customers/${id}`)))
+  /** The caller stands in the address, by a number that says nothing. So the way back from an order finds the same caller again. */
+  function take(next: CustomerDetailResponse) {
+    setCaller(next)
+    window.history.replaceState(null, '', `?customer=${next.id}`)
   }
 
-  useEffect(() => {
-    if (asked) apiFetch<CustomerDetailResponse>(`/admin/customers/${asked}`).then(setCaller, () => {})
-  }, [asked])
+  function open(id: string) {
+    void run(async () => take(await apiFetch<CustomerDetailResponse>(`/admin/customers/${id}`)))
+  }
 
-  function nextCall() {
+  const nextCall = useCallback(() => {
+    setAsked(null)
     setCaller(null)
     setBooking(null)
     setBooked(null)
-  }
+    window.history.replaceState(null, '', window.location.pathname)
+  }, [])
+
+  useEffect(() => {
+    if (asked) apiFetch<CustomerDetailResponse>(`/admin/customers/${asked}`).then(setCaller, nextCall)
+  }, [asked, nextCall])
 
   if (booked && caller) return <ReadBack order={booked} caller={caller} onNext={nextCall} />
-  if (!caller) return asked ? <DetailSkeleton /> : <FindCaller onFound={open} onOpened={setCaller} />
+  if (!caller) return asked ? <DetailSkeleton /> : <FindCaller onFound={open} onOpened={take} />
   return (
     <div className="max-w-3xl space-y-6">
       <section className={card}>
@@ -85,7 +93,10 @@ function FindCaller({ onFound, onOpened }: { onFound: (id: string) => void; onOp
   const [found, setFound] = useState<{ for: string; people: CustomerListResponse['content'] } | null>(null)
   const { busy, run } = useAction()
   const phone = phoneNumber(typed)
-  const wanted = phone ? localPhone(phone) : typed.trim().length >= 3 && !/^[\d+\s-]+$/.test(latinDigits(typed)) ? typed.trim() : ''
+  const digits = latinDigits(typed).replace(/[\s+-]/g, '')
+  const isNumber = /^\d+$/.test(digits)
+  // The last four digits are enough to look for somebody
+  const wanted = phone ? localPhone(phone) : isNumber ? (digits.length >= 4 ? digits : '') : typed.trim().length >= 3 ? typed.trim() : ''
 
   useEffect(() => {
     if (!wanted) return
@@ -145,7 +156,8 @@ function FindCaller({ onFound, onOpened }: { onFound: (id: string) => void; onOp
           <p className="text-sm text-muted">No password is needed. The customer can sign up later with this number to use the website or app and will find these orders there.</p>
         </form>
       ) : null}
-      {people && !people.length && !phone ? <p className="mt-4">No customer found with this name. Please enter the full phone number.</p> : null}
+      {people && !people.length && !phone ? <p className="mt-4">{isNumber ? 'No customer has these digits in the phone number.' : 'No customer found with this name.'} Please enter the full phone number.</p> : null}
+      {isNumber && !wanted ? <p className="mt-4 text-sm text-muted">Please enter at least 4 digits, for example the last ones.</p> : null}
     </section>
   )
 }
@@ -156,7 +168,7 @@ function OpenOrders({ orders }: { orders: OrderResponse[] }) {
   if (!open.length) return null
   return (
     <div className="mt-4">
-      <h3 className="heading">On the way now</h3>
+      <h3 className="heading">Orders that are not finished</h3>
       <ul className="lines mt-2">
         {open.map((order) => (
           <li key={order.id} className="flex flex-wrap items-center justify-between gap-2 py-2 text-sm text-muted">
@@ -164,9 +176,11 @@ function OpenOrders({ orders }: { orders: OrderResponse[] }) {
               <Link href={`/admin/orders/${order.id}`} className="link py-2">
                 {order.orderNumber}
               </Link>
-              , {pieces(order.pieces)}, return {visitInside(order.delivery)}
+              , {pieces(order.pieces)}
+              {order.pickup.state === 'done' ? null : <span className="block">Pickup: {visitInside(order.pickup)}</span>}
+              <span className="block">Return: {visitInside(order.delivery)}</span>
             </span>
-            <StatusBadge status={order.status} />
+            <OrderBadge order={order} />
           </li>
         ))}
       </ul>
@@ -175,7 +189,7 @@ function OpenOrders({ orders }: { orders: OrderResponse[] }) {
 }
 
 function WhatToBook({ caller, onChoose }: { caller: CustomerDetailResponse; onChoose: (again: OrderResponse | null) => void }) {
-  const last = caller.orders.find((order) => order.status !== 'cancelled')
+  const last = caller.orders.find((order) => order.status !== 'cancelled' && !order.stopped)
   return (
     <section className={card}>
       {last ? (

@@ -4,7 +4,7 @@
   "webDir": "out-app",
   "loggingBehavior": "debug",
   "zoomEnabled": false,
-  "backgroundColor": "#e6eaf5",
+  "backgroundColor": "#ffffff",
   "server": {
     "androidScheme": "https",
     "hostname": "localhost"

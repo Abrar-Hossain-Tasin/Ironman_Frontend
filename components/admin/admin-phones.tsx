@@ -3,6 +3,8 @@
 import Link from 'next/link'
 import { useCallback, useEffect, useState, type FormEvent } from 'react'
 import { Dialog, Field, inputStyle, plainButton } from '@/components/ui/form'
+import { LoadError } from '@/components/ui/load-error'
+import { ShownOrder } from '@/components/ui/shown-order'
 import { TableSkeleton } from '@/components/ui/skeleton'
 import { apiFetch } from '@/lib/api'
 import { agoText, momentText } from '@/lib/days'
@@ -56,10 +58,11 @@ export function AdminPhones() {
     }, 'Resolved')
   }
 
-  if (!data) return error ? <p className="note-bad font-bold">{error}</p> : <TableSkeleton rows={6} />
+  if (!data) return error ? <LoadError text={error} onRetry={load} /> : <TableSkeleton rows={6} />
 
   return (
     <div className="space-y-6">
+      <ShownOrder list={data} />
       <section className={card} aria-label="Offline entries to review">
         <h2 className="heading">Offline entries to review{data.toCheck.length ? ` (${data.toCheck.length})` : ''}</h2>
         <p className="text-sm text-muted">
@@ -69,7 +72,7 @@ export function AdminPhones() {
         </p>
         <ul className="lines mt-2">
           {data.toCheck.map((tap) => (
-            <li key={tap.id} className="flex flex-wrap items-start justify-between gap-3 py-4">
+            <li key={tap.id} data-order={tap.orderId} className="flex flex-wrap items-start justify-between gap-3 py-4">
               <div className="text-sm text-muted">
                 <p className="text-base font-bold">
                   {actionNames[tap.action]}

@@ -1,7 +1,8 @@
 import { create } from 'zustand'
 import { ApiError, apiFetch } from '@/lib/api'
 import { phoneStorage } from '@/lib/phone'
-import { afterAnswer, answerOf, type Answer, type SavedTap } from '@/lib/taps'
+import { afterAnswer, answerOf, putRight, type Answer, type SavedTap } from '@/lib/taps'
+import { newId } from '@/lib/utils'
 import type { DoorStop } from '@/types'
 
 const KEY = 'ironman-taps'
@@ -74,7 +75,7 @@ async function sendOne(tap: SavedTap): Promise<Answer> {
     return { kind: 'done' }
   } catch (err) {
     const refused = err instanceof ApiError ? err : null
-    return answerOf(refused?.status ?? null, refused?.message ?? '', refused?.isKept ?? false)
+    return answerOf(refused?.status ?? null, refused?.message ?? '', refused?.isKept ?? false, refused?.rule)
   } finally {
     window.clearTimeout(timer)
   }
@@ -99,6 +100,19 @@ export async function tapNow(tap: SavedTap): Promise<boolean> {
   if (outcome?.kind === 'done') return true
   await save((taps) => taps.map((one) => (one.id === tap.id ? { ...one, late: true } : one)))
   return false
+}
+
+/**
+ * Sends something refused once more, with what he has changed in it.
+ *
+ * @returns how it stands now. Refused: the new reason is on the list
+ */
+export async function sendAgain(tap: SavedTap, typed: Record<string, unknown>) {
+  const id = newId()
+  await save((taps) => taps.map((one) => (one.id === tap.id ? putRight(one, id, typed) : one)))
+  await sending // it may be busy with another one
+  await sendWaiting(tap.userId)
+  return useTapList.getState().taps.find((one) => one.id === id)?.state ?? 'sent'
 }
 
 /** The list of the day has come from the backend, with these taps in it. */

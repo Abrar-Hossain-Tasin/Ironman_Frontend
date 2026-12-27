@@ -43,10 +43,13 @@ export function AdminLiveLocations() {
     }
   }, [token])
 
+  // The others are shown where they were last
+  const sharing = locations.filter((location) => location.orderId).length
+
   return (
     <section className="card mb-6 p-5 sm:p-6">
       <h2 className="heading">Live delivery map</h2>
-      <p className="mb-4 mt-1 text-sm text-muted">{error ?? (locations.length === 0 ? 'No live locations at the moment.' : locations.length === 1 ? '1 delivery man is sharing his location' : `${locations.length} delivery men are sharing their location`)}</p>
+      <p className="mb-4 mt-1 text-sm text-muted">{error ?? (sharing === 0 ? 'No live locations at the moment.' : sharing === 1 ? '1 delivery man is sharing his location' : `${sharing} delivery men are sharing their location`)}</p>
       <LocationMap locations={locations} heightClassName="h-80" />
     </section>
   )

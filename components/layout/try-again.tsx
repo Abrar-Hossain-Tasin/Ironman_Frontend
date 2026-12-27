@@ -1,9 +1,8 @@
-'use client'
-
+/** A link to the same page. A button would need files that may be missing without internet. */
 export function TryAgain() {
   return (
-    <button type="button" onClick={() => window.location.reload()} className="btn-main">
+    <a href="" className="btn-main">
       Try again
-    </button>
+    </a>
   )
 }

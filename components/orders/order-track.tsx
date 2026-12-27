@@ -18,8 +18,8 @@ export function OrderTrack({ status }: { status: OrderStatus }) {
     <div className="flex h-7 items-center" aria-hidden>
       {steps.map((step, index) => (
         <Fragment key={step[0]}>
-          {index ? <span className={cn('mx-1.5 h-1.5 flex-1 rounded-full bg-soft-line shadow-rail', index <= now && 'bg-ironman-red')} /> : null}
-          <span className={cn('h-3.5 w-3.5 flex-none rounded-full bg-soft-line shadow-rail', index <= now && 'bg-ironman-red', index === now && 'h-5 w-5 ring-4 ring-ironman-red/20')} />
+          {index ? <span className={cn('mx-1 h-1 flex-1 rounded-full bg-line', index <= now && 'bg-ironman-red')} /> : null}
+          <span className={cn('h-3.5 w-3.5 flex-none rounded-full bg-line', index <= now && 'bg-ironman-red', index === now && 'h-5 w-5 ring-4 ring-ironman-red/20')} />
         </Fragment>
       ))}
     </div>

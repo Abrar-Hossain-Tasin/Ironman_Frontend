@@ -5,6 +5,7 @@ import { Minus, Plus } from 'lucide-react'
 import { finishNames, FinishPicture } from '@/components/orders/finish-picture'
 import { ClothIcon } from '@/components/ui/cloth-icon'
 import { inputStyle, plainButton } from '@/components/ui/form'
+import { clearError, toast } from '@/lib/toast'
 import { cn, formatBdt, latinDigits } from '@/lib/utils'
 import type { ClothingType, Finish, PricingCell, ServiceCategory } from '@/types'
 
@@ -69,13 +70,13 @@ export function BookingPieces({ clothingTypes, categories, pricing, lines, onCha
 
   return (
     <div className="space-y-6">
-      <div role="group" aria-label="Clothes" className="grid grid-cols-4 items-start gap-x-2 gap-y-4 sm:grid-cols-6">
+      <div role="group" aria-label="Clothes" className="grid grid-cols-[repeat(auto-fill,minmax(5rem,1fr))] items-start gap-x-2 gap-y-4 sm:grid-cols-[repeat(auto-fill,minmax(6.5rem,1fr))]">
         {offered.map((clothing) => {
           const count = countOf(lines.filter((line) => line.clothingTypeId === clothing.id))
           const isShown = clothing.id === shown?.id
           return (
-            <button key={clothing.id} type="button" aria-pressed={isShown} onClick={() => setShownId(clothing.id)} className="rounded-2xl text-center text-sm font-bold leading-tight">
-              <span className={cn('relative mx-auto mb-2 grid h-16 w-16 place-items-center rounded-2xl', isShown ? 'border border-ironman-red text-ironman-red shadow-in' : 'shadow-out-sm')}>
+            <button key={clothing.id} type="button" aria-pressed={isShown} onClick={() => setShownId(clothing.id)} className="rounded-lg text-center text-sm font-bold leading-tight">
+              <span className={cn('relative mx-auto mb-2 grid h-16 w-16 place-items-center rounded-lg', isShown ? 'border border-ironman-red bg-ironman-tint text-ironman-red shadow-chosen' : 'border border-line bg-surface')}>
                 <ClothIcon name={clothing.name} className="h-7 w-7" />
                 {count ? <span className="absolute -right-2 -top-2 grid h-6 min-w-6 place-items-center rounded-full bg-ironman-red px-1.5 text-xs text-white">{count}</span> : null}
               </span>
@@ -88,8 +89,8 @@ export function BookingPieces({ clothingTypes, categories, pricing, lines, onCha
       {shown ? (
         <ul aria-label={shown.name} className="card lines px-5">
           {cells.map((cell) => (
-            <li key={cell.id} className="flex items-center justify-between gap-3 py-3">
-              <span>
+            <li key={cell.id} className="flex flex-wrap items-center justify-between gap-x-3 gap-y-2 py-3">
+              <span className="min-w-0 flex-1 basis-24">
                 <span className="block font-bold">{cell.serviceCategoryName}</span>
                 <span className="text-sm text-muted">{formatBdt(cell.price)} each</span>
               </span>
@@ -115,22 +116,40 @@ export function BookingPieces({ clothingTypes, categories, pricing, lines, onCha
 
 type CounterProps = { name: string; quantity: number; onChange: (quantity: number) => void }
 
-/** Plus and minus, and for a hundred towels the number can be typed. */
+/** Plus and minus, and for a hundred towels the number can be typed. "2.5" and "-3" are no number of clothes: the one before stays. */
 function Counter({ name, quantity, onChange }: CounterProps) {
+  const [typed, setTyped] = useState<string | null>(null)
+  const isWhole = (text: string) => /^\d+$/.test(text) && Number(text) <= MOST_PIECES
+
+  function type(text: string) {
+    setTyped(text)
+    if (!isWhole(text)) return
+    clearError()
+    onChange(Number(text))
+  }
+
+  function leave() {
+    if (typed === '') onChange(0)
+    else if (typed !== null && !isWhole(typed)) toast.error(`Please enter a whole number from 0 to ${MOST_PIECES}.`)
+    setTyped(null)
+  }
+
   return (
     <span className="flex flex-none items-center gap-1">
-      <button type="button" onClick={() => onChange(quantity - 1)} disabled={quantity === 0} aria-label={`Remove one: ${name}`} className="btn-plain w-12 px-0">
+      <button type="button" onClick={() => onChange(quantity - 1)} disabled={quantity === 0} aria-label={`Remove one: ${name}`} className="btn-plain w-12 min-w-0 max-w-[56px] px-0">
         <Minus className="h-5 w-5" aria-hidden />
       </button>
       <input
         inputMode="numeric"
         aria-label={`Number of ${name}`}
-        value={quantity}
+        value={typed ?? quantity}
+        aria-invalid={typed !== null && typed !== '' && !isWhole(typed)}
         onFocus={(event) => event.target.select()}
-        onChange={(event) => onChange(Math.min(MOST_PIECES, Number(latinDigits(event.target.value).replace(/\D/g, ''))))}
-        className="h-11 w-12 rounded-lg bg-transparent text-center text-lg font-bold"
+        onChange={(event) => type(latinDigits(event.target.value).trim())}
+        onBlur={leave}
+        className="h-11 w-12 max-w-[72px] rounded-lg bg-transparent text-center text-lg font-bold aria-[invalid=true]:text-bad aria-[invalid=true]:bg-bad-soft"
       />
-      <button type="button" onClick={() => onChange(quantity + 1)} disabled={quantity >= MOST_PIECES} aria-label={`Add one: ${name}`} className="btn-main w-12 px-0">
+      <button type="button" onClick={() => onChange(quantity + 1)} disabled={quantity >= MOST_PIECES} aria-label={`Add one: ${name}`} className="btn-main w-12 min-w-0 max-w-[56px] px-0">
         <Plus className="h-5 w-5" aria-hidden />
       </button>
     </span>

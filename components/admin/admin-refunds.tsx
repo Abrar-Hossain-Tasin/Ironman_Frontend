@@ -4,6 +4,8 @@ import Link from 'next/link'
 import { useCallback, useEffect, useState } from 'react'
 import { GiveBack } from '@/components/money/give-back'
 import { mainButton } from '@/components/ui/form'
+import { LoadError } from '@/components/ui/load-error'
+import { ShownOrder } from '@/components/ui/shown-order'
 import { TableSkeleton } from '@/components/ui/skeleton'
 import { Badge } from '@/components/ui/status-badge'
 import { apiFetch } from '@/lib/api'
@@ -35,16 +37,17 @@ export function AdminRefunds() {
   }, [load])
   useRefresh(load, 60, !open && !paying)
 
-  if (!data) return error ? <p className="note-bad font-bold">{error}</p> : <TableSkeleton rows={6} />
+  if (!data) return error ? <LoadError text={error} onRetry={load} /> : <TableSkeleton rows={6} />
 
   return (
     <div className="space-y-6">
+      <ShownOrder list={data} />
       <section className={card} aria-label="Refunds due">
         <h2 className="heading">Refunds due{data.toGiveBack.length ? `, ${data.toGiveBack.length}` : ''}</h2>
         <p className="text-sm text-muted">{data.toGiveBack.length ? 'These customers have paid more than the cost of their order. They were promised a refund within 5 working days.' : 'No refunds are due.'}</p>
         <ul className="lines mt-2">
           {data.toGiveBack.map((one) => (
-            <li key={one.orderId} className="flex flex-wrap items-center justify-between gap-3 py-3">
+            <li key={one.orderId} data-order={one.orderId} className="flex flex-wrap items-center justify-between gap-3 py-3">
               <div className="text-sm text-muted">
                 <p className="text-xl font-bold">{formatBdt(one.amount)}</p>
                 <p>
@@ -66,7 +69,7 @@ export function AdminRefunds() {
           <p className="text-sm text-muted">The owner has approved these amounts. The customers were promised payment within 5 working days.</p>
           <ul className="lines mt-2">
             {data.toPay.map((one) => (
-              <li key={one.issueId} className="flex flex-wrap items-center justify-between gap-3 py-3">
+              <li key={one.issueId} data-order={one.orderId} className="flex flex-wrap items-center justify-between gap-3 py-3">
                 <div className="text-sm text-muted">
                   <p className="text-xl font-bold">{formatBdt(one.amount)}</p>
                   <p>
@@ -87,7 +90,7 @@ export function AdminRefunds() {
         {data.refunds.length === 0 ? <p className="mt-2">Nothing.</p> : null}
         <ul className="lines mt-2 text-sm text-muted">
           {data.refunds.map((one) => (
-            <li key={one.id} className="py-2">
+            <li key={one.id} data-order={one.orderId} className="py-2">
               <p className={cn('font-bold text-ironman-navy', one.struck && 'line-through')}>
                 {formatBdt(one.amount)} {one.method === 'bkash' ? `with bKash, ${one.proof}` : `in cash, signed by ${one.proof}`}
               </p>
@@ -105,7 +108,7 @@ export function AdminRefunds() {
         <p className="text-sm text-muted">Credits are given on the order page and deducted automatically from the next order.</p>
         <ul className="lines mt-2 text-sm text-muted">
           {data.credits.map((one) => (
-            <li key={one.id} className="flex flex-wrap items-start justify-between gap-3 py-2">
+            <li key={one.id} data-order={one.fromOrderId} className="flex flex-wrap items-start justify-between gap-3 py-2">
               <div>
                 <p className="font-bold">
                   {formatBdt(one.amount)}, {one.customer}

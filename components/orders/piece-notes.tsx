@@ -1,5 +1,6 @@
 'use client'
 
+import { useState } from 'react'
 import { TellFinding } from '@/components/orders/tell-finding'
 import { PhotoRow } from '@/components/photos/photo-row'
 import { mainButton, plainButton } from '@/components/ui/form'
@@ -20,6 +21,7 @@ type PieceNotesProps = {
 /** Photos from before the work, stains and questions. A question that waits for an answer stands first. */
 export function PieceNotes({ order, forOffice = false, onChanged }: PieceNotesProps) {
   const { busy, run } = useAction()
+  const [chosen, setChosen] = useState<{ id: string; yes: boolean } | null>(null)
   const isOpen = (note: PieceNote) => Boolean(note.question && !note.question.answer)
   // What was not begun when the customer cancelled stands in the box of the cancelling already
   const isCancelled = Boolean(order.stopped?.agreedAt)
@@ -72,12 +74,25 @@ export function PieceNotes({ order, forOffice = false, onChanged }: PieceNotesPr
                     <p className="mt-1">
                       {forOffice ? `The customer was asked. For an answer on the phone, call ${localPhone(order.customer.phone)}.` : 'This item is waiting for your answer. Work on the others continues.'} If there is no answer by {deadlineText(note.question.dueAt)}, we will clean it gently and the stain may remain.
                     </p>
-                    {onChanged ? (
+                    {onChanged && chosen?.id === note.id ? (
+                      <div className="mt-3" role="alert">
+                        <p className="text-base font-bold">{chosen.yes ? 'Your answer: Yes, please try.' : 'Your answer: No, clean it gently.'}</p>
+                        <p>The work begins with it, so it cannot be changed later.</p>
+                        <div className="mt-3 flex flex-wrap gap-3">
+                          <button type="button" className={mainButton} disabled={busy} onClick={() => answer(note, chosen.yes)}>
+                            Send this answer
+                          </button>
+                          <button type="button" className={plainButton} disabled={busy} onClick={() => setChosen(null)}>
+                            Back
+                          </button>
+                        </div>
+                      </div>
+                    ) : onChanged ? (
                       <div className="mt-3 flex flex-wrap gap-3">
-                        <button type="button" className={mainButton} disabled={busy} aria-label={`Yes: ${note.clothing}`} onClick={() => answer(note, true)}>
+                        <button type="button" className={mainButton} aria-label={`Yes: ${note.clothing}`} onClick={() => setChosen({ id: note.id, yes: true })}>
                           Yes, please try
                         </button>
-                        <button type="button" className={plainButton} disabled={busy} aria-label={`No: ${note.clothing}`} onClick={() => answer(note, false)}>
+                        <button type="button" className={plainButton} aria-label={`No: ${note.clothing}`} onClick={() => setChosen({ id: note.id, yes: false })}>
                           No, clean it gently
                         </button>
                       </div>

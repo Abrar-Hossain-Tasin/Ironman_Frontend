@@ -11,18 +11,14 @@ import { useAuthStore } from '@/lib/auth-store'
 import { homeOf } from '@/lib/menu'
 import { toast } from '@/lib/toast'
 import { useAction } from '@/lib/use-action'
+import { useWantedPage, wantedPage, withWish } from '@/lib/wanted-page'
 import type { AuthResponse } from '@/types'
-
-/** Where somebody wanted to go before the sign-in. Only a page of our own: "//elsewhere" would lead to another website. */
-function wantedPage() {
-  const next = new URLSearchParams(window.location.search).get('next')
-  return next && /^\/[a-z][\w/-]*$/.test(next) ? next : null
-}
 
 export function SignInView() {
   const router = useRouter()
   const setAuth = useAuthStore((state) => state.setAuth)
   const { busy, run } = useAction()
+  const wanted = useWantedPage()
   const [login, setLogin] = useState('')
   const [password, setPassword] = useState('')
 
@@ -39,10 +35,11 @@ export function SignInView() {
   return (
     <AuthShell
       title="Sign in"
+      text={wanted === '/customer/orders/new' ? 'Please sign in to book a pickup. New here? Create an account, and the booking opens right after it.' : undefined}
       below={
         <>
           No account yet?{' '}
-          <Link href="/register" className="btn-text">
+          <Link href={withWish('/register', wanted)} className="btn-text">
             Create an account
           </Link>
         </>

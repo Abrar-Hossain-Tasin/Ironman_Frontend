@@ -29,7 +29,6 @@ export function ForgotPasswordView({ haveCode = false }: { haveCode?: boolean })
   }
 
   async function changePassword() {
-    if (newPassword.length < 8) throw new Error('Password must be at least 8 characters')
     await apiFetch('/auth/reset-password', { method: 'POST', body: { login, code, newPassword } })
     toast.success('Your password has been updated. You can now sign in.')
     router.push('/login')
@@ -61,7 +60,7 @@ export function ForgotPasswordView({ haveCode = false }: { haveCode?: boolean })
         {atSecondStep ? (
           <>
             <CodeField value={code} onChange={setCode} testCode={sent?.testCode} />
-            <PasswordField label="New password" required minLength={8} autoComplete="new-password" value={newPassword} onChange={(event) => setNewPassword(event.target.value)} />
+            <PasswordField label="New password" required autoComplete="new-password" value={newPassword} onChange={(event) => setNewPassword(event.target.value)} />
           </>
         ) : null}
         <button type="submit" disabled={busy || !login || (atSecondStep && (code.length !== 6 || !newPassword))} className={`${mainButton} w-full`}>

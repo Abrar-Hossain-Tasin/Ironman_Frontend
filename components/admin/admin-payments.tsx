@@ -3,7 +3,11 @@
 import Link from 'next/link'
 import { useCallback, useEffect, useMemo, useState, type FormEvent } from 'react'
 import { Download } from 'lucide-react'
+import { CorrectPayment, SureAboutMore } from '@/components/money/correct-payment'
 import { Dialog, Field, inputStyle, mainButton, plainButton } from '@/components/ui/form'
+import { AmountInput } from '@/components/ui/amount-input'
+import { LoadError } from '@/components/ui/load-error'
+import { ShownOrder } from '@/components/ui/shown-order'
 import { TableSkeleton } from '@/components/ui/skeleton'
 import { PaymentBadge } from '@/components/ui/status-badge'
 import { apiFetch } from '@/lib/api'
@@ -46,11 +50,12 @@ export function AdminPayments() {
   /** What was looked for counts, for example only what Sohel took. */
   const sum = (method: PaymentResponse['method']) => shown.filter((payment) => payment.method === method && payment.state === 'received').reduce((all, payment) => all + payment.amount, 0)
 
-  if (!data) return error ? <p className="note-bad font-bold">{error}</p> : <TableSkeleton rows={6} />
+  if (!data) return error ? <LoadError text={error} onRetry={load} /> : <TableSkeleton rows={6} />
 
   return (
     <div className="space-y-6">
-      <ToCheck payments={data.toCheck} onChecked={load} />
+      <ShownOrder list={data} />
+      <ToCheck payments={data.toCheck} refused={data.refused} onChecked={load} />
 
       <section className="card p-5 sm:p-6" aria-label="All payments">
         <h2 className="heading">Payments received</h2>
@@ -78,8 +83,8 @@ export function AdminPayments() {
         {shown.length === 0 ? <p className="mt-4 text-muted">No payments for these dates.</p> : null}
         <ul className="lines mt-2">
           {shown.map((payment) => (
-            <li key={payment.id} className="flex flex-wrap items-start justify-between gap-x-4 gap-y-1 py-3">
-              <div className="text-sm text-muted">
+            <li key={payment.id} data-order={payment.orderId} className="flex flex-wrap items-start justify-between gap-x-4 gap-y-1 py-3">
+              <div className="min-w-0 flex-1 basis-64 text-sm text-muted">
                 <p className="text-base font-bold">
                   {formatBdt(payment.amount)} {payment.method === 'cash' ? 'in cash' : `with bKash, ${payment.transactionId}`}
                 </p>
@@ -90,7 +95,10 @@ export function AdminPayments() {
                 </p>
                 {payment.note ? <p>“{payment.note}”</p> : null}
               </div>
-              <PaymentBadge state={payment.state} />
+              <div className="flex flex-wrap items-center gap-3">
+                <PaymentBadge state={payment.state} />
+                <CorrectPayment payment={payment} onDone={load} />
+              </div>
             </li>
           ))}
         </ul>
@@ -110,7 +118,7 @@ function OrderLink({ payment }: { payment: PaymentResponse }) {
 const nameOf = (payment: PaymentResponse) => (payment.method === 'cash' ? 'Cash' : payment.transactionId ?? 'bKash')
 
 /** The accounts admin has the app of bKash open next to it. */
-function ToCheck({ payments, onChecked }: { payments: PaymentResponse[]; onChecked: () => Promise<void> }) {
+function ToCheck({ payments, refused, onChecked }: { payments: PaymentResponse[]; refused: PaymentsResponse['refused']; onChecked: () => Promise<void> }) {
   const [asking, setAsking] = useState<{ payment: PaymentResponse; about: 'amount' | 'not-found' } | null>(null)
   const [amount, setAmount] = useState('')
   const { busy, run } = useAction()
@@ -142,7 +150,7 @@ function ToCheck({ payments, onChecked }: { payments: PaymentResponse[]; onCheck
       )}
       <ul className="lines mt-2">
         {payments.map((payment) => (
-          <li key={payment.id} className="flex flex-wrap items-center justify-between gap-3 py-4">
+          <li key={payment.id} data-order={payment.orderId} className="flex flex-wrap items-center justify-between gap-3 py-4">
             <div>
               <p className="text-xl font-bold">
                 {nameOf(payment)} <span className="whitespace-nowrap">{formatBdt(payment.amount)}</span>
@@ -152,6 +160,13 @@ function ToCheck({ payments, onChecked }: { payments: PaymentResponse[]; onCheck
                 {payment.payerPhone ? `, sent from ${localPhone(payment.payerPhone)}` : ''}. {momentText(payment.collectedAt)}, typed by {payment.collectedBy}
               </p>
               {payment.method === 'cash' ? <p className="text-sm font-bold">{payment.note}</p> : null}
+              {refused
+                .filter((one) => one.transactionId === payment.transactionId)
+                .map((one) => (
+                  <p key={one.at} className="text-sm font-bold text-warn">
+                    {one.by} did not find this number before: {one.orderNumber}, {momentText(one.at)}. Please look twice.
+                  </p>
+                ))}
             </div>
             <div className="flex flex-wrap gap-3">
               <button type="button" disabled={busy} className={mainButton} aria-label={`Found: ${nameOf(payment)}`} onClick={() => save(payment, 'verify')}>
@@ -184,8 +199,9 @@ function ToCheck({ payments, onChecked }: { payments: PaymentResponse[]; onCheck
             <>
               <p className="text-sm text-muted">{formatBdt(asking.payment.amount)} was entered. The old entry stays in the list, struck out under your name.</p>
               <Field label="Amount that bKash shows">
-                <input className={inputStyle} type="number" required min={1} step="0.01" value={amount} onChange={(event) => setAmount(event.target.value)} />
+                <AmountInput className={inputStyle} min={1} value={amount} onChange={(event) => setAmount(event.target.value)} />
               </Field>
+              <SureAboutMore typed={amount} before={asking.payment.amount} />
             </>
           ) : asking.payment.method === 'cash' ? (
             <p>

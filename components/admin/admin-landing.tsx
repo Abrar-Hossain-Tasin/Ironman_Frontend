@@ -6,6 +6,7 @@ import { AnnouncementForm, newsOf, SlideForm } from '@/components/admin/landing-
 import { HeroDrawing } from '@/components/public/drawings'
 import { NewsBox, newsKinds } from '@/components/public/news'
 import { mainButton, plainButton } from '@/components/ui/form'
+import { LoadError } from '@/components/ui/load-error'
 import { TableSkeleton } from '@/components/ui/skeleton'
 import { Badge } from '@/components/ui/status-badge'
 import { Switch } from '@/components/ui/switch'
@@ -47,16 +48,19 @@ export function AdminLanding() {
     void load()
   }, [load])
 
-  if (!all) return error ? <p className="note-bad font-bold">{error}</p> : <TableSkeleton rows={6} />
+  if (!all) return error ? <LoadError text={error} onRetry={load} /> : <TableSkeleton rows={6} />
 
   /** One tap, and it counts. The answer is always the whole page. */
   const put = (path: string, body: Record<string, unknown>, done = 'Saved') => void run(async () => setAll(await apiFetch<OfficeLanding>(`/admin/landing/${path}`, { method: 'PUT', body })), done)
-  const saveHero = (moves: boolean, slides: OfficeSlide[]) => put('hero', { moves, slides: slides.map((one) => one.id) })
+  const saveHero = (change: Partial<Pick<OfficeLanding, 'heroShown' | 'heroMoves' | 'slides'>>) => {
+    const { heroShown, heroMoves, slides } = { ...all, ...change }
+    put('hero', { shown: heroShown, moves: heroMoves, slides: slides.map((one) => one.id) })
+  }
 
   function move(index: number, step: number) {
     const next = [...all!.slides]
     next.splice(index + step, 0, ...next.splice(index, 1))
-    saveHero(all!.heroMoves, next)
+    saveHero({ slides: next })
   }
 
   const old = all.announcements.filter((one) => one.state === 'over')
@@ -82,13 +86,15 @@ export function AdminLanding() {
                   <Badge {...states[one.state]} />
                   <span className="text-sm font-bold text-muted">{newsKinds[one.kind].label}</span>
                 </p>
-                <p className="mt-1.5 text-lg font-bold" translate="no">
-                  {one.titleBn}
+                <p className="mt-1.5 text-lg font-bold" translate={one.titleBn ? 'no' : undefined}>
+                  {nameOf(one)}
                 </p>
                 <p className="text-sm text-muted">
                   <span>{one.lastDay ? `${dayText(one.firstDay, false)} – ${dayText(one.lastDay, false)}` : `from ${dayText(one.firstDay, false)}, until switched off`}</span>
                   {' · '}
                   <span>{one.opens ? 'Opens automatically' : 'Top bar only'}</span>
+                  {one.onPage ? ' · ' : null}
+                  {one.onPage ? <span>Also on the landing page</span> : null}
                 </p>
                 <Changed one={one} />
               </div>
@@ -97,7 +103,7 @@ export function AdminLanding() {
                   <Eye className="h-4 w-4" aria-hidden />
                   Preview
                 </button>
-                <button type="button" onClick={() => setNews(one)} aria-label={`Edit: ${one.titleBn}`} className={plainButton}>
+                <button type="button" onClick={() => setNews(one)} aria-label={`Edit: ${nameOf(one)}`} className={plainButton}>
                   <Pencil className="h-4 w-4" aria-hidden />
                   Edit
                 </button>
@@ -124,32 +130,37 @@ export function AdminLanding() {
             New slide
           </button>
         </div>
-        <div className="well mt-4 px-4 py-3">
-          <Switch label="Moving slides" on={all.heroMoves} disabled={busy} onChange={(moves) => saveHero(moves, all.slides)}>
-            {all.heroMoves ? 'The slides change every 7 seconds.' : 'Only the first active slide is shown.'}
+        <div className="well mt-4 space-y-3 px-4 py-3">
+          <Switch label="Show the hero section" on={all.heroShown} disabled={busy} onChange={(heroShown) => saveHero({ heroShown })}>
+            {all.heroShown ? 'It is the first thing that visitors see on the landing page.' : 'The landing page begins with your banners and the services.'}
           </Switch>
+          {all.heroShown ? (
+            <Switch label="Moving slides" on={all.heroMoves} disabled={busy} onChange={(heroMoves) => saveHero({ heroMoves })}>
+              {all.heroMoves ? 'The slides change every 7 seconds.' : 'Only the first active slide is shown.'}
+            </Switch>
+          ) : null}
         </div>
         <ul className="lines mt-2">
           {all.slides.map((one, index) => (
             <li key={one.id} className="flex flex-wrap items-center gap-x-6 gap-y-3 py-4">
-              <div className={cn('flex min-w-0 flex-1 basis-80 items-center gap-4', !(one.active && (all.heroMoves || one === first)) && 'opacity-60')}>
+              <div className={cn('flex min-w-0 flex-1 basis-80 items-center gap-4', !(all.heroShown && one.active && (all.heroMoves || one === first)) && 'opacity-60')}>
                 <SlidePicture slide={one} />
                 <div className="min-w-0">
-                  <p className="font-bold" translate="no">
-                    {one.titleBn} <span className="text-ironman-red-dark">{one.titleEndBn}</span>
+                  <p className="font-bold" translate={one.titleBn ? 'no' : undefined}>
+                    {nameOf(one)} <span className="text-ironman-red-dark">{one.titleEndBn}</span>
                   </p>
-                  {all.heroMoves || one !== first ? null : <p className="text-sm font-bold text-good">Currently shown</p>}
+                  {!all.heroShown || all.heroMoves || one !== first ? null : <p className="text-sm font-bold text-good">Currently shown</p>}
                   <Changed one={one} />
                 </div>
               </div>
               <div className="flex flex-wrap items-center gap-3">
-                <button type="button" disabled={busy || index === 0} onClick={() => move(index, -1)} aria-label={`Move up: ${one.titleBn}`} className="btn-round">
+                <button type="button" disabled={busy || index === 0} onClick={() => move(index, -1)} aria-label={`Move up: ${nameOf(one)}`} className="btn-round">
                   <ArrowUp className="h-5 w-5" aria-hidden />
                 </button>
-                <button type="button" disabled={busy || index === all.slides.length - 1} onClick={() => move(index, 1)} aria-label={`Move down: ${one.titleBn}`} className="btn-round">
+                <button type="button" disabled={busy || index === all.slides.length - 1} onClick={() => move(index, 1)} aria-label={`Move down: ${nameOf(one)}`} className="btn-round">
                   <ArrowDown className="h-5 w-5" aria-hidden />
                 </button>
-                <button type="button" onClick={() => setSlide(one)} aria-label={`Edit: ${one.titleBn}`} className={plainButton}>
+                <button type="button" onClick={() => setSlide(one)} aria-label={`Edit: ${nameOf(one)}`} className={plainButton}>
                   <Pencil className="h-4 w-4" aria-hidden />
                   Edit
                 </button>
@@ -171,10 +182,13 @@ export function AdminLanding() {
   )
 }
 
-function OnOff({ of, disabled, onChange }: { of: { titleBn: string; active: boolean }; disabled: boolean; onChange: (active: boolean) => void }) {
+/** A design may have no title of its own. */
+const nameOf = (one: { title: string | null; titleBn: string | null }) => one.titleBn ?? one.title ?? 'Own design'
+
+function OnOff({ of, disabled, onChange }: { of: { title: string | null; titleBn: string | null; active: boolean }; disabled: boolean; onChange: (active: boolean) => void }) {
   return (
     <div className="min-w-28">
-      <Switch label={of.active ? 'On' : 'Off'} name={of.active ? `On: ${of.titleBn}` : `Off: ${of.titleBn}`} on={of.active} disabled={disabled} onChange={onChange} />
+      <Switch label={of.active ? 'On' : 'Off'} name={of.active ? `On: ${nameOf(of)}` : `Off: ${nameOf(of)}`} on={of.active} disabled={disabled} onChange={onChange} />
     </div>
   )
 }
@@ -189,8 +203,8 @@ function Changed({ one }: { one: { changedBy: string | null; changedAt: string }
 
 function SlidePicture({ slide }: { slide: OfficeSlide }) {
   return (
-    <span className="grid h-16 w-20 flex-none place-items-center overflow-hidden rounded-2xl shadow-out-sm">
-      {slide.pictureId ? <img src={pictureUrl(slide.pictureId)} alt="" className="h-full w-full object-cover" /> : <HeroDrawing drawing={slide.drawing} className="w-14 [filter:drop-shadow(1px_2px_2px_#9aa5c8)]" />}
+    <span className="grid h-16 w-20 flex-none place-items-center overflow-hidden rounded-lg border border-line bg-page">
+      {slide.pictureId ? <img src={pictureUrl(slide.pictureId)} alt="" className={cn('h-full w-full', slide.wholePicture ? 'object-contain' : 'object-cover')} /> : <HeroDrawing drawing={slide.drawing} className="w-14" />}
     </span>
   )
 }

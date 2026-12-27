@@ -11,10 +11,7 @@ import type { AreaResponse, ClothingType, PricingCell, ServiceCategory, ShopNumb
 
 type All = { services: ServiceCategory[]; clothes: ClothingType[]; prices: PricingCell[]; numbers: ShopNumbersResponse; areas: AreaResponse[] }
 
-const digits = (text: string) => text.replace(/\d/g, (digit) => '০১২৩৪৫৬৭৮৯'[Number(digit)])
-const amount = (value: number) => digits(String(value))
-
-/** One page in Bangla for the wall and for customers who do not use a phone. The prices are the ones of today. */
+/** One page in Bangla for the wall and for customers who do not use a phone. The prices are the ones of today, with the digits of the website and the app. */
 export function PriceList() {
   const [all, setAll] = useState<All | null>(null)
   const [error, setError] = useState<string | null>(null)
@@ -37,6 +34,7 @@ export function PriceList() {
   const priceOf = (cloth: string, service: string) => prices.find((cell) => cell.clothingTypeId === cloth && cell.serviceCategoryId === service)?.price
   const shownClothes = clothes.filter((cloth) => prices.some((cell) => cell.clothingTypeId === cloth.id))
   const shownServices = services.filter((service) => prices.some((cell) => cell.serviceCategoryId === service.id))
+  const fast = shownServices.filter((service) => service.sameDayHours)
   const [year, month, day] = today().split('-')
   return (
     <main className="mx-auto max-w-3xl bg-white p-6 text-gray-900 print:max-w-none print:p-0">
@@ -69,7 +67,7 @@ export function PriceList() {
                   <th className="border border-gray-400 px-3 py-2 text-left font-semibold">{cloth.nameBn}</th>
                   {shownServices.map((service) => (
                     <td key={service.id} className="border border-gray-400 px-3 py-2 text-center">
-                      {priceOf(cloth.id, service.id) === undefined ? '–' : amount(priceOf(cloth.id, service.id)!)}
+                      {priceOf(cloth.id, service.id) ?? '–'}
                     </td>
                   ))}
                 </tr>
@@ -79,18 +77,23 @@ export function PriceList() {
         </div>
         <ul className="mt-4 list-inside list-disc space-y-1 text-lg">
           <li>
-            কাপড় নেওয়া ও পৌঁছে দেওয়া একসঙ্গে {amount(numbers.deliveryCharge)} টাকা। {amount(numbers.freeDeliveryFrom)} টাকা বা তার বেশি কাজ হলে ফ্রি।
+            {numbers.deliveryCharge > 0 ? `কাপড় নেওয়া ও পৌঁছে দেওয়া একসঙ্গে ${numbers.deliveryCharge} টাকা। ${numbers.freeDeliveryFrom} টাকা বা তার বেশি কাজ হলে ফ্রি।` : 'কাপড় নেওয়া ও পৌঁছে দেওয়া ফ্রি।'}
           </li>
-          <li>{shownServices.map((service) => `${service.nameBn}: ${digits(String(service.serviceDays))} দিন`).join(', ')}।</li>
+          <li>{shownServices.map((service) => `${service.nameBn}: ${service.serviceDays} দিন`).join(', ')}।</li>
+          {numbers.sameDay && fast.length ? (
+            <li>
+              একই দিনে ফেরত ({fast.map((service) => service.nameBn).join(', ')}): {numbers.sameDay.type === 'percent' ? `কাজের দামের ${numbers.sameDay.value}% অতিরিক্ত` : `প্রতি অর্ডারে ${numbers.sameDay.value} টাকা অতিরিক্ত`}।
+            </li>
+          ) : null}
           <li>
-            কাপড় হারালে বা নষ্ট হলে আজকের দাম অনুযায়ী ক্ষতিপূরণ, সর্বোচ্চ সেই কাপড়ের কাজের দামের {digits(String(numbers.lossFactor))} গুণ, এবং কাজের দাম ফেরত।
+            কাপড় হারালে বা নষ্ট হলে আজকের দাম অনুযায়ী ক্ষতিপূরণ, সর্বোচ্চ সেই কাপড়ের কাজের দামের {numbers.lossFactor} গুণ, এবং কাজের দাম ফেরত।
           </li>
           {areas.length ? <li>আমরা যাই: {areas.map((area) => area.nameBn).join(', ')}।</li> : null}
         </ul>
         <p className="mt-6 text-lg">
-          {numbers.shopPhone ? `ফোন: ${digits(localPhone(numbers.shopPhone))}। ` : ''}
-          {numbers.bkashNumber ? `বিকাশ: ${digits(localPhone(numbers.bkashNumber))}। ` : ''}
-          তারিখ: {digits(`${day}/${month}/${year}`)}
+          {numbers.shopPhone ? `ফোন: ${localPhone(numbers.shopPhone)}। ` : ''}
+          {numbers.bkashNumber ? `বিকাশ: ${localPhone(numbers.bkashNumber)}। ` : ''}
+          তারিখ: {`${day}/${month}/${year}`}
         </p>
       </div>
     </main>

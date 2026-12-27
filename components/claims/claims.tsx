@@ -2,6 +2,8 @@
 
 import { useCallback, useEffect, useState } from 'react'
 import { ClaimCard } from '@/components/claims/claim-card'
+import { LoadError } from '@/components/ui/load-error'
+import { ShownOrder } from '@/components/ui/shown-order'
 import { TableSkeleton } from '@/components/ui/skeleton'
 import { apiFetch } from '@/lib/api'
 import { useRefresh } from '@/lib/use-refresh'
@@ -25,11 +27,12 @@ export function Claims() {
   }, [load])
   useRefresh(load, 60, true)
 
-  if (!issues) return error ? <p className="note-bad font-bold">{error}</p> : <TableSkeleton rows={4} />
+  if (!issues) return error ? <LoadError text={error} onRetry={load} /> : <TableSkeleton rows={4} />
   const open = issues.filter((issue) => issue.status === 'open' || issue.status === 'in_review')
   const over = issues.filter((issue) => !open.includes(issue))
   return (
     <div className="space-y-6">
+      <ShownOrder list={issues} />
       <section className="space-y-4" aria-label="Without an answer">
         {open.length ? <h2 className="heading">Without an answer: {open.length}</h2> : <p className="card p-5 font-bold">All reports have been answered.</p>}
         {open.map((issue) => <ClaimCard key={issue.id} issue={issue} onChanged={() => void load()} />)}

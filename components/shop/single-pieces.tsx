@@ -7,6 +7,7 @@ import { SendBack } from '@/components/shop/send-back'
 import { OrderHeading } from '@/components/shop/shop-order'
 import { FinishPicture } from '@/components/orders/finish-picture'
 import { mainButton, plainButton } from '@/components/ui/form'
+import { LoadError } from '@/components/ui/load-error'
 import { TableSkeleton } from '@/components/ui/skeleton'
 import { apiFetch } from '@/lib/api'
 import { useRight } from '@/lib/auth-store'
@@ -51,7 +52,7 @@ export function SinglePieces({ only, title, empty, onChanged }: SinglePiecesProp
   }, [load])
   useRefresh(load, 20, !choosing && !open && !bad)
 
-  if (!singles) return error ? <p className="note-bad font-bold">{error}</p> : empty ? <TableSkeleton rows={3} /> : null
+  if (!singles) return error ? <LoadError text={error} onRetry={load} /> : empty ? <TableSkeleton rows={3} /> : null
   const shown = singles.filter((one) => only !== 'final_check' || isAtThePacker(one))
   if (shown.length === 0 && !empty) return null
 
@@ -84,7 +85,7 @@ export function SinglePieces({ only, title, empty, onChanged }: SinglePiecesProp
           const { piece, order } = single
           const name = `${piece.tag ? `Tag ${piece.tag}, ` : ''}${single.clothing}, ${order.orderNumber}`
           return (
-            <li key={piece.id} className="card border-2 border-warn/40 p-5">
+            <li key={piece.id} data-order={order.orderId} className="card border-2 border-warn/40 p-5">
               <OrderHeading order={order} />
               <p className="mt-2 text-lg">
                 {piece.tag ? <strong className="text-2xl">Tag {piece.tag} </strong> : null}

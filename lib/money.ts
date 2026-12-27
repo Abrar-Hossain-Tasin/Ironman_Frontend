@@ -37,6 +37,3 @@ export function differenceText(envelope: EnvelopeResponse) {
 }
 
 export const creditStates: Record<CreditResponse['state'], string> = { open: 'Can be used', used: 'Used', ended: 'Ended', struck_out: 'Struck out' }
-
-/** Only a number above zero, with at most two decimals. */
-export const amountInput = { type: 'number', inputMode: 'decimal', step: '0.01', required: true } as const
