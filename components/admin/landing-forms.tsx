@@ -1,7 +1,7 @@
 'use client'
 
 import { useRef, useState, type FormEvent, type ReactNode } from 'react'
-import { Eye, ImagePlus } from 'lucide-react'
+import { Eye, ImagePlus, Lightbulb } from 'lucide-react'
 import { HeroDrawing } from '@/components/public/drawings'
 import { HeroWords } from '@/components/public/hero'
 import { NewsBox, newsKinds } from '@/components/public/news'
@@ -13,6 +13,7 @@ import { today } from '@/lib/days'
 import { pictureUrl } from '@/lib/landing'
 import { smaller } from '@/lib/photo'
 import { useAction } from '@/lib/use-action'
+import { cn } from '@/lib/utils'
 import type { Announcement, Drawing, HeroSlide, NewsKind, OfficeAnnouncement, OfficeLanding, OfficeSlide } from '@/types'
 
 /** Letters in a picture get dirty edges with less. The backend makes the file smaller once more. */
@@ -21,6 +22,22 @@ const drawings: [Drawing, string][] = [['iron', 'Iron'], ['van', 'Van'], ['machi
 const kinds = (Object.keys(newsKinds) as NewsKind[]).map((kind): [NewsKind, string] => [kind, newsKinds[kind].label])
 
 const looks: ['words' | 'design', string][] = [['words', 'Text and picture'], ['design', 'My own design']]
+
+/** So that the shop, or the one who makes its poster, knows what fits before it is made. The sizes follow OwnPicture in hero.tsx. */
+const heroTips = {
+  words: [
+    'Your picture stands beside the words and buttons, in a white frame.',
+    'Best size: 1200 × 900 pixels, a little wider than high.',
+    'The edges can be cropped, on phones and computers differently. Keep what matters inside the dashed line.',
+    'Use a photo without text. For a poster with text, choose “My own design”.'
+  ],
+  design: [
+    'Best size: 1200 × 900 pixels, a little wider than high.',
+    'The whole design is shown, nothing is cropped.',
+    'Use big letters and few words. Most people see it on a phone.',
+    'The booking button is already beside it, so the design needs none.'
+  ]
+}
 
 const typed = (text: string) => text.trim() || null
 const save = (path: string, id: string | undefined, body: Record<string, unknown>) =>
@@ -165,7 +182,8 @@ export function SlideForm({ slide, onSaved, onClose }: FormProps & { slide: Offi
   return (
     <Dialog title={slide ? 'Edit slide' : 'New slide'} save={busy ? 'Saving…' : 'Save'} busy={busy} onSubmit={onSubmit} onClose={onClose}>
       <LookChoice isDesign={isDesign} onChange={(wholePicture) => setDraft({ ...draft, wholePicture })} />
-      {isDesign ? <DesignField pictureId={draft.pictureId} onChange={(pictureId) => setDraft({ ...draft, pictureId })} /> : null}
+      <HeroTips isDesign={isDesign} />
+      {isDesign ? <PictureField label="Your design" pictureId={draft.pictureId} onChange={(pictureId) => setDraft({ ...draft, pictureId })} /> : null}
       {body.titleBn ? (
         <div className="well p-4" aria-live="polite">
           <HeroWords slide={{ ...body, id: 'draft' }} size="small" />
@@ -205,7 +223,7 @@ export function SlideForm({ slide, onSaved, onClose }: FormProps & { slide: Offi
               ))}
             </div>
           </div>
-          <PictureField label="Or upload your own picture" hint="The edges may be cropped, so keep the important part in the middle." pictureId={draft.pictureId} onChange={(pictureId) => setDraft({ ...draft, pictureId })} />
+          <PictureField label="Or upload your own picture" pictureId={draft.pictureId} onChange={(pictureId) => setDraft({ ...draft, pictureId })} />
         </>
       )}
       <Switch label={draft.active ? 'On' : 'Off'} on={draft.active} onChange={(active) => setDraft({ ...draft, active })} />
@@ -239,13 +257,39 @@ function LookChoice({ isDesign, onChange }: { isDesign: boolean; onChange: (isDe
   return <Choice label="How it looks" options={looks} chosen={[isDesign ? 'design' : 'words']} onChoose={(look) => onChange(look === 'design')} />
 }
 
+function HeroTips({ isDesign }: { isDesign: boolean }) {
+  return (
+    <section className="well p-4" aria-label="Tips for your hero picture">
+      <p className="flex items-center gap-2 font-bold">
+        <Lightbulb className="h-5 w-5 flex-none text-ironman-red" aria-hidden />
+        {isDesign ? 'Tips for your poster' : 'Tips for your own picture'}
+      </p>
+      <div className="mt-3 space-y-3">
+        <div className="mx-auto w-44 text-center text-xs" aria-hidden>
+          <div className="grid aspect-[4/3] place-items-center rounded-lg border-2 border-edge bg-surface">
+            <span className={cn('grid place-items-center p-1 font-bold', !isDesign && 'h-1/2 w-2/3 rounded border-2 border-dashed border-ironman-red')}>{isDesign ? 'All of it is shown' : 'Important part here'}</span>
+          </div>
+          <p className="mt-1 text-muted" translate="no">
+            1200 × 900
+          </p>
+        </div>
+        <ul className="list-disc space-y-1.5 pl-5 text-sm">
+          {heroTips[isDesign ? 'design' : 'words'].map((tip) => (
+            <li key={tip}>{tip}</li>
+          ))}
+        </ul>
+      </div>
+    </section>
+  )
+}
+
 type DesignFieldProps = Pick<PictureFieldProps, 'pictureId' | 'onChange'>
 
 function DesignField(props: DesignFieldProps) {
   return <PictureField label="Your design" hint="Nothing of it is cut off. It fits best a little wider than high, for example 1200 × 900 points. Use big letters, most people look at it on a phone." {...props} />
 }
 
-type PictureFieldProps = { label: string; hint: string; pictureId: string | null; onChange: (id: string | null) => void }
+type PictureFieldProps = { label: string; hint?: string; pictureId: string | null; onChange: (id: string | null) => void }
 
 function PictureField({ label, hint, pictureId, onChange }: PictureFieldProps) {
   const input = useRef<HTMLInputElement>(null)
@@ -287,7 +331,7 @@ function PictureField({ label, hint, pictureId, onChange }: PictureFieldProps) {
           </button>
         ) : null}
       </div>
-      <p className="mt-1 text-sm text-muted">{hint}</p>
+      {hint ? <p className="mt-1 text-sm text-muted">{hint}</p> : null}
     </div>
   )
 }
