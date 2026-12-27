@@ -7,6 +7,7 @@ import { NamesInBangla } from '@/components/names-in-bangla'
 import { Messages } from '@/components/ui/messages'
 import { useAuthStore } from '@/lib/auth-store'
 import { languageNow, whenLanguageChanges } from '@/lib/language'
+import { homeOf } from '@/lib/menu'
 import { listenToBackButton } from '@/lib/phone'
 import { askForMessages } from '@/lib/push'
 import bangla from '@/messages/bn.json'
@@ -28,7 +29,15 @@ export function AppFrame({ children }: { children: ReactNode }) {
     read()
     return whenLanguageChanges(read)
   }, [])
-  useEffect(listenToBackButton, [])
+  useEffect(
+    () =>
+      listenToBackButton(() => {
+        const { user, accessToken } = useAuthStore.getState()
+        // In the app every address ends with a slash
+        return Boolean(user && accessToken) && window.location.pathname.replace(/\/$/, '') === homeOf(user!)
+      }),
+    []
+  )
   useEffect(() => {
     if (user) void askForMessages(user, router.push).catch(() => {})
     // Once for every person, and not again when something about the person changes

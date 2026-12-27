@@ -29,7 +29,13 @@ export async function saveFile(content: Blob, name: string): Promise<void> {
   }
 }
 
-export function listenToBackButton(): () => void {
-  const listener = App.addListener('backButton', ({ canGoBack }) => (canGoBack ? window.history.back() : void App.exitApp()))
+/** Back closes an open box first. On the first page of the person it closes the app, and does not go back to the sign-in. */
+export function listenToBackButton(isAtHome: () => boolean): () => void {
+  const listener = App.addListener('backButton', ({ canGoBack }) => {
+    const box = [...document.querySelectorAll('[aria-modal="true"]')].at(-1)
+    if (box) box.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }))
+    else if (canGoBack && !isAtHome()) window.history.back()
+    else void App.exitApp()
+  })
   return () => void listener.then((handle) => handle.remove())
 }

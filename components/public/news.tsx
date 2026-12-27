@@ -9,12 +9,10 @@ import { WholePicture } from '@/components/public/whole-picture'
 import { CopyButton } from '@/components/ui/copy-button'
 import { mainButton, plainButton } from '@/components/ui/form'
 import { CloseButton, Overlay } from '@/components/ui/modal'
-import { apiFetch, endpoints } from '@/lib/api'
 import { dayText, today } from '@/lib/days'
 import { markSeen, stillRuns, unseen, written } from '@/lib/landing'
-import { isApp } from '@/lib/phone'
 import { cn } from '@/lib/utils'
-import type { Announcement, LandingResponse, NewsKind } from '@/types'
+import type { Announcement, NewsKind } from '@/types'
 
 export const newsKinds: Record<NewsKind, { label: string; icon: LucideIcon; color: string }> = {
   notice: { label: 'Notice', icon: Megaphone, color: 'bg-ironman-navy' },
@@ -26,13 +24,15 @@ type NewsProps = {
   news: Announcement[]
   /** The box opens by itself, as soon as somebody comes in. */
   opens: boolean
+  /** In the app the offers have a banner of their own, so there the line is only for notices. */
+  line?: 'all' | 'notices'
   /** At the very top of the website, from one side to the other. */
   wide?: boolean
   className?: string
 }
 
 /** What the office announces: a line that stays, and the box that belongs to it. Without news there is nothing. */
-export function News({ news, opens, wide = false, className }: NewsProps) {
+export function News({ news, opens, line = 'all', wide = false, className }: NewsProps) {
   const language = useLocale()
   const [box, setBox] = useState<Announcement[]>([])
   const running = news.filter(stillRuns)
@@ -48,25 +48,29 @@ export function News({ news, opens, wide = false, className }: NewsProps) {
     setBox([])
   }
 
-  const { label, icon: Icon, color } = newsKinds[running[0].kind]
-  const { title } = written(running[0], language)
+  const openBox = box.length ? <NewsBox news={box} onClose={close} /> : null
+  const inLine = line === 'all' ? running : running.filter((one) => one.kind === 'notice')
+  if (!inLine.length) return openBox
+
+  const { label, icon: Icon, color } = newsKinds[inLine[0].kind]
+  const { title } = written(inLine[0], language)
   return (
     <div className={className}>
-      <button type="button" onClick={() => setBox(running)} aria-haspopup="dialog" className={cn('w-full py-2.5 text-left font-bold text-white transition hover:brightness-110', color, wide ? '-outline-offset-4' : 'rounded-xl px-4 sm:px-5')}>
+      <button type="button" onClick={() => setBox(inLine)} aria-haspopup="dialog" className={cn('w-full py-2.5 text-left font-bold text-white transition hover:brightness-110', color, wide ? '-outline-offset-4' : 'rounded-xl px-4 sm:px-5')}>
         <span className={cn('flex min-h-7 items-center gap-3', wide && 'container-page')}>
           <Icon className="h-5 w-5 flex-none" aria-hidden />
           {title ? <span className="sr-only">{label}</span> : null}
           <span className="line-clamp-2 min-w-0 flex-1 leading-tight" translate={title ? 'no' : undefined}>
             {title ?? label}
           </span>
-          {running.length > 1 ? <span className="flex-none rounded-full bg-white/20 px-2.5 py-0.5 text-sm">+{running.length - 1}</span> : null}
+          {inLine.length > 1 ? <span className="flex-none rounded-full bg-white/20 px-2.5 py-0.5 text-sm">+{inLine.length - 1}</span> : null}
           <span className="flex flex-none items-center gap-1 text-sm">
             <span className="sr-only sm:not-sr-only">View details</span>
             <ChevronRight className="h-4 w-4" aria-hidden />
           </span>
         </span>
       </button>
-      {box.length ? <NewsBox news={box} onClose={close} /> : null}
+      {openBox}
     </div>
   )
 }
@@ -97,18 +101,6 @@ export function Banners({ news, className }: { news: Announcement[]; className?:
       {open ? <NewsBox news={[open]} onClose={() => setOpen(null)} /> : null}
     </section>
   )
-}
-
-/** On the customer's own first page. The app has no landing page, so there the box opens here. */
-export function CustomerNews() {
-  const [news, setNews] = useState<Announcement[]>([])
-
-  useEffect(() => {
-    // Without an answer there is no news, and the page is complete without it
-    apiFetch<LandingResponse>(endpoints.landing).then((landing) => setNews(landing.announcements), () => {})
-  }, [])
-
-  return <News news={news} opens={isApp} className="mb-6" />
 }
 
 /** One announcement after the other. The office opens it too, to see what the customers will see. */

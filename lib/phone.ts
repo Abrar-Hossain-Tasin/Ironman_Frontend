@@ -48,6 +48,4 @@ async function shareFile(file: File): Promise<void> {
 }
 
 /** Android has a back button. A browser has its own. */
-export function listenToBackButton(): () => void {
-  return () => {}
-}
+export const listenToBackButton: (isAtHome: () => boolean) => () => void = () => () => {}

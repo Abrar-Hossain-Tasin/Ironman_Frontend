@@ -85,6 +85,12 @@ const keyOf = (one: Announcement) => `${one.id} ${one.changedAt}`
 /** A page that stayed open, or that was kept for a time without internet, shows nothing that is over. */
 export const stillRuns = (one: Announcement) => !one.lastDay || one.lastDay >= today()
 
+/** For the banner of the app. A slide without a word and without a picture has nothing to show there. */
+export const bannersOf = ({ heroShown, slides, announcements }: LandingResponse) => ({
+  offers: announcements.filter((one) => one.kind !== 'notice' && stillRuns(one)),
+  slides: heroShown ? slides.filter((one) => one.titleBn || one.title || one.pictureId) : []
+})
+
 export function unseen(all: Announcement[]) {
   const seen: Record<string, number> = JSON.parse(recall(SEEN) ?? '{}')
   return all.filter((one) => {

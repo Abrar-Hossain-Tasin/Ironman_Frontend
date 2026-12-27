@@ -69,6 +69,14 @@ test('a browser that remembers nothing still shows the page and the news', () =>
   assert.deepEqual(website.unseen([sale]), [sale])
 })
 
+test('the banner of the app has the offers that still run, and the hero only while the office shows it', () => {
+  const slide = { id: 'slide', title: null, titleBn: 'শিরোনাম', pictureId: null }
+  const landing = { heroShown: true, slides: [slide, { ...slide, id: 'design', titleBn: null, pictureId: 'p' }, { ...slide, id: 'empty', titleBn: null }], announcements: [sale, { ...sale, id: 'over', lastDay: '2026-01-04' }, { ...sale, id: 'notice', kind: 'notice' }] }
+  const ids = ({ offers, slides }) => [offers.map((one) => one.id), slides.map((one) => one.id)]
+  assert.deepEqual(ids(app.bannersOf(landing)), [['sale'], ['slide', 'design']])
+  assert.deepEqual(ids(app.bannersOf({ ...landing, heroShown: false })), [['sale'], []])
+})
+
 test('without English the Bangla is shown', () => {
   assert.deepEqual(website.written(sale, 'en'), { title: 'ছাড়', text: 'সব কাপড়ে' })
   assert.deepEqual(website.written({ ...sale, title: 'Sale' }, 'en'), { title: 'Sale', text: 'সব কাপড়ে' })
