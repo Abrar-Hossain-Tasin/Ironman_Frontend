@@ -41,8 +41,8 @@ export function MissingList({ orders, onChanged }: { orders: ShopOrder[]; onChan
 
 function List({ missing, onFound }: { missing: SinglePiece[]; onFound: (piece: SinglePiece) => void }) {
   return (
-    <section className="card border-2 border-ironman-red p-5" aria-label="Missing pieces">
-      <h3 className="text-lg font-bold text-ironman-red-dark">Please look for these: {missing.length}</h3>
+    <section className="card border-2 border-alarm p-5" aria-label="Missing pieces">
+      <h3 className="text-lg font-bold text-bad">Please look for these: {missing.length}</h3>
       <ul className="lines mt-2">
         {missing.map((one) => {
           const { piece, order, clothing, service } = one
@@ -51,7 +51,7 @@ function List({ missing, onFound }: { missing: SinglePiece[]; onFound: (piece: S
               <p>
                 <strong>{clothing}</strong>, {service}, of {order.orderNumber}
                 {piece.tag ? <span className="block">Tag {piece.tag}</span> : null}
-                {piece.mark === 'lost' ? <span className="block text-sm font-bold text-ironman-red-dark">Longer than 48 hours. It counts as lost</span> : null}
+                {piece.mark === 'lost' ? <span className="block text-sm font-bold text-bad">Missing for too long. It counts as lost</span> : null}
               </p>
               <button type="button" className={plainButton} aria-label={`Found: ${clothing}, ${order.orderNumber}`} onClick={() => onFound(one)}>
                 I have found it

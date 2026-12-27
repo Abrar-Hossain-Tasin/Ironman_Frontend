@@ -2,7 +2,7 @@ import { MessagePage } from '@/components/layout/message-page'
 import { TryAgain } from '@/components/layout/try-again'
 
 export const metadata = {
-  title: 'Offline - IRONMAN Laundry'
+  title: 'Offline'
 }
 
 /** What the browser shows when it cannot reach the website, see public/sw.js. */

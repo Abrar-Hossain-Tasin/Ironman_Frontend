@@ -11,19 +11,16 @@ import { ShopPhone } from '@/components/layout/shop-facts'
 import { HeroDrawing, Steam } from '@/components/public/drawings'
 import { BookOrTrack, Hero, HeroWords, NextPickup } from '@/components/public/hero'
 import { Banners, News } from '@/components/public/news'
-import { promises } from '@/components/public/promises'
+import { usePromises } from '@/components/public/promises'
 import { ServiceTabs } from '@/components/public/service-tabs'
+import { OwnText, useIsShown } from '@/components/own-text'
 import { mainButton } from '@/components/ui/form'
 import { apiFetch } from '@/lib/api'
+import type { SiteTextKey } from '@/lib/site-texts'
 import { firstSlide, loadLanding, nameIn, townsOf, type LandingData } from '@/lib/landing'
 import { cn } from '@/lib/utils'
 
-const steps = [
-  { title: 'Book online', text: 'Select your items, the services you need and a convenient time.' },
-  { title: 'We collect', text: 'Every item is tagged with its own number at our shop, so nothing gets mixed up.' },
-  { title: 'We clean and press', text: 'If treating a stain carries any risk, we ask for your approval first.' },
-  { title: 'We deliver', text: 'Pay in cash or by bKash when your clothes are returned.' }
-]
+const steps = [1, 2, 3, 4] as const
 
 /** @param given null: the server of the website got no answer in time, so the browser asks again */
 export function LandingPage({ given }: { given: LandingData | null }) {
@@ -80,35 +77,50 @@ function ServicesFirst({ data }: { data: LandingData }) {
           <HeroDrawing drawing="iron" onDark className="hidden w-72 justify-self-end lg:block" />
         </div>
       </section>
-      <section className="container-page relative -mt-24" aria-label="Our services">
-        <h2 className="sr-only">Our services</h2>
+      <section className="container-page relative -mt-24" aria-labelledby="services">
+        <h2 id="services" className="sr-only">
+          <OwnText of="services.title" />
+        </h2>
         <ServiceTabs data={data} />
       </section>
     </>
   )
 }
 
-function Heading({ title, text }: { title: string; text: string }) {
+function Heading({ title, text }: { title: SiteTextKey; text: SiteTextKey }) {
   return (
     <div className="mx-auto mb-8 max-w-2xl text-center sm:mb-12">
-      <h2 className="text-3xl font-bold sm:text-4xl">{title}</h2>
-      <p className="mt-2 text-lg text-muted">{text}</p>
+      <h2 className="text-3xl font-bold sm:text-4xl">
+        <OwnText of={title} />
+      </h2>
+      <p className="mt-2 text-lg text-muted">
+        <OwnText of={text} />
+      </p>
     </div>
   )
 }
 
+/** The owner can hide a promise or a step. The others then share the whole width. */
+const columns = ['', '', 'lg:grid-cols-2', 'lg:grid-cols-3', 'lg:grid-cols-4']
+
 function Promises({ className }: { className?: string }) {
+  const shown = usePromises()
+  if (!shown.length) return null
   return (
     <div className={cn('container-page', className)}>
-      <ul className="card grid gap-x-8 gap-y-5 p-5 shadow-lift sm:grid-cols-2 sm:p-7 lg:grid-cols-4 lg:gap-x-0 lg:divide-x lg:divide-line lg:px-2">
-        {promises.map(({ title, text, icon: Icon }) => (
+      <ul className={cn('card grid gap-x-8 gap-y-5 p-5 shadow-lift sm:p-7 lg:gap-x-0 lg:divide-x lg:divide-line lg:px-2', shown.length > 1 && 'sm:grid-cols-2', columns[shown.length])}>
+        {shown.map(({ title, text, icon: Icon }) => (
           <li key={title} className="flex items-start gap-4 lg:px-5">
             <span className="tile">
               <Icon className="h-5 w-5" aria-hidden />
             </span>
             <div>
-              <h2 className="font-bold">{title}</h2>
-              <p className="text-sm text-muted">{text}</p>
+              <h2 className="font-bold">
+                <OwnText of={title} />
+              </h2>
+              <p className="text-sm text-muted">
+                <OwnText of={text} />
+              </p>
             </div>
           </li>
         ))}
@@ -120,28 +132,35 @@ function Promises({ className }: { className?: string }) {
 function Services({ data }: { data: LandingData }) {
   return (
     <section className="container-page pt-16 sm:pt-24">
-      <Heading title="Our services" text="Choose a service to see its prices." />
+      <Heading title="services.title" text="services.text" />
       <ServiceTabs data={data} />
     </section>
   )
 }
 
 function Steps() {
+  const isShown = useIsShown()
+  const shown = steps.filter((step) => isShown(`steps.${step}`))
+  if (!isShown('steps') || !shown.length) return null
   return (
     <section className="mt-16 border-y border-line bg-page py-14 sm:mt-24 sm:py-20">
       <div className="container-page">
-        <Heading title="How it works" text="From your door and back, in four steps." />
-        <ol className="grid gap-4 sm:grid-cols-2 sm:gap-6 lg:grid-cols-4">
-          {steps.map((step, index) => (
-            <li key={step.title} className="card reveal relative flex gap-4 p-5 sm:block sm:p-6">
+        <Heading title="steps.title" text="steps.text" />
+        <ol className={cn('grid gap-4 sm:gap-6', shown.length > 1 && 'sm:grid-cols-2', columns[shown.length])}>
+          {shown.map((step, index) => (
+            <li key={step} className="card reveal relative flex gap-4 p-5 sm:block sm:p-6">
               <span className="grid h-12 w-12 flex-none place-items-center rounded-full bg-ironman-red text-xl font-bold text-white" aria-hidden>
                 {index + 1}
               </span>
               {/* There is one more after this */}
-              {index < steps.length - 1 ? <span className="absolute left-[5.25rem] right-6 top-12 hidden h-0.5 bg-line lg:block" aria-hidden /> : null}
+              {index < shown.length - 1 ? <span className="absolute left-[5.25rem] right-6 top-12 hidden h-0.5 bg-line lg:block" aria-hidden /> : null}
               <div className="min-w-0 sm:mt-5">
-                <h3 className="heading">{step.title}</h3>
-                <p className="mt-1 text-muted">{step.text}</p>
+                <h3 className="heading">
+                  <OwnText of={`steps.${step}.title`} />
+                </h3>
+                <p className="mt-1 text-muted">
+                  <OwnText of={`steps.${step}.text`} />
+                </p>
               </div>
             </li>
           ))}
@@ -160,7 +179,9 @@ function BookNow({ areas, isFree }: { areas: LandingData['areas']; isFree: boole
         <Steam />
         <div className="relative flex flex-wrap items-center justify-between gap-x-12 gap-y-8">
           <div className="min-w-0 flex-1 basis-80">
-            <h2 className="text-3xl font-bold sm:text-4xl">Leave your laundry to us.</h2>
+            <h2 className="text-3xl font-bold sm:text-4xl">
+              <OwnText of="end.title" />
+            </h2>
             {isFree ? (
               <p className="mt-4 flex flex-wrap items-center gap-x-3 gap-y-1 text-xl font-bold sm:text-2xl">
                 <span className="mark">Free</span>

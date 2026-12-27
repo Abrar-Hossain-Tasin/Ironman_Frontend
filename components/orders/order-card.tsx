@@ -21,7 +21,7 @@ export function OrderCard({ order }: { order: OrderResponse }) {
       </span>
       <OrderTrack status={order.status} />
       <span className="mt-2 block text-sm text-muted">{nextVisit(order)}</span>
-      {needsNewTime(order) ? <span className="mt-1 block font-bold text-ironman-red-dark">Please choose a new time</span> : null}
+      {needsNewTime(order) ? <span className="mt-1 block font-bold text-bad">Please choose a new time</span> : null}
     </Link>
   )
 }

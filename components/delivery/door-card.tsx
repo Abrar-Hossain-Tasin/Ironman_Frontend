@@ -79,7 +79,7 @@ export function DoorCard({ door, sharing, onChanged, onStep }: DoorCardProps) {
             {door.bagNumber ? `Bag ${door.bagNumber}, ` : ''}
             {pieces(door.pieces)}
           </p>
-          {toCollect ? <p>Booked for {formatBdt(door.total)}</p> : <p className={door.due > 0 ? 'text-3xl text-ironman-red-dark' : 'text-3xl text-good'}>{door.due > 0 ? `Due ${formatBdt(door.due)}` : 'Paid'}</p>}
+          {toCollect ? <p>Booked for {formatBdt(door.total)}</p> : <p className={door.due > 0 ? 'text-3xl text-bad' : 'text-3xl text-good'}>{door.due > 0 ? `Due ${formatBdt(door.due)}` : 'Paid'}</p>}
         </div>
         {toCollect ? <p className="text-sm text-muted">{door.due > 0 ? 'Take no money now. The customer pays when the clothes come back.' : 'Take no money now. It is paid already.'}</p> : null}
         {door.payLater ? <p className="note-warn font-bold">The owner allows this customer to pay later.</p> : null}

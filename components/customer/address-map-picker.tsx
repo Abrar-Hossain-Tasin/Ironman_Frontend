@@ -5,6 +5,7 @@ import dynamic from 'next/dynamic'
 import type { DivIcon } from 'leaflet'
 import { Crosshair, Search } from 'lucide-react'
 import { inputStyle, plainButton } from '@/components/ui/form'
+import { shopNow } from '@/lib/shop'
 
 // Leaflet is client-only.
 const MapContainer = dynamic(() => import('react-leaflet').then((m) => m.MapContainer), { ssr: false })
@@ -79,7 +80,7 @@ export function AddressMapPicker({ value, onChange, height = 280 }: AddressMapPi
     setSearching(true)
     setError(null)
     try {
-      const url = `https://nominatim.openstreetmap.org/search?format=json&limit=1&q=${encodeURIComponent(searchQuery + ', Dhaka, Bangladesh')}`
+      const url = `https://nominatim.openstreetmap.org/search?format=json&limit=1&q=${encodeURIComponent(`${searchQuery}, ${shopNow()?.city ?? 'Dhaka'}, Bangladesh`)}`
       const res = await fetch(url, { headers: { Accept: 'application/json' } })
       if (!res.ok) throw new Error('The address search failed. Please try again.')
       const data = (await res.json()) as Array<{ lat: string; lon: string; display_name: string }>

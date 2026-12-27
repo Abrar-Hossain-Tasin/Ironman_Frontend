@@ -39,7 +39,7 @@ export const problemKinds: Record<string, ProblemKind> = {
   late: { title: 'Late or at risk', todo: 'Call the customer proactively', href: orderPage },
   nobody_has_it: { title: 'Visit without a delivery man', todo: 'Assign somebody on the page “Plan visits”', href: () => '/admin/assignments?who=nobody', who: () => 'Operations admin: assign' },
   claim: { title: 'Report without an answer', todo: 'Propose an answer, the owner decides', href: () => '/admin/issues', who: (one) => (one.isCustomer || !one.person ? 'Operations admin: propose' : `Owner: decide. ${one.person} has proposed`) },
-  missing_piece: { title: 'Missing item', todo: 'Look for it. After 48 hours it counts as lost', href: orderPage },
+  missing_piece: { title: 'Missing item', todo: 'Look for it. After some time it counts as lost', href: orderPage },
   waiting_for_cancel_yes: { title: 'Stopped, awaiting approval', todo: 'Tell the customer the cost', href: orderPage },
   found_not_told: { title: 'Found during the work', todo: 'Call the customer, then write down what you said', href: orderPage },
   stain_without_answer: { title: 'Question about a stain', todo: 'Call the customer for a yes or no', href: orderPage },

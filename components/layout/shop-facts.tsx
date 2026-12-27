@@ -19,10 +19,10 @@ export function useShopNumbers() {
 }
 
 /** The rule in the settings, so that no page promises something else than the booking. */
-export function ShopFact({ of }: { of: 'extraTripCharge' | 'lossFactor' | 'claimHours' }) {
+export function ShopFact({ of }: { of: 'extraTripCharge' | 'lossFactor' | 'claimHours' | 'answerHours' | 'searchHours' | 'doorWaitMinutes' | 'refundDays' }) {
   const numbers = useShopNumbers()
   if (!numbers) return <>…</>
-  return <strong>{of === 'lossFactor' || of === 'claimHours' ? numbers[of] : formatBdt(numbers[of])}</strong>
+  return <strong>{of === 'extraTripCharge' ? formatBdt(numbers[of]) : numbers[of]}</strong>
 }
 
 /** What pickup and return cost at the moment. */

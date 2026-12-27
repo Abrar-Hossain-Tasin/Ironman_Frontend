@@ -181,7 +181,7 @@ function PartCheck({ order, part, isOnly, onChanged }: PartCheckProps) {
                 </button>
               ) : null}
               {lost.length ? (
-                <div className="mt-2 flex flex-wrap items-center gap-2 font-bold text-ironman-red-dark">
+                <div className="mt-2 flex flex-wrap items-center gap-2 font-bold text-bad">
                   <p>{lost.length} missing</p>
                   {/* With a tag everybody knows which one it is. Those that were never in the bag have none, and any of them is right */}
                   {lost

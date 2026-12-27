@@ -12,7 +12,7 @@ export function StopNote({ order }: { order: Pick<ShopOrder, 'stopped'> }) {
   const [title, text] = words[order.stopped]
   return (
     <p className="note-bad mt-3 border-2">
-      <strong className="text-lg text-ironman-red-dark">{title}</strong> {text}
+      <strong className="text-lg text-bad">{title}</strong> {text}
     </p>
   )
 }

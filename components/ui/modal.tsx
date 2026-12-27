@@ -71,14 +71,16 @@ export function Overlay({ label, onClose, closeOutside = false, className, child
 
 type ModalProps = {
   title: string
+  /** For a form with a lot in it. */
+  wide?: boolean
   onClose: () => void
   children: ReactNode
 }
 
 /** A box above the page. At the bottom of a phone, in the middle of a big screen. */
-export function Modal({ title, onClose, children }: ModalProps) {
+export function Modal({ title, wide = false, onClose, children }: ModalProps) {
   return (
-    <Overlay label={title} onClose={onClose}>
+    <Overlay label={title} onClose={onClose} className={wide ? 'max-w-2xl' : undefined}>
       <div className="flex items-center justify-between gap-3 py-3 pl-5 pr-3">
         <h2 className="text-xl font-bold">{title}</h2>
         <CloseButton onClose={onClose} />

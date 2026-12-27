@@ -58,7 +58,7 @@ export function WaitingTaps() {
     <div className="max-w-xl space-y-5">
       {refused.length ? (
         <section className="note-bad p-5" aria-label="Did not fit">
-          <h2 className="text-xl font-bold text-ironman-red-dark">Did not fit any more</h2>
+          <h2 className="text-xl font-bold text-bad">Did not fit any more</h2>
           <ul className="divide-y divide-bad/30">
             {refused.map((tap) => (
               <li key={tap.id} className="space-y-2 py-4">

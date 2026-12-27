@@ -40,7 +40,7 @@ export function MyPay() {
             <span className="block text-sm">
               Written down by {wage.paidBy}, {momentText(wage.at)}
             </span>
-            {wage.notReceived ? <span className="block text-sm font-bold text-ironman-red-dark">You did not get it: “{wage.notReceived}”. The accounts admin and the owner know it.</span> : null}
+            {wage.notReceived ? <span className="block text-sm font-bold text-bad">You did not get it: “{wage.notReceived}”. The accounts admin and the owner know it.</span> : null}
             {wage.receivedAt ? (
               <span className="block text-sm font-bold text-good">You got it, {momentText(wage.receivedAt)}</span>
             ) : (

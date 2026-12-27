@@ -5,6 +5,7 @@ import { LoadError } from '@/components/ui/load-error'
 import { Modal } from '@/components/ui/modal'
 import { Skeleton } from '@/components/ui/skeleton'
 import { apiFetch } from '@/lib/api'
+import { rolesText, worksText } from '@/lib/history'
 import { dateAndTime, statusLabel } from '@/lib/utils'
 import type { AccountHistoryResponse, UserSummary } from '@/types'
 
@@ -13,9 +14,11 @@ type Change = AccountHistoryResponse['changes'][number]
 function inWords({ what, oldValue, newValue }: Change) {
   switch (what) {
     case 'created':
-      return `Account created with the role ${statusLabel(newValue ?? '')}`
+      return newValue ? `Account created. Roles: ${rolesText(newValue)}` : 'Account created'
     case 'role':
-      return `Role changed from ${statusLabel(oldValue ?? '')} to ${statusLabel(newValue ?? '')}`
+      return newValue ? (oldValue ? `Roles changed: ${rolesText(oldValue)} → ${rolesText(newValue)}` : `Roles: ${rolesText(newValue)}`) : 'All roles taken away'
+    case 'extra_work':
+      return newValue ? `Work beside the roles: ${worksText(newValue)}` : 'No work beside the roles any more'
     case 'active':
       return newValue === 'true' ? 'Switched on' : 'Switched off'
     case 'password':

@@ -1,5 +1,5 @@
 import { formatBdt } from '@/lib/utils'
-import type { CreditResponse, EnvelopeResponse, ExpenseKind, MoneyPlace } from '@/types/money'
+import type { CreditResponse, EnvelopeResponse, MoneyPlace } from '@/types/money'
 
 export const placeNames: Record<MoneyPlace, string> = {
   delivery_man: 'With the delivery man',
@@ -17,16 +17,6 @@ export const payFrom: [MoneyPlace, string][] = [
   ['bkash', 'bKash'],
   ['owner', 'The owner']
 ]
-
-export const expenseNames: Record<ExpenseKind, string> = {
-  supplies: 'Soap, bags, hangers',
-  petrol_and_calls: 'Petrol and calls',
-  wage: 'Wage',
-  overtime: 'Overtime',
-  repair: 'Repair',
-  shortage: 'Missing cash',
-  other: 'Something else'
-}
 
 /** "350 less", "5 more" or "right". */
 export function differenceText(envelope: EnvelopeResponse) {

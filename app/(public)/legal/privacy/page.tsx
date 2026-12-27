@@ -1,16 +1,11 @@
 import type { Metadata } from 'next'
-import { LegalShell } from '@/components/layout/legal-shell'
-import { legalDate, PrivacyText } from '@/components/layout/legal-texts'
+import { LegalPage } from '@/components/layout/legal-shell'
 
 export const metadata: Metadata = {
-  title: 'Privacy Policy · IRONMAN Laundry',
-  description: 'How IRONMAN Laundry collects, uses and protects your personal information.'
+  title: 'Privacy Policy',
+  description: 'How we collect, use and protect your personal information.'
 }
 
 export default function PrivacyPage() {
-  return (
-    <LegalShell title="Privacy Policy" effectiveDate={legalDate} intro="What information we hold about you, why we need it, who can see it and how you can delete it.">
-      <PrivacyText />
-    </LegalShell>
-  )
+  return <LegalPage of="privacy" intro="What information we hold about you, why we need it, who can see it and how you can delete it." />
 }

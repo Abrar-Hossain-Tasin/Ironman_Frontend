@@ -18,7 +18,7 @@ function learn(names: [string, string][]) {
   listeners.forEach((listener) => listener())
 }
 
-/** Bangla names of clothes, work and areas. The phone keeps them, so they are there without internet too. */
+/** Bangla names of clothes, work, areas and what can be seen on a piece. The phone keeps them, so they are there without internet too. */
 export function keepNames(names: [string, string][]) {
   const text = JSON.stringify(names)
   if (recall(KEPT) === text) return

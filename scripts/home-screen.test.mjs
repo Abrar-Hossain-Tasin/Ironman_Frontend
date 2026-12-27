@@ -24,7 +24,7 @@ test('every icon of the manifest is there, in the size that it names', () => {
   const { icons, short_name: name } = JSON.parse(read('public/manifest.webmanifest'))
   assert.deepEqual(icons.map((icon) => icon.sizes), ['192x192', '512x512'])
   for (const icon of icons) assert.deepEqual(picture(`public${icon.src}`), { size: icon.sizes, hasClear: false }, icon.src)
-  assert.ok(read('app/layout.web.tsx').includes(`appleWebApp: { title: '${name}' }`), 'one name for all phones')
+  assert.ok(read('app/layout.web.tsx').includes(`appleWebApp: { title: shop?.name ?? '${name}' }`), 'one name for all phones, until the owner writes another one')
 })
 
 const IPHONE = 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_7 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko)'

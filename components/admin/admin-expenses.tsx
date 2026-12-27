@@ -1,6 +1,7 @@
 'use client'
 
 import { useCallback, useEffect, useState, type FormEvent } from 'react'
+import { useLocale } from 'next-intl'
 import { AmountInput } from '@/components/ui/amount-input'
 import { Dialog, Field, inputStyle, mainButton, plainButton, ReasonField } from '@/components/ui/form'
 import { LoadError } from '@/components/ui/load-error'
@@ -8,17 +9,17 @@ import { TableSkeleton } from '@/components/ui/skeleton'
 import { Sure } from '@/components/ui/sure'
 import { apiFetch } from '@/lib/api'
 import { addDays, dayText, momentText, today } from '@/lib/days'
-import { expenseNames, payFrom, placeNames } from '@/lib/money'
+import { payFrom, placeNames } from '@/lib/money'
+import { inLanguage } from '@/lib/shop'
 import { useAction } from '@/lib/use-action'
 import { useRefresh } from '@/lib/use-refresh'
 import { cn, formatBdt } from '@/lib/utils'
-import type { ExpenseKind, ExpenseResponse, MoneyPlace, StaffName } from '@/types/money'
-
-/** What can be written down here. Wages have their own page, and missing cash is decided on the page of the cash. */
-const kinds: ExpenseKind[] = ['supplies', 'petrol_and_calls', 'overtime', 'repair', 'other']
+import type { ExpenseResponse, MoneyPlace, StaffName } from '@/types/money'
+import type { ListWord } from '@/types/shop'
 
 /** Soap, petrol and everything else that is paid, with the name of the person who took the money. */
 export function AdminExpenses() {
+  const language = useLocale()
   const [from, setFrom] = useState(() => addDays(today(), -6))
   const [until, setUntil] = useState(today)
   const [expenses, setExpenses] = useState<ExpenseResponse[] | null>(null)
@@ -40,9 +41,7 @@ export function AdminExpenses() {
   useRefresh(load, 60, !adding && !wrong)
 
   const counted = (expenses ?? []).filter((one) => !one.struck)
-  const byKind = Object.entries(expenseNames)
-    .map(([kind, name]) => ({ name, sum: counted.filter((one) => one.kind === kind).reduce((all, one) => all + one.amount, 0) }))
-    .filter((one) => one.sum > 0)
+  const byKind = [...new Map(counted.map((one) => [one.kind, inLanguage(language, one.kindName, one.kindNameBn)]))].map(([kind, name]) => ({ name, sum: counted.filter((one) => one.kind === kind).reduce((all, one) => all + one.amount, 0) }))
 
   return (
     <section className="card p-5 sm:p-6" aria-label="Expenses">
@@ -64,7 +63,7 @@ export function AdminExpenses() {
       {expenses ? (
         <p className="mt-4 text-ironman-navy">
           Total <strong>{formatBdt(counted.reduce((all, one) => all + one.amount, 0))}</strong>
-          <span className="text-sm text-muted">{byKind.length ? `: ${byKind.map((one) => `${one.name} ${formatBdt(one.sum)}`).join(', ')}` : ''}</span>
+          <span className="text-sm text-muted" translate="no">{byKind.length ? `: ${byKind.map((one) => `${one.name} ${formatBdt(one.sum)}`).join(', ')}` : ''}</span>
         </p>
       ) : null}
       <ul className="lines mt-2">
@@ -72,7 +71,7 @@ export function AdminExpenses() {
           <li key={one.id} className="flex flex-wrap items-start justify-between gap-3 py-3">
             <div className="text-sm text-muted">
               <p className={cn('text-base font-bold text-ironman-navy', one.struck && 'line-through')}>
-                {formatBdt(one.amount)} {expenseNames[one.kind]}: {one.description}
+                {formatBdt(one.amount)} <span translate="no">{inLanguage(language, one.kindName, one.kindNameBn)}</span>: {one.description}
               </p>
               <p>
                 {one.kind === 'shortage' ? 'Missing at the envelope' : `${placeNames[one.paidFrom]}, taken by ${one.takenBy}`}
@@ -96,8 +95,10 @@ export function AdminExpenses() {
 }
 
 function NewExpense({ onDone, onClose }: { onDone: () => void; onClose: () => void }) {
+  const language = useLocale()
   const [staff, setStaff] = useState<StaffName[]>([])
-  const [kind, setKind] = useState<ExpenseKind>('supplies')
+  const [kinds, setKinds] = useState<ListWord[]>([])
+  const [kind, setKind] = useState('')
   const [description, setDescription] = useState('')
   const [amount, setAmount] = useState('')
   const [paidFrom, setPaidFrom] = useState<MoneyPlace>('shop_cash')
@@ -107,6 +108,7 @@ function NewExpense({ onDone, onClose }: { onDone: () => void; onClose: () => vo
   const { busy, run } = useAction()
 
   useEffect(() => {
+    apiFetch<ListWord[]>('/admin/expenses/kinds').then(setKinds, () => {})
     apiFetch<StaffName[]>('/admin/expenses/people').then(setStaff, () => {})
     apiFetch<ExpenseResponse[]>(`/admin/expenses?from=${addDays(today(), -7)}&until=${today()}`).then(setLately, () => {})
   }, [])
@@ -126,10 +128,11 @@ function NewExpense({ onDone, onClose }: { onDone: () => void; onClose: () => vo
   return (
     <Dialog title="Record an expense" save={busy ? 'Saving…' : 'Save'} busy={busy} onSubmit={save} onClose={onClose}>
       <Field label="Category">
-        <select className={inputStyle} value={kind} onChange={(event) => setKind(event.target.value as ExpenseKind)}>
+        <select className={inputStyle} required value={kind} onChange={(event) => setKind(event.target.value)}>
+          <option value="">Please choose</option>
           {kinds.map((one) => (
-            <option key={one} value={one}>
-              {expenseNames[one]}
+            <option key={one.code} value={one.code} translate="no">
+              {inLanguage(language, one.name, one.nameBn)}
             </option>
           ))}
         </select>

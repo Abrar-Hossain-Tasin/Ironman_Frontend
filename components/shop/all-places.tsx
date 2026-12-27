@@ -54,10 +54,10 @@ export function AllPlaces() {
             <li key={key}>
               <button type="button" aria-expanded={open === key} className="flex min-h-14 w-full items-center justify-between gap-3 py-2 text-left" onClick={() => setOpen(open === key ? null : key)}>
                 <span>
-                  <strong className={isBad ? 'text-ironman-red-dark' : undefined}>{placeNames[row.place] ?? row.place}</strong>
+                  <strong className={isBad ? 'text-bad' : undefined}>{placeNames[row.place] ?? row.place}</strong>
                   {row.person ? <span className="block text-sm text-muted">{isBad ? `${row.person} had it last` : row.person}</span> : null}
                 </span>
-                <span className={cn('text-xl font-bold', isBad && 'text-ironman-red-dark')}>{row.pieces}</span>
+                <span className={cn('text-xl font-bold', isBad && 'text-bad')}>{row.pieces}</span>
               </button>
               {open === key ? (
                 <ul className="well mb-3 space-y-1 p-3 text-sm text-muted">

@@ -15,7 +15,7 @@ export function Places({ places, men }: { places: PlaceResponse[]; men: CashMan[
         <li key={one.place + one.personId} className="flex justify-between gap-3 py-2">
           <span>
             {one.place === 'delivery_man' ? `With ${one.person}` : one.place === 'envelope' ? `Envelope of ${one.person}, not counted` : one.place === 'owner' ? (one.amount > 0 ? 'Went to the owner or the bank' : 'The owner has put in') : placeNames[one.place]}
-            {one.place === 'delivery_man' && missing(one.personId) ? <span className="block text-sm font-bold text-ironman-red-dark">{formatBdt(missing(one.personId)!)} of it are missing since an earlier envelope</span> : null}
+            {one.place === 'delivery_man' && missing(one.personId) ? <span className="block text-sm font-bold text-bad">{formatBdt(missing(one.personId)!)} of it are missing since an earlier envelope</span> : null}
           </span>
           <strong className="whitespace-nowrap">{formatBdt(one.place === 'owner' ? Math.abs(one.amount) : one.amount)}</strong>
         </li>

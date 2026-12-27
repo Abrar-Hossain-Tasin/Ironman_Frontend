@@ -51,5 +51,5 @@ export function PieceButtons({ order, part, onChanged, onOpen }: PieceButtonsPro
 /** The short form of everything that is special. */
 export function PieceWords({ piece }: { piece: ShopPiece }) {
   const words = [piece.care && piece.care !== 'normal' ? careNames[piece.care] : null, ...signsOf(piece), answerOf(piece), isAside(piece) || piece.mark === 'refused' ? asideText(piece) : null].filter(Boolean)
-  return words.length ? <span className="block text-sm font-bold text-ironman-red-dark">{words.join(', ')}</span> : null
+  return words.length ? <span className="block text-sm font-bold text-bad">{words.join(', ')}</span> : null
 }

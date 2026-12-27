@@ -139,7 +139,7 @@ export function AdminPlanning() {
             </button>
             {people.map(([name, count]) => (
               <button key={name} type="button" aria-pressed={who === name} onClick={() => setWho(who === name ? null : name)} className={plainButton}>
-                {name === NOBODY && count ? <TriangleAlert className="h-5 w-5 text-ironman-red" aria-hidden /> : null}
+                {name === NOBODY && count ? <TriangleAlert className="h-5 w-5 text-alarm" aria-hidden /> : null}
                 {name} {count}
               </button>
             ))}
@@ -249,7 +249,7 @@ function VisitRow({ row, withBoxes, chosen, withDay = false, onChoose, onGive }:
           {row.bagNumber ? `, bag ${row.bagNumber}` : ''}
         </p>
         <div className="mt-1 flex flex-wrap items-center justify-between gap-2">
-          <p className={cn('font-bold', stop.deliveryMan ? 'text-ironman-navy' : 'text-ironman-red-dark')}>{stop.deliveryMan ?? 'Unassigned'}</p>
+          <p className={cn('font-bold', stop.deliveryMan ? 'text-ironman-navy' : 'text-bad')}>{stop.deliveryMan ?? 'Unassigned'}</p>
           {canGive(row) ? (
             <button type="button" onClick={onGive} className={plainButton} aria-label={`${stop.deliveryMan ? 'Reassign' : 'Assign a delivery man'}: ${name}`}>
               {stop.deliveryMan ? 'Reassign' : 'Assign'}

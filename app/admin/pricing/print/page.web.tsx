@@ -1,7 +1,7 @@
 import { PriceList } from '@/components/admin/price-list'
 
 export const metadata = {
-  title: 'Price list — IRONMAN Laundry'
+  title: 'Price list'
 }
 
 /** Without the menu, so that only the list is on the paper. */

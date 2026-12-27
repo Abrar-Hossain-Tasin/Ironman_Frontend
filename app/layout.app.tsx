@@ -5,7 +5,7 @@ import { font } from '@/lib/font'
 import './globals.css'
 import 'leaflet/dist/leaflet.css'
 
-export const metadata: Metadata = { title: 'IRONMAN Laundry' }
+export const metadata: Metadata = { title: { default: 'IRONMAN Laundry', template: '%s · IRONMAN Laundry' } }
 
 export const viewport: Viewport = { width: 'device-width', initialScale: 1, viewportFit: 'cover', themeColor: '#ffffff' }
 

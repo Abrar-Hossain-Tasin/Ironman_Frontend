@@ -18,14 +18,17 @@ import { mainButton, plainButton } from '@/components/ui/form'
 import { useAuthStore, useRight } from '@/lib/auth-store'
 import { menuOf } from '@/lib/menu'
 
-/** Everybody in the shop sees the part that is theirs. The shift lead can stand in for the packer. What has a page of its own in the menu is not here as well. */
+/** Everybody in the shop sees the part that is theirs. Who has several roles sees the pages of all of them. What has a page of its own in the menu is not here as well. */
 export function ShopFloor() {
   const leads = useRight('LEAD_SHOP')
-  const washes = useRight('WASH')
-  const irons = useRight('IRON')
+  const user = useAuthStore((state) => state.user)
+  // The board has everything for who leads. An own list only for somebody whose work it really is
+  const washes = useRight('WASH') && (!leads || Boolean(user?.work?.includes('WASH')))
+  const irons = useRight('IRON') && (!leads || Boolean(user?.work?.includes('IRON')))
   const packs = useRight('PACK')
   const looksAtStains = useRight('CONDITION')
   const seesPlaces = useRight('SEE_PLACES')
+  const seesIroning = useRight('SEE_IRONING')
   const setsLimits = useRight('LIMITS')
   const [chosen, setChosen] = useState<string | null>(null)
   // A message about an order opens the first list, which is the one with the work
@@ -35,16 +38,16 @@ export function ShopFloor() {
     setAsked(order)
     setChosen(null)
   }
-  const menu = menuOf(useAuthStore((state) => state.user)).map((item) => item.href)
+  const menu = menuOf(user).map((item) => item.href)
 
   const pages = [
     ...(leads ? [{ name: 'Board', page: <Board /> }, { name: 'Bags in', page: <BagsIn /> }] : []),
     ...(looksAtStains && !leads ? [{ name: 'Stains and photos', page: <Stains /> }] : []),
     ...(looksAtStains ? [{ name: 'Single pieces', page: <SinglePieces title="Single pieces" empty="No piece goes its own way now." /> }] : []),
-    ...(washes && !leads ? [{ name: 'Washing', page: <MyWashing /> }] : []),
-    ...(irons && !leads ? [{ name: 'My ironing', page: <MyIroning /> }, { name: 'My count', page: <IroningCounts onlyMine /> }] : []),
+    ...(washes ? [{ name: 'Washing', page: <MyWashing /> }] : []),
+    ...(irons ? [{ name: 'My ironing', page: <MyIroning /> }, { name: 'My count', page: <IroningCounts onlyMine /> }] : []),
     ...(packs ? [{ name: 'Final check', page: <FinalCheck /> }, { name: 'Parcels', page: <Parcels /> }] : []),
-    ...(packs && !menu.includes('/admin/ironing') ? [{ name: 'Ironing count', page: <IroningCounts /> }] : []),
+    ...(seesIroning && !menu.includes('/admin/ironing') ? [{ name: 'Ironing count', page: <IroningCounts /> }] : []),
     ...(seesPlaces && !menu.includes('/admin/pieces') ? [{ name: 'All pieces', page: <AllPlaces /> }] : []),
     ...(setsLimits ? [{ name: 'Limits', page: <Limits /> }] : [])
   ]

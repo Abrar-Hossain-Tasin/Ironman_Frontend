@@ -23,7 +23,7 @@ const shiftLead = { rights: ['SHOP_WORK', 'LEAD_SHOP', 'PACK'] }
 const ironer = { rights: ['SHOP_WORK', 'IRON'] }
 const operations = { rights: ['SEE_ALL_ORDERS', 'PLAN_WORK', 'CLAIMS', 'CUSTOMERS'] }
 const accounts = { rights: ['SEE_ALL_ORDERS', 'REFUNDS', 'CHECK_PAYMENTS', 'CASH', 'SEE_PAY', 'SEE_MONEY'] }
-const owner = { rights: ['SEE_ALL_ORDERS', 'DECIDE', 'PLAN_WORK', 'CLAIMS', 'REFUNDS', 'CHECK_PAYMENTS', 'CASH', 'SEE_PAY', 'SEE_MONEY', 'DELIVER', 'SHOP_WORK', 'LEAD_SHOP'] }
+const owner = { role: 'owner', rights: ['SEE_ALL_ORDERS', 'DECIDE', 'PLAN_WORK', 'CLAIMS', 'REFUNDS', 'CHECK_PAYMENTS', 'CASH', 'SEE_PAY', 'SEE_MONEY', 'DELIVER', 'SHOP_WORK', 'LEAD_SHOP'] }
 const order = '5b7c'
 
 test('a customer comes to the order', () => {

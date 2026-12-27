@@ -11,7 +11,7 @@ const tones: Record<Tone, { text: string; dot: string }> = {
   orange: { text: 'bg-orange-50 text-orange-900', dot: 'bg-orange-500' },
   yellow: { text: 'bg-warn-soft text-warn', dot: 'bg-yellow-500' },
   green: { text: 'bg-good-soft text-good', dot: 'bg-green-600' },
-  red: { text: 'bg-bad-soft text-bad', dot: 'bg-ironman-red' }
+  red: { text: 'bg-bad-soft text-bad', dot: 'bg-alarm' }
 }
 
 /** Something moves at this moment. */

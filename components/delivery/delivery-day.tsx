@@ -130,7 +130,7 @@ export function DeliveryDay() {
               </li>
             ))}
             {list.back.map((parcel) => (
-              <li key={parcel.orderId} className="well border border-ironman-red px-4 py-2 text-sm text-muted">
+              <li key={parcel.orderId} className="well border border-alarm px-4 py-2 text-sm text-muted">
                 <strong className="block text-xl">Parcel {parcel.orderNumber.slice(-4)}</strong>
                 goes back, {pieces(parcel.pieces)}
               </li>

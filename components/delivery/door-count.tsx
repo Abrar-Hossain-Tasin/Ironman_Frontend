@@ -148,7 +148,7 @@ export function DoorCount({ door, onDone, onBack }: DoorCountProps) {
                   type="button"
                   onClick={() => setQuantity(line.key, line.quantity ?? line.booked)}
                   aria-label={line.quantity === undefined ? `${line.booked} is right: ${line.clothing}, ${line.service}` : `Counted ${line.quantity}: ${line.clothing}, ${line.service}`}
-                  className={cn('flex min-h-16 items-center justify-center gap-2 rounded-btn border-2 text-3xl font-bold', line.quantity === undefined ? 'border-dashed border-ironman-red' : 'border-good bg-good-soft')}
+                  className={cn('flex min-h-16 items-center justify-center gap-2 rounded-btn border-2 text-3xl font-bold', line.quantity === undefined ? 'border-dashed border-alarm' : 'border-good bg-good-soft')}
                 >
                   {line.quantity === undefined ? (
                     <>

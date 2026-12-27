@@ -71,7 +71,7 @@ export function Limits() {
                     <span className="block text-sm text-muted">{day.visits === 1 ? '1 visit' : `${day.visits} visits`}</span>
                     {day.sameDay ? <span className="block text-sm text-muted">{pieces(day.sameDay)} for the same day</span> : null}
                   </span>
-                  <span className={cn('text-right', (over || (!day.open && day.visits > 0)) && 'font-bold text-ironman-red-dark')}>
+                  <span className={cn('text-right', (over || (!day.open && day.visits > 0)) && 'font-bold text-bad')}>
                     {/* A sentence of its own, so that the line below does not get into the middle of it */}
                     <span className="block">{day.open ? `${day.pieces} of ${day.limit}` : `Closed day${day.note ? `, ${day.note}` : ''}`}</span>
                     {over ? <span className="block text-sm">{day.pieces - day.limit} too many</span> : null}

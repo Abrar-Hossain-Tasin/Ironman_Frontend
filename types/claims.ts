@@ -7,7 +7,7 @@ export type IssueResponse = {
   id: string
   orderId: string
   orderNumber: string
-  /** Null: nobody found the piece for 48 hours. */
+  /** Null: nobody found the piece in time. */
   reportedBy: string | null
   type: IssueType
   /** "Suit, Dry Clean" */

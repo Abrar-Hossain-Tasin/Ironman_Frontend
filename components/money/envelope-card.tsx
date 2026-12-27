@@ -8,7 +8,7 @@ import type { EnvelopeResponse } from '@/types/money'
 export function EnvelopeCard({ envelope, title, children }: { envelope: EnvelopeResponse; title: string; children?: React.ReactNode }) {
   const { counted, difference, explanation } = envelope
   return (
-    <li className={cn('well p-4', envelope.red && 'border-2 border-ironman-red')} aria-label={title}>
+    <li className={cn('well p-4', envelope.red && 'border-2 border-alarm')} aria-label={title}>
       <div className="flex flex-wrap items-center justify-between gap-2">
         <p className="font-bold">{title}</p>
         <Badge label={difference && !envelope.red ? `${differenceText(envelope)}, ${explanation ? 'explained' : 'known from before'}` : differenceText(envelope)} tone={envelope.red ? 'red' : counted === null ? 'yellow' : 'green'} />

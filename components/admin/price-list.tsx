@@ -6,6 +6,7 @@ import { mainButton, plainButton } from '@/components/ui/form'
 import { DetailSkeleton } from '@/components/ui/skeleton'
 import { apiFetch, endpoints } from '@/lib/api'
 import { today } from '@/lib/days'
+import { inLanguage, useShop } from '@/lib/shop'
 import { localPhone } from '@/lib/utils'
 import type { AreaResponse, ClothingType, PricingCell, ServiceCategory, ShopNumbersResponse } from '@/types'
 
@@ -15,6 +16,7 @@ type All = { services: ServiceCategory[]; clothes: ClothingType[]; prices: Prici
 export function PriceList() {
   const [all, setAll] = useState<All | null>(null)
   const [error, setError] = useState<string | null>(null)
+  const shop = useShop()
 
   useEffect(() => {
     Promise.all([
@@ -29,7 +31,7 @@ export function PriceList() {
     )
   }, [])
 
-  if (!all) return <div className="p-6">{error ? <p className="font-semibold text-ironman-red">{error}</p> : <DetailSkeleton />}</div>
+  if (!all) return <div className="p-6">{error ? <p className="font-semibold text-bad">{error}</p> : <DetailSkeleton />}</div>
   const { services, clothes, prices, numbers, areas } = all
   const priceOf = (cloth: string, service: string) => prices.find((cell) => cell.clothingTypeId === cloth && cell.serviceCategoryId === service)?.price
   const shownClothes = clothes.filter((cloth) => prices.some((cell) => cell.clothingTypeId === cloth.id))
@@ -47,7 +49,7 @@ export function PriceList() {
         </Link>
       </div>
       <div lang="bn">
-        <h1 className="text-3xl font-bold">আয়রনম্যান লন্ড্রি</h1>
+        <h1 className="text-3xl font-bold">{inLanguage('bn', shop?.name, shop?.nameBn) ?? 'আয়রনম্যান লন্ড্রি'}</h1>
         <p className="mt-1 text-xl font-semibold">মূল্য তালিকা, প্রতি পিস, টাকায়</p>
         <div className="mt-4 overflow-x-auto print:overflow-visible">
           <table className="w-full border-collapse text-lg">

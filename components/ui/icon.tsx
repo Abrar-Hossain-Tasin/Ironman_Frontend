@@ -1,5 +1,6 @@
 import {
   Banknote,
+  Bike,
   ChartColumn,
   Circle,
   CircleCheck,
@@ -14,6 +15,7 @@ import {
   MessageSquareWarning,
   PackageCheck,
   PackagePlus,
+  Palette,
   PanelTop,
   PhoneCall,
   Receipt,
@@ -38,6 +40,7 @@ import { IronIcon } from '@/components/ui/iron-icon'
 /** For the menu and the figures. */
 const icons: Record<string, ComponentType<SVGProps<SVGSVGElement>>> = {
   Banknote,
+  Bike,
   ChartColumn,
   CircleCheck,
   Clock3,
@@ -52,6 +55,7 @@ const icons: Record<string, ComponentType<SVGProps<SVGSVGElement>>> = {
   MessageSquareWarning,
   PackageCheck,
   PackagePlus,
+  Palette,
   PanelTop,
   PhoneCall,
   Receipt,

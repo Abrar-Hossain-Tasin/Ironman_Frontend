@@ -34,7 +34,7 @@ export function OrderCancelPanel({ order, forOffice = false, onCancelled }: Orde
 
   return (
     <>
-      <button type="button" onClick={() => setOpen(true)} className={`${plainButton} border-ironman-red text-ironman-red-dark`}>
+      <button type="button" onClick={() => setOpen(true)} className={`${plainButton} border-alarm text-bad`}>
         Cancel order
       </button>
       {open ? (

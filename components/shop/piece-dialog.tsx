@@ -10,9 +10,10 @@ import { Modal } from '@/components/ui/modal'
 import { apiFetch } from '@/lib/api'
 import { useRight } from '@/lib/auth-store'
 import { deadlineText } from '@/lib/days'
-import { asideText, careNames, isAside, isBeforeWork, markNames, pieceName, signsOf } from '@/lib/pieces'
+import { asideText, careNames, isAside, isBeforeWork, pieceName, signsOf } from '@/lib/pieces'
+import { marksToChoose } from '@/lib/shop'
 import { useAction } from '@/lib/use-action'
-import type { Care, ConditionMark, ShopOrder, ShopPiece } from '@/types'
+import type { Care, ShopOrder, ShopPiece } from '@/types'
 
 const QUESTIONS = ['The stain is old. A stronger cleaner can harm the cloth. Shall we try it?', 'The colour can run in the wash. Shall we wash it?', 'The cloth is weak and can tear. Shall we go on?']
 const REASONS = ['The cloth is too old', 'The work would damage it', 'We do not clean this material']
@@ -114,7 +115,7 @@ export function PieceSigns({ piece, big = false }: { piece: ShopPiece; big?: boo
   if (!piece.care && signs.length === 0 && !piece.sentBack) return null
   return (
     <div className={big ? 'text-lg' : undefined}>
-      {piece.care && piece.care !== 'normal' ? <p className="font-bold text-ironman-red-dark">{careNames[piece.care]}</p> : null}
+      {piece.care && piece.care !== 'normal' ? <p className="font-bold text-bad">{careNames[piece.care]}</p> : null}
       {signs.length ? <p>{signs.join(', ')}</p> : null}
       {piece.sentBack ? (
         <p className="font-bold text-warn">
@@ -137,7 +138,7 @@ export function QuestionText({ piece }: { piece: ShopPiece }) {
 }
 
 function SeeForm({ piece, before, onSaved }: { piece: ShopPiece; before: boolean; onSaved: (order: ShopOrder) => void }) {
-  const [marks, setMarks] = useState<ConditionMark[]>([])
+  const [marks, setMarks] = useState<string[]>([])
   const [care, setCare] = useState<Care | null>(null)
   const [note, setNote] = useState('')
   const { busy, run } = useAction()
@@ -149,7 +150,7 @@ function SeeForm({ piece, before, onSaved }: { piece: ShopPiece; before: boolean
 
   return (
     <form onSubmit={save} className="space-y-4 border-t border-line pt-4">
-      <Choice label={before ? 'What was there before the work?' : 'What have you found?'} options={Object.entries(markNames) as [ConditionMark, string][]} chosen={marks} onChoose={(mark) => setMarks(marks.includes(mark) ? marks.filter((one) => one !== mark) : [...marks, mark])} />
+      <Choice label={before ? 'What was there before the work?' : 'What have you found?'} options={marksToChoose()} chosen={marks} onChoose={(mark) => setMarks(marks.includes(mark) ? marks.filter((one) => one !== mark) : [...marks, mark])} />
       <Choice label="For the ironer" options={(Object.entries(careNames) as [Care, string][]).filter(([one]) => one !== 'normal' || piece.care)} chosen={care ? [care] : []} onChoose={(one) => setCare(care === one ? null : one)} />
       <Field label="In words, if you want">
         <input className={inputStyle} value={note} maxLength={300} placeholder="Left sleeve" onChange={(event) => setNote(event.target.value)} />

@@ -14,9 +14,10 @@ import { ShopHelp } from '@/components/layout/shop-help'
 import { Icon } from '@/components/ui/icon'
 import { Modal } from '@/components/ui/modal'
 import { NotificationBell } from '@/components/ui/notification-bell'
+import { RoleNames } from '@/components/ui/role-names'
 import { useAuthStore } from '@/lib/auth-store'
-import { fitsInDock, menuOf, type MenuItem } from '@/lib/menu'
-import { cn, statusLabel } from '@/lib/utils'
+import { does, fitsInDock, menuOf, type MenuItem } from '@/lib/menu'
+import { cn } from '@/lib/utils'
 import type { Right } from '@/types'
 
 type PortalShellProps = {
@@ -57,7 +58,9 @@ export function PortalShell({ title, right, back, ownBar = false, children }: Po
           {user ? (
             <div className="border-t border-line p-4">
               <p className="truncate font-bold">{user.fullName}</p>
-              <p className="text-sm text-muted">{statusLabel(user.role)}</p>
+              <p className="line-clamp-2 text-sm text-muted">
+                <RoleNames person={user} />
+              </p>
               <div className="mt-3 flex gap-3">
                 <LanguageToggle className="flex-1 px-2" />
                 <LogoutButton className="flex-1 px-2" />
@@ -79,7 +82,7 @@ export function PortalShell({ title, right, back, ownBar = false, children }: Po
             <h1 className="text-[clamp(1.125rem,7vw,1.5rem)] font-bold leading-tight sm:text-2xl">{title}</h1>
             {user ? (
               <p className="truncate text-sm text-white/80 lg:hidden">
-                {user.fullName}, {statusLabel(user.role)}
+                {user.fullName}, <RoleNames person={user} />
               </p>
             ) : null}
           </div>
@@ -94,7 +97,7 @@ export function PortalShell({ title, right, back, ownBar = false, children }: Po
 
       <main className={cn('container-page pb-10 pt-5 lg:pt-8', hasDock && 'pb-28 lg:pb-10')}>
         <OwnPasswordBar />
-        {user?.rights?.includes('DELIVER') ? <WaitingBar userId={user.id} /> : null}
+        {user && does(user, 'DELIVER') ? <WaitingBar userId={user.id} /> : null}
         <RequireAuth right={right}>{children}</RequireAuth>
         {user?.rights?.includes('BOOK') ? <ShopHelp /> : null}
       </main>

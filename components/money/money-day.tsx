@@ -2,6 +2,7 @@
 
 import Link from 'next/link'
 import { useCallback, useEffect, useState } from 'react'
+import { useLocale } from 'next-intl'
 import { AskAboutEnvelope } from '@/components/claims/ask-about-envelope'
 import { EnvelopeCard } from '@/components/money/envelope-card'
 import { Places } from '@/components/money/places'
@@ -11,8 +12,8 @@ import { DetailSkeleton } from '@/components/ui/skeleton'
 import { Badge } from '@/components/ui/status-badge'
 import { apiFetch } from '@/lib/api'
 import { addDays, dayText, today } from '@/lib/days'
-import { expenseNames } from '@/lib/money'
 import { isApp } from '@/lib/phone'
+import { inLanguage } from '@/lib/shop'
 import { useRefresh } from '@/lib/use-refresh'
 import { cn, formatBdt } from '@/lib/utils'
 import type { MoneyDayResponse } from '@/types/money'
@@ -22,6 +23,7 @@ const dueNames = { brought: 'Brought back, not paid', later: 'May pay later', in
 
 /** The day on one screen: taken in, spent, what is left, and where every taka is. Red comes first. */
 export function MoneyDay() {
+  const language = useLocale()
   const [day, setDay] = useState(today)
   const [money, setMoney] = useState<MoneyDayResponse | null>(null)
   const [error, setError] = useState<string | null>(null)
@@ -106,7 +108,7 @@ export function MoneyDay() {
               {money.expenses.map((one) => (
                 <li key={one.id} className={cn('flex justify-between gap-3 py-2', one.struck && 'line-through')}>
                   <span>
-                    {expenseNames[one.kind]}: {one.description}, {one.takenBy}
+                    <span translate="no">{inLanguage(language, one.kindName, one.kindNameBn)}</span>: {one.description}, {one.takenBy}
                   </span>
                   <strong className="whitespace-nowrap">{formatBdt(one.amount)}</strong>
                 </li>

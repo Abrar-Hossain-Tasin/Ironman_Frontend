@@ -6,6 +6,7 @@ import { PaidFrom } from '@/components/admin/admin-expenses'
 import { AmountInput } from '@/components/ui/amount-input'
 import { Dialog, Field, inputStyle, mainButton, plainButton } from '@/components/ui/form'
 import { LoadError } from '@/components/ui/load-error'
+import { RoleNames } from '@/components/ui/role-names'
 import { TableSkeleton } from '@/components/ui/skeleton'
 import { Sure } from '@/components/ui/sure'
 import { apiFetch } from '@/lib/api'
@@ -72,7 +73,7 @@ export function AdminWages() {
           <li key={wage.personId} className="card flex flex-wrap items-start justify-between gap-3 p-5" aria-label={wage.name}>
             <div className="text-sm text-muted">
               <p className="heading">
-                {wage.name} <span className="text-sm font-normal text-muted">{statusLabel(wage.role)}</span>
+                {wage.name} <span className="text-sm font-normal text-muted"><RoleNames person={{ role: 'staff', roles: wage.roles }} /></span>
               </p>
               {wage.earned !== null && wage.pieces !== null ? (
                 <p>
@@ -84,7 +85,7 @@ export function AdminWages() {
               {wage.paid.map((paid) => (
                 <p key={paid.at}>
                   Paid {formatBdt(paid.amount)} for {dayText(paid.from, false)} to {dayText(paid.until, false)}, {momentText(paid.at)}, by {paid.paidBy}
-                  {paid.receivedAt ? <span className="font-bold text-good"> {wage.name} says: I got it, {momentText(paid.receivedAt)}</span> : paid.notReceived ? <span className="block font-bold text-ironman-red-dark">{wage.name} did not get it: “{paid.notReceived}”</span> : null}
+                  {paid.receivedAt ? <span className="font-bold text-good"> {wage.name} says: I got it, {momentText(paid.receivedAt)}</span> : paid.notReceived ? <span className="block font-bold text-bad">{wage.name} did not get it: “{paid.notReceived}”</span> : null}
                 </p>
               ))}
             </div>
@@ -124,7 +125,7 @@ function PayWage({ wage, from, until, onDone, onClose }: { wage: WageResponse; f
   return (
     <Dialog title={`Pay for ${wage.name}`} save={busy ? 'Saving…' : 'It is paid'} busy={busy} onSubmit={save} onClose={onClose}>
       <p>
-        For {dayText(from, false)} to {dayText(until, false)}. Record this only after the money has been paid. {wage.role === 'washer' ? '' : `${wage.name} gets a message with the amount.`}
+        For {dayText(from, false)} to {dayText(until, false)}. Record this only after the money has been paid. {wage.roles.every((role) => role.key === 'washer') ? '' : `${wage.name} gets a message with the amount.`}
       </p>
       <Field label={wage.left !== null ? `Amount in taka, at most ${formatBdt(wage.left)}` : 'Amount in taka'}>
         <AmountInput min={0.01} max={wage.left ?? undefined} className={inputStyle} value={amount} onChange={(event) => setAmount(event.target.value)} />

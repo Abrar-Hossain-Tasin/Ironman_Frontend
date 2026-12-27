@@ -143,7 +143,7 @@ function PartCard({ row: { order, part }, busy, onOpen, onCount, onNext, onBack,
   const noPhoto = part.step === 'sorted' ? withoutPhoto(part).length : 0
   const name = `${order.orderNumber}${order.parts.length > 1 && !isClosed ? `, ${partNames[part.kind]}` : ''}`
   return (
-    <article data-order={order.orderId} className={cn('card p-5', order.late && 'border-2 border-ironman-red')} aria-label={name}>
+    <article data-order={order.orderId} className={cn('card p-5', order.late && 'border-2 border-alarm')} aria-label={name}>
       <OrderHeading order={order}>
         <PartBadge step={part.step} />
       </OrderHeading>

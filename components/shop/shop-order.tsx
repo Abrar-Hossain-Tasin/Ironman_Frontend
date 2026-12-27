@@ -19,7 +19,7 @@ export function OrderHeading({ order, children }: { order: Pick<ShopOrder, 'orde
           <span className="text-2xl font-bold">{order.orderNumber.slice(cut)}</span>
         </h3>
         {order.status && overStatuses.includes(order.status) ? null : (
-          <p className={cn('text-sm font-bold', order.late ? 'text-ironman-red-dark' : '')}>
+          <p className={cn('text-sm font-bold', order.late ? 'text-bad' : '')}>
             Goes back {dayInside(order.dueDay)}, {hourText(order.dueTime)}
           </p>
         )}
@@ -54,11 +54,11 @@ export function ShopLines({ lines, big = false }: { lines: ShopLine[]; big?: boo
               {tags ? <span className="block text-sm">Tag {tags}</span> : null}
               {line.notes ? <span className="block">“{line.notes}”</span> : null}
               {special.map(({ piece, name, signs }) => (
-                <span key={piece.id} className="block font-bold text-ironman-red-dark">
+                <span key={piece.id} className="block font-bold text-bad">
                   {name}: {signs.join(', ')}
                 </span>
               ))}
-              {lost ? <span className="block font-bold text-ironman-red-dark">{lost} missing</span> : null}
+              {lost ? <span className="block font-bold text-bad">{lost} missing</span> : null}
             </div>
           </li>
         )

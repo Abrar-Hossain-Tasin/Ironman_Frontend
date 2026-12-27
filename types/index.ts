@@ -1,6 +1,8 @@
 // Auto-aligned with backend DTOs in com.ironman.dto.*.
 // When the backend evolves, mirror the change here in the same PR.
 
+import type { WorkIconName } from '@/types/shop'
+
 import type { IssueResponse } from '@/types/claims'
 import type { CreditResponse, WagePaid } from '@/types/money'
 import type { SameDayPrice } from '@/lib/price-rule'
@@ -16,6 +18,8 @@ export type UserRole =
   | 'operations_admin'
   | 'accounts_admin'
   | 'owner'
+  /** Works here with roles that the owner made. */
+  | 'staff'
 
 /** What a person may do. The backend decides it and checks every request again: com.ironman.config.Right. */
 export type Right =
@@ -42,9 +46,11 @@ export type Right =
   | 'ADMIN_ACCOUNTS'
   | 'ACCOUNT_HISTORY'
   | 'PRICES'
+  | 'SHOP_NUMBERS'
   | 'CHECK_PAYMENTS'
   | 'REFUNDS'
   | 'CREDITS'
+  | 'ALL_CREDITS'
   | 'CASH'
   | 'FORGIVE_SHORTAGE'
   | 'EXPENSES'
@@ -53,6 +59,7 @@ export type Right =
   | 'COUPONS'
   | 'REPORTS'
   | 'NEWS'
+  | 'SHOP_FACE'
   | 'ANSWER_QUESTION'
   | 'SEE_PHOTO'
   | 'CONDITION'
@@ -168,6 +175,34 @@ export type UserSummary = {
   passwordFromOffice?: boolean
   /** Only in the answer about oneself. */
   rights?: Right[]
+  /** Only of somebody who works here, about oneself and in the list of the staff. */
+  roles?: RoleName[]
+  /** What the roles and the extra work say together. An owner may do everything, and does only this. */
+  work?: Right[]
+  /** Only in the list of the staff: work beside the roles, and whether only an owner changes this account. */
+  extraRights?: Right[]
+  onlyByOwner?: boolean
+}
+
+/** The key is "ironer", or the id of a role that the owner made. Only that one has a name. */
+export type RoleName = { key: string; name: string | null }
+
+export type WorkArea = 'delivery' | 'shop' | 'orders' | 'customers' | 'offers' | 'money' | 'team'
+
+export type WorkRole = RoleName & {
+  id: string
+  work: Right[]
+  /** As the system brings it. Null: the owner made this role. */
+  standard: Right[] | null
+  onlyByOwner: boolean
+  active: boolean
+  people: string[]
+}
+
+export type RolesResponse = {
+  /** Everything that can be ticked, in the order of the page. */
+  work: { right: Right; area: WorkArea; onlyByOwner: boolean; brings: Right[] }[]
+  roles: WorkRole[]
 }
 
 export type CodeSentResponse = {
@@ -248,7 +283,10 @@ export type ServiceCategory = {
   name: string
   nameBn: string
   description?: string | null
+  descriptionBn?: string | null
+  icon?: WorkIconName
   part: PartKind
+  needsCleaning?: boolean
   needsIroning: boolean
   /** So many days lie between pickup and return at least. */
   serviceDays: number
@@ -308,6 +346,13 @@ export type ShopNumbersResponse = {
   shopEmail: string | null
   /** So long after the return something can be reported on the page of the order. */
   claimHours: number
+  /** So long the customer waits for our written answer to a report. */
+  answerHours: number
+  /** So long we look for a missing piece before it counts as lost. */
+  searchHours: number
+  doorWaitMinutes: number
+  /** Working days until a refund is paid. */
+  refundDays: number
 }
 
 /** What the customer has to choose in the bKash app: a personal number, or one of a merchant. */
@@ -358,6 +403,11 @@ export type NumbersResponse = {
   creditLimit: number
   creditDays: number
   lossFactor: number
+  claimHours: number
+  answerHours: number
+  searchHours: number
+  doorWaitMinutes: number
+  refundDays: number
   bkashNumber: string | null
   bkashKind: BkashKind | null
   shopPhone: string | null
@@ -740,6 +790,8 @@ export type DoorStop = {
   pieces: number
   /** False: the parcel is still in the shop. */
   canBegin: boolean
+  /** So long he waits if nobody opens. */
+  waitMinutes?: number
   lines: { itemId: string; clothing: string; service: string; quantity: number; counted: number | null; unitPrice: number; finish: Finish; notes: string | null }[]
   specialInstructions: string | null
   /** What the office promised. */
@@ -869,7 +921,8 @@ export type ShopPiece = {
   /** It follows after the parcel. */
   later: boolean
   care: Care | null
-  marks: ConditionMark[]
+  /** By their code in the list of the shop: markName() in lib/shop.ts. */
+  marks: string[]
   notes: string[]
   needsPhoto: boolean
   photos: PhotoResponse[]
@@ -883,7 +936,6 @@ export type ShopPiece = {
   done: 'finished' | 'washed' | 'nothing' | null
 }
 
-export type ConditionMark = 'old_stain' | 'burn' | 'hole' | 'missing_button' | 'tear' | 'faded' | 'other'
 export type Care = 'low_heat' | 'no_iron' | 'normal'
 /** The picture itself comes from /photos/{id}. The name is only for the shop and the office. */
 export type PhotoResponse = { id: string; purpose: 'condition' | 'found' | 'claim'; takenAt: string; takenBy: string | null }
@@ -908,7 +960,8 @@ export type PieceNote = {
   tag: number | null
   clothing: string
   service: string
-  marks: ConditionMark[]
+  /** By their code in the list of the shop: markName() in lib/shop.ts. */
+  marks: string[]
   notes: string[]
   /** Only for the office. */
   foundInWork: string[]

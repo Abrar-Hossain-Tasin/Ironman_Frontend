@@ -115,7 +115,7 @@ export function AdminPhones() {
                 <p>
                   {phone.openVisits === 1 ? '1 open visit' : `${phone.openVisits} open visits`}
                   {phone.appVersion ? `, app ${phone.appVersion}` : ''}
-                  {phone.toCheck ? <strong className="text-ironman-red-dark">, {phone.toCheck} to resolve</strong> : null}
+                  {phone.toCheck ? <strong className="text-bad">, {phone.toCheck} to resolve</strong> : null}
                 </p>
               </div>
               <p className="text-right text-sm font-bold">{phone.lastHeardFrom ? `Last contact ${agoText(phone.lastHeardFrom)}` : 'Not signed in with the app yet'}</p>

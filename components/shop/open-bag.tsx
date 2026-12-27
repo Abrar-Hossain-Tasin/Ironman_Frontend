@@ -54,7 +54,7 @@ export function OpenBag({ order, onOpened, onClose }: OpenBagProps) {
             <p>
               <strong>{line.clothing}</strong>, {line.service} <FinishPicture finish={line.finish} />
               {line.notes ? <span className="block text-sm">“{line.notes}”</span> : null}
-              {counted[line.itemId] !== line.pieces.length ? <span className="block text-sm font-bold text-ironman-red-dark">{line.pieces.length} at the door</span> : null}
+              {counted[line.itemId] !== line.pieces.length ? <span className="block text-sm font-bold text-bad">{line.pieces.length} at the door</span> : null}
             </p>
             <Stepper label={`${line.clothing}, ${line.service}`} value={counted[line.itemId]} onChange={(value) => setCounted({ ...counted, [line.itemId]: value })} />
           </li>
@@ -63,7 +63,7 @@ export function OpenBag({ order, onOpened, onClose }: OpenBagProps) {
           <li key={line.id} className="flex items-center justify-between gap-3">
             <p>
               <strong>{line.clothingTypeName}</strong>, {line.serviceCategoryName}
-              <span className="block text-sm font-bold text-ironman-red-dark">not in the order</span>
+              <span className="block text-sm font-bold text-bad">not in the order</span>
             </p>
             <Stepper
               label={`${line.clothingTypeName}, ${line.serviceCategoryName}`}

@@ -21,7 +21,7 @@ export function AdminAreas() {
   const [all, setAll] = useState<AreasResponse | null>(null)
   const [error, setError] = useState<string | null>(null)
   const [area, setArea] = useState<Area | 'new' | null>(null)
-  const [window, setWindow] = useState<Window | null>(null)
+  const [window, setWindow] = useState<Window | 'new' | null>(null)
 
   const load = useCallback(async () => {
     try {
@@ -47,7 +47,7 @@ export function AdminAreas() {
           </button>
         </div>
         <p className="mt-2 text-sm text-muted">Customers choose their area from this list. New visits are assigned to the regular delivery man automatically.</p>
-        {all.areas.length === 0 ? <p className="mt-3 font-bold text-ironman-red-dark">No areas have been added yet, so customers cannot book.</p> : null}
+        {all.areas.length === 0 ? <p className="mt-3 font-bold text-bad">No areas have been added yet, so customers cannot book.</p> : null}
         <ul className="lines mt-3">
           {all.areas.map((one) => (
             <li key={one.id} className="flex flex-wrap items-center justify-between gap-3 py-3">
@@ -71,7 +71,12 @@ export function AdminAreas() {
       </section>
 
       <section className={card} aria-label="Times">
-        <h2 className="heading">Times</h2>
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <h2 className="heading">Times</h2>
+          <button type="button" className={mainButton} onClick={() => setWindow('new')}>
+            Add a time
+          </button>
+        </div>
         <p className="text-sm text-muted">The number of visits, pickups and returns combined, that all delivery men can handle per time slot each day.</p>
         <ul className="lines mt-3">
           {all.windows.map((one) => (
@@ -89,7 +94,7 @@ export function AdminAreas() {
 
       <ChangeList changes={all.changes} />
       {area ? <OneArea area={area === 'new' ? null : area} men={all.men} place={all.areas.length + 1} onSaved={(next) => (setAll(next), setArea(null))} onClose={() => setArea(null)} /> : null}
-      {window ? <OneWindow window={window} onSaved={(next) => (setAll(next), setWindow(null))} onClose={() => setWindow(null)} /> : null}
+      {window ? <OneWindow window={window === 'new' ? null : window} onSaved={(next) => (setAll(next), setWindow(null))} onClose={() => setWindow(null)} /> : null}
     </div>
   )
 }
@@ -140,21 +145,32 @@ function OneArea({ area, men, place, onSaved, onClose }: SavedProps & { area: Ar
   )
 }
 
-function OneWindow({ window, onSaved, onClose }: SavedProps & { window: Window }) {
-  const [visits, setVisits] = useState(String(window.visits))
-  const [offered, setOffered] = useState(window.offered)
+function OneWindow({ window, onSaved, onClose }: SavedProps & { window: Window | null }) {
+  const [startsAt, setStartsAt] = useState(window?.startsAt.slice(0, 5) ?? '')
+  const [endsAt, setEndsAt] = useState(window?.endsAt.slice(0, 5) ?? '')
+  const [visits, setVisits] = useState(String(window?.visits ?? 10))
+  const [offered, setOffered] = useState(window?.offered ?? true)
   const [reason, setReason] = useState('')
   const { busy, run } = useAction()
 
   function save(event: FormEvent) {
     event.preventDefault()
     void run(async () => {
-      onSaved(await apiFetch<AreasResponse>(`/admin/windows/${window.id}`, { method: 'PUT', body: { visits: Number(visits), offered, reason: reason.trim() } }))
+      onSaved(await apiFetch<AreasResponse>(window ? `/admin/windows/${window.id}` : '/admin/windows', { method: window ? 'PUT' : 'POST', body: { startsAt, endsAt, visits: Number(visits), offered, reason: reason.trim() } }))
     }, 'Saved. This applies to new orders')
   }
 
   return (
-    <Dialog title={timeText(window)} save={busy ? 'Saving…' : 'Save'} busy={busy} onSubmit={save} onClose={onClose}>
+    <Dialog title={window ? timeText(window) : 'Add a time'} save={busy ? 'Saving…' : 'Save'} busy={busy} onSubmit={save} onClose={onClose}>
+      <div className="grid grid-cols-2 gap-3">
+        <Field label="From">
+          <input type="time" step={900} required className={inputStyle} value={startsAt} onChange={(event) => setStartsAt(event.target.value)} />
+        </Field>
+        <Field label="Until">
+          <input type="time" step={900} required className={inputStyle} value={endsAt} onChange={(event) => setEndsAt(event.target.value)} />
+        </Field>
+      </div>
+      {window ? <p className="text-sm text-muted">Visits that are booked keep their old time. New hours count for new orders.</p> : null}
       <Field label="Visits per day">
         <input type="number" inputMode="numeric" min={1} max={1000} required className={inputStyle} value={visits} onChange={(event) => setVisits(event.target.value)} />
       </Field>
@@ -162,7 +178,7 @@ function OneWindow({ window, onSaved, onClose }: SavedProps & { window: Window }
         <input type="checkbox" checked={offered} onChange={(event) => setOffered(event.target.checked)} />
         Customers can choose this time
       </label>
-      <ReasonField value={reason} onChange={setReason} often={['One more delivery man', 'One fewer delivery man', 'Heavy traffic']} />
+      <ReasonField value={reason} onChange={setReason} often={['One more delivery man', 'One fewer delivery man', 'Heavy traffic', 'New opening hours']} />
     </Dialog>
   )
 }

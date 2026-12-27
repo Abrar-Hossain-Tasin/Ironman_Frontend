@@ -6,7 +6,7 @@ import { PhotoRow } from '@/components/photos/photo-row'
 import { mainButton, plainButton } from '@/components/ui/form'
 import { apiFetch } from '@/lib/api'
 import { deadlineText, momentText } from '@/lib/days'
-import { markNames } from '@/lib/pieces'
+import { markName } from '@/lib/shop'
 import { useAction } from '@/lib/use-action'
 import { localPhone } from '@/lib/utils'
 import type { OrderResponse, PieceNote } from '@/types'
@@ -45,11 +45,11 @@ export function PieceNotes({ order, forOffice = false, onChanged }: PieceNotesPr
               {note.later ? <strong className="text-warn">. Will be returned later at no extra charge</strong> : ''}
             </p>
             {note.marks.length || note.notes.length ? (
-              <p className="mt-1">Recorded before the work: {[...note.marks.filter((mark) => mark !== 'other').map((mark) => markNames[mark].toLowerCase()), ...note.notes.map((text) => `“${text}”`)].join(', ')}</p>
+              <p className="mt-1">Recorded before the work: {[...note.marks.filter((mark) => mark !== 'other').map((mark) => markName(mark).toLowerCase()), ...note.notes.map((text) => `“${text}”`)].join(', ')}</p>
             ) : null}
             {note.care === 'low_heat' || note.care === 'no_iron' ? <p className="mt-1">{note.care === 'no_iron' ? 'We will not iron this item.' : 'We will iron this item on low heat.'}</p> : null}
             {note.foundInWork.map((text) => (
-              <p key={text} className="mt-1 font-bold text-ironman-red-dark">
+              <p key={text} className="mt-1 font-bold text-bad">
                 Found during the work: {text}.
               </p>
             ))}

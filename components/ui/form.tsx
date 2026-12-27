@@ -36,7 +36,7 @@ export function Field({ label, className = '', wrong, children }: FieldProps) {
 
 export function Problem({ text }: { text?: string | null }) {
   return text ? (
-    <span role="alert" className="mt-1.5 block text-sm font-bold text-ironman-red-dark">
+    <span role="alert" className="mt-1.5 block text-sm font-bold text-bad">
       {text}
     </span>
   ) : null
@@ -79,15 +79,16 @@ type DialogProps = {
   /** For a box that asks whether something is cancelled: "Cancel" would be understood wrong there. */
   no?: string
   busy?: boolean
+  wide?: boolean
   onSubmit: (event: FormEvent<HTMLFormElement>) => void
   onClose: () => void
   children: ReactNode
 }
 
 /** A box above the page with a form in it. */
-export function Dialog({ title, save, no = 'Cancel', busy = false, onSubmit, onClose, children }: DialogProps) {
+export function Dialog({ title, save, no = 'Cancel', busy = false, wide = false, onSubmit, onClose, children }: DialogProps) {
   return (
-    <Modal title={title} onClose={onClose}>
+    <Modal title={title} wide={wide} onClose={onClose}>
       <form onSubmit={onSubmit} className="space-y-4">
         {children}
         <div className="flex gap-3 pt-2 sm:justify-end">

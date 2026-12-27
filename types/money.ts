@@ -1,7 +1,8 @@
 // The same shapes as com.ironman.dto.money in the backend.
-import type { PaidWith, UserRole } from '@/types'
+import type { PaidWith, RoleName } from '@/types'
 
-export type ExpenseKind = 'supplies' | 'petrol_and_calls' | 'wage' | 'overtime' | 'repair' | 'shortage' | 'other'
+/** The code in the list of the shop. Only 'wage', 'shortage' and 'other' are always there. */
+export type ExpenseKind = string
 export type MoneyPlace = 'delivery_man' | 'envelope' | 'shop_cash' | 'bkash_not_checked' | 'bkash' | 'paid_out' | 'owner'
 
 export type EnvelopeResponse = {
@@ -62,6 +63,8 @@ export type CashOfficeResponse = { days: DayToClose[]; places: PlaceResponse[]; 
 export type ExpenseResponse = {
   id: string
   kind: ExpenseKind
+  kindName: string
+  kindNameBn: string
   description: string
   amount: number
   paidFrom: MoneyPlace
@@ -84,7 +87,7 @@ export type WagePaid = { id: string; from: string; until: string; amount: number
 export type WageResponse = {
   personId: string
   name: string
-  role: UserRole
+  roles: RoleName[]
   /** Ironers only: what the packer accepted, times the rates, and what is not paid yet. */
   pieces: number | null
   earned: number | null

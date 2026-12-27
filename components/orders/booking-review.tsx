@@ -78,13 +78,13 @@ export function BookingReview(props: BookingReviewProps) {
           The total changes only if the count at your door differs from your booking, and only after you approve the new total.
         </p>
       </div>
-      <IfItIsLost items={items} factor={numbers.lossFactor} />
+      <IfItIsLost items={items} factor={numbers.lossFactor} hours={numbers.claimHours} />
     </div>
   )
 }
 
 /** The limit in taka stands here before the last button, so nobody finds it out later. */
-function IfItIsLost({ items, factor }: { items: BookingReviewProps['items']; factor: number }) {
+function IfItIsLost({ items, factor, hours }: { items: BookingReviewProps['items']; factor: number; hours: number }) {
   const kinds = [...new Map(items.map((item) => [`${item.clothingTypeName}, ${item.serviceCategoryName}`, item.unitPrice]))].sort((one, two) => two[1] - one[1])
   return (
     <div className="well p-5 text-sm text-muted" role="group" aria-label="If an item is lost or damaged">
@@ -97,7 +97,7 @@ function IfItIsLost({ items, factor }: { items: BookingReviewProps['items']; fac
           </li>
         ))}
       </ul>
-      <p className="mt-1">Please do not send us items worth more than this limit. Report any problem within 48 hours of the return.</p>
+      <p className="mt-1">Please do not send us items worth more than this limit. Report any problem within {hours} hours of the return.</p>
     </div>
   )
 }

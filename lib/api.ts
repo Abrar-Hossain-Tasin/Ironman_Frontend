@@ -128,6 +128,9 @@ export const endpoints = {
   clothingTypes: '/services/clothing-types',
   pricing: '/services/pricing',
   areas: '/services/areas',
+  /** The name, the look and the own texts of the shop. */
+  shop: '/services/shop',
+  policy: (name: string) => `/services/policies/${name}`,
   /** What the delivery costs, and how to reach and to pay the shop. */
   shopNumbers: '/services/numbers',
   /** The slides at the top of the landing page, and the news of today. */

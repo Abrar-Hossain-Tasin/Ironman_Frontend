@@ -8,6 +8,7 @@ import { DeliveryPrice } from '@/components/orders/delivery-price'
 import { ClothIcon, WorkIcon } from '@/components/ui/cloth-icon'
 import { mainButton } from '@/components/ui/form'
 import { nameIn, pricesOf, type LandingData } from '@/lib/landing'
+import { inLanguage } from '@/lib/shop'
 import { cn, formatBdt } from '@/lib/utils'
 
 /** So many prices of a service. All of them stand on the page "Prices". */
@@ -52,7 +53,7 @@ export function ServiceTabs({ data, className }: { data: LandingData; className?
               index === chosen ? 'bg-ironman-red' : 'hover:bg-white/10'
             )}
           >
-            <WorkIcon name={service.name} className="h-6 w-6 flex-none" />
+            <WorkIcon name={service.name} icon={service.icon} className="h-6 w-6 flex-none" />
             <span translate="no">{nameIn(service, language)}</span>
           </button>
         ))}
@@ -70,7 +71,9 @@ export function ServiceTabs({ data, className }: { data: LandingData; className?
               <h3 className="text-2xl font-bold sm:text-3xl" translate="no">
                 {nameIn(service, language)}
               </h3>
-              <p className="mt-2 text-lg text-muted">{service.description}</p>
+              <p className="mt-2 text-lg text-muted" translate="no">
+                {inLanguage(language, service.description, service.descriptionBn)}
+              </p>
               <p className="mt-5 text-2xl font-bold text-ironman-red-dark">From {formatBdt(Math.min(...prices.map(({ price }) => price)))}</p>
               <DeliveryPrice numbers={data.numbers} className="mt-1 text-sm text-muted" />
               <Link href="/customer/orders/new" className={`${mainButton} mt-6 min-h-12 px-6 text-base lg:mt-auto`}>

@@ -24,7 +24,7 @@ export function StopWork({ order, onChanged }: { order: OrderResponse; onChanged
 
   return (
     <>
-      <button type="button" onClick={() => setOpen(true)} className={`${plainButton} border-ironman-red text-ironman-red-dark`}>
+      <button type="button" onClick={() => setOpen(true)} className={`${plainButton} border-alarm text-bad`}>
         Stop the work
       </button>
       {open ? (

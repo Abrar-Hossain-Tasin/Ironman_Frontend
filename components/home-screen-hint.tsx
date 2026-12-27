@@ -8,6 +8,7 @@ import { CloseButton, Modal } from '@/components/ui/modal'
 import { fromHomeScreen, iphoneWindow } from '@/lib/home-screen'
 import { recall, remember } from '@/lib/memory'
 import { isApp } from '@/lib/phone'
+import { useShopName } from '@/lib/shop'
 
 const CLOSED = 'ironman-home-screen'
 const never = () => () => {}
@@ -23,6 +24,7 @@ export function HomeScreenHint({ closes = false, className }: HintProps) {
   const openIn = useSyncExternalStore(never, () => iphoneWindow(navigator.userAgent, fromHomeScreen()), () => null)
   const [isOpen, setIsOpen] = useState(false)
   const [isClosed, setIsClosed] = useState(false)
+  const name = useShopName()
 
   if (isApp || !openIn || (closes && (isClosed || recall(CLOSED)))) return null
 
@@ -37,7 +39,7 @@ export function HomeScreenHint({ closes = false, className }: HintProps) {
         <button type="button" onClick={() => setIsOpen(true)} aria-haspopup="dialog" className="flex min-w-0 flex-1 items-center gap-3 rounded-lg text-left">
           <Image src="/icon-192.png" alt="" width={48} height={48} className="flex-none rounded-xl" />
           <span className="min-w-0 flex-1 leading-tight">
-            <span className="block font-bold">Use IRONMAN like an app</span>
+            <span className="block font-bold">Use {name} like an app</span>
             <span className="mt-0.5 block text-sm text-muted">Add it to your Home Screen</span>
           </span>
           {closes ? null : <ChevronRight className="mr-2 h-5 w-5 flex-none" aria-hidden />}
@@ -45,7 +47,7 @@ export function HomeScreenHint({ closes = false, className }: HintProps) {
         {closes ? <CloseButton onClose={close} /> : null}
       </div>
       {isOpen ? (
-        <Modal title="Add IRONMAN to your Home Screen" onClose={() => setIsOpen(false)}>
+        <Modal title={`Add ${name} to your Home Screen`} onClose={() => setIsOpen(false)}>
           {openIn === 'other-app' ? <SafariFirst /> : null}
           {/* The names of the buttons are the ones on the iPhone, so they stay English in the Bangla text too */}
           <ol className="space-y-4">

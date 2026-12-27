@@ -1,14 +1,5 @@
-import type { Care, ConditionMark, PartStep, ShopLine, ShopPart, ShopPiece } from '@/types'
-
-export const markNames: Record<ConditionMark, string> = {
-  old_stain: 'Old stain',
-  burn: 'Burn mark',
-  hole: 'Hole',
-  missing_button: 'Button missing',
-  tear: 'Tear',
-  faded: 'Faded',
-  other: 'Something else'
-}
+import { markName } from '@/lib/shop'
+import type { Care, PartStep, ShopLine, ShopPart, ShopPiece } from '@/types'
 
 export const careNames: Record<Care, string> = { low_heat: 'Low heat, one dot', no_iron: 'Do not iron, only fold or hang', normal: 'Normal' }
 
@@ -70,7 +61,7 @@ export function pieceName(piece: ShopPiece, index: number) {
 
 /** What everybody has to know who takes this piece in the hands. */
 export function signsOf(piece: ShopPiece) {
-  return [...piece.marks.filter((mark) => mark !== 'other').map((mark) => markNames[mark]), ...piece.notes.map((note) => `“${note}”`)]
+  return [...piece.marks.filter((mark) => mark !== 'other').map((mark) => markName(mark)), ...piece.notes.map((note) => `“${note}”`)]
 }
 
 /** What the customer has said about a stain. */

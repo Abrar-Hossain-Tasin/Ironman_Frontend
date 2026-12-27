@@ -6,7 +6,9 @@ import ts from 'typescript'
 
 const read = (file) => readFileSync(new URL(`../${file}`, import.meta.url), 'utf8')
 const { default: config } = await import(`data:text/javascript,${encodeURIComponent(ts.transpileModule(read('tailwind.config.ts'), { compilerOptions: { module: ts.ModuleKind.ESNext } }).outputText)}`)
-const { page, surface, muted, edge, ironman, bad } = config.theme.extend.colors
+const { page, surface, bad, alarm } = config.theme.extend.colors
+/** The two colours of the card and their shades stand at the top of the styles, so that the owner can choose others. */
+const ironman = Object.fromEntries(['navy', 'navy-dark', 'red', 'red-dark', 'tint', 'muted', 'edge'].map((name) => [name, '#' + new RegExp(`--${name}: (\\d+) (\\d+) (\\d+);`).exec(read('app/globals.css')).slice(1).map((part) => Number(part).toString(16).padStart(2, '0')).join('')]))
 
 const light = (hex) => {
   const [r, g, b] = [1, 3, 5].map((at) => parseInt(hex.slice(at, at + 2), 16) / 255).map((part) => (part <= 0.04045 ? part / 12.92 : ((part + 0.055) / 1.055) ** 2.4))
@@ -16,10 +18,13 @@ const contrast = (one, other) => {
   const [more, less] = [light(one), light(other)].sort((a, b) => b - a)
   return (more + 0.05) / (less + 0.05)
 }
+const { muted, edge } = ironman
 
 test('red and dark blue are the ones of the card', () => {
-  assert.equal(ironman.navy, '#231D5D')
-  assert.equal(ironman.red, '#E32734')
+  assert.equal(ironman.navy, '#231d5d')
+  assert.equal(ironman.red, '#e32734')
+  const { ironman: brand, muted, edge } = config.theme.extend.colors
+  assert.deepEqual([...Object.values(brand), muted, edge], Object.keys(ironman).map((name) => `rgb(var(--${name}) / <alpha-value>)`))
 })
 
 test('words can be read on every colour that lies behind them', () => {
@@ -32,12 +37,18 @@ test('a red block on dark blue, a red icon and the edge of a field are seen', ()
   for (const [name, [one, other]] of Object.entries(pairs)) assert.ok(contrast(one, other) >= 3, `${name}: ${contrast(one, other).toFixed(2)}`)
 })
 
+test('something wrong keeps its red, whatever the shop chooses', () => {
+  assert.equal(alarm.toLowerCase(), ironman.red)
+  assert.ok(contrast(alarm, surface) >= 3)
+  assert.ok(contrast(bad.DEFAULT ?? bad, surface) >= 4.5)
+})
+
 test('the phone, the map and the arrow of a list have the same colours', () => {
-  const colours = read('android/app/src/main/res/values/colors.xml')
+  const colours = read('android/app/src/main/res/values/colors.xml').toLowerCase()
   assert.ok(colours.includes(`<color name="brand">${ironman.red}</color>`))
   assert.ok(colours.includes(`<color name="navy">${ironman.navy}</color>`))
-  for (const file of ['components/tracking/map-pin.ts', 'components/tracking/location-map.tsx']) assert.ok(read(file).includes(ironman.red), file)
-  assert.ok(read('app/globals.css').includes(`stroke='${encodeURIComponent(ironman.navy)}'`))
+  for (const file of ['components/tracking/map-pin.ts', 'components/tracking/location-map.tsx']) assert.ok(read(file).includes('rgb(var(--red))'), file)
+  assert.ok(read('app/globals.css').toLowerCase().includes(`stroke='${encodeURIComponent(ironman.navy)}'`.toLowerCase()))
 })
 
 test('the clock of the phone is white, because the app is dark blue behind it', () => {

@@ -5,6 +5,17 @@
 /* The look of website and app. The colours, shadows and sizes are in tailwind.config.ts, here are the things that are made of them. */
 
 @layer base {
+  /* The card of the shop. If the owner chooses other colours, they come as a style of the page and win: lib/colors.ts */
+  :root {
+    --navy: 35 29 93;
+    --navy-dark: 20 15 59;
+    --muted: 86 82 120;
+    --edge: 135 132 165;
+    --red: 227 39 52;
+    --red-dark: 176 20 31;
+    --tint: 253 238 239;
+  }
+
   html {
     scroll-behavior: smooth;
     -webkit-tap-highlight-color: transparent;
@@ -85,7 +96,7 @@
 
   html [data-sonner-toaster] [data-sonner-toast][data-styled='true'] {
     font-size: 1rem;
-    box-shadow: 0 10px 30px rgba(35, 29, 93, 0.25);
+    box-shadow: 0 10px 30px rgb(var(--navy) / 0.25);
   }
 
   html [data-sonner-toaster] [data-sonner-toast][data-styled='true'] [data-title] {
@@ -263,7 +274,7 @@
   }
 
   .field[aria-invalid='true'] {
-    @apply border-2 border-ironman-red;
+    @apply border-2 border-alarm;
   }
 
   select.field {

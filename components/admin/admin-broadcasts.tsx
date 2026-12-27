@@ -1,16 +1,18 @@
 'use client'
 
 import Link from 'next/link'
-import { useState, type FormEvent } from 'react'
+import { useEffect, useState, type FormEvent } from 'react'
 import { Send } from 'lucide-react'
 import { Field, inputStyle, mainButton, plainButton } from '@/components/ui/form'
 import { Modal } from '@/components/ui/modal'
 import { apiFetch } from '@/lib/api'
 import { toast } from '@/lib/toast'
 import { useAction } from '@/lib/use-action'
-import type { UserRole } from '@/types'
+import type { RoleName } from '@/types'
 
-const audiences: { value: 'all' | UserRole; label: string; description: string }[] = [
+type Audience = { value: string; label: string; description: string }
+
+const audiences: Audience[] = [
   { value: 'all', label: 'Everyone', description: 'All active users — customers and staff' },
   { value: 'customer', label: 'Customers', description: 'Only customers' },
   { value: 'delivery_man', label: 'Delivery men', description: 'Pickup & delivery staff' },
@@ -23,12 +25,19 @@ const audiences: { value: 'all' | UserRole; label: string; description: string }
 
 /** A message to everybody who has an account. News for people who only look at the website are on the page "Landing page". */
 export function AdminBroadcasts() {
-  const [audience, setAudience] = useState<'all' | UserRole>('all')
+  const [audience, setAudience] = useState('all')
+  const [ownRoles, setOwnRoles] = useState<RoleName[]>([])
   const [title, setTitle] = useState('')
   const [body, setBody] = useState('')
   const [isSure, setIsSure] = useState(false)
   const { busy, run } = useAction()
-  const to = audiences.find((one) => one.value === audience)?.label
+  // The roles that the owner made stand behind the others, under the name that the owner gave them
+  const all: Audience[] = [...audiences, ...ownRoles.map((role) => ({ value: role.key, label: role.name ?? '', description: '' }))]
+  const to = all.find((one) => one.value === audience)?.label
+
+  useEffect(() => {
+    apiFetch<RoleName[]>('/admin/notifications/roles').then((roles) => setOwnRoles(roles.filter((role) => role.name)), () => {})
+  }, [])
 
   function ask(event: FormEvent) {
     event.preventDefault()
@@ -63,10 +72,10 @@ export function AdminBroadcasts() {
       <fieldset>
         <legend className="font-bold">Audience</legend>
         <div className="mt-2 grid gap-3 sm:grid-cols-2">
-          {audiences.map((one) => (
+          {all.map((one) => (
             <button key={one.value} type="button" aria-pressed={audience === one.value} onClick={() => setAudience(one.value)} className="option">
-              <span className="block font-bold">{one.label}</span>
-              <span className="block text-sm text-muted">{one.description}</span>
+              {one.description ? <span className="block font-bold">{one.label}</span> : <span className="block font-bold" translate="no">{one.label}</span>}
+              <span className="block text-sm text-muted">{one.description || 'A role made by the owner'}</span>
             </button>
           ))}
         </div>

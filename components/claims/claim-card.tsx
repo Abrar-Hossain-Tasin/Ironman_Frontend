@@ -12,8 +12,8 @@ import { apiFetch } from '@/lib/api'
 import { useRight } from '@/lib/auth-store'
 import { ageText, issueNames, solutionNames } from '@/lib/claims'
 import { momentText } from '@/lib/days'
-import { markNames } from '@/lib/pieces'
 import { isApp } from '@/lib/phone'
+import { markName } from '@/lib/shop'
 import { useAction } from '@/lib/use-action'
 import { cn, formatBdt, localPhone } from '@/lib/utils'
 import type { ClaimSolution, IssueResponse } from '@/types/claims'
@@ -31,10 +31,10 @@ export function ClaimCard({ issue, onChanged }: { issue: IssueResponse; onChange
   const done = () => (setOpen(null), setIsLate(false), onChanged())
 
   return (
-    <article data-order={issue.orderId} className={cn(card, isOpen && isLate && 'border-2 border-ironman-red')} aria-label={`${issueNames[issue.type]}, ${issue.orderNumber}`}>
+    <article data-order={issue.orderId} className={cn(card, isOpen && isLate && 'border-2 border-alarm')} aria-label={`${issueNames[issue.type]}, ${issue.orderNumber}`}>
       <div className="flex flex-wrap items-start justify-between gap-2">
         <h2 className="heading">
-          {issue.reportedBy ? issueNames[issue.type] : 'Lost, nobody found it for 48 hours'}
+          {issue.reportedBy ? issueNames[issue.type] : 'Lost, nobody found it in time'}
           {issue.piece ? `: ${issue.piece}` : ''}
         </h2>
         <Badge label={isOpen ? (issue.status === 'open' ? 'Needs a proposal' : 'Needs the owner') : issue.withdrawn ? 'Taken back' : 'Answered'} tone={isOpen ? 'red' : 'gray'} />
@@ -51,7 +51,7 @@ export function ClaimCard({ issue, onChanged }: { issue: IssueResponse; onChange
         ) : null}
       </p>
       {isOpen ? (
-        <p className={cn('font-bold', isLate && 'text-ironman-red-dark')}>
+        <p className={cn('font-bold', isLate && 'text-bad')}>
           {isLate ? 'The answer is late. It was promised until' : 'Answer until'} {momentText(issue.answerDueAt)}
         </p>
       ) : null}
@@ -69,7 +69,7 @@ export function ClaimCard({ issue, onChanged }: { issue: IssueResponse; onChange
           {office.pieces.map(({ note, lost, people: hands }, index) => (
             <div key={note.id} className={index ? 'border-t border-line pt-2' : undefined}>
               <p>
-                {note.marks.length || note.notes.length ? `Recorded before the work: ${[...note.marks.map((mark) => markNames[mark].toLowerCase()), ...note.notes.map((text) => `“${text}”`)].join(', ')}.` : 'Nothing was written down before the work.'}
+                {note.marks.length || note.notes.length ? `Recorded before the work: ${[...note.marks.map((mark) => markName(mark).toLowerCase()), ...note.notes.map((text) => `“${text}”`)].join(', ')}.` : 'Nothing was written down before the work.'}
                 {note.photos.length ? '' : ' No photo from before.'}
                 {lost ? ' It is lost.' : ''}
               </p>
@@ -85,7 +85,7 @@ export function ClaimCard({ issue, onChanged }: { issue: IssueResponse; onChange
         <p className="mt-3">
           At most <strong className="text-xl">{formatBdt(issue.limit)}</strong>
           {issue.work ? <> and the <strong>{formatBdt(issue.work)}</strong> for the work</> : null}.{' '}
-          {issue.customerPrice === null ? <span className="font-bold text-ironman-red-dark">The customer has not said yet what it cost and how old it is.</span> : `The customer says: it did cost ${formatBdt(issue.customerPrice)}, ${ageText(issue.ageMonths ?? 0)} ago.`}
+          {issue.customerPrice === null ? <span className="font-bold text-bad">The customer has not said yet what it cost and how old it is.</span> : `The customer says: it did cost ${formatBdt(issue.customerPrice)}, ${ageText(issue.ageMonths ?? 0)} ago.`}
         </p>
       ) : null}
 

@@ -4,6 +4,7 @@ import Link from 'next/link'
 import { useLocale } from 'next-intl'
 import { LanguageToggle } from '@/components/language-toggle'
 import { Logo } from '@/components/layout/logo'
+import { OwnText } from '@/components/own-text'
 import { HeroDrawing, Steam } from '@/components/public/drawings'
 import { mainButton, plainButton } from '@/components/ui/form'
 import { firstSlide } from '@/lib/landing'
@@ -26,7 +27,9 @@ export function Welcome() {
             <h1 className="text-3xl font-bold [&:lang(en)]:text-2xl [@media(max-height:40rem)]:text-2xl" translate="no">
               {isBangla ? firstSlide.titleBn : firstSlide.title} <span className="mt-1 block"><span className="mark">{isBangla ? firstSlide.titleEndBn : firstSlide.titleEnd}</span></span>
             </h1>
-            <p className="mt-3 text-lg">We collect, clean, press and return your clothes.</p>
+            <p className="mt-3 text-lg">
+              <OwnText of="welcome.text" />
+            </p>
           </div>
         </div>
         <div className="rounded-t-3xl bg-surface text-ironman-navy px-[min(1.25rem,5vw)] pb-4 pt-6 [@media(max-height:40rem)]:pt-4">

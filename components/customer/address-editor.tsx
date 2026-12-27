@@ -5,6 +5,7 @@ import { AddressMapPicker } from '@/components/customer/address-map-picker'
 import { Choice } from '@/components/ui/choice'
 import { Dialog, Field, inputStyle, labelStyle } from '@/components/ui/form'
 import { apiFetch, endpoints } from '@/lib/api'
+import { useShop } from '@/lib/shop'
 import { useAction } from '@/lib/use-action'
 import { localPhone } from '@/lib/utils'
 import type { AddressResponse, AreaResponse, ShopNumbersResponse } from '@/types'
@@ -45,9 +46,10 @@ export function addressBody(address: Omit<AddressResponse, 'id' | 'area'>) {
 const OTHER = 'other'
 
 export function AddressEditor({ address, first = false, path = '/users/me/addresses', onSaved, onClose }: AddressEditorProps) {
+  const shop = useShop()
   const [areas, setAreas] = useState<AreaResponse[] | null>(null)
   const [draft, setDraft] = useState<Omit<AddressResponse, 'id' | 'area'>>(
-    address ?? { label: first ? 'Home' : 'Other', addressLine1: '', areaId: '', city: 'Dhaka', contactWay: 'message', people: [], defaultAddress: first }
+    address ?? { label: first ? 'Home' : 'Other', addressLine1: '', areaId: '', city: shop?.city ?? 'Dhaka', contactWay: 'message', people: [], defaultAddress: first }
   )
   const [people, setPeople] = useState(draft.people.join(', '))
   const { busy, run } = useAction()

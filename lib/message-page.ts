@@ -1,4 +1,4 @@
-import { menuOf, orderPage } from '@/lib/menu'
+import { does, menuOf, orderPage, worksInShop } from '@/lib/menu'
 import type { MessageKind, UserSummary } from '@/types'
 
 type Message = {
@@ -20,6 +20,9 @@ const officePages: Partial<Record<MessageKind, string[]>> = {
   late_tap: ['/admin/phones']
 }
 
+/** What a delivery man hears about. Everything else is about the clothes in the shop. */
+const ofTheRoad: MessageKind[] = ['visits', 'bag', 'payment', 'new_time']
+
 /**
  * The page that a tap on a message opens: the order, or the list where this person has something to do about it.
  * Null: the message says everything, or this person has no page for it here.
@@ -31,14 +34,18 @@ export function messagePage({ kind, order }: Message, user: UserSummary): string
   if (rights.includes('BOOK')) return order ? orderPage(order) : kind === 'account' ? '/customer/profile' : null
   if (kind === 'account' || kind === 'wage') return '/account'
 
-  if (rights.includes('SEE_ALL_ORDERS')) {
-    const menu = menuOf(user).map((item) => item.href)
-    const page = kind && officePages[kind]?.find((one) => menu.includes(one))
-    if (page) return at(page)
-    if (order) return menu.includes('/admin/orders') ? `/admin/orders/${order}` : null
-    return kind === 'visits' && menu.includes('/admin/assignments') ? '/admin/assignments' : null
-  }
-  if (rights.includes('DELIVER')) return kind === 'cash' ? '/delivery/cash' : at('/delivery/dashboard')
+  const menu = menuOf(user).map((item) => item.href)
+  const page = kind && officePages[kind]?.find((one) => menu.includes(one))
+  if (page) return at(page)
+
+  // Somebody with several roles comes to the list of the work that the message is about
+  const [delivers, inShop] = [does(user, 'DELIVER'), worksInShop(user)]
+  if (delivers && kind === 'cash') return '/delivery/cash'
+  if (delivers && kind === 'visits' && order) return at('/delivery/dashboard')
+  if (inShop && (kind === 'ironing' || kind === 'stain')) return at('/worker/dashboard')
+  if (order && menu.includes('/admin/orders')) return `/admin/orders/${order}`
+  if (kind === 'visits' && menu.includes('/admin/assignments')) return '/admin/assignments'
+  if (delivers && (!inShop || !kind || ofTheRoad.includes(kind))) return at('/delivery/dashboard')
   // The clothes of a new order are not in the shop yet, so no list there has it
-  return rights.includes('SHOP_WORK') && kind !== 'booked' ? at('/worker/dashboard') : null
+  return inShop && kind !== 'booked' ? at('/worker/dashboard') : null
 }

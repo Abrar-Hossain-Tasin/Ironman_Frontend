@@ -6,7 +6,7 @@ import { useRouter } from 'next/navigation'
 import { useLocale } from 'next-intl'
 import { CodeField } from '@/components/auth/code-field'
 import { AuthShell } from '@/components/layout/auth-shell'
-import { legalDate, PrivacyText, TermsText } from '@/components/layout/legal-texts'
+import { PolicyText } from '@/components/layout/policy-text'
 import { Field, inputStyle, mainButton, Problem } from '@/components/ui/form'
 import { Modal } from '@/components/ui/modal'
 import { PasswordField } from '@/components/ui/password-field'
@@ -14,6 +14,7 @@ import { apiFetch } from '@/lib/api'
 import { useAuthStore } from '@/lib/auth-store'
 import { homeOf } from '@/lib/menu'
 import { isGoodPassword, passwordRule } from '@/lib/password'
+import { policyTitles } from '@/lib/policies'
 import { toast } from '@/lib/toast'
 import { useAction } from '@/lib/use-action'
 import { phoneNumber } from '@/lib/utils'
@@ -146,10 +147,9 @@ export function SignUpView() {
         </button>
       </form>
       {reading ? (
-        <Modal title={reading === 'terms' ? 'Terms of Service' : 'Privacy Policy'} onClose={() => setReading(null)}>
+        <Modal title={policyTitles[reading]} onClose={() => setReading(null)}>
           <div className="space-y-6">
-            {reading === 'terms' ? <TermsText /> : <PrivacyText />}
-            <p className="text-sm text-muted">Effective {legalDate}</p>
+            <PolicyText of={reading} />
             <button type="button" className={`${mainButton} w-full`} onClick={() => setReading(null)}>
               Back to the form
             </button>

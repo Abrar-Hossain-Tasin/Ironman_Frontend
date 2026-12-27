@@ -4,6 +4,7 @@ import { useEffect, useState, type ReactNode } from 'react'
 import { useRouter } from 'next/navigation'
 import { NextIntlClientProvider } from 'next-intl'
 import { NamesInBangla } from '@/components/names-in-bangla'
+import { ShopProvider } from '@/components/shop-provider'
 import { Messages } from '@/components/ui/messages'
 import { useAuthStore } from '@/lib/auth-store'
 import { languageNow, whenLanguageChanges } from '@/lib/language'
@@ -46,6 +47,7 @@ export function AppFrame({ children }: { children: ReactNode }) {
 
   return (
     <NextIntlClientProvider locale={language} messages={texts[language]} timeZone="Asia/Dhaka">
+      <ShopProvider />
       <NamesInBangla />
       {children}
       <Messages />

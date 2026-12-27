@@ -116,7 +116,7 @@ export function MoneyBack({ order, onChanged }: { order: OrderResponse; onChange
 }
 
 function GiveCredit({ order, onDone, onClose }: { order: OrderResponse; onDone: () => void; onClose: () => void }) {
-  const hasLimit = !useRight('REFUNDS')
+  const hasLimit = !useRight('ALL_CREDITS')
   const [amount, setAmount] = useState('')
   const [reason, setReason] = useState('')
   const { busy, run } = useAction()

@@ -32,7 +32,7 @@ export function OpenProblems() {
         {kinds.filter((one) => one.count > 0).map((one) => (
           <li key={one.kind}>
             <Link href={`/admin/problems#${one.kind}`} className="btn-plain gap-2 px-4">
-              {one.title} <strong className="text-ironman-red-dark">{one.count}</strong>
+              {one.title} <strong className="text-bad">{one.count}</strong>
             </Link>
           </li>
         ))}

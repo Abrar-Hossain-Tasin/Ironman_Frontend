@@ -1,9 +1,12 @@
+'use client'
+
 import Link from 'next/link'
 import type { ReactNode } from 'react'
 import { LanguageToggle } from '@/components/language-toggle'
 import { Logo } from '@/components/layout/logo'
+import { OwnText } from '@/components/own-text'
 import { HeroDrawing, Steam } from '@/components/public/drawings'
-import { promises } from '@/components/public/promises'
+import { usePromises } from '@/components/public/promises'
 
 type AuthShellProps = {
   title: string
@@ -15,6 +18,7 @@ type AuthShellProps = {
 
 /** Around everything that has to do with signing in. */
 export function AuthShell({ title, text, children, below }: AuthShellProps) {
+  const promises = usePromises()
   return (
     <div className="min-h-dvh lg:grid lg:grid-cols-[minmax(0,1fr)_minmax(0,1.15fr)]">
       {/* Beside the form on a big screen: whose page this is, and what the shop promises */}
@@ -29,8 +33,12 @@ export function AuthShell({ title, text, children, below }: AuthShellProps) {
                   <Icon className="h-5 w-5" aria-hidden />
                 </span>
                 <div>
-                  <p className="text-lg font-bold">{title}</p>
-                  <p>{more}</p>
+                  <p className="text-lg font-bold">
+                    <OwnText of={title} />
+                  </p>
+                  <p>
+                    <OwnText of={more} />
+                  </p>
                 </div>
               </li>
             ))}

@@ -8,7 +8,7 @@ import { LoadError } from '@/components/ui/load-error'
 import { TableSkeleton } from '@/components/ui/skeleton'
 import { Switch } from '@/components/ui/switch'
 import { apiFetch } from '@/lib/api'
-import { useAuthStore } from '@/lib/auth-store'
+import { useRight } from '@/lib/auth-store'
 import { useAction } from '@/lib/use-action'
 import { formatBdt, localPhone } from '@/lib/utils'
 import type { BkashKind, DiscountType, NumbersResponse } from '@/types'
@@ -39,7 +39,7 @@ const extraText = ({ sameDayType, sameDayValue }: NumbersResponse) => (sameDayTy
 
 /** What the whole shop offers, on or off. It counts at once, so a box asks for the reason first. */
 function Offers({ numbers, onSaved }: { numbers: NumbersResponse; onSaved: (numbers: NumbersResponse) => void }) {
-  const isOwner = useAuthStore((state) => state.user?.role) === 'owner'
+  const isOwner = useRight('SHOP_NUMBERS')
   const [asking, setAsking] = useState<Partial<Pick<NumbersResponse, 'deliveryChargeOn' | 'sameDayOn'>> | null>(null)
   const { deliveryChargeOn, sameDayOn } = numbers
   return (
@@ -98,7 +98,7 @@ function OfferBox({ numbers, change, onSaved, onClose }: OfferBoxProps) {
 }
 
 function NumbersForm({ numbers, onSaved }: { numbers: NumbersResponse; onSaved: (numbers: NumbersResponse) => void }) {
-  const isOwner = useAuthStore((state) => state.user?.role) === 'owner'
+  const isOwner = useRight('SHOP_NUMBERS')
   const [draft, setDraft] = useState(() => ({
     deliveryCharge: String(numbers.deliveryCharge),
     freeDeliveryFrom: String(numbers.freeDeliveryFrom),
@@ -109,6 +109,11 @@ function NumbersForm({ numbers, onSaved }: { numbers: NumbersResponse; onSaved: 
     creditLimit: String(numbers.creditLimit),
     creditDays: String(numbers.creditDays),
     lossFactor: String(numbers.lossFactor),
+    claimHours: String(numbers.claimHours),
+    answerHours: String(numbers.answerHours),
+    searchHours: String(numbers.searchHours),
+    doorWaitMinutes: String(numbers.doorWaitMinutes),
+    refundDays: String(numbers.refundDays),
     bkashNumber: localPhone(numbers.bkashNumber),
     bkashKind: numbers.bkashKind ?? 'payment',
     shopPhone: localPhone(numbers.shopPhone),
@@ -183,6 +188,17 @@ function NumbersForm({ numbers, onSaved }: { numbers: NumbersResponse; onSaved: 
               <option value="on">On. A lawyer has confirmed what is allowed</option>
             </select>
           </Field>
+        </div>
+      </section>
+      <section className={card} aria-label="Our promises in numbers">
+        <h2 className="heading">Our promises in numbers</h2>
+        <p className="mt-1 text-sm text-muted">Only the owner can change these. The pages, the messages and the policies show the new numbers by themselves. Orders that are booked keep their time for a report and at the door.</p>
+        <div className="mt-3 grid gap-4 sm:grid-cols-2">
+          {number('claimHours', 'Time to report a problem after the return, in hours', !isOwner, true)}
+          {number('answerHours', 'Time for our answer to a report, in hours', !isOwner, true)}
+          {number('searchHours', 'Time to look for a missing item before it counts as lost, in hours', !isOwner, true)}
+          {number('doorWaitMinutes', 'Time to wait at the door if nobody opens, in minutes', !isOwner, true)}
+          {number('refundDays', 'Time until a refund is paid, in working days', !isOwner, true)}
         </div>
       </section>
       <section className={card} aria-label="Save">

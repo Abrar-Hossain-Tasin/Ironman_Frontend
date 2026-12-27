@@ -4,7 +4,7 @@ import { MyPayCuts } from '@/components/claims/my-pay-cuts'
 import { MyPay } from '@/components/money/my-pay'
 
 export const metadata = {
-  title: 'My account — IRONMAN Laundry'
+  title: 'My account'
 }
 
 export default function AccountPage() {

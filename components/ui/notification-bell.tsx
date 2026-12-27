@@ -39,7 +39,7 @@ export function NotificationBell() {
     <Link href="/notifications" aria-label={unread > 0 ? `${unread} unread notifications` : 'Notifications'} className="btn-round relative">
       <Bell className="h-5 w-5" aria-hidden />
       {unread > 0 ? (
-        <span className="absolute -right-1 -top-1 grid h-6 min-w-6 place-items-center rounded-full bg-ironman-red px-1 text-xs font-bold text-white" aria-hidden>
+        <span className="absolute -right-1 -top-1 grid h-6 min-w-6 place-items-center rounded-full bg-alarm px-1 text-xs font-bold text-white" aria-hidden>
           {unread > 9 ? '9+' : unread}
         </span>
       ) : null}

@@ -1,5 +1,7 @@
-import { BedDouble, Layers, Shirt, Sparkles, WashingMachine, Waves } from 'lucide-react'
+import type { ComponentType } from 'react'
+import { BedDouble, Footprints, House, Layers, Shirt, ShoppingBag, Sparkles, Star, WashingMachine, Waves } from 'lucide-react'
 import { IronIcon } from '@/components/ui/iron-icon'
+import type { WorkIconName } from '@/types/shop'
 
 /** Drawn like the other icons. The first word that fits to the English name counts. */
 const clothes: [RegExp, string][] = [
@@ -32,8 +34,10 @@ export function ClothIcon({ name, className }: NamedIconProps) {
   return <Drawing className={className} aria-hidden />
 }
 
-/** For the kind of work, also by its English name. */
-export function WorkIcon({ name, className }: NamedIconProps) {
-  const Drawing = /dry/i.test(name) ? Sparkles : /wash.*iron/i.test(name) ? Shirt : /wash/i.test(name) ? WashingMachine : /iron/i.test(name) ? IronIcon : Waves
+const works: Record<WorkIconName, ComponentType<{ className?: string }>> = { wash: WashingMachine, wash_iron: Shirt, iron: IronIcon, dry_clean: Sparkles, steam: Waves, home: House, shoe: Footprints, bag: ShoppingBag, star: Star }
+
+/** For the kind of work. The office has chosen the icon, and without one the English name decides. */
+export function WorkIcon({ name, icon, className }: NamedIconProps & { icon?: WorkIconName }) {
+  const Drawing = icon && works[icon] ? works[icon] : /dry/i.test(name) ? Sparkles : /wash.*iron/i.test(name) ? Shirt : /wash/i.test(name) ? WashingMachine : /iron/i.test(name) ? IronIcon : Waves
   return <Drawing className={className} aria-hidden />
 }

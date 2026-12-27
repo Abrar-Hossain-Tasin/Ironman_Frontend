@@ -76,3 +76,12 @@ export function momentText(moment: string) {
     timeZone: 'Asia/Dhaka'
   })
 }
+
+const banglaMonths = ['জানুয়ারি', 'ফেব্রুয়ারি', 'মার্চ', 'এপ্রিল', 'মে', 'জুন', 'জুলাই', 'আগস্ট', 'সেপ্টেম্বর', 'অক্টোবর', 'নভেম্বর', 'ডিসেম্বর']
+
+/** "1 January 2027", in the language of the reader. Server and browser do not spell the Bangla months the same, so they stand here. */
+export function fullDay(day: string, language: string) {
+  const [year, month, date] = day.split('-').map(Number)
+  if (language === 'bn') return `${date} ${banglaMonths[month - 1]}, ${year}`
+  return new Date(`${day}T00:00:00Z`).toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' })
+}

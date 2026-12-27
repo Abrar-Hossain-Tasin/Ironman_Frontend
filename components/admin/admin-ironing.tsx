@@ -15,6 +15,7 @@ import type { IroningRate } from '@/types'
 
 /** What every ironer has done and gets, and the rates behind it. */
 export function AdminIroning() {
+  const seesPay = useRight('SEE_PAY')
   const setsRates = useRight('IRONING_RATES')
   const [rates, setRates] = useState<IroningRate[] | null>(null)
   const [changing, setChanging] = useState<IroningRate | null>(null)
@@ -24,11 +25,12 @@ export function AdminIroning() {
     setRates(await apiFetch<IroningRate[]>('/admin/ironing-rates').catch(() => []))
   }, [])
   useEffect(() => {
-    void load()
-  }, [load])
+    if (seesPay) void load()
+  }, [load, seesPay])
 
   const missing = rates?.filter((rate) => rate.rate === null).length ?? 0
 
+  if (!seesPay) return <IroningCounts />
   return (
     <div className="grid gap-6 xl:grid-cols-2">
       <IroningCounts key={version} />

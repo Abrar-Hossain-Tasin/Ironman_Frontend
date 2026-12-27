@@ -1,7 +1,7 @@
 import { ForgotPasswordView } from '@/components/auth/forgot-password-view'
 
 export const metadata = {
-  title: 'Reset password — IRONMAN Laundry'
+  title: 'Reset password'
 }
 
 export default function ResetPasswordPage() {

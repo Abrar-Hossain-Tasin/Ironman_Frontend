@@ -15,7 +15,10 @@ const doing: Record<Drawing, OrderStatus> = { iron: 'ironing', van: 'out_for_del
 /** The app as a customer sees it, with real prices. Only to look at: people who hear the page are told the same beside it. */
 export function PhonePreview({ drawing, data, className }: { drawing: Drawing; data: LandingData | null; className?: string }) {
   const language = useLocale()
-  const prices = data ? pricesOf(data).filter(({ work }) => work.code === 'wash_iron').slice(0, 3) : []
+  const all = data ? pricesOf(data) : []
+  // The service that most people book. If the shop has stopped it, the first one
+  const shown = (all.find(({ work }) => work.code === 'wash_iron') ?? all[0])?.work
+  const prices = all.filter(({ work }) => work === shown).slice(0, 3)
   return (
     <div className={cn('w-[17.5rem] rounded-[2.75rem] bg-ironman-navy-dark p-2.5 shadow-over ring-1 ring-white/40', className)} aria-hidden>
       <div className="min-h-[34rem] overflow-hidden rounded-[2.2rem] bg-page text-ironman-navy">

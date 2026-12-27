@@ -39,7 +39,7 @@ export function PaymentPanel({ order, forOffice = false, onChanged, children }: 
     <section className="card p-5 sm:p-6" aria-label="Payment">
       <div className="flex flex-wrap items-baseline justify-between gap-2">
         <h2 className="heading">Payment</h2>
-        <p className={cn('text-xl font-bold', money.due > 0 ? 'text-ironman-red-dark' : money.notChecked > 0 ? 'text-warn' : 'text-good')}>
+        <p className={cn('text-xl font-bold', money.due > 0 ? 'text-bad' : money.notChecked > 0 ? 'text-warn' : 'text-good')}>
           {money.due > 0 ? `Due ${formatBdt(money.due)}` : money.due < 0 ? `${formatBdt(-money.due)} to be refunded` : money.notChecked > 0 ? 'Not verified yet' : money.paid > 0 ? 'Paid' : 'No balance due'}
         </p>
       </div>

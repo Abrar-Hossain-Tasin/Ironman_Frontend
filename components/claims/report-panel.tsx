@@ -3,27 +3,28 @@
 import { useCallback, useEffect, useState, type FormEvent } from 'react'
 import { AddPhoto } from '@/components/claims/add-photo'
 import { noWorth, WorthFields, worthOf } from '@/components/claims/worth-fields'
+import { useShopNumbers } from '@/components/layout/shop-facts'
 import { PhotoRow } from '@/components/photos/photo-row'
 import { Choice } from '@/components/ui/choice'
 import { Field, inputStyle, mainButton, plainButton } from '@/components/ui/form'
-import { apiFetch, endpoints } from '@/lib/api'
+import { apiFetch } from '@/lib/api'
 import { ageText, issueNames, needsPiece, solutionNames } from '@/lib/claims'
 import { momentText } from '@/lib/days'
 import { useAction } from '@/lib/use-action'
 import { formatBdt, localPhone } from '@/lib/utils'
-import type { IssueType, OrderResponse, ShopNumbersResponse } from '@/types'
+import type { IssueType, OrderResponse } from '@/types'
 import type { IssueResponse } from '@/types/claims'
 
 type ReportPanelProps = {
   order: OrderResponse
-  /** For somebody who calls, also after the 48 hours. */
+  /** For somebody who calls, also after the time for it. */
   forOffice?: boolean
 }
 
 /** Something is damaged, missing or wrong. The answer of the shop stands below the report. */
 export function ReportPanel({ order, forOffice = false }: ReportPanelProps) {
   const [issues, setIssues] = useState<IssueResponse[] | null>(null)
-  const [numbers, setNumbers] = useState<ShopNumbersResponse | null>(null)
+  const numbers = useShopNumbers()
   const [open, setOpen] = useState(false)
   const [isOver, setIsOver] = useState(false)
   const until = order.reportUntil
@@ -36,10 +37,7 @@ export function ReportPanel({ order, forOffice = false }: ReportPanelProps) {
     // With every new state of the order, because a lost piece writes its own report
   }, [load, order.updatedAt])
   useEffect(() => {
-    if (until && !forOffice) {
-      setIsOver(new Date(until).getTime() < Date.now())
-      apiFetch<ShopNumbersResponse>(endpoints.shopNumbers).then(setNumbers, () => {})
-    }
+    if (until && !forOffice) setIsOver(new Date(until).getTime() < Date.now())
   }, [until, forOffice])
 
   if (!issues || (!until && !issues.length)) return null
@@ -66,7 +64,7 @@ export function ReportPanel({ order, forOffice = false }: ReportPanelProps) {
         ) : (
           <>
             <p className="mt-1">
-              {forOffice ? 'Record the problem for a customer who calls.' : `If an item is damaged, missing or not yours, please tell us by ${momentText(until)}.`} A written answer follows within 48 hours.
+              {forOffice ? 'Record the problem for a customer who calls.' : `If an item is damaged, missing or not yours, please tell us by ${momentText(until)}.`} A written answer follows within {numbers?.answerHours ?? 48} hours.
             </p>
             {open ? null : (
               <button type="button" className={`${plainButton} mt-3`} onClick={() => setOpen(true)}>
@@ -154,7 +152,7 @@ function Report({ issue, onChanged }: { issue: IssueResponse; onChanged: (issue:
         {issue.reportedBy ? issueNames[issue.type] : 'We could not find this item'}
         {issue.piece ? `: ${issue.piece}` : ''}
       </p>
-      <p>{issue.reportedBy ? `“${issue.description}”` : 'We searched for 48 hours and now consider this item lost. You will not be charged for the work on it, and we will compensate you for the item.'}</p>
+      <p>{issue.reportedBy ? `“${issue.description}”` : 'We have looked everywhere and now consider this item lost. You will not be charged for the work on it, and we will compensate you for the item.'}</p>
       {issue.customerPrice === null ? null : (
         <p className="text-sm">
           Price when it was new: {formatBdt(issue.customerPrice)}. Age of the item: {ageText(issue.ageMonths ?? 0)}.

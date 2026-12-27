@@ -62,7 +62,7 @@ export function AdminHistory() {
           <select className={inputStyle} value={subject} onChange={(event) => ask(() => setSubject(event.target.value))}>
             <option value="">Everything</option>
             {Object.entries(historySubjects)
-              .filter(([key]) => key !== 'account' || seesAccounts)
+              .filter(([key]) => (key !== 'account' && key !== 'role') || seesAccounts)
               .map(([key, name]) => (
                 <option key={key} value={key}>
                   {name}

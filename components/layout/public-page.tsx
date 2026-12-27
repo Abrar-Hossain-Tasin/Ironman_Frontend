@@ -3,7 +3,7 @@ import { SiteFooter } from '@/components/layout/site-footer'
 import { SiteHeader } from '@/components/layout/site-header'
 
 /** A page that everybody can see, with the bar above and the links below. */
-export function PublicPage({ title, text, children }: { title: string; text: string; children: ReactNode }) {
+export function PublicPage({ title, text, children }: { title: string; text: ReactNode; children: ReactNode }) {
   return (
     <>
       <SiteHeader />
