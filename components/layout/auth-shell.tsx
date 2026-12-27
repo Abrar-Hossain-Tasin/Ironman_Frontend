@@ -18,14 +18,14 @@ export function AuthShell({ title, text, children, below }: AuthShellProps) {
   return (
     <div className="min-h-dvh lg:grid lg:grid-cols-[minmax(0,1fr)_minmax(0,1.15fr)]">
       {/* Beside the form on a big screen: whose page this is, and what the shop promises */}
-      <aside className="relative hidden overflow-hidden bg-ironman-red text-white lg:block">
+      <aside className="navy relative hidden overflow-hidden lg:block">
         <Steam />
         <div className="sticky top-0 flex h-dvh max-h-[60rem] flex-col justify-between gap-8 overflow-hidden p-12 xl:p-16">
-          <HeroDrawing drawing="iron" onRed className="w-3/5 max-w-72" />
+          <HeroDrawing drawing="iron" onDark className="w-3/5 max-w-72" />
           <ul className="space-y-5">
             {promises.map(({ title, text: more, icon: Icon }) => (
               <li key={title} className="flex max-w-md items-start gap-4">
-                <span className="grid h-11 w-11 flex-none place-items-center rounded-lg bg-white/15">
+                <span className="grid h-11 w-11 flex-none place-items-center rounded-lg bg-ironman-red">
                   <Icon className="h-5 w-5" aria-hidden />
                 </span>
                 <div>

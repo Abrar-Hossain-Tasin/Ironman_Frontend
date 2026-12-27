@@ -37,7 +37,7 @@ export default function LocationMap({ locations, path = [], heightClassName = 'h
         {validPath.length > 1 ? (
           <Polyline
             positions={validPath.map((location) => [Number(location.latitude), Number(location.longitude)])}
-            pathOptions={{ color: '#D81B2A', weight: 4, opacity: 0.8 }}
+            pathOptions={{ color: '#E32734', weight: 4, opacity: 0.8 }}
           />
         ) : null}
         {validLocations.map((location) => (

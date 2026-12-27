@@ -4,7 +4,7 @@ import type { MessageResponse, OrderResponse, OrderStatus, PartStep, PaymentResp
 
 const tones: Record<Tone, { text: string; dot: string }> = {
   gray: { text: 'bg-page text-muted', dot: 'bg-edge' },
-  navy: { text: 'bg-[#eaecf6] text-ironman-navy', dot: 'bg-ironman-navy' },
+  navy: { text: 'bg-[#ebeaf5] text-ironman-navy', dot: 'bg-ironman-navy' },
   blue: { text: 'bg-blue-50 text-blue-800', dot: 'bg-blue-600' },
   cyan: { text: 'bg-cyan-50 text-cyan-900', dot: 'bg-cyan-600' },
   purple: { text: 'bg-purple-50 text-purple-800', dot: 'bg-purple-600' },

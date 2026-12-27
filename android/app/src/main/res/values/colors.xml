@@ -1,6 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <!-- The colour of every page, see "surface" in tailwind.config.ts -->
+    <!-- The first moment, with the sign of the logo on it, see "surface" in tailwind.config.ts -->
     <color name="page">#FFFFFF</color>
-    <color name="brand">#D81B2A</color>
+    <!-- Red and dark blue of the logo and the card, see "ironman" there -->
+    <color name="brand">#E32734</color>
+    <color name="navy">#231D5D</color>
 </resources>

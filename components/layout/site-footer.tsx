@@ -21,12 +21,12 @@ const groups = [
     ]
   }
 ]
-const linkStyle = 'flex min-h-11 min-w-0 flex-1 [overflow-wrap:anywhere] items-center rounded-lg text-sm text-white/80 outline-white hover:text-white hover:underline'
+const linkStyle = 'flex min-h-11 min-w-0 flex-1 [overflow-wrap:anywhere] items-center rounded-lg text-sm text-white/80 hover:text-white hover:underline'
 const headingStyle = 'mb-2 font-bold'
 
 export function SiteFooter() {
   return (
-    <footer className="bg-ironman-navy-dark text-white">
+    <footer className="navy">
       <div className="container-page grid grid-cols-2 gap-8 py-12 sm:py-16 lg:grid-cols-[1.6fr_1fr_1fr_1.2fr]">
         <div className="col-span-2 lg:col-span-1">
           <Logo onDark />

@@ -1,9 +1,9 @@
 'use client'
 
-import { useEffect, useState } from 'react'
+import { useEffect, useState, type ReactNode } from 'react'
 import { Mail, Phone } from 'lucide-react'
 import { apiFetch, endpoints } from '@/lib/api'
-import { formatBdt, localPhone } from '@/lib/utils'
+import { cn, formatBdt, localPhone } from '@/lib/utils'
 import type { ShopNumbersResponse } from '@/types'
 
 let asked: Promise<ShopNumbersResponse> | null = null
@@ -41,6 +41,19 @@ export function DeliveryRule() {
 export function SameDayRule() {
   return useShopNumbers()?.sameDay ? (
     <p>For a higher price you can get your clothes back on the day of the pickup, as long as we have room. If we bring them back later than that day, you do not pay the extra price. It stays if you choose a later time yourself or nobody is at home.</p>
+  ) : null
+}
+
+/** The number of the shop, as it stands on its card. Nothing while the office has not entered one. */
+export function ShopPhone({ className, children }: { className?: string; children?: ReactNode }) {
+  const phone = useShopNumbers()?.shopPhone
+  return phone ? (
+    <a href={`tel:${phone}`} className={cn('plate', className)}>
+      <Phone className="h-5 w-5 flex-none text-ironman-red" aria-hidden />
+      <span>
+        {children} <span className="whitespace-nowrap">{localPhone(phone)}</span>
+      </span>
+    </a>
   ) : null
 }
 

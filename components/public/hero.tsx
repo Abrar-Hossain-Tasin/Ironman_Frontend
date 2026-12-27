@@ -41,11 +41,11 @@ export function Hero({ slides, data }: { slides: HeroSlide[]; data: LandingData 
 
   return (
     <section
-      className="group relative touch-pan-y touch-pinch-zoom overflow-hidden"
+      className="navy group relative touch-pan-y touch-pinch-zoom overflow-hidden"
       onTouchStart={(event) => (touch.current = { x: event.touches[0].clientX, y: event.touches[0].clientY })}
       onTouchEnd={onTouchEnd}
     >
-      <RedField className="hidden lg:block" />
+      <Steam />
       <div className="container-page relative grid grid-cols-[minmax(0,1fr)] lg:min-h-[40rem] lg:grid-cols-[minmax(0,1.05fr)_minmax(0,1fr)] lg:gap-10">
         <div className="pb-8 pt-9 sm:pt-14 lg:self-center lg:pb-24 lg:pt-10">
           <div data-words>
@@ -66,7 +66,7 @@ export function Hero({ slides, data }: { slides: HeroSlide[]; data: LandingData 
             <div className="mt-6 flex items-center lg:mt-10">
               {slides.map((slide, index) => (
                 <button key={slide.id} type="button" onClick={() => setNow(index)} aria-label={`Picture ${index + 1}`} aria-current={index === now} className="grid h-11 min-w-8 place-items-center rounded-lg pr-2">
-                  <span className={cn('block h-1.5 overflow-hidden rounded-full bg-edge/40 transition-[width] duration-300', index === now ? 'w-12' : 'w-6')}>
+                  <span className={cn('block h-1.5 overflow-hidden rounded-full bg-white/30 transition-[width] duration-300', index === now ? 'w-12' : 'w-6')}>
                     {index === now ? (
                       <span
                         onAnimationEnd={() => go(1)}
@@ -76,17 +76,16 @@ export function Hero({ slides, data }: { slides: HeroSlide[]; data: LandingData 
                   </span>
                 </button>
               ))}
-              <button type="button" onClick={() => setIsStopped(!isStopped)} aria-label={isStopped ? 'Resume the slideshow' : 'Pause the slideshow'} className="grid h-11 w-11 place-items-center rounded-full text-muted hover:text-ironman-red-dark motion-reduce:hidden">
+              <button type="button" onClick={() => setIsStopped(!isStopped)} aria-label={isStopped ? 'Resume the slideshow' : 'Pause the slideshow'} className="grid h-11 w-11 place-items-center rounded-full text-white/80 hover:text-white motion-reduce:hidden">
                 {isStopped ? <Play className="h-4 w-4" aria-hidden /> : <Pause className="h-4 w-4" aria-hidden />}
               </button>
             </div>
           ) : null}
         </div>
 
-        <div className="relative -mx-[min(1rem,5vw)] h-[25rem] sm:-mx-6 sm:h-[28rem] lg:mx-0 lg:h-auto">
-          <BelowWords />
+        <div className="relative -mx-[min(1rem,5vw)] h-[22rem] sm:-mx-6 sm:h-[28rem] lg:mx-0 lg:h-auto">
           <div className={cn('absolute inset-0 transition-all duration-700', slides[now].pictureId && 'invisible translate-y-6 opacity-0')} aria-hidden>
-            <PhonePreview drawing={slides[now].drawing} data={data} className="absolute left-1/2 top-9 -translate-x-1/2 lg:top-14" />
+            <PhonePreview drawing={slides[now].drawing} data={data} className="absolute left-1/2 top-2 -translate-x-1/2 sm:top-9 lg:top-14" />
             <PriceExample data={data} />
             <div className="card absolute right-[4%] top-52 hidden animate-float items-center gap-3 p-3 pr-5 shadow-lift [animation-delay:-3s] sm:flex lg:-right-2 lg:top-64 xl:right-0">
               <span className="tile bg-good-soft text-good">
@@ -102,38 +101,13 @@ export function Hero({ slides, data }: { slides: HeroSlide[]; data: LandingData 
   )
 }
 
-/** The red place on the right of a big screen. */
-export function RedField({ className }: { className?: string }) {
-  return (
-    <div className={cn('absolute inset-y-0 right-0 w-[47%] overflow-hidden', className)} aria-hidden>
-      <svg viewBox="0 0 100 100" preserveAspectRatio="none" className="absolute inset-0 h-full w-full">
-        <path d="M34 0H100V100H0C16 78 30 52 34 0Z" className="fill-ironman-red" />
-      </svg>
-      <Steam className="left-1/4" />
-    </div>
-  )
-}
-
-/** On a phone the red place lies below the words. */
-function BelowWords() {
-  return (
-    <div className="absolute inset-0 overflow-hidden lg:hidden" aria-hidden>
-      <svg viewBox="0 0 100 100" preserveAspectRatio="none" className="absolute inset-0 h-full w-full">
-        <path d="M0 34C30 32 70 22 100 4V100H0Z" className="fill-ironman-red" />
-      </svg>
-      <Steam className="top-1/3" />
-    </div>
-  )
-}
-
-/** @param onDark On the dark blue place of a page without hero */
-export function BookOrTrack({ onDark = false, className }: { onDark?: boolean; className?: string }) {
+export function BookOrTrack({ className }: { className?: string }) {
   return (
     <div className={cn('flex flex-wrap gap-3 sm:gap-4', className)}>
-      <Link href="/customer/orders/new" className={cn(mainButton, 'min-h-14 min-w-0 flex-auto px-3 sm:flex-none sm:px-8 sm:text-base', onDark && 'hover:brightness-110')}>
+      <Link href="/customer/orders/new" className={cn(mainButton, 'min-h-14 min-w-0 flex-auto px-3 sm:flex-none sm:px-8 sm:text-base')}>
         Book a pickup
       </Link>
-      <Link href="/track" className={cn(plainButton, 'min-h-14 min-w-0 flex-auto px-3 sm:flex-none sm:px-8 sm:text-base', onDark && 'border-white/60 bg-transparent text-white hover:border-white hover:bg-white/10 hover:text-white active:bg-white/20')}>
+      <Link href="/track" className={cn(plainButton, 'min-h-14 min-w-0 flex-auto px-3 sm:flex-none sm:px-8 sm:text-base')}>
         Track your order
         <ArrowRight className="hidden h-5 w-5 sm:block" aria-hidden />
       </Link>
@@ -149,10 +123,10 @@ const sizes = {
   big: 'text-[2.125rem] leading-[1.32] [&:lang(en)]:text-[1.7rem] sm:[&:lang(en)]:text-5xl sm:text-5xl sm:leading-[1.3] xl:text-[3.5rem] xl:leading-[1.28] lg:[&:lang(en)]:text-4xl lg:[&:lang(en)]:leading-tight xl:[&:lang(en)]:text-[2.875rem] xl:[&:lang(en)]:leading-tight'
 }
 
-type HeroWordsProps = { slide: HeroSlide; isHeadline?: boolean; onDark?: boolean; size?: keyof typeof sizes }
+type HeroWordsProps = { slide: HeroSlide; isHeadline?: boolean; size?: keyof typeof sizes }
 
-/** The slide that is shown is the headline of the page. The office sees the words like this too, smaller, while it writes them. */
-export function HeroWords({ slide, isHeadline = false, onDark = false, size = 'big' }: HeroWordsProps) {
+/** For a dark blue place. The slide that is shown is the headline of the page. The office sees the words like this too, smaller, while it writes them. */
+export function HeroWords({ slide, isHeadline = false, size = 'big' }: HeroWordsProps) {
   const language = useLocale()
   const { title, text } = written(slide, language)
   const end = language !== 'bn' && slide.title ? slide.titleEnd : slide.titleEndBn
@@ -160,9 +134,13 @@ export function HeroWords({ slide, isHeadline = false, onDark = false, size = 'b
   return (
     <div translate="no">
       <Title className={cn('text-balance font-bold', sizes[size])}>
-        {title} {end ? <span className={cn('block', onDark ? 'text-[#ff8c95]' : 'text-ironman-red')}>{end}</span> : null}
+        {title} {end ? (
+          <span className="mt-1 block">
+            <span className="mark">{end}</span>
+          </span>
+        ) : null}
       </Title>
-      {text ? <p className={cn('max-w-xl', onDark ? 'text-white/80' : 'text-muted', size === 'small' ? 'mt-2' : 'mt-4 text-lg')}>{text}</p> : null}
+      {text ? <p className={cn('max-w-xl text-white/80', size === 'small' ? 'mt-2' : 'mt-4 text-lg')}>{text}</p> : null}
     </div>
   )
 }

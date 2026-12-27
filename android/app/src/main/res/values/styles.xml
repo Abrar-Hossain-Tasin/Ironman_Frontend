@@ -13,8 +13,8 @@
         <item name="windowActionBar">false</item>
         <item name="windowNoTitle">true</item>
         <item name="android:background">@null</item>
-        <!-- Shows behind the bars of the phone, also when the phone is set to dark -->
-        <item name="android:windowBackground">@color/page</item>
+        <!-- Behind the bars of the phone where the page does not reach (WebView before 140). Their signs are always white, see SystemBars in capacitor.config.json -->
+        <item name="android:windowBackground">@color/navy</item>
     </style>
 
 

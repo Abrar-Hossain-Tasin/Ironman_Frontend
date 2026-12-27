@@ -185,7 +185,7 @@ export function SlideForm({ slide, onSaved, onClose }: FormProps & { slide: Offi
       <HeroTips isDesign={isDesign} />
       {isDesign ? <PictureField label="Your design" pictureId={draft.pictureId} onChange={(pictureId) => setDraft({ ...draft, pictureId })} /> : null}
       {body.titleBn ? (
-        <div className="well p-4" aria-live="polite">
+        <div className="navy rounded-lg p-4" aria-live="polite">
           <HeroWords slide={{ ...body, id: 'draft' }} size="small" />
         </div>
       ) : null}
@@ -193,7 +193,7 @@ export function SlideForm({ slide, onSaved, onClose }: FormProps & { slide: Offi
         <input {...field('titleBn')} required={!isDesign || hasMoreWords} maxLength={60} lang="bn" />
       </Field>
       {isDesign ? <p className="!mt-1 text-sm text-muted">If left empty, the usual words of the shop stand beside your design.</p> : null}
-      <Field label="End of the title, shown in red (optional)">
+      <Field label="End of the title, shown in a red block (optional)">
         <input {...field('titleEndBn')} maxLength={40} lang="bn" />
       </Field>
       <Field label="Text in Bangla (optional)">
@@ -203,7 +203,7 @@ export function SlideForm({ slide, onSaved, onClose }: FormProps & { slide: Offi
         <Field label="Title in English">
           <input {...field('title')} maxLength={60} />
         </Field>
-        <Field label="End of the title, shown in red (optional)">
+        <Field label="End of the title, shown in a red block (optional)">
           <input {...field('titleEnd')} maxLength={40} />
         </Field>
         <Field label="Text in English">

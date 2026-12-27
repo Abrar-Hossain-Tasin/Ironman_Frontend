@@ -14,10 +14,10 @@ import { markSeen, stillRuns, unseen, written } from '@/lib/landing'
 import { cn } from '@/lib/utils'
 import type { Announcement, NewsKind } from '@/types'
 
-export const newsKinds: Record<NewsKind, { label: string; icon: LucideIcon; color: string }> = {
-  notice: { label: 'Notice', icon: Megaphone, color: 'bg-ironman-navy' },
-  promotion: { label: 'Promotion', icon: Gift, color: 'bg-ironman-red' },
-  sale: { label: 'Sale', icon: BadgePercent, color: 'bg-ironman-red' }
+export const newsKinds: Record<NewsKind, { label: string; icon: LucideIcon }> = {
+  notice: { label: 'Notice', icon: Megaphone },
+  promotion: { label: 'Promotion', icon: Gift },
+  sale: { label: 'Sale', icon: BadgePercent }
 }
 
 type NewsProps = {
@@ -52,18 +52,25 @@ export function News({ news, opens, line = 'all', wide = false, className }: New
   const inLine = line === 'all' ? running : running.filter((one) => one.kind === 'notice')
   if (!inLine.length) return openBox
 
-  const { label, icon: Icon, color } = newsKinds[inLine[0].kind]
+  const { label, icon: Icon } = newsKinds[inLine[0].kind]
   const { title } = written(inLine[0], language)
   return (
     <div className={className}>
-      <button type="button" onClick={() => setBox(inLine)} aria-haspopup="dialog" className={cn('w-full py-2.5 text-left font-bold text-white transition hover:brightness-110', color, wide ? '-outline-offset-4' : 'rounded-xl px-4 sm:px-5')}>
-        <span className={cn('flex min-h-7 items-center gap-3', wide && 'container-page')}>
-          <Icon className="h-5 w-5 flex-none" aria-hidden />
-          {title ? <span className="sr-only">{label}</span> : null}
-          <span className="line-clamp-2 min-w-0 flex-1 leading-tight" translate={title ? 'no' : undefined}>
-            {title ?? label}
+      <button type="button" onClick={() => setBox(inLine)} aria-haspopup="dialog" className={cn('navy w-full overflow-hidden text-left font-bold transition hover:brightness-125', wide ? '!outline-white -outline-offset-4' : 'rounded-xl')}>
+        {/* Like the line of the services on the card: a red block that says what it is, and the rest dark blue */}
+        <span className={cn('flex min-h-12 items-stretch gap-3', wide ? 'container-page' : 'pr-4 sm:pr-5')}>
+          <span className="flex flex-none items-center gap-2 bg-ironman-red px-3 text-sm sm:px-4">
+            <Icon className="h-5 w-5 flex-none" aria-hidden />
+            <span className={cn(title && 'sr-only sm:not-sr-only')}>{label}</span>
           </span>
-          {inLine.length > 1 ? <span className="flex-none rounded-full bg-white/20 px-2.5 py-0.5 text-sm">+{inLine.length - 1}</span> : null}
+          <span className="flex min-w-0 flex-1 items-center py-2">
+            {title ? (
+              <span className="line-clamp-2 leading-tight" translate="no">
+                {title}
+              </span>
+            ) : null}
+          </span>
+          {inLine.length > 1 ? <span className="flex-none self-center rounded-full bg-white/20 px-2.5 py-0.5 text-sm">+{inLine.length - 1}</span> : null}
           <span className="flex flex-none items-center gap-1 text-sm">
             <span className="sr-only sm:not-sr-only">View details</span>
             <ChevronRight className="h-4 w-4" aria-hidden />
@@ -108,7 +115,7 @@ export function NewsBox({ news, onClose }: { news: Announcement[]; onClose: () =
   const language = useLocale()
   const [index, setIndex] = useState(0)
   const one = news[index]
-  const { label, icon: Icon, color } = newsKinds[one.kind]
+  const { label, icon: Icon } = newsKinds[one.kind]
   const { title, text } = written(one, language)
   const about = (
     <div className="flex min-w-0 flex-1 flex-wrap items-center justify-between gap-x-3 gap-y-1">
@@ -129,7 +136,7 @@ export function NewsBox({ news, onClose }: { news: Announcement[]; onClose: () =
           <WholePicture id={one.pictureId} alt={title ?? label} width={one.pictureWidth} height={one.pictureHeight} className="max-h-[min(60dvh,40rem)] flex-none" />
         </>
       ) : (
-        <div className={cn('relative flex-none overflow-hidden', one.pictureId ? undefined : cn('h-36', color))}>
+        <div className={cn('relative flex-none overflow-hidden', one.pictureId ? undefined : 'navy h-36')}>
           {one.pictureId ? (
             <WholePicture id={one.pictureId} className="h-[min(40dvh,20rem)]" />
           ) : (

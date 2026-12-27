@@ -8,7 +8,7 @@
   "&copy; OpenStreetMap contributors",
   "© <a href=\"https://www.openstreetmap.org/copyright\">OpenStreetMap</a>",
   "© OpenStreetMap contributors",
-  "<svg width=\"36\" height=\"46\" viewBox=\"0 0 36 46\" aria-hidden=\"true\"><path d=\"M18 1C8.600 1 1 8.500 1 17.700 1 30 18 45 18 45s17-15 17-27.300C35 8.500 27.400 1 18 1Z\" fill=\"#D81B2A\" stroke=\"#fff\" stroke-width=\"2\"/><circle cx=\"18\" cy=\"17.500\" r=\"6.500\" fill=\"#fff\"/></svg>",
+  "<svg width=\"36\" height=\"46\" viewBox=\"0 0 36 46\" aria-hidden=\"true\"><path d=\"M18 1C8.600 1 1 8.500 1 17.700 1 30 18 45 18 45s17-15 17-27.300C35 8.500 27.400 1 18 1Z\" fill=\"#E32734\" stroke=\"#fff\" stroke-width=\"2\"/><circle cx=\"18\" cy=\"17.500\" r=\"6.500\" fill=\"#fff\"/></svg>",
   "0 18px 45px rgba(27,36,84,0.10)",
   "a[href], button:not(:disabled), input:not(:disabled), select:not(:disabled), textarea:not(:disabled), [tabindex=\"0\"]",
   "Asia/Dhaka",

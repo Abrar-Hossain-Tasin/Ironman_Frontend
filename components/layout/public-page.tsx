@@ -8,10 +8,10 @@ export function PublicPage({ title, text, children }: { title: string; text: str
     <>
       <SiteHeader />
       <main>
-        <div className="border-b border-line bg-page">
+        <div className="navy">
           <div className="container-page py-9 sm:py-14">
             <h1 className="text-3xl font-bold sm:text-4xl">{title}</h1>
-            <p className="mt-2 max-w-2xl text-lg text-muted">{text}</p>
+            <p className="mt-2 max-w-2xl text-lg text-white/80">{text}</p>
           </div>
         </div>
         <div className="container-page py-8 sm:py-12">{children}</div>

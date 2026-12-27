@@ -28,14 +28,14 @@ export function HomeBanner({ landing }: { landing: LandingResponse }) {
       <ul className="-mx-[min(1rem,5vw)] flex snap-x snap-mandatory gap-3 overflow-x-auto overscroll-x-contain px-[min(1rem,5vw)] [scrollbar-width:none] sm:-mx-6 sm:px-6 lg:mx-0 lg:px-0">
         {offers.map((offer) => (
           <li key={offer.id} className={place}>
-            <button type="button" onClick={() => setOpen(offer)} aria-haspopup="dialog" className={cn(banner, offer.pictureId && offer.wholePicture ? 'bg-line' : 'bg-ironman-red text-white')}>
+            <button type="button" onClick={() => setOpen(offer)} aria-haspopup="dialog" className={cn(banner, offer.pictureId && offer.wholePicture ? 'bg-line' : 'navy !outline-white')}>
               <OfferInside offer={offer} />
             </button>
           </li>
         ))}
         {slides.map((slide) => (
           <li key={slide.id} className={place}>
-            <Link href="/customer/orders/new" className={cn(banner, 'bg-ironman-tint')}>
+            <Link href="/customer/orders/new" className={cn(banner, 'border border-line bg-surface')}>
               <SlideInside slide={slide} />
             </Link>
           </li>
@@ -64,7 +64,12 @@ function OfferInside({ offer }: { offer: Announcement }) {
           </span>
         }
       >
-        {title ? <span translate="no">{title}</span> : label}
+        <span className="mark mb-2 inline-block text-sm">{label}</span>
+        {title ? (
+          <span className="block" translate="no">
+            {title}
+          </span>
+        ) : null}
       </Words>
       <Side pictureId={offer.pictureId}>
         <span className="grid h-16 w-16 place-items-center rounded-full bg-surface text-ironman-red">

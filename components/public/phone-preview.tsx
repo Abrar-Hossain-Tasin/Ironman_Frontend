@@ -17,13 +17,13 @@ export function PhonePreview({ drawing, data, className }: { drawing: Drawing; d
   const language = useLocale()
   const prices = data ? pricesOf(data).filter(({ work }) => work.code === 'wash_iron').slice(0, 3) : []
   return (
-    <div className={cn('w-[17.5rem] rounded-[2.75rem] bg-ironman-navy-dark p-2.5 shadow-over ring-1 ring-white/20', className)} aria-hidden>
-      <div className="min-h-[34rem] overflow-hidden rounded-[2.2rem] bg-page">
-        <div className="bg-surface px-4 pb-3 pt-3">
+    <div className={cn('w-[17.5rem] rounded-[2.75rem] bg-ironman-navy-dark p-2.5 shadow-over ring-1 ring-white/40', className)} aria-hidden>
+      <div className="min-h-[34rem] overflow-hidden rounded-[2.2rem] bg-page text-ironman-navy">
+        <div className="navy px-4 pb-3 pt-3">
           <span className="mx-auto mb-3 block h-5 w-20 rounded-full bg-ironman-navy-dark" />
           <div className="flex items-center justify-between">
-            <Logo className="w-28" />
-            <span className="grid h-9 w-9 place-items-center rounded-full border border-line">
+            <Logo onDark className="w-28" />
+            <span className="grid h-9 w-9 place-items-center rounded-full border border-white/60">
               <Bell className="h-4 w-4" />
             </span>
           </div>

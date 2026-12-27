@@ -15,11 +15,11 @@ export function PricingTable({ categories, clothingTypes, pricing, onChoose }: P
 
   return (
     <div className="card overflow-hidden">
-      <div className="overflow-x-auto px-2 sm:px-5">
+      <div className="overflow-x-auto [&_tr>*:first-child]:pl-5 sm:[&_tr>*:first-child]:pl-8 [&_tr>*:last-child]:pr-5 sm:[&_tr>*:last-child]:pr-8">
         <table className="w-full min-w-[680px]">
           <thead>
-            <tr className="border-b border-line text-sm text-muted">
-              <th className="sticky left-0 bg-surface px-3 py-4 text-left">Clothing</th>
+            <tr className="navy text-sm">
+              <th className="sticky left-0 bg-ironman-navy px-3 py-4 text-left">Clothing</th>
               {categories.map((category) => (
                 <th key={category.id} className="px-3 py-4 text-right">
                   {category.name}

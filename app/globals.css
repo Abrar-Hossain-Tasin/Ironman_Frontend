@@ -13,8 +13,20 @@
   /* In the app the page reaches below the clock and the line at the bottom of the phone */
   body {
     @apply min-h-dvh bg-surface font-sans text-base text-ironman-navy antialiased;
-    padding: env(safe-area-inset-top) env(safe-area-inset-right) 0 env(safe-area-inset-left);
+    padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
     overflow-wrap: break-word;
+  }
+
+  /* Behind the clock and the buttons of the phone the app is dark blue on every page, so both are always white (SystemBars in
+     capacitor.config.json). In a browser these places have no size, and nothing is drawn */
+  body::after {
+    content: '';
+    position: fixed;
+    inset: 0;
+    z-index: 60;
+    pointer-events: none;
+    border: 0 solid theme('colors.ironman.navy');
+    border-width: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
   }
 
   h1,
@@ -73,7 +85,7 @@
 
   html [data-sonner-toaster] [data-sonner-toast][data-styled='true'] {
     font-size: 1rem;
-    box-shadow: 0 10px 30px rgba(15, 21, 48, 0.25);
+    box-shadow: 0 10px 30px rgba(35, 29, 93, 0.25);
   }
 
   html [data-sonner-toaster] [data-sonner-toast][data-styled='true'] [data-title] {
@@ -130,9 +142,9 @@
     @apply min-h-11 min-w-11;
   }
 
-  /* A box on the page */
+  /* A box on the page. Its words are dark also where it lies on something dark blue */
   .card {
-    @apply rounded-xl border border-line bg-surface shadow-card;
+    @apply rounded-xl border border-line bg-surface text-ironman-navy shadow-card;
   }
 
   /* A quiet area inside a box */
@@ -162,6 +174,36 @@
   /* A state or a small number */
   .pill {
     @apply inline-flex items-center gap-1.5 max-w-full rounded-full bg-page px-2.5 py-1 [overflow-wrap:normal] sm:whitespace-nowrap text-xs font-bold;
+  }
+
+  /* The back of the card. What is made for white places changes on it: here, and not at every place that uses it */
+  .navy {
+    @apply bg-ironman-navy text-white;
+  }
+
+  .navy :focus-visible {
+    outline-color: white;
+  }
+
+  .navy .btn-main {
+    @apply hover:bg-ironman-red hover:brightness-110;
+  }
+
+  .navy .btn-plain,
+  .navy .btn-round {
+    @apply border-white/60 bg-transparent text-white hover:border-white hover:bg-white/10 hover:text-white active:bg-white/20;
+  }
+
+  /* "FREE" on the card: a word in a red block. Each line has a block of its own */
+  .mark {
+    @apply rounded-[0.12em] bg-ironman-red px-[0.28em] text-white;
+    box-decoration-break: clone;
+    -webkit-box-decoration-break: clone;
+  }
+
+  /* The phone number on the card: white, with a red edge on the left */
+  .plate {
+    @apply inline-flex min-h-12 items-center gap-3 rounded-r-xl border border-l-[6px] border-line border-l-ironman-red bg-surface py-2 pl-4 pr-5 font-bold text-ironman-navy transition duration-150 hover:text-ironman-red-dark;
   }
 
   /* Something that has to be read: wrong, to watch, or done */
@@ -226,7 +268,7 @@
 
   select.field {
     @apply cursor-pointer appearance-none bg-no-repeat pr-11;
-    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='20' height='20' fill='none' stroke='%231B2454' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m5 8 5 5 5-5'/%3E%3C/svg%3E");
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='20' height='20' fill='none' stroke='%23231D5D' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m5 8 5 5 5-5'/%3E%3C/svg%3E");
     background-position: right 0.9rem center;
   }
 

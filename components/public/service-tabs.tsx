@@ -13,7 +13,7 @@ import { cn, formatBdt } from '@/lib/utils'
 /** So many prices of a service. All of them stand on the page "Prices". */
 const MOST_PRICES = 8
 
-/** Each service with what it costs. All of them lie on each other, so the page below stays where it is when another one is chosen. */
+/** The line of the services on the card, dark blue with a red block, and what each one costs. All of them lie on each other, so the page below stays where it is when another one is chosen. */
 export function ServiceTabs({ data, className }: { data: LandingData; className?: string }) {
   const language = useLocale()
   const [chosen, setChosen] = useState(0)
@@ -36,7 +36,7 @@ export function ServiceTabs({ data, className }: { data: LandingData; className?
 
   return (
     <div className={cn('card overflow-hidden shadow-lift', className)}>
-      <div ref={tabs} role="tablist" aria-label="Our services" onKeyDown={onKeyDown} className="flex overflow-x-auto border-b border-line [scrollbar-width:none]">
+      <div ref={tabs} role="tablist" aria-label="Our services" onKeyDown={onKeyDown} className="navy flex overflow-x-auto [scrollbar-width:none]">
         {services.map(({ service }, index) => (
           <button
             key={service.id}
@@ -48,13 +48,11 @@ export function ServiceTabs({ data, className }: { data: LandingData; className?
             tabIndex={index === chosen ? 0 : -1}
             onClick={() => setChosen(index)}
             className={cn(
-              'flex min-w-[4.25rem] flex-1 flex-col items-center gap-2 px-1.5 py-4 text-center text-xs font-bold leading-tight transition-colors -outline-offset-4 hover:text-ironman-red-dark sm:flex-row sm:justify-center sm:gap-3 sm:px-4 sm:py-5 sm:text-base',
-              index === chosen ? 'text-ironman-red-dark shadow-here-bottom' : 'text-muted'
+              'flex min-w-[4.25rem] flex-1 flex-col items-center gap-2 px-1.5 py-4 text-center text-xs font-bold leading-tight transition-colors -outline-offset-4 sm:flex-row sm:justify-center sm:gap-3 sm:px-4 sm:py-5 sm:text-base',
+              index === chosen ? 'bg-ironman-red' : 'hover:bg-white/10'
             )}
           >
-            <span className={cn('tile transition-colors', index === chosen && 'bg-ironman-red text-white')}>
-              <WorkIcon name={service.name} className="h-5 w-5" />
-            </span>
+            <WorkIcon name={service.name} className="h-6 w-6 flex-none" />
             <span translate="no">{nameIn(service, language)}</span>
           </button>
         ))}

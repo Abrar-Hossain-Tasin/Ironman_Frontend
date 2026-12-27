@@ -51,7 +51,7 @@ export function Overlay({ label, onClose, closeOutside = false, className, child
   return (
     <div
       // Without a margin, also where it stands in a list of boxes with space between them
-      className="fixed inset-0 z-50 !m-0 flex items-end justify-center bg-ironman-navy-dark/50 p-3 sm:items-center sm:p-6"
+      className="fixed inset-0 z-50 !m-0 flex items-end justify-center bg-ironman-navy-dark/50 px-3 pb-[calc(0.75rem+env(safe-area-inset-bottom))] pt-[calc(0.75rem+env(safe-area-inset-top))] sm:items-center sm:px-6"
       onMouseDown={(event) => closeOutside && event.target === event.currentTarget && onClose()}
     >
       <div

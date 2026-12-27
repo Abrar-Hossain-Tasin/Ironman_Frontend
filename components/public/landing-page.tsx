@@ -7,12 +7,13 @@ import { useLocale } from 'next-intl'
 import { HomeScreenHint } from '@/components/home-screen-hint'
 import { SiteFooter } from '@/components/layout/site-footer'
 import { SiteHeader } from '@/components/layout/site-header'
+import { ShopPhone } from '@/components/layout/shop-facts'
 import { HeroDrawing, Steam } from '@/components/public/drawings'
-import { BookOrTrack, Hero, HeroWords, NextPickup, RedField } from '@/components/public/hero'
+import { BookOrTrack, Hero, HeroWords, NextPickup } from '@/components/public/hero'
 import { Banners, News } from '@/components/public/news'
 import { promises } from '@/components/public/promises'
 import { ServiceTabs } from '@/components/public/service-tabs'
-import { plainButton } from '@/components/ui/form'
+import { mainButton } from '@/components/ui/form'
 import { apiFetch } from '@/lib/api'
 import { firstSlide, loadLanding, nameIn, townsOf, type LandingData } from '@/lib/landing'
 import { cn } from '@/lib/utils'
@@ -56,7 +57,7 @@ export function LandingPage({ given }: { given: LandingData | null }) {
           </>
         )}
         <Steps />
-        <BookNow areas={data?.areas ?? []} />
+        <BookNow areas={data?.areas ?? []} isFree={data?.numbers.deliveryCharge === 0} />
         <HomeScreenHint className="container-page pb-12" />
       </main>
       <SiteFooter />
@@ -68,16 +69,15 @@ export function LandingPage({ given }: { given: LandingData | null }) {
 function ServicesFirst({ data }: { data: LandingData }) {
   return (
     <>
-      <section className="relative overflow-hidden bg-ironman-navy-dark text-white">
+      <section className="navy relative overflow-hidden">
         <Steam />
-        <RedField className="hidden w-[42%] lg:block" />
         <div className="container-page relative grid pb-36 pt-10 sm:pb-40 sm:pt-14 lg:grid-cols-[minmax(0,1fr)_24rem] lg:items-center lg:gap-10">
           <div>
             <NextPickup data={data} />
-            <HeroWords slide={firstSlide} isHeadline onDark size="medium" />
-            <BookOrTrack onDark className="mt-7" />
+            <HeroWords slide={firstSlide} isHeadline size="medium" />
+            <BookOrTrack className="mt-7" />
           </div>
-          <HeroDrawing drawing="iron" onRed className="hidden w-72 justify-self-end lg:block" />
+          <HeroDrawing drawing="iron" onDark className="hidden w-72 justify-self-end lg:block" />
         </div>
       </section>
       <section className="container-page relative -mt-24" aria-label="Our services">
@@ -151,15 +151,22 @@ function Steps() {
   )
 }
 
-function BookNow({ areas }: { areas: LandingData['areas'] }) {
+/** The back of the card. @param isFree Pickup and return cost nothing at the moment */
+function BookNow({ areas, isFree }: { areas: LandingData['areas']; isFree: boolean }) {
   const language = useLocale()
   return (
     <section className="container-page py-14 sm:py-20">
-      <div className="relative overflow-hidden rounded-xl bg-ironman-red px-6 py-10 text-white sm:px-12 sm:py-14">
+      <div className="navy relative overflow-hidden rounded-xl px-6 py-10 sm:px-12 sm:py-14">
         <Steam />
         <div className="relative flex flex-wrap items-center justify-between gap-x-12 gap-y-8">
           <div className="min-w-0 flex-1 basis-80">
             <h2 className="text-3xl font-bold sm:text-4xl">Leave your laundry to us.</h2>
+            {isFree ? (
+              <p className="mt-4 flex flex-wrap items-center gap-x-3 gap-y-1 text-xl font-bold sm:text-2xl">
+                <span className="mark">Free</span>
+                <span>Pickup and return</span>
+              </p>
+            ) : null}
             {areas.length ? (
               <div className="mt-5 flex items-start gap-3">
                 <MapPin className="mt-0.5 h-6 w-6 flex-none" aria-hidden />
@@ -174,9 +181,12 @@ function BookNow({ areas }: { areas: LandingData['areas'] }) {
               </div>
             ) : null}
           </div>
-          <Link href="/customer/orders/new" className={`${plainButton} min-h-14 w-full border-white px-8 text-base sm:w-auto`}>
-            Book a pickup
-          </Link>
+          <div className="grid w-full gap-4 sm:w-auto">
+            <Link href="/customer/orders/new" className={`${mainButton} min-h-14 px-8 text-base`}>
+              Book a pickup
+            </Link>
+            <ShopPhone className="justify-center text-xl sm:text-2xl" />
+          </div>
         </div>
       </div>
     </section>

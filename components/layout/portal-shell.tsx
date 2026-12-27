@@ -67,7 +67,7 @@ export function PortalShell({ title, right, back, ownBar = false, children }: Po
         </div>
       </aside>
 
-      <header className="border-b border-line bg-surface">
+      <header className="navy">
         <div className="container-page flex min-h-[4.5rem] items-center gap-[min(0.75rem,12px)] py-3 lg:h-20">
           {back ? (
             <Link href={back} aria-label={ownBar ? 'Close' : 'Back'} className="btn-round">
@@ -78,7 +78,7 @@ export function PortalShell({ title, right, back, ownBar = false, children }: Po
           <div className="min-w-0 flex-1">
             <h1 className="text-[clamp(1.125rem,7vw,1.5rem)] font-bold leading-tight sm:text-2xl">{title}</h1>
             {user ? (
-              <p className="truncate text-sm text-muted lg:hidden">
+              <p className="truncate text-sm text-white/80 lg:hidden">
                 {user.fullName}, {statusLabel(user.role)}
               </p>
             ) : null}

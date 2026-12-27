@@ -9,21 +9,21 @@ const drawings: Record<Drawing, { lines: string; dots: [number, number][] }> = {
 }
 const wheels = [105, 248]
 
-/** @param onRed All in white, for a red or dark place */
-export function HeroDrawing({ drawing, onRed = false, className }: { drawing: Drawing; onRed?: boolean; className?: string }) {
+/** @param onDark White lines with red holes, for a dark blue place */
+export function HeroDrawing({ drawing, onDark = false, className }: { drawing: Drawing; onDark?: boolean; className?: string }) {
   const { lines, dots } = drawings[drawing]
   return (
     <svg viewBox="0 0 360 270" className={cn('overflow-visible', className)} fill="none" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
-      <path d={lines} className={onRed ? 'stroke-white' : 'stroke-ironman-red'} strokeWidth={drawing === 'iron' ? 30 : 22} />
-      {drawing === 'van' ? wheels.map((x) => <circle key={x} cx={x} cy="214" r="25" className={onRed ? 'stroke-white' : 'stroke-ironman-navy'} strokeWidth="15" />) : null}
+      <path d={lines} className={onDark ? 'stroke-white' : 'stroke-ironman-red'} strokeWidth={drawing === 'iron' ? 30 : 22} />
+      {drawing === 'van' ? wheels.map((x) => <circle key={x} cx={x} cy="214" r="25" className={onDark ? 'stroke-white' : 'stroke-ironman-navy'} strokeWidth="15" />) : null}
       {dots.map(([x, y]) => (
-        <circle key={x} cx={x} cy={y} r="12" className={onRed ? 'fill-white' : 'fill-ironman-navy'} />
+        <circle key={x} cx={x} cy={y} r="12" className={onDark ? 'fill-ironman-red' : 'fill-ironman-navy'} />
       ))}
     </svg>
   )
 }
 
-/** Steam that rises, very light, behind words on a red or dark place. */
+/** Steam that rises, very light, behind words on a dark blue place. */
 export function Steam({ className }: { className?: string }) {
   return (
     <svg viewBox="0 0 600 400" preserveAspectRatio="xMidYMid slice" className={cn('pointer-events-none absolute inset-0 h-full w-full', className)} fill="none" stroke="#ffffff" strokeOpacity="0.07" strokeWidth="26" strokeLinecap="round" aria-hidden>
