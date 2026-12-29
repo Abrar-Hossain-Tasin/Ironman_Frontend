@@ -10,7 +10,7 @@ import { AmountInput } from '@/components/ui/amount-input'
 import { LoadError } from '@/components/ui/load-error'
 import { ShownOrder } from '@/components/ui/shown-order'
 import { TableSkeleton } from '@/components/ui/skeleton'
-import { PaymentBadge, paymentStates } from '@/components/ui/status-badge'
+import { PaymentBadge, paymentState } from '@/components/ui/status-badge'
 import { apiFetch } from '@/lib/api'
 import { momentText, today } from '@/lib/days'
 import { saveFile } from '@/lib/phone'
@@ -97,7 +97,7 @@ export function AdminPayments() {
                 {payment.note ? <p>“{payment.note}”</p> : null}
               </div>
               <div className="flex flex-wrap items-center gap-3">
-                <PaymentBadge state={payment.state} />
+                <PaymentBadge payment={payment} />
                 <CorrectPayment payment={payment} onDone={load} />
               </div>
             </li>
@@ -170,7 +170,7 @@ function ToCheck({ payments, refused, onChecked }: { payments: PaymentResponse[]
                 ))}
             </div>
             <div className="flex flex-wrap gap-3">
-              <button type="button" disabled={busy} className={mainButton} aria-label={`Found: ${nameOf(payment)}`} onClick={() => save(payment, 'verify')}>
+              <button type="button" disabled={busy} className={mainButton} aria-label={`${payment.method === 'cash' ? 'The cash is there' : 'Found'}: ${nameOf(payment)}`} onClick={() => save(payment, 'verify')}>
                 {payment.method === 'cash' ? 'The cash is there' : 'Found'}
               </button>
               {payment.method === 'bkash' ? (
@@ -178,7 +178,7 @@ function ToCheck({ payments, refused, onChecked }: { payments: PaymentResponse[]
                   Another amount
                 </button>
               ) : null}
-              <button type="button" disabled={busy} className={plainButton} aria-label={`Not found: ${nameOf(payment)}`} onClick={() => setAsking({ payment, about: 'not-found' })}>
+              <button type="button" disabled={busy} className={plainButton} aria-label={`${payment.method === 'cash' ? 'There was no cash' : 'Not found'}: ${nameOf(payment)}`} onClick={() => setAsking({ payment, about: 'not-found' })}>
                 {payment.method === 'cash' ? 'There was no cash' : 'Not found'}
               </button>
             </div>
@@ -227,6 +227,6 @@ function asCsv(payments: PaymentResponse[]) {
   }
   // Only what counts stands in "Counts", so that its sum is the sum of the page
   const head = ['Time', 'Order', 'Customer', 'How', 'Amount', 'Counts', 'State', 'TrxID', 'Paid by', 'Taken by', 'Checked by', 'Note']
-  const rows = payments.map((one) => [momentText(one.collectedAt), one.orderNumber, one.customer, one.method === 'cash' ? 'Cash' : 'bKash', one.amount, one.state === 'received' ? one.amount : 0, paymentStates[one.state].label, one.transactionId, one.paidBy, one.collectedBy === one.paidBy ? '' : one.collectedBy, one.checkedBy, one.note])
+  const rows = payments.map((one) => [momentText(one.collectedAt), one.orderNumber, one.customer, one.method === 'cash' ? 'Cash' : 'bKash', one.amount, one.state === 'received' ? one.amount : 0, paymentState(one).label, one.transactionId, one.paidBy, one.collectedBy === one.paidBy ? '' : one.collectedBy, one.checkedBy, one.note])
   return new Blob(['\ufeff' + [head, ...rows].map((row) => row.map(cell).join(',')).join('\r\n')], { type: 'text/csv;charset=utf-8' })
 }

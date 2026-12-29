@@ -12,7 +12,7 @@ import { apiFetch } from '@/lib/api'
 import { dayText, momentText } from '@/lib/days'
 import { creditStates } from '@/lib/money'
 import { useRefresh } from '@/lib/use-refresh'
-import { cn, formatBdt, localPhone } from '@/lib/utils'
+import { cn, formatBdt, localPhone, personName } from '@/lib/utils'
 import type { RefundsResponse, ToGiveBack, ToPay } from '@/types/money'
 
 const card = 'card p-5 sm:p-6'
@@ -48,14 +48,14 @@ export function AdminRefunds() {
         <ul className="lines mt-2">
           {data.toGiveBack.map((one) => (
             <li key={one.orderId} data-order={one.orderId} className="flex flex-wrap items-center justify-between gap-3 py-3">
-              <div className="text-sm text-muted">
+              <div className="min-w-0 text-sm text-muted [overflow-wrap:anywhere]">
                 <p className="text-xl font-bold">{formatBdt(one.amount)}</p>
                 <p>
-                  <OrderLink id={one.orderId} number={one.orderNumber} />, {one.customer}
+                  <OrderLink id={one.orderId} number={one.orderNumber} />, {personName(one.customer)}
                   {one.phone ? `, ${localPhone(one.phone)}` : ''}. {one.cancelled ? 'The order was cancelled.' : ''} {one.bkash ? `Paid with bKash from ${localPhone(one.bkash)}.` : ''}
                 </p>
               </div>
-              <button type="button" className={mainButton} aria-label={`Give back for ${one.orderNumber}`} onClick={() => setOpen(one)}>
+              <button type="button" className={mainButton} aria-label={`Refund: ${one.orderNumber}`} onClick={() => setOpen(one)}>
                 Refund
               </button>
             </li>
@@ -70,13 +70,13 @@ export function AdminRefunds() {
           <ul className="lines mt-2">
             {data.toPay.map((one) => (
               <li key={one.issueId} data-order={one.orderId} className="flex flex-wrap items-center justify-between gap-3 py-3">
-                <div className="text-sm text-muted">
+                <div className="min-w-0 text-sm text-muted [overflow-wrap:anywhere]">
                   <p className="text-xl font-bold">{formatBdt(one.amount)}</p>
                   <p>
-                    {one.piece}, <OrderLink id={one.orderId} number={one.orderNumber} />, {one.customer}, {localPhone(one.phone)}. {one.bkash ? `Paid with bKash from ${localPhone(one.bkash)}.` : ''}
+                    {one.piece}, <OrderLink id={one.orderId} number={one.orderNumber} />, {personName(one.customer)}, {localPhone(one.phone)}. {one.bkash ? `Paid with bKash from ${localPhone(one.bkash)}.` : ''}
                   </p>
                 </div>
-                <button type="button" className={mainButton} aria-label={`Compensation for ${one.piece}, ${one.orderNumber}`} onClick={() => setPaying(one)}>
+                <button type="button" className={mainButton} aria-label={`Pay it: ${one.piece}, ${one.orderNumber}`} onClick={() => setPaying(one)}>
                   Pay it
                 </button>
               </li>
@@ -90,12 +90,12 @@ export function AdminRefunds() {
         {data.refunds.length === 0 ? <p className="mt-2">Nothing.</p> : null}
         <ul className="lines mt-2 text-sm text-muted">
           {data.refunds.map((one) => (
-            <li key={one.id} data-order={one.orderId} className="py-2">
+            <li key={one.id} data-order={one.orderId} className="py-2 [overflow-wrap:anywhere]">
               <p className={cn('font-bold text-ironman-navy', one.struck && 'line-through')}>
                 {formatBdt(one.amount)} {one.method === 'bkash' ? `with bKash, ${one.proof}` : `in cash, signed by ${one.proof}`}
               </p>
               <p>
-                <OrderLink id={one.orderId} number={one.orderNumber} />, {one.customer}. {momentText(one.at)}, {one.paidBy}: “{one.reason}”
+                <OrderLink id={one.orderId} number={one.orderNumber} />, {personName(one.customer)}. {momentText(one.at)}, {one.paidBy}: “{one.reason}”
                 {one.struck ? `. Does not count: “${one.struck}”` : ''}
               </p>
             </li>
@@ -109,9 +109,9 @@ export function AdminRefunds() {
         <ul className="lines mt-2 text-sm text-muted">
           {data.credits.map((one) => (
             <li key={one.id} data-order={one.fromOrderId} className="flex flex-wrap items-start justify-between gap-3 py-2">
-              <div>
+              <div className="min-w-0 [overflow-wrap:anywhere]">
                 <p className="font-bold">
-                  {formatBdt(one.amount)}, {one.customer}
+                  {formatBdt(one.amount)}, {personName(one.customer)}
                 </p>
                 <p>
                   “{one.reason}”, given by {one.givenBy}, {momentText(one.givenAt)}

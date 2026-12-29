@@ -4,6 +4,9 @@ import { extendTailwindMerge } from 'tailwind-merge'
 /** It has to know our own shadows (tailwind.config.ts), or a later one does not replace an earlier one. */
 const twMerge = extendTailwindMerge({ extend: { classGroups: { shadow: [{ shadow: ['out', 'out-sm', 'in', 'in-sm', 'rail', 'main', 'main-in', 'dock', 'over'] }] } } })
 
+/** Who has deleted the own account has no name any more, only a "-". */
+export const personName = (name: string) => (name === '-' ? 'Deleted account' : name)
+
 export function cn(...inputs: ClassValue[]) {
   return twMerge(clsx(inputs))
 }

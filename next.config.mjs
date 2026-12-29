@@ -11,13 +11,37 @@ const { version } = JSON.parse(readFileSync(new URL('./package.json', import.met
 
 validateFrontendEnv()
 
+/**
+ * What a page may load, and from where. For now the browser blocks nothing and only reports, see app/csp-report. When the reports
+ * stay empty with real customers, the header can lose its "-Report-Only".
+ */
+function contentPolicy() {
+  const api = /^https?:\/\/[^/]+/.exec(process.env.NEXT_PUBLIC_API_URL ?? '')?.[0] ?? ''
+  const vercel = process.env.VERCEL ? 'https://va.vercel-scripts.com' : ''
+  return [
+    "default-src 'self'",
+    `script-src 'self' 'unsafe-inline' ${vercel}`, // Next.js writes the data of a page into scripts of the page
+    "style-src 'self' 'unsafe-inline'",
+    `img-src 'self' data: blob: https://*.tile.openstreetmap.org ${api}`,
+    "font-src 'self'",
+    `connect-src 'self' https://nominatim.openstreetmap.org ${api} ${vercel}`,
+    "worker-src 'self' blob:",
+    "object-src 'none'",
+    "base-uri 'self'",
+    "form-action 'self'",
+    "frame-ancestors 'none'",
+    'report-uri /csp-report'
+  ].map((line) => line.trim().replace(/ +/g, ' ')).join('; ')
+}
+
 /** @type {import('next').NextConfig} */
 const website = {
   reactStrictMode: true,
+  poweredByHeader: false,
   pageExtensions: ['web.tsx', 'web.ts', 'tsx', 'ts'],
   env: { NEXT_PUBLIC_BUILD_FOR: 'website', NEXT_PUBLIC_APP_VERSION: version },
   output: process.env.FOR_CONTAINER ? 'standalone' : undefined, // see the Dockerfile
-  /** Here and not in vercel.json, so that they come along on every host. */
+  /** Here, so that they come along on every host. */
   async headers() {
     return [{
       source: '/:path*',
@@ -25,7 +49,10 @@ const website = {
         { key: 'X-Content-Type-Options', value: 'nosniff' },
         { key: 'Referrer-Policy', value: 'strict-origin-when-cross-origin' },
         { key: 'X-Frame-Options', value: 'DENY' },
-        { key: 'Permissions-Policy', value: 'camera=(), microphone=(), geolocation=(self)' }
+        { key: 'Permissions-Policy', value: 'camera=(), microphone=(), geolocation=(self)' },
+        // A browser listens to it only on https. Without the other addresses of the shop's name, which may not have https yet
+        { key: 'Strict-Transport-Security', value: 'max-age=31536000' },
+        ...(process.env.NODE_ENV === 'production' ? [{ key: 'Content-Security-Policy-Report-Only', value: contentPolicy() }] : [])
       ]
     }]
   },

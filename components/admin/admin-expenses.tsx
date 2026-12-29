@@ -1,6 +1,6 @@
 'use client'
 
-import { useCallback, useEffect, useState, type FormEvent } from 'react'
+import { Fragment, useCallback, useEffect, useState, type FormEvent } from 'react'
 import { useLocale } from 'next-intl'
 import { AmountInput } from '@/components/ui/amount-input'
 import { DateInput } from '@/components/ui/date-input'
@@ -17,6 +17,9 @@ import { useRefresh } from '@/lib/use-refresh'
 import { cn, formatBdt } from '@/lib/utils'
 import type { ExpenseResponse, MoneyPlace, StaffName } from '@/types/money'
 import type { ListWord } from '@/types/shop'
+
+/** Wages without a note say for which days they are. The shop has written this itself, so it has its Bangla. */
+const isPeriod = (description: string) => /^\d{1,2} [A-Z][a-z]{2} \d{4} to \d{1,2} [A-Z][a-z]{2} \d{4}$/.test(description)
 
 /** Soap, petrol and everything else that is paid, with the name of the person who took the money. */
 export function AdminExpenses() {
@@ -64,7 +67,14 @@ export function AdminExpenses() {
       {expenses ? (
         <p className="mt-4 text-ironman-navy">
           Total <strong>{formatBdt(counted.reduce((all, one) => all + one.amount, 0))}</strong>
-          <span className="text-sm text-muted" translate="no">{byKind.length ? `: ${byKind.map((one) => `${one.name} ${formatBdt(one.sum)}`).join(', ')}` : ''}</span>
+          <span className="text-sm text-muted">
+            {byKind.map((one, index) => (
+              <Fragment key={one.name}>
+                {index ? ', ' : ': '}
+                <span translate="no">{one.name}</span> <span>{formatBdt(one.sum)}</span>
+              </Fragment>
+            ))}
+          </span>
         </p>
       ) : null}
       <ul className="lines mt-2">
@@ -72,16 +82,28 @@ export function AdminExpenses() {
           <li key={one.id} className="flex flex-wrap items-start justify-between gap-3 py-3">
             <div className="text-sm text-muted">
               <p className={cn('text-base font-bold text-ironman-navy', one.struck && 'line-through')}>
-                {formatBdt(one.amount)} <span translate="no">{inLanguage(language, one.kindName, one.kindNameBn)}</span>: <span translate="no">{one.description}</span>
+                <span>{formatBdt(one.amount)}</span> <span translate="no">{inLanguage(language, one.kindName, one.kindNameBn)}</span>: {isPeriod(one.description) ? <span>{one.description}</span> : <span translate="no">{one.description}</span>}
               </p>
               <p>
-                {one.kind === 'shortage' ? 'Missing at the envelope' : `${placeNames[one.paidFrom]}, taken by ${one.takenBy}`}
-                {one.from && one.until ? `, for ${dayText(one.from, false)} to ${dayText(one.until, false)}` : ''}. {momentText(one.at)}, written by {one.paidBy}
+                {one.kind === 'shortage' ? (
+                  <span>Missing at the envelope</span>
+                ) : (
+                  <>
+                    <span>{placeNames[one.paidFrom]}</span>
+                    <span>
+                      , taken by <span translate="no">{one.takenBy}</span>
+                    </span>
+                  </>
+                )}
+                {one.from && one.until ? <span>{`, for ${dayText(one.from, false)} to ${dayText(one.until, false)}`}</span> : null}
+              </p>
+              <p>
+                {momentText(one.at)}, written by {one.paidBy}
               </p>
               {one.struck ? <p className="font-bold">Does not count: “{one.struck}” ({one.struckBy})</p> : null}
             </div>
             {!one.struck && one.kind !== 'shortage' ? (
-              <button type="button" className={plainButton} aria-label={`Strike out: ${one.description}, ${formatBdt(one.amount)}`} onClick={() => setWrong(one)}>
+              <button type="button" className={plainButton} aria-label={`Incorrect entry: ${one.description}, ${formatBdt(one.amount)}`} onClick={() => setWrong(one)}>
                 Incorrect entry
               </button>
             ) : null}

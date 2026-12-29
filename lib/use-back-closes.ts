@@ -1,34 +1,27 @@
 import { useEffect, useRef } from 'react'
+import { backCloses } from '@/lib/back-closes'
+import { isApp } from '@/lib/phone'
 
-/**
- * The back button of the phone closes a box, and the page below it stays with everything that is typed.
- * Only for a box after which the person stays on the page: closing it goes one step back.
- */
-export function useBackCloses(onClose: () => void) {
-  const close = useRef(onClose)
+let open: ReturnType<typeof backCloses> | null = null
+
+/** "Back" of the browser closes a box, and the page below it stays with everything that is typed. The app has a button of its own for that, see phone.app.ts. */
+export function useBackCloses(onBack: () => void) {
+  const back = useRef(onBack)
   useEffect(() => {
-    close.current = onClose
+    back.current = onBack
   })
 
   useEffect(() => {
-    const box = Math.random().toString(36).slice(2)
-    let isOpen = false
+    if (isApp) return
+    let closed: (() => void) | null = null
     // A moment later, because in development every effect runs twice
     const timer = window.setTimeout(() => {
-      window.history.pushState({ box }, '')
-      isOpen = true
+      open ??= backCloses(window)
+      closed = open(() => back.current())
     }, 0)
-    const isHere = () => (window.history.state as { box?: string } | null)?.box === box
-    const onBack = () => {
-      if (!isOpen || isHere()) return
-      isOpen = false
-      close.current()
-    }
-    window.addEventListener('popstate', onBack)
     return () => {
       window.clearTimeout(timer)
-      window.removeEventListener('popstate', onBack)
-      if (isOpen && isHere()) window.history.back()
+      closed?.()
     }
   }, [])
 }

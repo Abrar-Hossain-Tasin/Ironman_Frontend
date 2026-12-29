@@ -36,7 +36,7 @@ export function NotificationsView() {
   const user = useAuthStore((state) => state.user)
   const openId = useSearchParams().get('open')
   const opened = all?.find((one) => one.id === openId) ?? null
-  const pageOf = (one: NotificationResponse) => user && messagePage({ kind: one.kind, order: one.referenceId, isWelcome: /^(Welcome to |.*স্বাগতম$)/.test(one.title) }, user)
+  const pageOf = (one: NotificationResponse) => user && messagePage({ kind: one.kind, order: one.referenceId, piece: one.pieceId, isWelcome: /^(Welcome to |.*স্বাগতম$)/.test(one.title) }, user)
   const goesTo = opened && pageOf(opened)
   /** The app has no pages of the office, but the browser of the phone opens them. */
   const hasMoreOnTheWebsite = isApp && user?.rights?.includes('SEE_ALL_ORDERS')
@@ -98,7 +98,7 @@ export function NotificationsView() {
                   <p className={one.read ? undefined : 'font-bold'} translate="no">
                     {page ? (
                       // The whole row can be tapped
-                      <Link href={page} onClick={() => void mark(one.id).catch(() => {})} className="after:absolute after:inset-0">
+                      <Link href={page} translate="no" onClick={() => void mark(one.id).catch(() => {})} className="after:absolute after:inset-0">
                         {one.title}
                       </Link>
                     ) : (

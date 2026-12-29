@@ -14,7 +14,7 @@ import { firstVisit, isPossible, useDays, VisitPicker, type VisitTime } from '@/
 import { mainButton } from '@/components/ui/form'
 import { LoadError } from '@/components/ui/load-error'
 import { DetailSkeleton } from '@/components/ui/skeleton'
-import { ApiError, apiFetch, endpoints } from '@/lib/api'
+import { ApiError, apiFetch, endpoints, hadNoAnswer } from '@/lib/api'
 import { useAuthStore } from '@/lib/auth-store'
 import { dropDraft, keepDraft, readDraft } from '@/lib/cart'
 import { addDays, today } from '@/lib/days'
@@ -161,6 +161,7 @@ function Booking({ userId, caller, catalog, again, onCatalog, onBooked }: Bookin
   const { busy, run } = useAction()
   const top = useRef<HTMLDivElement>(null)
   const [dock, isSmall] = useSmallEnough<HTMLDivElement>()
+  const dockPlace = useRef<HTMLDivElement | null>(null)
   const place = useRef<HTMLElement>(null)
 
   useEffect(() => {
@@ -203,9 +204,24 @@ function Booking({ userId, caller, catalog, again, onCatalog, onBooked }: Bookin
   const ownBill = billOf(services, { ...numbers, sameDay: isSameDay ? numbers.sameDay : null }, 0, offer ? couponDiscount(services, offer) : 0)
   // A coupon that was good stays, also while the order is too small for it. With other clothes it is tried again
   const wasGood = useRef(draft.couponCode ?? null)
-  // Said at the field of the coupon, until another one is tried
   /** The last button was pressed, and it did not work. */
   const [notBooked, setNotBooked] = useState(false)
+  /** No answer came, so the shop can have the booking all the same. The next tap opens it, and books nothing twice. */
+  const [isOpen, setIsOpen] = useState(false)
+  const [takesLong, setTakesLong] = useState(false)
+  useEffect(() => {
+    if (!busy) return
+    const timer = window.setTimeout(() => setTakesLong(true), 5000)
+    return () => {
+      window.clearTimeout(timer)
+      setTakesLong(false)
+    }
+  }, [busy])
+  // With the message the bar can be too high to stay at the bottom of a small phone. Then it stands screens lower, and the screen goes there
+  useEffect(() => {
+    if (notBooked && !isSmall) dockPlace.current?.scrollIntoView({ block: 'end', behavior: 'smooth' })
+  }, [notBooked, isSmall])
+  // Said at the field of the coupon, until another one is tried
   const [couponNo, setCouponNo] = useState<string | null>(null)
   const [refusal, setRefusal] = useState<{ code: string; services: number; reason: string } | null>(null)
   const couponOff = refusal && refusal.code === couponCode && refusal.services === services ? refusal.reason : null
@@ -294,6 +310,7 @@ function Booking({ userId, caller, catalog, again, onCatalog, onBooked }: Bookin
 
   async function book() {
     if (!wantedPickup || !wantedReturn || !quote) return
+    setIsOpen(false)
     const booked = await run(async () => {
       const order = await apiFetch<OrderResponse>(office ? `${office}/orders` : '/orders', {
         method: 'POST',
@@ -312,6 +329,9 @@ function Booking({ userId, caller, catalog, again, onCatalog, onBooked }: Bookin
           total: quote.total,
           key: bookingKey
         }
+      }).catch((err: unknown) => {
+        setIsOpen(hadNoAnswer(err))
+        throw err
       })
       dropDraft()
       // The first try had arrived, only its answer got lost. After it something else was chosen here
@@ -437,19 +457,27 @@ function Booking({ userId, caller, catalog, again, onCatalog, onBooked }: Bookin
             forCaller={Boolean(caller)}
           />
         ) : null}
-        {step === CHECK && problem ? (
+        {/* After a tap on "Confirm booking" the bar says it, beside the button. The same words twice help nobody */}
+        {step === CHECK && problem && !notBooked ? (
           <p className="note-warn mt-6 font-bold" role="alert">
             {problem} {office ? 'Nothing is lost: the booking stays on this device.' : 'Nothing is lost: your booking stays on this device.'}
           </p>
         ) : null}
       </section>
 
-      <div ref={dock} data-dock={isSmall ? '' : undefined} className={cn(isSmall && 'sticky bottom-[calc(0.75rem+env(safe-area-inset-bottom))] z-20', 'mt-8 flex flex-wrap items-center justify-end gap-x-3 gap-y-2 rounded-xl bg-surface py-2.5 pl-5 pr-2.5 shadow-dock')}>
+      <div
+        ref={(element) => {
+          dock(element)
+          dockPlace.current = element
+        }}
+        data-dock={isSmall ? '' : undefined} className={cn(isSmall && 'sticky bottom-[calc(0.75rem+env(safe-area-inset-bottom))] z-20', 'mt-8 flex flex-wrap items-center justify-end gap-x-3 gap-y-2 rounded-xl bg-surface py-2.5 pl-5 pr-2.5 shadow-dock')}>
         <div className="basis-full pr-2.5 empty:hidden">
           <ErrorHere />
         </div>
-        {step === CHECK && notBooked && !busy ? <p className="basis-full pr-2.5 text-sm font-bold text-warn">{problem ? 'This order is not booked yet.' : 'This order is not booked yet. Please press “Confirm booking” once more.'}</p> : null}
-        <div className={cn('min-w-0 flex-1', step < CHECK && bill.sameDay > 0 ? 'basis-32' : step === CHECK && problem ? 'basis-28' : 'basis-14')} aria-live="polite">
+        {step === CHECK && busy && takesLong ? <p className="basis-full pr-2.5 text-sm font-bold" role="status">This is taking longer than usual. Please wait a moment, nothing is booked twice.</p> : null}
+        {step === CHECK && notBooked && !busy ? <p className="basis-full pr-2.5 text-sm font-bold text-warn">{isOpen ? 'We do not know yet whether this order reached us. Please press “Confirm booking” once more: nothing is booked twice.' : problem ? (office ? 'This order is not booked yet. Nothing is lost: the booking stays on this device.' : 'This order is not booked yet. Nothing is lost: your booking stays on this device.') : 'This order is not booked yet. Please press “Confirm booking” once more.'}</p> : null}
+        {/* On a small phone the total has a line of its own, or a long one would lie under the round button */}
+        <div className={cn('min-w-0 flex-1', step === CHECK && 'max-[429px]:flex max-[429px]:basis-full max-[429px]:items-baseline max-[429px]:justify-between max-[429px]:gap-3 max-[429px]:pr-2.5', step < CHECK && bill.sameDay > 0 ? 'basis-32' : step === CHECK && problem ? 'basis-28' : 'basis-14')} aria-live="polite">
           <p className="text-sm text-muted">{!count ? 'Nothing selected yet' : step === CHECK ? pieces(count) : `Total for ${pieces(count)}`}</p>
           <p className="whitespace-nowrap text-xl font-bold">{formatBdt(count ? bill.total : 0)}</p>
           {count && step < CHECK && (bill.delivery > 0 || !bill.sameDay) ? <p className={cn('text-xs text-muted', bill.delivery > 0 || 'max-[359px]:hidden')}>{bill.delivery > 0 ? `with ${formatBdt(bill.delivery)} for pickup and return` : 'Pickup and return are free.'}</p> : null}

@@ -76,7 +76,7 @@ public class OnTheWayPlugin extends Plugin {
                 return;
             }
             try {
-                OnTheWayService.begin(getContext(), order, call.getString("title"), call.getString("text"), call.getString("channel"));
+                OnTheWayService.begin(getContext(), order, call.getInt("minutes"), call.getString("title"), call.getString("text"), call.getString("channel"));
                 call.resolve(now(order, OnTheWayService.isLocationOn(getContext()) ? OnTheWayService.sharing() : Sharing.BLOCKED));
             } catch (IllegalStateException refused) { // the app is not on the screen any more
                 Logger.error("The place cannot be shared", refused);
@@ -99,6 +99,14 @@ public class OnTheWayPlugin extends Plugin {
     }
 
     @PluginMethod
+    public void hurry(PluginCall call) {
+        getActivity().runOnUiThread(() -> {
+            OnTheWayService.hurry(call.getBoolean("fast", false));
+            call.resolve();
+        });
+    }
+
+    @PluginMethod
     public void end(PluginCall call) {
         getActivity().runOnUiThread(() -> {
             OnTheWayService.end();
@@ -108,7 +116,7 @@ public class OnTheWayPlugin extends Plugin {
 
     @PluginMethod
     public void now(PluginCall call) {
-        getActivity().runOnUiThread(() -> call.resolve(now(OnTheWayService.order(), OnTheWayService.sharing()).put("hasKey", OnTheWayService.hasKey())));
+        getActivity().runOnUiThread(() -> call.resolve(now(OnTheWayService.order(), OnTheWayService.sharing()).put("hasKey", OnTheWayService.hasKey()).put("isAllowed", OnTheWayService.mayLook(getContext()))));
     }
 
     /** Android asks only twice. After that he has to find it himself, and this is the shortest way. */

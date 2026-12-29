@@ -9,7 +9,7 @@ import { mainButton, plainButton } from '@/components/ui/form'
 import { MetricCard } from '@/components/ui/metric-card'
 import { SavedNote } from '@/components/ui/saved-note'
 import { DashboardSkeleton } from '@/components/ui/skeleton'
-import { activeStatuses } from '@/lib/orders'
+import { activeStatuses, byUrgency } from '@/lib/orders'
 import { LoadError } from '@/components/ui/load-error'
 import { useOrderSearch } from '@/lib/use-order-search'
 
@@ -23,7 +23,7 @@ export function CustomerDashboard({ banner = null }: { banner?: ReactNode }) {
 
   const orders = recent.found.content
   /** Every order that is not finished has a card of its own. */
-  const cards = orders.filter((order) => activeStatuses.includes(order.status))
+  const cards = orders.filter((order) => activeStatuses.includes(order.status)).sort(byUrgency)
   const [first, ...more] = cards
   const others = orders.filter((order) => !cards.includes(order))
   const last = orders.find((order) => order.status !== 'cancelled')

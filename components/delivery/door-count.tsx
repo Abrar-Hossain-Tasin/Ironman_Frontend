@@ -33,12 +33,14 @@ type Draft = {
 
 type DoorCountProps = {
   door: DoorStop
+  /** The bags that he carries for other orders, also those tapped without internet. The shop refuses a number twice. */
+  usedBags?: string[]
   onDone: () => void
   onBack: () => void
 }
 
 /** First he counts, then the customer looks at the same phone and says yes to the pieces and the total. */
-export function DoorCount({ door, onDone, onBack }: DoorCountProps) {
+export function DoorCount({ door, usedBags = [], onDone, onBack }: DoorCountProps) {
   const [draft, save] = useSaved<Draft>(`ironman-count-${door.stop.id}`, {
     counted: {},
     more: [],
@@ -103,7 +105,9 @@ export function DoorCount({ door, onDone, onBack }: DoorCountProps) {
           ? 'Write down the number on the bag.'
           : !/^[A-Za-z0-9-]{1,12}$/.test(draft.bagNumber)
             ? 'A bag number has only English letters and digits.'
-            : null
+            : usedBags.includes(draft.bagNumber)
+              ? `Bag ${draft.bagNumber} is already on another order. Please look at the number on the bag again.`
+              : null
 
   function setQuantity(key: string, quantity: number) {
     const next = Math.max(0, Math.min(500, quantity))
@@ -204,7 +208,7 @@ export function DoorCount({ door, onDone, onBack }: DoorCountProps) {
                 <button
                   type="button"
                   onClick={() => setQuantity(line.key, line.quantity ?? line.booked)}
-                  aria-label={line.quantity === undefined ? `${line.booked} is right: ${line.clothing}, ${line.service}` : `Counted ${line.quantity}: ${line.clothing}, ${line.service}`}
+                  aria-label={line.quantity === undefined ? `${line.booked} tap if right: ${line.clothing}, ${line.service}` : `${line.quantity} counted: ${line.clothing}, ${line.service}`}
                   className={cn('flex min-h-16 items-center justify-center gap-2 rounded-btn border-2 text-3xl font-bold', line.quantity === undefined ? 'border-dashed border-alarm' : 'border-good bg-good-soft')}
                 >
                   {line.quantity === undefined ? (

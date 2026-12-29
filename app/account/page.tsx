@@ -1,4 +1,5 @@
 import { AccountPanel } from '@/components/account/account-panel'
+import { OwnerMessages } from '@/components/account/owner-messages'
 import { PortalShell } from '@/components/layout/portal-shell'
 import { MyPayCuts } from '@/components/claims/my-pay-cuts'
 import { MyPay } from '@/components/money/my-pay'
@@ -13,6 +14,7 @@ export default function AccountPage() {
       <div className="max-w-xl space-y-6">
         <MyPayCuts />
         <MyPay />
+        <OwnerMessages />
         <AccountPanel />
       </div>
     </PortalShell>

@@ -28,6 +28,19 @@ export async function loadLanding(ask: <T>(path: string) => Promise<T>): Promise
   return { ...landing, categories, clothingTypes, pricing, areas, days, numbers }
 }
 
+export type PriceList = Pick<LandingData, 'categories' | 'clothingTypes' | 'pricing' | 'numbers' | 'areas'>
+
+export async function loadPrices(ask: <T>(path: string) => Promise<T>): Promise<PriceList> {
+  const [categories, clothingTypes, pricing, numbers, areas] = await Promise.all([
+    ask<ServiceCategory[]>(endpoints.categories),
+    ask<ClothingType[]>(endpoints.clothingTypes),
+    ask<PricingCell[]>(endpoints.pricing),
+    ask<ShopNumbersResponse>(endpoints.shopNumbers),
+    ask<AreaResponse[]>(endpoints.areas)
+  ])
+  return { categories, clothingTypes, pricing, numbers, areas }
+}
+
 /** The top of the page while the backend is away, or if the office has switched every slide or the whole hero off. */
 export const firstSlide: HeroSlide = {
   id: 'first',

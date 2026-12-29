@@ -37,7 +37,8 @@ import java.util.List;
 
 /**
  * Goes on while the phone is in the pocket or shows another app: tells the shop where the delivery man is, from "I am on my
- * way" until he is there. Android shows a notification all the time, and it can only begin while the app is on the screen.
+ * way" until he is there, or during the working hours, if the owner wants that. Then the way has the name {@link #DAY}.
+ * Android shows a notification all the time, and it can only begin while the app is on the screen.
  *
  * It begins with the tap. The key of the shop comes afterwards, because without internet that can take a while, and by then
  * he may already look at a map.
@@ -57,21 +58,28 @@ public class OnTheWayService extends Service implements LocationListenerCompat {
 
     record Key(String url, String key) {}
 
+    /** Instead of an order: until the working hours are over. */
+    static final String DAY = "day";
+
     private static final String ORDER = "order";
+    private static final String MINUTES = "minutes";
     private static final String TITLE = "title";
     private static final String TEXT = "text";
     private static final String CHANNEL_NAME = "channel";
     private static final String CHANNEL = "on-the-way";
     private static final int NOTIFICATION = 1;
     private static final long LOOK_EVERY = 5_000;
+    private static final long LOOK_SLOWLY = 20_000;
     /** If nobody ever says that the visit is over. The key of the shop is good for the same time. */
-    private static final long LONGEST_WAY = 3 * 60 * 60 * 1000L;
+    private static final int LONGEST_WAY = 3 * 60;
     private static final int PATIENCE = 10_000;
 
     /** All of these are only changed on the main thread. */
     private static volatile String wanted;
     private static volatile Key key;
     private static volatile Sharing sharing = Sharing.OFF;
+    /** On the way to a customer. Only a whole day also has other times. */
+    private static volatile boolean isFast = true;
     private static OnTheWayService running;
     private static Watcher watcher;
 
@@ -83,16 +91,19 @@ public class OnTheWayService extends Service implements LocationListenerCompat {
     private LocationManager locations;
     private PowerManager.WakeLock awake;
     private PlacesToSend places = new PlacesToSend();
+    private KeptPlaces kept = new KeptPlaces();
 
     // ---- For the plugin, on the main thread
 
-    static void begin(Context context, String order, String title, String text, String channel) {
+    /** @param minutes null: as long as one way takes */
+    static void begin(Context context, String order, Integer minutes, String title, String text, String channel) {
         if (!order.equals(wanted)) sharing = Sharing.OFF;
         wanted = order;
         key = null;
+        isFast = !DAY.equals(order);
         ContextCompat.startForegroundService(
             context,
-            new Intent(context, OnTheWayService.class).putExtra(ORDER, order).putExtra(TITLE, title).putExtra(TEXT, text).putExtra(CHANNEL_NAME, channel)
+            new Intent(context, OnTheWayService.class).putExtra(ORDER, order).putExtra(MINUTES, minutes == null ? LONGEST_WAY : minutes).putExtra(TITLE, title).putExtra(TEXT, text).putExtra(CHANNEL_NAME, channel)
         );
     }
 
@@ -108,8 +119,15 @@ public class OnTheWayService extends Service implements LocationListenerCompat {
     static boolean take(String order, Key brought) {
         if (!order.equals(wanted)) return false;
         key = brought;
-        if (running != null) running.work.post(running::send);
+        if (running != null) running.work.post(running::begun);
         return true;
+    }
+
+    /** Within a working day: on the way to a customer the shop hears more often. */
+    static void hurry(boolean now) {
+        if (!DAY.equals(wanted) || isFast == now) return;
+        isFast = now;
+        if (running != null) running.lookAgain();
     }
 
     static String order() {
@@ -174,10 +192,15 @@ public class OnTheWayService extends Service implements LocationListenerCompat {
         }
         boolean isLooking = running == this;
         running = this;
-        work.post(() -> places = new PlacesToSend());
+        work.post(() -> {
+            places = new PlacesToSend();
+            places.hurry(isFast);
+            kept = new KeptPlaces();
+        });
         main.removeCallbacks(tooLong);
-        main.postDelayed(tooLong, LONGEST_WAY);
-        if (!isLooking) look();
+        main.postDelayed(tooLong, intent.getIntExtra(MINUTES, LONGEST_WAY) * 60_000L);
+        if (isLooking) lookAgain();
+        else look();
         if (!isLocationOn(this)) show(Sharing.BLOCKED);
         return START_NOT_STICKY;
     }
@@ -219,9 +242,16 @@ public class OnTheWayService extends Service implements LocationListenerCompat {
             .build();
     }
 
+    private void lookAgain() {
+        boolean now = isFast;
+        locations.removeUpdates(this);
+        look();
+        work.post(() -> places.hurry(now));
+    }
+
     @SuppressLint("MissingPermission") // whoever has no permission does not come to stand in front
     private void look() {
-        LocationRequestCompat request = new LocationRequestCompat.Builder(LOOK_EVERY).setQuality(LocationRequestCompat.QUALITY_HIGH_ACCURACY).build();
+        LocationRequestCompat request = new LocationRequestCompat.Builder(isFast ? LOOK_EVERY : LOOK_SLOWLY).setQuality(LocationRequestCompat.QUALITY_HIGH_ACCURACY).build();
         List<String> all = locations.getAllProviders();
         boolean isFused = Build.VERSION.SDK_INT >= Build.VERSION_CODES.S && all.contains(LocationManager.FUSED_PROVIDER);
         // Satellites and Wi-Fi, together if the phone can put them together itself
@@ -233,14 +263,38 @@ public class OnTheWayService extends Service implements LocationListenerCompat {
     @Override
     public void onLocationChanged(@NonNull Location found) {
         places.found(
-            new PlacesToSend.Place(found.getLatitude(), found.getLongitude(), found.hasAccuracy() ? found.getAccuracy() : null, found.getElapsedRealtimeNanos() / 1_000_000)
+            new PlacesToSend.Place(found.getLatitude(), found.getLongitude(), found.hasAccuracy() ? found.getAccuracy() : null, found.getElapsedRealtimeNanos() / 1_000_000, isFake(found))
         );
         send();
     }
 
+    @SuppressWarnings("deprecation") // the new name came with Android 12
+    private static boolean isFake(Location found) {
+        return Build.VERSION.SDK_INT >= Build.VERSION_CODES.S ? found.isMock() : found.isFromMockProvider();
+    }
+
     @Override
     public void onProviderDisabled(@NonNull String provider) {
-        if (!isLocationOn(this)) tell(Sharing.BLOCKED);
+        if (isLocationOn(this)) return;
+        tell(Sharing.BLOCKED);
+        sayThatItIsOff();
+    }
+
+    private void begun() {
+        if (isLocationOn(this)) send();
+        else sayThatItIsOff();
+    }
+
+    /** Only on a working day, and only once: without internet the shop notices by itself that nothing comes. */
+    private void sayThatItIsOff() {
+        Key mine = key;
+        if (mine == null || !DAY.equals(wanted)) return;
+        awake.acquire(3L * PATIENCE);
+        try {
+            post(mine, "/blocked", "{\"reason\":\"switched_off\"}");
+        } finally {
+            awake.release();
+        }
     }
 
     @Override
@@ -254,16 +308,20 @@ public class OnTheWayService extends Service implements LocationListenerCompat {
         if (place == null) return;
         awake.acquire(3L * PATIENCE);
         try {
-            int status = post(mine, place.json());
+            int status = post(mine, "", place.json());
             PlacesToSend.Then then = places.answered(status, SystemClock.elapsedRealtime());
             if (mine != key) return; // he goes to somebody else meanwhile
-            if (then == PlacesToSend.Then.ARRIVED) tell(Sharing.ON);
+            if (then == PlacesToSend.Then.ARRIVED) {
+                tell(Sharing.ON);
+                sendKept(mine);
+            }
             if (then == PlacesToSend.Then.STOP) {
                 main.post(() -> {
                     if (mine == key) end();
                 });
             }
             if (then == PlacesToSend.Then.AGAIN) {
+                if (DAY.equals(wanted) && !place.isFake()) kept.keep(place);
                 work.removeCallbacksAndMessages(AGAIN);
                 work.postAtTime(this::send, AGAIN, SystemClock.uptimeMillis() + PlacesToSend.AGAIN_AFTER + 100);
             }
@@ -272,11 +330,17 @@ public class OnTheWayService extends Service implements LocationListenerCompat {
         }
     }
 
+    private void sendKept(Key mine) {
+        if (kept.isEmpty()) return;
+        int status = post(mine, "/later", kept.json(SystemClock.elapsedRealtime()));
+        if (status != 0 && status < 500) kept.clear();
+    }
+
     /** @return the number of the answer, 0 if there was none */
-    private static int post(Key key, String body) {
+    private static int post(Key key, String what, String body) {
         HttpURLConnection connection = null;
         try {
-            connection = (HttpURLConnection) new URL(key.url()).openConnection();
+            connection = (HttpURLConnection) new URL(key.url() + what).openConnection();
             connection.setRequestMethod("POST");
             connection.setInstanceFollowRedirects(false);
             connection.setConnectTimeout(PATIENCE);

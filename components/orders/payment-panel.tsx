@@ -70,7 +70,7 @@ export function PaymentPanel({ order, forOffice = false, onChanged, children }: 
                 {forOffice && payment.note ? <p>“{payment.note}”</p> : null}
               </div>
               <div className="flex flex-none flex-col items-end gap-2">
-                <PaymentBadge state={payment.state} />
+                <PaymentBadge payment={forOffice ? payment : { ...payment, cashIsWith: null }} />
                 {corrects ? <CorrectPayment payment={payment} onDone={async () => corrects(await apiFetch<OrderResponse>(`/orders/${order.id}`))} /> : null}
               </div>
             </li>

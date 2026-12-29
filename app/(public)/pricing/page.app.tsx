@@ -1,12 +1,9 @@
-import type { Metadata } from 'next'
-import { OwnText } from '@/components/own-text'
 import { PublicPage } from '@/components/layout/public-page'
+import { OwnText } from '@/components/own-text'
 import { PublicPrices } from '@/components/public/public-prices'
+import { pageMeta } from '@/lib/page-meta'
 
-export const metadata: Metadata = {
-  title: 'Prices',
-  description: 'Price list for washing, ironing and dry cleaning.'
-}
+export const generateMetadata = pageMeta('Prices')
 
 export default function PricingPage() {
   return (

@@ -23,7 +23,7 @@ export function CookieConsentBanner() {
   return (
     // At the end of the page, where it hides nothing. These cookies need no yes, so nobody has to see it first. Not beside the
     // work of somebody who is signed in, and not together with a box above the page
-    <section className="border-t border-line bg-surface [body:has([data-portal])_&]:hidden [body:has([aria-modal=true])_&]:hidden" aria-label="Cookies">
+    <section className="border-t border-line bg-surface print:hidden [body:has([data-portal])_&]:hidden [body:has([aria-modal=true])_&]:hidden" aria-label="Cookies">
       <div className="container-page flex items-center justify-between gap-x-3 py-1.5 sm:py-2.5">
         <p className="min-w-0 flex-1 text-xs sm:text-sm">
           Essential cookies only.{' '}

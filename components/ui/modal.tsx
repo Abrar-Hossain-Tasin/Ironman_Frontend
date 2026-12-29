@@ -3,7 +3,9 @@
 import { useEffect, useRef, useState, type KeyboardEvent, type ReactNode } from 'react'
 import { X } from 'lucide-react'
 import { clearError } from '@/lib/toast'
+import { useBackCloses } from '@/lib/use-back-closes'
 import { useBoxError } from '@/lib/use-box-error'
+import { useTypedHere } from '@/lib/use-typed-here'
 import { cn } from '@/lib/utils'
 
 const reachable = 'a[href], button:not(:disabled), input:not(:disabled), select:not(:disabled), textarea:not(:disabled), [tabindex="0"]'
@@ -13,14 +15,21 @@ type OverlayProps = {
   onClose: () => void
   /** A tap beside the box closes it too. Not for forms, there it would throw away what was typed. */
   closeOutside?: boolean
+  /** The form keeps what was typed for the next time, so "Back" does not ask. */
+  keepsTyped?: boolean
   className?: string
   children: ReactNode
 }
 
-/** Something that has to be closed before the page goes on. The keyboard stays inside, and Escape closes it. */
-export function Overlay({ label, onClose, closeOutside = false, className, children }: OverlayProps) {
+/** Something that has to be closed before the page goes on. The keyboard stays inside. Escape and "Back" close it, but not what is typed without a question. */
+export function Overlay({ label, onClose, closeOutside = false, keepsTyped = false, className, children }: OverlayProps) {
   const box = useRef<HTMLDivElement>(null)
   const [before] = useState(() => (typeof document === 'undefined' ? null : document.activeElement))
+  const { watch, isTyped } = useTypedHere()
+  const [isAsking, setAsking] = useState(false)
+  /** By a key that is easily touched by mistake. A second time means: no, stay. */
+  const leave = () => (isAsking ? setAsking(false) : !keepsTyped && isTyped() ? setAsking(true) : onClose())
+  useBackCloses(leave)
 
   useEffect(() => {
     if (!box.current?.contains(document.activeElement)) box.current?.focus()
@@ -41,7 +50,7 @@ export function Overlay({ label, onClose, closeOutside = false, className, child
   function onKeyDown(event: KeyboardEvent) {
     if (event.key === 'Escape') {
       event.stopPropagation()
-      onClose()
+      leave()
     }
     if (event.key !== 'Tab' || !box.current) return
     const all = box.current.querySelectorAll<HTMLElement>(reachable)
@@ -67,9 +76,23 @@ export function Overlay({ label, onClose, closeOutside = false, className, child
         aria-label={label}
         tabIndex={-1}
         onKeyDown={onKeyDown}
+        {...watch}
         className={cn('flex max-h-full w-full min-w-0 max-w-md animate-pop flex-col overflow-hidden rounded-xl bg-surface shadow-over outline-none', className)}
       >
         {children}
+        {isAsking ? (
+          <div role="alert" className="flex-none space-y-3 border-t border-line bg-warn-soft px-5 py-4">
+            <p className="font-bold">This is not saved yet. Throw away what you have typed?</p>
+            <div className="flex flex-wrap gap-3">
+              <button type="button" autoFocus onClick={() => setAsking(false)} className="btn-main flex-1">
+                Go on typing
+              </button>
+              <button type="button" onClick={onClose} className="btn-plain flex-1">
+                Throw it away
+              </button>
+            </div>
+          </div>
+        ) : null}
       </div>
     </div>
   )
@@ -79,17 +102,18 @@ type ModalProps = {
   title: string
   /** For a form with a lot in it. */
   wide?: boolean
+  keepsTyped?: boolean
   onClose: () => void
   children: ReactNode
 }
 
 /** A box above the page. At the bottom of a phone, in the middle of a big screen. */
-export function Modal({ title, wide = false, onClose, children }: ModalProps) {
+export function Modal({ title, wide = false, keepsTyped, onClose, children }: ModalProps) {
   const wrong = useBoxError()
   // A new box begins without the message of the last one
   useEffect(() => clearError, [])
   return (
-    <Overlay label={title} onClose={onClose} className={wide ? 'max-w-2xl' : undefined}>
+    <Overlay label={title} onClose={onClose} keepsTyped={keepsTyped} className={wide ? 'max-w-2xl' : undefined}>
       <div className="flex items-center justify-between gap-3 py-3 pl-5 pr-3">
         <h2 className="text-xl font-bold">{title}</h2>
         <CloseButton onClose={onClose} />

@@ -7,7 +7,7 @@ import { useLocale } from 'next-intl'
 import { HomeScreenHint } from '@/components/home-screen-hint'
 import { SiteFooter } from '@/components/layout/site-footer'
 import { SiteHeader } from '@/components/layout/site-header'
-import { ShopPhone } from '@/components/layout/shop-facts'
+import { AreaLine, ShopPhone } from '@/components/layout/shop-facts'
 import { HeroDrawing, Steam } from '@/components/public/drawings'
 import { BookOrTrack, Hero, HeroWords, NextPickup } from '@/components/public/hero'
 import { Banners, News } from '@/components/public/news'
@@ -72,7 +72,8 @@ function ServicesFirst({ data }: { data: LandingData }) {
           <div>
             <NextPickup data={data} />
             <HeroWords slide={firstSlide} isHeadline size="medium" />
-            <BookOrTrack className="mt-7" />
+            <AreaLine given={data.areas} className="mt-5" />
+            <BookOrTrack className="mt-6" />
           </div>
           <HeroDrawing drawing="iron" onDark className="hidden w-72 justify-self-end lg:block" />
         </div>

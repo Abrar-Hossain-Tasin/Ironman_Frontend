@@ -76,6 +76,7 @@ export type Right =
   | 'ASK_PAY_LATER'
   | 'BOOK_FOR_CALLER'
   | 'HISTORY'
+  | 'SEE_WAYS'
   | 'DELETE_ACCOUNT'
 
 /** Section 2 of docs/REQUIREMENTS.md. While the clothes are in the shop, it is the step of the slowest part. */
@@ -353,6 +354,10 @@ export type ShopNumbersResponse = {
   doorWaitMinutes: number
   /** Working days until a refund is paid. */
   refundDays: number
+  /** Whether the page of an order has a map while the delivery man comes to the door. */
+  customersSeeDeliveryMan: boolean
+  /** The address of the website, for the people who open the app. */
+  website: string | null
 }
 
 /** What the customer has to choose in the bKash app: a personal number, or one of a merchant. */
@@ -537,6 +542,26 @@ export type DeliveryLocation = {
   updatedAt: string
 }
 
+export type WayRule = { customersSee: boolean; following: boolean; from: string; until: string; standingMinutes: number }
+
+/** One working day of all delivery men. */
+export type WaysResponse = {
+  rule: WayRule
+  day: string
+  /** Older ones are deleted. */
+  firstDay: string
+  men: { id: string; name: string; /** Null: nothing came on this day. */ lastSeenAt: string | null; /** Stood somewhere without a visit there. */ idleMinutes: number; /** Nobody knows where he was. */ gapMinutes: number }[]
+  changes: ChangeResponse[]
+}
+
+export type WayPoint = { latitude: number; longitude: number; at: string }
+
+export type WayStay = { latitude: number; longitude: number; from: string; until: string; minutes: number; /** Null: none of his visits was there. */ visit: { orderId: string; orderNumber: string; kind: StopKind; area: string } | null }
+
+export type WayGap = { from: string; until: string; minutes: number; reason: 'switched_off' | 'not_allowed' | 'fake' | 'silent' }
+
+export type WayResponse = { deliveryManId: string; deliveryManName: string; points: WayPoint[]; stays: WayStay[]; gaps: WayGap[] }
+
 // ── Orders ───────────────────────────────────────────────────────────────
 export type OrderItemResponse = {
   id: string
@@ -551,6 +576,10 @@ export type OrderItemResponse = {
   subtotal: number
   finish: Finish
   notes: string | null
+  /** So many pieces cost less than the price, or nothing. Null before the pickup. */
+  lessPieces?: number | null
+  /** Why, if it is the same for all of them. */
+  lessReason?: string | null
   /** At the door. Null before the pickup. */
   counted: number | null
   /** When the bag was opened. Null before that. */
@@ -870,6 +899,8 @@ export type ParcelResponse = {
   bagCount: number | null
   /** It was promised for the day of the pickup. */
   sameDay: boolean
+  /** What belongs to the order and nobody finds. The parcel leaves without it. */
+  missing: { tag: number | null; clothing: string }[]
 }
 
 /** A bag that is on its way to the shop. */
@@ -927,6 +958,10 @@ export type ShopLine = {
   service: string
   finish: Finish
   notes: string | null
+  /** False: the washer leaves it alone, though it lies with the others. */
+  cleaned: boolean
+  /** The same for the ironer. */
+  ironed: boolean
   /** Washed and ironed, so a cancelled order can stop in between. */
   canBeWashedOnly: boolean
   pieces: ShopPiece[]
@@ -952,7 +987,13 @@ export type ShopPiece = {
   photos: PhotoResponse[]
   question: QuestionResponse | null
   /** Why the packer sent it back, until it is good. */
-  sentBack: { reason: string; by: string; at: string } | null
+  sentBack: {
+    reason: string
+    by: string
+    at: string
+    /** Whether the ironing before counts for the pay all the same. Null: nobody had ironed it. */
+    paid: boolean | null
+  } | null
   /** Who ironed it, or shall do it. */
   ironerId: string | null
   ironer: string | null
@@ -978,6 +1019,17 @@ export type SinglePiece = {
   notes: string | null
   piece: ShopPiece
   chooseIroner: boolean
+}
+
+/** A bag that came in, or a single piece that was finished or sent back, a moment ago. */
+export type WrongTap = {
+  /** Of the piece, or of the order for a bag. */
+  id: string
+  orderNumber: string
+  bag: string | null
+  tag: number | null
+  clothing: string | null
+  until: string
 }
 
 /** A part that was finished a moment ago. Until then a wrong tap can be taken back. */
@@ -1037,6 +1089,8 @@ export type IroningCount = {
   /** Ironed, and not checked yet. */
   atThePacker: number
   days: { day: string; pieces: number; sentBack: number; amount: number | null }[]
+  /** One line for each cloth type and rate. Empty for people who may not see the pay. */
+  lines: { clothing: string; pieces: number; rate: number | null; amount: number | null }[]
   /** The last wages, only in the own count. */
   paid: WagePaid[]
 }
@@ -1146,9 +1200,12 @@ export type MessagesResponse = {
 export type MessageKind =
   | 'booked' | 'pickup_planned' | 'return_planned' | 'on_the_way' | 'near' | 'count' | 'new_time' | 'cancelled' | 'nobody_home' | 'not_paid' | 'pieces' | 'condition' | 'question'
   | 'ready' | 'delivered' | 'payment' | 'payment_not_found' | 'pay_later' | 'refund' | 'credit' | 'own_change' | 'complaint' | 'answer' | 'stopped'
-  | 'decide' | 'give_back' | 'to_check' | 'staff_pay' | 'late_tap'
+  | 'decide' | 'give_back' | 'to_check' | 'staff_pay' | 'late_tap' | 'no_place'
   | 'visits' | 'bag' | 'ironing' | 'stain' | 'cash' | 'wage'
   | 'account' | 'news'
+
+/** Whether the owner wants to get this kind of message. */
+export type OwnerMessageChoice = { kind: MessageKind; wanted: boolean }
 
 export type NotificationResponse = {
   id: string
@@ -1159,6 +1216,8 @@ export type NotificationResponse = {
   kind: MessageKind | null
   /** The order that it is about. */
   referenceId: string | null
+  /** The single piece of this order that it is about. */
+  pieceId: string | null
   /** This message on the website. */
   link: string | null
   read: boolean

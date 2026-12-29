@@ -5,8 +5,8 @@ import texts from '@/messages/policies.json'
 export type PolicyName = keyof typeof texts
 export const standardPolicies: Record<PolicyName, { en: string; bn: string }> = texts
 
-/** Of the standard texts. An own text has the day on which it was saved. */
-export const standardSince = '2026-12-27'
+/** Of the standard texts. An own text has the day on which it was saved. The privacy policy changed with the following of the delivery men. */
+export const standardSince: Record<PolicyName, string> = { terms: '2026-12-27', privacy: '2026-12-28', refund: '2026-12-27' }
 
 export const policyTitles: Record<PolicyName, string> = { terms: 'Terms of Service', privacy: 'Privacy Policy', refund: 'Refund Policy' }
 

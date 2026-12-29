@@ -17,6 +17,17 @@ export const solutionNames: Record<ClaimSolution, string> = {
   nothing: 'We cannot accept this claim'
 }
 
+/** Without a piece there is nothing to accept or to refuse: a report that something was late gets words, and no "no". */
+export const solutionText = (solution: ClaimSolution | null, piece: string | null) => (!piece && (solution ?? 'nothing') === 'nothing' ? 'Only an answer' : solutionNames[solution ?? 'nothing'])
+
+const inLatin = (text: string) => text.replace(/[০-৯]/g, (digit) => String('০১২৩৪৫৬৭৮৯'.indexOf(digit)))
+
+/** The sums of money that somebody has typed into a text: "100 taka", "BDT 1,500", "৳150" or "১০০ টাকা". */
+export function sumsIn(text: string) {
+  const found = inLatin(text).matchAll(/(?:BDT|Tk\.?|৳)\s*(\d[\d,]*(?:\.\d+)?)|(\d[\d,]*(?:\.\d+)?)\s*(?:taka|tk\b|BDT|৳|টাকা)/gi)
+  return [...found].map((one) => Number((one[1] ?? one[2]).replaceAll(',', ''))).filter((sum) => !Number.isNaN(sum))
+}
+
 /** One of these is about a single piece, so the page asks which one. */
 export function needsPiece(type: IssueType) {
   return type === 'damage' || type === 'missing' || type === 'wrong_item'

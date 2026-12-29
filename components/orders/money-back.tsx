@@ -56,7 +56,7 @@ export function MoneyBack({ order, onChanged }: { order: OrderResponse; onChange
                 {one.struck ? <p className="font-bold">Does not count: “{one.struck}”</p> : null}
               </div>
               {givesBack && !one.struck ? (
-                <button type="button" className={plainButton} aria-label={`Strike out the refund of ${formatBdt(one.amount)}`} onClick={() => setOpen({ what: `${formatBdt(one.amount)} given back`, path: `/admin/refunds/${one.id}/strike-out`, text: 'The amount is due to the customer again. Then write down the right one.' })}>
+                <button type="button" className={plainButton} aria-label={`Incorrect entry: ${formatBdt(one.amount)}`} onClick={() => setOpen({ what: `${formatBdt(one.amount)} given back`, path: `/admin/refunds/${one.id}/strike-out`, text: 'The amount is due to the customer again. Then write down the right one.' })}>
                   Incorrect entry
                 </button>
               ) : null}
@@ -77,7 +77,7 @@ export function MoneyBack({ order, onChanged }: { order: OrderResponse; onChange
                 ) : null}
               </div>
               {givesCredit && one.state === 'open' ? (
-                <button type="button" className={plainButton} aria-label={`Strike out the credit of ${formatBdt(one.amount)}`} onClick={() => setOpen({ what: `credit of ${formatBdt(one.amount)}`, path: `/admin/credits/${one.id}/strike-out`, text: 'The customer cannot use it any more. This works only as long as it is not used.' })}>
+                <button type="button" className={plainButton} aria-label={`Incorrect entry: ${formatBdt(one.amount)}`} onClick={() => setOpen({ what: `credit of ${formatBdt(one.amount)}`, path: `/admin/credits/${one.id}/strike-out`, text: 'The customer cannot use it any more. This works only as long as it is not used.' })}>
                   Incorrect entry
                 </button>
               ) : one.state === 'open' ? null : (

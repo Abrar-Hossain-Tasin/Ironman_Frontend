@@ -49,6 +49,10 @@ const names: Record<string, string> = {
   shop_phone: 'Shop phone number',
   shop_email: 'Shop email address',
   pay_cuts: 'Cuts from a pay',
+  customers_see: 'Customers see the delivery man on the map',
+  following: 'Follow the delivery men during the working hours',
+  follow_hours: 'Working hours for the location',
+  standing_minutes: 'Minutes in one place',
   phone_order_copy: 'Copy of an order by phone'
 }
 const copies: Record<string, string> = { sms: 'As an SMS', email: 'As an email', none: 'No copy' }
@@ -62,7 +66,7 @@ function valueText(what: string, value: string | null) {
   if (what === 'bkash_kind') return bkashKinds[value as BkashKind] ?? value
   if (what === 'phone_order_copy') return copies[value] ?? value
   if (what === 'weekly_day_off') return weekdays[Number(value)]
-  if (['pay_cuts', 'delivery_charge_on', 'same_day'].includes(what)) return value === 'on' ? 'switched on' : 'switched off'
+  if (['pay_cuts', 'delivery_charge_on', 'same_day', 'customers_see', 'following'].includes(what)) return value === 'on' ? 'switched on' : 'switched off'
   return value === 'true' ? 'yes' : value === 'false' ? 'no' : value
 }
 

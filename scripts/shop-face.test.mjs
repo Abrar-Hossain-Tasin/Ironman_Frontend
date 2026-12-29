@@ -67,7 +67,7 @@ test('every text of the website can be edited, and every switch belongs to a par
 test('the occasions and the places of the messages have Bangla for the office', () => {
   const file = new URL('../../Ironman_Backend/src/main/resources/texts/customer-messages.json', import.meta.url)
   if (!existsSync(file)) return
-  const known = new Set(Object.keys(JSON.parse(read('messages/pages.bn.json'))).map((text) => text.toLowerCase()))
+  const known = new Set(['pages', 'office'].flatMap((name) => Object.keys(JSON.parse(read(`messages/${name}.bn.json`)))).map((text) => text.toLowerCase()))
   for (const { name, lines } of JSON.parse(readFileSync(file, 'utf8')))
     for (const words of [name, ...lines.flatMap((line) => line.places ?? [])]) assert.ok(known.has(words.toLowerCase()), words)
 })

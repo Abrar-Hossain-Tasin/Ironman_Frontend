@@ -9,7 +9,6 @@ import { apiFetch, endpoints } from '@/lib/api'
 import { useShop } from '@/lib/shop'
 import { keepTyped, typedBefore } from '@/lib/typed'
 import { useAction } from '@/lib/use-action'
-import { useBackCloses } from '@/lib/use-back-closes'
 import { latinDigits, localPhone } from '@/lib/utils'
 import { say } from '@/lib/words/words'
 import type { AddressResponse, AreaResponse, ShopNumbersResponse } from '@/types'
@@ -66,7 +65,6 @@ export function AddressEditor({ address, first = false, path = '/users/me/addres
     keepTyped(place, { draft, people })
     onClose()
   }
-  useBackCloses(leave)
   const { busy, run } = useAction()
   /** The office writes it down for somebody else. */
   const forOther = path !== '/users/me/addresses'
@@ -90,7 +88,7 @@ export function AddressEditor({ address, first = false, path = '/users/me/addres
   }
 
   return (
-    <Dialog title={address ? 'Change address' : 'Add an address'} save={busy ? 'Saving…' : 'Save address'} busy={busy || draft.areaId === OTHER} onSubmit={save} onClose={leave}>
+    <Dialog title={address ? 'Change address' : 'Add an address'} save={busy ? 'Saving…' : 'Save address'} busy={busy || draft.areaId === OTHER} keepsTyped onSubmit={save} onClose={leave}>
       <Field label="Address name">
         <input className={inputStyle} value={draft.label} maxLength={40} onChange={(e) => setDraft({ ...draft, label: e.target.value })} />
       </Field>

@@ -100,7 +100,7 @@ export function AdminWages() {
               {wage.personId === me ? (
                 <p className="text-sm text-muted">Your own wages are recorded by the owner.</p>
               ) : wage.left === null || wage.left > 0 ? (
-                <button type="button" className={`${wage.left ? mainButton : plainButton} mt-2`} aria-label={`Pay the wage of ${wage.name}`} onClick={() => setPaying(wage)}>
+                <button type="button" className={`${wage.left ? mainButton : plainButton} mt-2`} aria-label={`Write down the payment: ${wage.name}`} onClick={() => setPaying(wage)}>
                   Write down the payment
                 </button>
               ) : null}

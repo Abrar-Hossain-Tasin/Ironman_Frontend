@@ -15,6 +15,10 @@ type Line = {
   finish: Finish
   notes?: string | null
   subtotal?: number
+  unitPrice?: number
+  /** So many cost less than the price, or nothing, for example because the shop pays for one. */
+  lessPieces?: number | null
+  lessReason?: string | null
 }
 
 /** Every count that said something else. */
@@ -40,19 +44,31 @@ function Differences({ item: { quantity, counted, inShop, pieces } }: { item: Li
 export function ItemLines({ items }: { items: Line[] }) {
   return (
     <ul className="lines">
-      {items.map((item, index) => (
-        <li key={index} className="flex items-start justify-between gap-3 py-2 text-sm">
-          <div>
-            <p className="font-bold">
-              {item.pieces ?? item.quantity} × {item.clothingTypeName}, {item.serviceCategoryName}
-              <Differences item={item} />
-            </p>
-            <FinishPicture finish={item.finish} />
-            {item.notes ? <p className="mt-0.5 typed">“{item.notes}”</p> : null}
-          </div>
-          {item.subtotal !== undefined ? <span className="whitespace-nowrap font-bold text-ironman-navy">{formatBdt(item.subtotal)}</span> : null}
-        </li>
-      ))}
+      {items.map((item, index) => {
+        // "5 × Shirt, BDT 80" adds up for nobody: the full price, and in a line of its own what the shop does not charge
+        const full = (item.lessPieces ?? 0) > 0 && item.unitPrice !== undefined && item.subtotal !== undefined ? item.unitPrice * (item.pieces ?? item.quantity) : null
+        return (
+          <li key={index} className="py-2 text-sm">
+            <div className="flex items-start justify-between gap-3">
+              <div>
+                <p className="font-bold">
+                  {item.pieces ?? item.quantity} × {item.clothingTypeName}, {item.serviceCategoryName}
+                  <Differences item={item} />
+                </p>
+                <FinishPicture finish={item.finish} />
+                {item.notes ? <p className="mt-0.5 typed">“{item.notes}”</p> : null}
+              </div>
+              {item.subtotal !== undefined ? <span className="whitespace-nowrap font-bold text-ironman-navy">{formatBdt(full ?? item.subtotal)}</span> : null}
+            </div>
+            {full !== null && item.subtotal !== undefined ? (
+              <p className="mt-1 flex items-start justify-between gap-3">
+                <span>{item.lessReason ? `${item.lessPieces} of them: ${item.lessReason}` : `${item.lessPieces} of them cost less`}</span>
+                <span className="whitespace-nowrap font-bold text-good">−{formatBdt(full - item.subtotal)}</span>
+              </p>
+            ) : null}
+          </li>
+        )
+      })}
     </ul>
   )
 }

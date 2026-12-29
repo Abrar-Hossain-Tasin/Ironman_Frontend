@@ -3,6 +3,7 @@
 import dynamic from 'next/dynamic'
 import { useEffect, useState } from 'react'
 import { apiFetch } from '@/lib/api'
+import { agoText } from '@/lib/days'
 import { useAuthStore } from '@/lib/auth-store'
 import type { DeliveryLocation } from '@/types'
 
@@ -43,14 +44,32 @@ export function AdminLiveLocations() {
     }
   }, [token])
 
-  // The others are shown where they were last
-  const sharing = locations.filter((location) => location.orderId).length
+  // The shop sends only who works here and was heard in the last minutes, so the words and the pins say the same
+  const sharing = locations.length
+  const onTheWay = locations.filter((location) => location.orderId).length
 
   return (
     <section className="card mb-6 p-5 sm:p-6">
       <h2 className="heading">Live delivery map</h2>
-      <p className="mb-4 mt-1 text-sm text-muted">{error ?? (sharing === 0 ? 'No live locations at the moment.' : sharing === 1 ? '1 delivery man is sharing his location' : `${sharing} delivery men are sharing their location`)}</p>
+      <p className="mb-4 mt-1 text-sm text-muted">
+        <span>{error ?? (sharing === 0 ? 'Nobody has sent a location in the last 5 minutes.' : sharing === 1 ? '1 delivery man on the map.' : `${sharing} delivery men on the map.`)}</span>{' '}
+        {!error && onTheWay ? <span>{onTheWay === 1 ? '1 of them is on the way to a customer.' : `${onTheWay} of them are on the way to a customer.`}</span> : null}
+      </p>
       <LocationMap locations={locations} heightClassName="h-80" />
+      {/* Pins on the same place hide each other. The list names everybody */}
+      {locations.length ? (
+        <ul className="lines mt-3 text-sm">
+          {locations.map((location) => (
+            <li key={location.deliveryManId} className="flex flex-wrap justify-between gap-x-3 py-2">
+              <strong>{location.deliveryManName}</strong>
+              <span className="text-muted">
+                {location.orderNumber ? <span>{`On the way to ${location.orderNumber}`}, </span> : null}
+                <span>{agoText(location.updatedAt)}</span>
+              </span>
+            </li>
+          ))}
+        </ul>
+      ) : null}
     </section>
   )
 }

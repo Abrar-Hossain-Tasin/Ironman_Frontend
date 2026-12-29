@@ -4,6 +4,7 @@ import { useState } from 'react'
 import { Camera } from 'lucide-react'
 import { PieceDialog } from '@/components/shop/piece-dialog'
 import { answerOf, asideText, careNames, here, isAside, pieceName, signsOf } from '@/lib/pieces'
+import { useUnsentList } from '@/lib/use-unsent'
 import { cn } from '@/lib/utils'
 import type { ShopOrder, ShopPart, ShopPiece } from '@/types'
 
@@ -18,6 +19,7 @@ type PieceButtonsProps = {
 /** One line for every piece of a part, with everything that is special about it. A tap opens it. */
 export function PieceButtons({ order, part, onChanged, onOpen }: PieceButtonsProps) {
   const [open, setOpen] = useState<string | null>(null)
+  const notSent = useUnsentList().map((one) => one.pieceId)
   return (
     <>
       <ul className="grid gap-3 sm:grid-cols-2">
@@ -32,6 +34,7 @@ export function PieceButtons({ order, part, onChanged, onOpen }: PieceButtonsPro
                 <span>
                   <strong className="text-lg">{pieceName(piece, index)}</strong> <span>{line.clothing}</span>
                   <PieceWords piece={piece} />
+                  {notSent.includes(piece.id) ? <span className="block text-sm font-bold text-warn">Not sent yet</span> : null}
                 </span>
                 {piece.needsPhoto || piece.photos.length ? (
                   <span className={cn('flex flex-none items-center gap-1 text-sm font-bold', piece.photos.length ? 'text-good' : 'text-warn')}>

@@ -15,7 +15,7 @@ import { addDays, dayText, today } from '@/lib/days'
 import { isApp } from '@/lib/phone'
 import { inLanguage } from '@/lib/shop'
 import { useRefresh } from '@/lib/use-refresh'
-import { cn, formatBdt } from '@/lib/utils'
+import { cn, formatBdt, personName } from '@/lib/utils'
 import type { MoneyDayResponse } from '@/types/money'
 
 const card = 'card p-5 sm:p-6'
@@ -119,12 +119,12 @@ export function MoneyDay() {
           ) : null}
           {money.refundList.filter((one) => !one.struck).map((one) => (
             <p key={one.id} className="mt-1 text-sm text-muted">
-              Back to {one.customer}, {one.orderNumber}: <strong>{formatBdt(one.amount)}</strong>, “{one.reason}”, {one.paidBy}
+              Back to {personName(one.customer)}, {one.orderNumber}: <strong>{formatBdt(one.amount)}</strong>, “{one.reason}”, {one.paidBy}
             </p>
           ))}
           {money.credits.filter((one) => !one.struck).map((one) => (
             <p key={one.id} className="mt-1 text-sm text-muted">
-              Credit for {one.customer}: <strong>{formatBdt(one.amount)}</strong>, “{one.reason}”, {one.givenBy}
+              Credit for {personName(one.customer)}: <strong>{formatBdt(one.amount)}</strong>, “{one.reason}”, {one.givenBy}
             </p>
           ))}
         </section>

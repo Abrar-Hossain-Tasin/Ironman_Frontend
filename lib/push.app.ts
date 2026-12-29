@@ -19,7 +19,7 @@ export async function askForMessages(user: UserSummary, open: (page: string) => 
     apiFetch('/users/me/push-token', { method: 'POST', body: { token: value } }).catch(() => {}) // again at the next start
   })
   await PushNotifications.addListener('pushNotificationActionPerformed', ({ notification }) => {
-    const { id, ...message } = (notification.data ?? {}) as { id?: string; kind?: MessageKind; order?: string }
+    const { id, ...message } = (notification.data ?? {}) as { id?: string; kind?: MessageKind; order?: string; piece?: string }
     const page = messagePage(message, user)
     // Without a page of its own the message is shown at the bell, which marks it as read too
     if (page && id) markRead(id).catch(() => {})

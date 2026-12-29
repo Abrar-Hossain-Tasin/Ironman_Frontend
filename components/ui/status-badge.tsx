@@ -1,3 +1,4 @@
+import { cashOnItsWay } from '@/lib/cash-place'
 import { orderState, orderStatuses, partSteps, stopStates, type Tone } from '@/lib/orders'
 import { cn } from '@/lib/utils'
 import type { MessageResponse, OrderResponse, OrderStatus, PartStep, PaymentResponse, StopState } from '@/types'
@@ -46,15 +47,21 @@ export function StopBadge({ state }: { state: StopState }) {
   return <Badge {...stopStates[state]} pulse={moving.has(state)} />
 }
 
-export const paymentStates: Record<PaymentResponse['state'], { label: string; tone: Tone }> = {
+const paymentStates: Record<PaymentResponse['state'], { label: string; tone: Tone }> = {
   received: { label: 'Money received', tone: 'green' },
   to_check: { label: 'Not verified yet', tone: 'yellow' },
   not_found: { label: 'Not found', tone: 'red' },
   struck_out: { label: 'Struck out', tone: 'gray' }
 }
 
-export function PaymentBadge({ state }: { state: PaymentResponse['state'] }) {
-  return <Badge {...paymentStates[state]} className="sm:whitespace-nowrap" />
+/** Green only when the shop really has it. Cash can still be with the delivery man. */
+export function paymentState(payment: Pick<PaymentResponse, 'state' | 'cashIsWith'>): { label: string; tone: Tone } {
+  const onItsWay = cashOnItsWay(payment)
+  return onItsWay ? { label: onItsWay, tone: 'yellow' } : paymentStates[payment.state]
+}
+
+export function PaymentBadge({ payment }: { payment: Pick<PaymentResponse, 'state' | 'cashIsWith'> }) {
+  return <Badge {...paymentState(payment)} className="sm:whitespace-nowrap" />
 }
 
 /** "Sent" only if it really went out. */

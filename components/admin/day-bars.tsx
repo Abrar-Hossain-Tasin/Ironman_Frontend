@@ -1,6 +1,6 @@
 'use client'
 
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { dayText } from '@/lib/days'
 import { cn } from '@/lib/utils'
 
@@ -11,18 +11,30 @@ type DayBarsProps = {
   text: (value: number) => string
 }
 
-/** So many bars can be told apart on a computer. A longer time is put together to weeks. */
-const MOST_BARS = 100
+/** So many pixels a mouse needs for one bar, and a finger. If the days are narrower, some weeks make one bar. */
+const FOR_MOUSE = 5
+const FOR_FINGER = 24
+/** In days. */
+const SIZES = [1, 7, 14, 28, 56]
 
-/** One bar for each day. The one under the mouse, the finger or the keyboard says its number. */
+/** One bar for each day, or for some weeks. The one under the mouse, the finger or the keyboard says its number. */
 export function DayBars({ title, days, text }: DayBarsProps) {
   const [at, setAt] = useState<number | null>(null)
-  const isWeeks = days.length > MOST_BARS
-  const bars = isWeeks ? weeksOf(days) : days
+  const [box, setBox] = useState<HTMLDivElement | null>(null)
+  /** So many bars find place. */
+  const [places, setPlaces] = useState(100)
+  useEffect(() => {
+    if (!box) return
+    const watcher = new ResizeObserver(() => setPlaces(Math.floor(box.clientWidth / (matchMedia('(pointer: coarse)').matches ? FOR_FINGER : FOR_MOUSE))))
+    watcher.observe(box)
+    return () => watcher.disconnect()
+  }, [box])
+  const size = SIZES.find((one) => Math.ceil(days.length / one) <= places) ?? SIZES[SIZES.length - 1]
+  const bars = together(days, size)
   const most = Math.max(...bars.map((bar) => bar.value))
   const best = bars.findIndex((bar) => bar.value === most)
-  const shown = at === null ? null : bars[at]
-  const nameOf = (day: string) => (isWeeks ? `week from ${dayText(day, false)}` : dayText(day, false))
+  const shown = at === null ? null : (bars[at] ?? null)
+  const nameOf = (day: string) => (size === 1 ? dayText(day, false) : size === 7 ? `week from ${dayText(day, false)}` : `${size / 7} weeks from ${dayText(day, false)}`)
 
   return (
     <figure aria-label={title}>
@@ -45,7 +57,7 @@ export function DayBars({ title, days, text }: DayBarsProps) {
               </span>
             ))
           : null}
-        <div className="relative flex h-36 min-w-0 flex-1 items-stretch border-b border-edge" onMouseLeave={() => setAt(null)}>
+        <div ref={setBox} className="relative flex h-36 min-w-0 flex-1 items-stretch border-b border-edge" onMouseLeave={() => setAt(null)}>
           {bars.map((bar, index) => (
             <button
               key={bar.day}
@@ -81,11 +93,12 @@ export function DayBars({ title, days, text }: DayBarsProps) {
   )
 }
 
-function weeksOf(days: DayBarsProps['days']) {
-  const weeks: DayBarsProps['days'] = []
+/** Counted from the last day back: only the first bar can have fewer days, or the newest one would always look bad. */
+function together(days: DayBarsProps['days'], size: number) {
+  const bars: DayBarsProps['days'] = []
   days.forEach(({ day, value }, index) => {
-    if (index % 7 === 0) weeks.push({ day, value: 0 })
-    weeks[weeks.length - 1].value += value
+    if (index === 0 || (days.length - index) % size === 0) bars.push({ day, value: 0 })
+    bars[bars.length - 1].value += value
   })
-  return weeks
+  return bars
 }

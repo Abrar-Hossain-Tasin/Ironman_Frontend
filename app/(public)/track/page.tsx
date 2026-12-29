@@ -1,13 +1,10 @@
 import { Suspense } from 'react'
-import type { Metadata } from 'next'
 import { OwnText } from '@/components/own-text'
 import { PublicPage } from '@/components/layout/public-page'
 import { PublicTracker } from '@/components/orders/public-tracker'
+import { pageMeta } from '@/lib/page-meta'
 
-export const metadata: Metadata = {
-  title: 'Track your order',
-  description: 'Check the status of your order with your order number and phone number.'
-}
+export const generateMetadata = pageMeta('Track your order', 'Check the status of your order with your order number and phone number.')
 
 export default function TrackPage() {
   return (

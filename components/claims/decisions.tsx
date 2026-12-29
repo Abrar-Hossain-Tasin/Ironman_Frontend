@@ -1,6 +1,7 @@
 'use client'
 
 import { useCallback, useEffect, useState, type FormEvent } from 'react'
+import { AdminProblems } from '@/components/admin/admin-problems'
 import { ClaimCard } from '@/components/claims/claim-card'
 import { PayCutCard } from '@/components/claims/pay-cut-card'
 import { Dialog, mainButton, plainButton, ReasonField } from '@/components/ui/form'
@@ -8,6 +9,7 @@ import { LoadError } from '@/components/ui/load-error'
 import { ShownOrder } from '@/components/ui/shown-order'
 import { TableSkeleton } from '@/components/ui/skeleton'
 import { apiFetch } from '@/lib/api'
+import { useRight } from '@/lib/auth-store'
 import { momentText } from '@/lib/days'
 import { useAction } from '@/lib/use-action'
 import { useRefresh } from '@/lib/use-refresh'
@@ -20,6 +22,7 @@ type Asked = DecisionsResponse['payLater'][number]
 export function Decisions() {
   const [data, setData] = useState<DecisionsResponse | null>(null)
   const [error, setError] = useState<string | null>(null)
+  const seesProblems = useRight('PROBLEMS')
   const [answering, setAnswering] = useState<{ asked: Asked; allowed: boolean } | null>(null)
 
   const load = useCallback(async () => {
@@ -59,10 +62,10 @@ export function Decisions() {
                 {asked.askedBy}: “{asked.question}”, {momentText(asked.askedAt)}
               </p>
               <div className="mt-4 flex flex-wrap gap-3">
-                <button type="button" className={mainButton} aria-label={`Yes, ${asked.customer} may pay later`} onClick={() => setAnswering({ asked, allowed: true })}>
+                <button type="button" className={mainButton} aria-label={`Yes, later: ${asked.customer}`} onClick={() => setAnswering({ asked, allowed: true })}>
                   Yes, later
                 </button>
-                <button type="button" className={plainButton} aria-label={`No, ${asked.customer} pays now`} onClick={() => setAnswering({ asked, allowed: false })}>
+                <button type="button" className={plainButton} aria-label={`No, now: ${asked.customer}`} onClick={() => setAnswering({ asked, allowed: false })}>
                   No, now
                 </button>
               </div>
@@ -82,6 +85,7 @@ export function Decisions() {
           {cuts.map((cut) => <PayCutCard key={cut.id} cut={cut} onChanged={() => void load()} />)}
         </section>
       ) : null}
+      {seesProblems ? <AdminProblems below /> : null}
       {answering ? <LaterDialog {...answering} onDone={() => (setAnswering(null), void load())} onClose={() => setAnswering(null)} /> : null}
     </div>
   )

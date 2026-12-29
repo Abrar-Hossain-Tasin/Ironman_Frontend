@@ -139,7 +139,13 @@ export function MoveVisits({ order, forOffice = false, onMoved, onClose }: MoveV
       })
       onMoved(next)
       onClose()
-      toast.success(newPickup && newReturn ? `Changed. Pickup ${visitInside(next.pickup)}, return ${visitInside(next.delivery)}` : 'Changed')
+      // The usual man of the new day and area gets it. If the office had chosen somebody else, it has to know
+      const others = (forOffice ? ([[next.pickup, order.pickup, 'Pickup'], [next.delivery, order.delivery, 'Return']] as const) : [])
+        .filter(([now, was]) => was.deliveryManId && now.deliveryManId !== was.deliveryManId)
+        .map(([now, was, name]) => (now.deliveryMan ? `${name}: now ${now.deliveryMan} comes, not ${was.deliveryMan}.` : `${name}: nobody comes now, before it was ${was.deliveryMan}.`))
+      // One message: a second one would lie on top of it
+      if (others.length) toast.warning(`Changed. ${others.join(' ')}`)
+      else toast.success(newPickup && newReturn ? `Changed. Pickup ${visitInside(next.pickup)}, return ${visitInside(next.delivery)}` : 'Changed')
     })
   }
 
@@ -236,6 +242,11 @@ export function MoveVisits({ order, forOffice = false, onMoved, onClose }: MoveV
           ) : null}
           <AddressChoice title="Return to another address (optional)" addresses={addresses} selectedId={returnAddressId} onSelect={(id) => setReturnAddressId(id === returnAddressId ? '' : id)} onAdd={() => setAdding(() => setReturnAddressId)} />
         </>
+      ) : null}
+      {forOffice && ([[newPickup, order.pickup], [newReturn, order.delivery]] as const).some(([change, visit]) => change && visit.deliveryManId && (change.addressId || (change.day ?? visit.day) !== visit.day)) ? (
+        <p className="note-warn text-sm" role="status">
+          On another day or in another area the usual delivery man comes. If you have chosen somebody else for this visit, choose the person again afterwards.
+        </p>
       ) : null}
       {forOffice ? (
         <ReasonField value={reason} onChange={setReason} often={['The customer called', 'No delivery man at this time', 'We are late']} label="Reason (kept in the history)" />

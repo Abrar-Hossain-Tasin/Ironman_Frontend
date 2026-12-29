@@ -73,7 +73,11 @@ export function AdminCustomers() {
                       {[localPhone(person.phone), person.email].filter(Boolean).join(', ')}
                     </span>
                   </span>
-                  <span className="text-right font-bold md:order-last">{formatBdt(person.totalSpent)}</span>
+                  {/* Without its name the sum reads like a debt */}
+                  <span className="text-right md:order-last">
+                    <span className="block text-sm text-muted">All orders</span>
+                    <span className="block font-bold">{formatBdt(person.totalSpent)}</span>
+                  </span>
                   <span className="text-sm text-muted">
                     {person.orderCount === 1 ? '1 order' : `${person.orderCount} orders`}
                     {person.lastOrderAt ? <span className="block">Last on {dayText(dayOf(person.lastOrderAt), false)}</span> : null}

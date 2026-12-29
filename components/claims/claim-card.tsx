@@ -4,6 +4,8 @@ import Link from 'next/link'
 import { useState, type FormEvent } from 'react'
 import { useLocale } from 'next-intl'
 import { AskWorker } from '@/components/claims/ask-worker'
+import { AskCustomer } from '@/components/claims/ask-customer'
+import { ClaimQuestions } from '@/components/claims/claim-questions'
 import { PhotoRow } from '@/components/photos/photo-row'
 import { Choice } from '@/components/ui/choice'
 import { AmountInput } from '@/components/ui/amount-input'
@@ -11,7 +13,7 @@ import { Dialog, Field, inputStyle, mainButton, plainButton, ReasonField } from 
 import { Badge } from '@/components/ui/status-badge'
 import { apiFetch } from '@/lib/api'
 import { useRight } from '@/lib/auth-store'
-import { ageText, issueNames, solutionNames } from '@/lib/claims'
+import { ageText, issueNames, solutionNames, solutionText, sumsIn } from '@/lib/claims'
 import { momentText } from '@/lib/days'
 import { pieces } from '@/lib/orders'
 import { isApp } from '@/lib/phone'
@@ -26,10 +28,12 @@ const card = 'card p-5 sm:p-6'
 /** One report with everything that is needed to decide it: photos from before, who had it, the limit and the proposal. */
 export function ClaimCard({ issue, all, onChanged }: { issue: IssueResponse; all: IssueResponse[]; onChanged: () => void }) {
   const decides = useRight('DECIDE')
-  const [open, setOpen] = useState<'answer' | 'withdraw' | 'cut' | null>(null)
+  const asks = useRight('CLAIMS')
+  const [open, setOpen] = useState<'answer' | 'ask' | 'withdraw' | 'cut' | null>(null)
   const [isLate, setIsLate] = useState(() => new Date(issue.answerDueAt).getTime() < Date.now())
   const office = issue.office
   const isOpen = issue.status === 'open' || issue.status === 'in_review'
+  const waits = issue.questions.some((one) => !one.answer)
   const groups = office ? sameSaid(office.pieces) : []
   const people = office ? [...new Map(office.pieces.flatMap((one) => one.people).map((person) => [person.id, person])).values()] : []
   // Two reports about the same kind of clothes in one order: two pieces, or one piece told twice
@@ -68,7 +72,10 @@ export function ClaimCard({ issue, all, onChanged }: { issue: IssueResponse; all
           <p className="text-sm font-bold">From the customer</p>
           <PhotoRow photos={issue.photos} of={issue.piece ?? 'the report'} />
         </div>
+      ) : isOpen && issue.reportedBy && issue.type !== 'late' ? (
+        <p className="mt-2 font-bold text-warn">The customer has not added a photo.</p>
       ) : null}
+      <ClaimQuestions issue={issue} />
 
       {office && office.pieces.length ? (
         <div className="well mt-4 space-y-2 p-4 text-sm text-muted">
@@ -100,16 +107,17 @@ export function ClaimCard({ issue, all, onChanged }: { issue: IssueResponse; all
       {isOpen && office?.proposal ? (
         <div className="well mt-4 p-4">
           <p className="font-bold">
-            {office.proposedBy} proposes: {solutionNames[office.proposal]}
+            {office.proposedBy} proposes: {solutionText(office.proposal, issue.piece)}
             {office.proposedAmount ? `, ${formatBdt(office.proposedAmount)}` : ''}
           </p>
-          <p>“{office.proposedAnswer}”</p>
+          <p className="mt-1 text-sm">{`${office.proposedBy} suggests this answer to the customer. The customer has not seen it yet:`}</p>
+          <p className="typed">“{office.proposedAnswer}”</p>
         </div>
       ) : null}
       {!isOpen ? (
         <div className="well mt-4 p-4">
           <p className="font-bold">
-            {solutionNames[issue.solution ?? 'nothing']}
+            {solutionText(issue.solution, issue.piece)}
             {issue.amount ? `, ${formatBdt(issue.amount)}${(issue.paid ?? 0) >= issue.amount ? ', paid' : issue.withdrawn ? '' : ', not paid yet'}` : ''}
           </p>
           <p>“{issue.answer}”</p>
@@ -123,8 +131,13 @@ export function ClaimCard({ issue, all, onChanged }: { issue: IssueResponse; all
 
       <div className="mt-5 flex flex-wrap gap-3">
         {isOpen ? (
-          <button type="button" className={mainButton} aria-label={`${decides ? 'Decide' : 'Propose an answer for'} ${issue.orderNumber}`} onClick={() => setOpen('answer')}>
+          <button type="button" className={mainButton} aria-label={`${decides ? 'Decide' : office?.proposal ? 'Change the proposal' : 'Propose an answer'}: ${issue.orderNumber}`} onClick={() => setOpen('answer')}>
             {decides ? 'Decide' : office?.proposal ? 'Change the proposal' : 'Propose an answer'}
+          </button>
+        ) : null}
+        {isOpen && asks ? (
+          <button type="button" className={plainButton} disabled={waits} aria-label={`Ask the customer: ${issue.orderNumber}`} onClick={() => setOpen('ask')}>
+            {waits ? 'Waits for the customer' : 'Ask the customer'}
           </button>
         ) : null}
         {decides && !isOpen && issue.solution === 'money' && !issue.withdrawn && !issue.paid ? (
@@ -139,6 +152,7 @@ export function ClaimCard({ issue, all, onChanged }: { issue: IssueResponse; all
         ) : null}
       </div>
       {open === 'answer' ? <AnswerDialog issue={issue} decides={decides} onDone={done} onClose={() => setOpen(null)} /> : null}
+      {open === 'ask' ? <AskCustomer issue={issue} onDone={done} onClose={() => setOpen(null)} /> : null}
       {open === 'withdraw' ? <WithdrawDialog issue={issue} onDone={done} onClose={() => setOpen(null)} /> : null}
       {open === 'cut' ? <AskWorker issueId={issue.id} people={people} loss={(issue.amount ?? office?.proposedAmount ?? 0) + (issue.work ?? 0)} about={`${issue.piece}, ${issue.orderNumber}`} onDone={done} onClose={() => setOpen(null)} /> : null}
     </article>
@@ -177,6 +191,10 @@ function AnswerDialog({ issue, decides, onDone, onClose }: { issue: IssueRespons
   const language = useLocale()
   const ready = Object.values(openings)
   const keep = (typed: string) => setAnswer(ready.find((text) => say(text, language) === typed) ?? typed)
+  // The customer would read one sum and get another one
+  const right = solution === 'money' ? [Number(amount), Number(amount) + (issue.work ?? 0), issue.work ?? 0] : []
+  const wrongSum = solution && (solution !== 'money' || Number(amount) > 0) ? sumsIn(answer).find((sum) => !right.includes(sum)) : undefined
+  const proposer = decides && answer && answer === issue.office?.proposedAnswer ? issue.office.proposedBy : null
   const possible = (Object.entries(solutionNames) as [ClaimSolution, string][]).filter(([one]) => issue.piece || one === 'nothing').filter(([one]) => (one === 'exchange') === (issue.type === 'wrong_item') || one === 'money' || one === 'nothing')
 
   function choose(one: ClaimSolution) {
@@ -195,7 +213,7 @@ function AnswerDialog({ issue, decides, onDone, onClose }: { issue: IssueRespons
 
   return (
     <Dialog title={`${decides ? 'Decide' : 'Proposal'}: ${issue.piece ?? issue.orderNumber}`} save={busy ? 'Saving…' : decides ? 'Decide, and tell the customer' : 'Send to the owner'} busy={busy || !solution || !answer.trim()} onSubmit={save} onClose={onClose}>
-      <Choice label="What do we do?" options={possible.map(([one, name]) => [one, !issue.piece && one === 'nothing' ? 'Only an answer' : name])} chosen={solution ? [solution] : []} onChoose={choose} />
+      <Choice label="What do we do?" options={possible.map(([one]) => [one, solutionText(one, issue.piece)])} chosen={solution ? [solution] : []} onChoose={choose} />
       {solution === 'money' ? (
         <Field label={`Amount in taka, at most ${formatBdt(issue.limit ?? 0)}`}>
           <AmountInput min={1} max={issue.limit ?? undefined} className={`${inputStyle} text-2xl font-bold`} value={amount} onChange={(event) => setAmount(event.target.value)} />
@@ -205,6 +223,12 @@ function AnswerDialog({ issue, decides, onDone, onClose }: { issue: IssueRespons
       <Field label="What the customer reads">
         <textarea className={inputStyle} rows={5} required maxLength={1000} value={ready.includes(answer) ? say(answer, language) : answer} onChange={(event) => keep(event.target.value)} />
       </Field>
+      {proposer ? <p className="text-sm">{`This text is from ${proposer}. You can change it.`}</p> : null}
+      {wrongSum !== undefined ? (
+        <p role="alert" className="note-warn font-bold">
+          {solution === 'money' ? `The text says ${formatBdt(wrongSum)}, but the amount is ${formatBdt(Number(amount))}. Please make them the same.` : `The text says ${formatBdt(wrongSum)}, but no money is chosen.`}
+        </p>
+      ) : null}
       {decides ? <p className="text-sm font-bold">A decision cannot be changed. {solution === 'money' ? 'The accounts admin gets a message and pays it within 5 working days.' : ''}</p> : null}
     </Dialog>
   )

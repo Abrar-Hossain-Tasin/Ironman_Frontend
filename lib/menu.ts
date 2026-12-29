@@ -31,6 +31,7 @@ const officeMenu: MenuItem[] = [
   { href: '/admin/orders/new', label: 'Order by phone', icon: 'PhoneCall', right: 'BOOK_FOR_CALLER', section: 'Today' },
 
   { href: '/admin/assignments', label: 'Plan visits', icon: 'Truck', right: 'PLAN_WORK', section: 'Pickup and return' },
+  { href: '/admin/ways', label: 'Follow the delivery men', icon: 'Route', right: 'SEE_WAYS', section: 'Pickup and return' },
   { href: '/admin/phones', label: 'Phones', icon: 'Smartphone', right: 'PLAN_WORK', section: 'Pickup and return' },
   { href: '/admin/areas', label: 'Areas and times', icon: 'MapPin', right: 'AREAS', section: 'Pickup and return' },
 
@@ -105,6 +106,10 @@ export function menuOf(user: UserSummary | null): MenuItem[] {
   const isToday = (item: MenuItem) => item.section === 'Today'
   return [...office.filter(isToday), ...own, ...office.filter((item) => !isToday(item)), end]
 }
+
+/** Pages of the office that the app leaves out. The page of the shop has two of them as well, those do not count. */
+export const hasOfficePages = (user: UserSummary | null) =>
+  officeMenu.some((item) => item.right && user?.rights?.includes(item.right) && item.href.startsWith('/admin') && !alsoInTheShop.includes(item.href))
 
 /** So many entries stand side by side at the bottom of a phone. More than that need a menu to open. */
 export function fitsInDock(menu: MenuItem[]) {

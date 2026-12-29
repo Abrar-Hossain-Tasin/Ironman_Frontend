@@ -54,6 +54,7 @@ export const workWords: Partial<Record<Right, { name: string; says: string }>> =
   FORGIVE_SHORTAGE: { name: 'Take missing cash off a name', says: 'The shop bears the loss' },
 
   STAFF_ACCOUNTS: { name: 'Manage staff accounts', says: 'Makes accounts and gives out roles of the shop and the delivery. No admins' },
+  SEE_WAYS: { name: 'See where the delivery men were', says: 'Their way through the working day, and how long they stood somewhere' },
   HISTORY: { name: 'See the change history', says: 'Who changed what, when and why' },
   ACCOUNT_HISTORY: { name: 'See the history of accounts', says: 'Also changes of roles, and who signed in where' }
 }

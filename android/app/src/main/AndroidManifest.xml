@@ -28,7 +28,8 @@
 
         </activity>
 
-        <!-- Tells the shop where the delivery man is, also while the phone is in his pocket. Only from "I am on my way" until he is there -->
+        <!-- Tells the shop where the delivery man is, also while the phone is in his pocket. On the way to a customer, and in the working
+             hours if the owner has switched that on. It always shows a message on the phone while it runs -->
         <service
             android:name=".OnTheWayService"
             android:exported="false"
@@ -47,8 +48,8 @@
 
     <uses-permission android:name="android.permission.INTERNET" />
     <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
-    <!-- Where the delivery man is, only while he is on the way. The pin of a customer's address. It always begins with a tap on
-         the screen, so the permission for the background (ACCESS_BACKGROUND_LOCATION) is not needed -->
+    <!-- Where the delivery man is: on the way, and in the working hours if the owner has switched that on. The pin of a customer's
+         address. It always begins while the app is open, so the permission for the background (ACCESS_BACKGROUND_LOCATION) is not needed -->
     <uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION" />
     <uses-permission android:name="android.permission.ACCESS_FINE_LOCATION" />
     <uses-feature android:name="android.hardware.location.gps" android:required="false" />

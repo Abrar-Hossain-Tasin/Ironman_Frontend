@@ -1,5 +1,5 @@
-import { dayInside, dayText, timeText } from '@/lib/days'
-import type { BkashKind, OrderResponse, OrderStatus, PartKind, PartStep, StopKind, StopResponse, StopState } from '@/types'
+import { dayInside, dayText, deadlineText, timeText } from '@/lib/days'
+import type { BkashKind, Finish, OrderResponse, OrderStatus, PartKind, PartStep, PieceNote, StopKind, StopResponse, StopState } from '@/types'
 
 /** The colours that a badge can have. */
 export type Tone = 'gray' | 'navy' | 'blue' | 'cyan' | 'purple' | 'orange' | 'yellow' | 'green' | 'red'
@@ -96,6 +96,26 @@ export function needsNewTime(order: OrderResponse) {
   return order.status !== 'cancelled' && (order.restNeedsTime || [order.pickup, order.delivery].some(isMissed))
 }
 
+/** The shop has asked about a stain or a colour, and the customer has not answered yet. */
+export const isAsked = (note: PieceNote) => Boolean(note.question && !note.question.answer)
+
+/** Until when the first of the open questions has to be answered. */
+export function answerText(order: OrderResponse) {
+  const [first] = order.pieceNotes.flatMap((note) => (note.question && !note.question.answer ? [note.question.dueAt] : [])).sort()
+  return first && isActive(order) ? `We need your answer by ${deadlineText(first)}` : null
+}
+
+const isActive = (order: OrderResponse) => activeStatuses.includes(order.status)
+
+/** What waits for the customer comes first, then whatever happens next at the door. */
+export function byUrgency(one: OrderResponse, other: OrderResponse) {
+  const rank = (order: OrderResponse) => {
+    const visit = order.pickup.state === 'done' ? order.delivery : order.pickup
+    return `${answerText(order) || needsNewTime(order) ? 0 : 1} ${visit.day} ${visit.startsAt}`
+  }
+  return rank(one).localeCompare(rank(other))
+}
+
 /** The clothes are here and not all finished, so the rest of the work can still be stopped. */
 export const inWork: OrderStatus[] = ['picked_up', 'in_shop', 'sorted', 'cleaning', 'ironing', 'final_check']
 
@@ -105,13 +125,21 @@ export const bkashKinds: Record<BkashKind, string> = { send_money: 'Send Money',
 /** The transaction number in the message of bKash. */
 export const bkashNumber = /^(?=.*\d)[A-Za-z0-9]{10}$/
 
+/** Nobody wants these back with a fold in them. The customer can still choose otherwise. */
+export const usualFinish = (cloth: string): Finish => (/suit|coat|blazer|sherwani|jacket|saree|sari|lehenga|gown/i.test(cloth) ? 'hanger' : 'fold')
+
 export function pieces(count: number) {
   return `${count} ${count === 1 ? 'piece' : 'pieces'}`
 }
 
-/** While somebody is on the way to the customer, the map shows where. */
+/** While somebody is on the way to the customer or at the door, the office sees where. */
 export function isOnTheRoad(order: OrderResponse) {
   return [order.pickup, order.delivery].some((stop) => stop.state === 'on_the_way' || stop.state === 'arrived')
+}
+
+/** The customer sees him only until he has arrived: then he is at the door. */
+export function isOnTheWay(order: OrderResponse) {
+  return [order.pickup, order.delivery].some((stop) => stop.state === 'on_the_way')
 }
 
 export const missingText = (count: number) => (count === 1 ? '1 item is missing. We are looking for it.' : `${count} items are missing. We are looking for them.`)

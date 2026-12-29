@@ -9,17 +9,18 @@ import { menuOf } from '@/lib/menu'
 /**
  * For a list that a message can open with ?order=. The card of this order (data-order) moves into view and lights up.
  *
+ * @param by a single piece instead, with ?piece= and data-piece
  * @param list what the page shows. When it changes, this looks again
  */
-export function ShownOrder({ list }: { list: unknown }) {
-  const order = useSearchParams().get('order')
+export function ShownOrder({ list, by = 'order' }: { list: unknown; by?: 'order' | 'piece' }) {
+  const order = useSearchParams().get(by)
   const user = useAuthStore((state) => state.user)
   const found = useRef<string | null>(null)
   const [isMissing, setIsMissing] = useState(false)
 
   useEffect(() => {
     if (!order || found.current === order) return
-    const card = document.querySelector<HTMLElement>(`[data-order="${CSS.escape(order)}"]`)
+    const card = document.querySelector<HTMLElement>(`[data-${by}="${CSS.escape(order)}"]`)
     setIsMissing(!card)
     if (!card) return
     found.current = order
@@ -28,13 +29,13 @@ export function ShownOrder({ list }: { list: unknown }) {
     card.tabIndex = -1
     card.focus({ preventScroll: true })
     card.animate([{ backgroundColor: '#fbefc4', offset: 0 }, { backgroundColor: '#fbefc4', offset: 0.4 }], 5000)
-  }, [order, list])
+  }, [order, list, by])
 
   if (!order || !isMissing) return null
   return (
     <p role="status" className="note-warn mb-5 font-bold">
-      This order is not on this list now.{' '}
-      {menuOf(user).some((item) => item.href === '/admin/orders') ? (
+      {by === 'piece' ? 'This piece is not on your list any more.' : 'This order is not on this list now.'}{' '}
+      {by === 'order' && menuOf(user).some((item) => item.href === '/admin/orders') ? (
         <Link href={`/admin/orders/${order}`} className="link">
           Open the order
         </Link>

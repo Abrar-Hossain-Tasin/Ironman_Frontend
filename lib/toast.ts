@@ -64,6 +64,7 @@ export const toast = {
   warning: (text: string, how?: { id: string }) => {
     quick.add(show.warning(spoken(text), how))
   },
+
   /** Something that needs a tap of its own. It stays until then. */
   ready: (text: string, button: string, onTap: () => void) => show.success(spoken(text), { duration: Infinity, action: { label: spoken(button), onClick: onTap } })
 }

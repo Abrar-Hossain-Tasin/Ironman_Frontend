@@ -1,7 +1,7 @@
 'use client'
 
 import Link from 'next/link'
-import { useRouter, useSearchParams } from 'next/navigation'
+import { useSearchParams } from 'next/navigation'
 import { useEffect, useState } from 'react'
 import { Check } from 'lucide-react'
 import { DoorCard } from '@/components/delivery/door-card'
@@ -17,8 +17,10 @@ import { StopBadge } from '@/components/ui/status-badge'
 import { addDays, clockText, dayText, timeText, today } from '@/lib/days'
 import { doorVerbs, isOpenVisit, pieces } from '@/lib/orders'
 import { useAuthStore } from '@/lib/auth-store'
+import { toCollect } from '@/lib/to-collect'
 import { toast } from '@/lib/toast'
 import { useTapList, waitingOf } from '@/lib/tap-list'
+import { bagsInHand } from '@/lib/taps'
 import { useMyDay } from '@/lib/use-my-day'
 import { useRefresh } from '@/lib/use-refresh'
 import { useShareLocation } from '@/lib/use-share-location'
@@ -26,13 +28,18 @@ import { cn, formatBdt } from '@/lib/utils'
 import type { DoorStop } from '@/types'
 
 const HERE = '/delivery/dashboard'
+/**
+ * The same page with another visit or step. Not with the router: on the website it asks the internet for every address,
+ * and at a door there may be none.
+ */
+const show = (address: string) => window.history.replaceState(null, '', address)
+const back = () => window.history.back()
 
 /** The parcel is gone, but not all of the money was right: the bKash number was used before, or the phone showed an old total. */
 const isNotPaidInFull = ({ stop, due, payLater }: DoorStop) => stop.kind === 'delivery' && stop.state === 'done' && due > 0 && !payLater
 
 /** The next visit fills the screen. The others stand below, one tap opens them. */
 export function DeliveryDay() {
-  const router = useRouter()
   const params = useSearchParams()
   const chosenId = params.get('stop')
   const step = params.get('step')
@@ -64,10 +71,12 @@ export function DeliveryDay() {
   const begun = open.find((door) => door.stop.state === 'arrived') ?? open.find((door) => door.stop.state === 'on_the_way')
   // Only today one visit fills the screen. For tomorrow all of them stand in the list
   const next = isToday ? (open.find((door) => door.stop.id === chosenId || door.orderId === order) ?? begun ?? open.find((door) => door.canBegin) ?? open[0] ?? null) : null
+  /** He has not finished there, and is about to go to another customer. */
+  const left = open.find((door) => door !== next && (door.stop.state === 'arrived' || door.stop.state === 'on_the_way')) ?? null
   const others = stops.filter((door) => door !== next && isOpenVisit(door.stop))
   const finished = stops.filter((door) => !isOpenVisit(door.stop))
   const refused = useTapList((state) => state.taps.some((tap) => tap.userId === userId && tap.state === 'refused'))
-  const toCollect = open.reduce((sum, door) => sum + (door.stop.kind === 'delivery' && !door.payLater ? door.due : 0), 0)
+  const money = toCollect(open)
   const onTheWay = open.find((door) => door.stop.state === 'on_the_way')
   // The shop takes his place only when it knows that he is on the way
   const isKnown = !waits.some((tap) => tap.stopId === onTheWay?.stop.id)
@@ -89,12 +98,17 @@ export function DeliveryDay() {
     void load()
   }
 
+  function openVisit(door: DoorStop) {
+    show(`${HERE}?stop=${door.stop.id}`)
+    window.scrollTo({ top: 0 })
+  }
+
   if (error && !list) return <LoadError text={error} onRetry={load} />
   if (!list) return <DetailSkeleton />
 
-  if (next && step === 'count') return <DoorCount door={next} onDone={() => (changed(), router.replace(HERE))} onBack={() => router.back()} />
-  if (next && step === 'handover') return <DoorHandover door={next} isOffline={Boolean(savedAt)} onReload={changed} onDone={() => (changed(), router.replace(HERE))} onBack={() => router.back()} />
-  if (next && step === 'nobody') return <NobodyHome door={next} onDone={() => (changed(), router.replace(HERE))} onBack={() => router.back()} />
+  if (next && step === 'count') return <DoorCount door={next} usedBags={bagsInHand(list, next.orderId)} onDone={() => (changed(), show(HERE))} onBack={back} />
+  if (next && step === 'handover') return <DoorHandover door={next} isOffline={Boolean(savedAt)} onReload={changed} onDone={() => (changed(), show(HERE))} onBack={back} />
+  if (next && step === 'nobody') return <NobodyHome door={next} onDone={() => (changed(), show(HERE))} onBack={back} />
 
   return (
     <div className="max-w-xl space-y-5">
@@ -119,12 +133,12 @@ export function DeliveryDay() {
       {isToday && open.length ? (
         <p className="flex flex-wrap justify-between gap-x-4 font-bold">
           <span>{open.length === 1 ? '1 visit left' : `${open.length} visits left`}</span>
-          {toCollect > 0 ? <span>{`Money to collect: ${formatBdt(toCollect)}`}</span> : null}
+          {money > 0 ? <span>{`Money to collect: ${formatBdt(money)}`}</span> : null}
         </p>
       ) : null}
 
       {isToday && next ? (
-        <DoorCard key={next.stop.id} door={next} sharing={sharing} onChanged={changed} onStep={(name) => router.push(`${HERE}?stop=${next.stop.id}&step=${name}`)} />
+        <DoorCard key={next.stop.id} door={next} sharing={sharing} left={left} onOpen={openVisit} onChanged={changed} onStep={(name) => window.history.pushState(null, '', `${HERE}?stop=${next.stop.id}&step=${name}`)} />
       ) : (
         <p className="card p-5 text-lg font-bold">{open.length === 0 ? (stops.length ? 'Everything is done.' : `No visits ${isToday ? 'today' : 'on this day'}.`) : `${open.length} ${open.length === 1 ? 'visit' : 'visits'}`}</p>
       )}
@@ -136,6 +150,8 @@ export function DeliveryDay() {
             {list.bags.map((bag) => (
               <li key={bag.orderId + bag.bagNumber} className={cn('well px-4 py-2 text-sm text-muted', bag.apart && 'border border-alarm')}>
                 <strong className="block text-xl">{bag.bagNumber}</strong>
+                {/* Two bags with the same number can only be told apart by the order */}
+                <span className="block">{bag.orderNumber.slice(-4)}</span>
                 {bag.bagCount > 1 ? `${bag.bagCount} bags, ` : ''}
                 {pieces(bag.pieces)}
                 {bag.apart ? <strong className="block text-bad">Keep it apart. The office looks at it.</strong> : null}
@@ -176,7 +192,7 @@ export function DeliveryDay() {
           <ul className="card lines overflow-hidden">
             {others.map((door) => (
               <li key={door.stop.id} data-order={door.orderId}>
-                <OtherVisit door={door} withDay={door.stop.day !== day} onOpen={isToday && isOpenVisit(door.stop) ? () => (router.replace(`${HERE}?stop=${door.stop.id}`), window.scrollTo({ top: 0 })) : null} />
+                <OtherVisit door={door} withDay={door.stop.day !== day} onOpen={isToday && isOpenVisit(door.stop) ? () => openVisit(door) : null} />
               </li>
             ))}
           </ul>

@@ -104,6 +104,11 @@ export function withTaps(day: MyDayResponse, taps: SavedTap[]): MyDayResponse {
     }, day)
 }
 
+/** The bag numbers that he carries for the other orders, also those counted without internet. The shop takes a number only once. */
+export function bagsInHand(day: MyDayResponse, orderId: string) {
+  return day.bags.filter((bag) => bag.orderId !== orderId && bag.bagNumber).map((bag) => bag.bagNumber.toUpperCase())
+}
+
 /** What the answer to a tap means. */
 export type Answer = { kind: 'done' } | { kind: 'refused'; reason: string; isKept: boolean; rule?: string } | { kind: 'no-internet' }
 

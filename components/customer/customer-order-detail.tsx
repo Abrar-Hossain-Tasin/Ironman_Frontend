@@ -19,18 +19,20 @@ import { PaymentPanel } from '@/components/orders/payment-panel'
 import { SameDayMark, SameDayNote } from '@/components/orders/same-day'
 import { StoppedWork } from '@/components/orders/stopped-work'
 import { VisitCard } from '@/components/orders/visit-card'
+import { useShopNumbers } from '@/components/layout/shop-facts'
 import { LiveLocationPanel } from '@/components/tracking/live-location-panel'
 import { mainButton, plainButton } from '@/components/ui/form'
 import { SavedNote } from '@/components/ui/saved-note'
-import { LoadError } from '@/components/ui/load-error'
+import { LoadError, NotThere } from '@/components/ui/load-error'
 import { DetailSkeleton } from '@/components/ui/skeleton'
 import { OrderBadge } from '@/components/ui/status-badge'
 import { TrackingTimeline } from '@/components/ui/tracking-timeline'
 import { apiFetch, endpoints } from '@/lib/api'
+import { isNotThere } from '@/lib/api-base'
 import { dayText } from '@/lib/days'
 import { keptOrder } from '@/lib/my-orders'
 import { useAuthStore } from '@/lib/auth-store'
-import { inWork, isOnTheRoad, needsNewTime, pieces } from '@/lib/orders'
+import { inWork, isAsked, isOnTheWay, needsNewTime, pieces } from '@/lib/orders'
 import { isForSameDay } from '@/lib/same-day'
 import { useOrderLiveLocation } from '@/lib/use-live-location'
 import { useRefresh } from '@/lib/use-refresh'
@@ -69,8 +71,11 @@ export function CustomerOrderDetail({ id }: { id: string }) {
   const [savedAt, setSavedAt] = useState<string | null>(null)
   const userId = useAuthStore((state) => state.user?.id)
   const [error, setError] = useState<string | null>(null)
+  const [isGone, setIsGone] = useState(false)
   const [moving, setMoving] = useState(false)
-  const onTheRoad = Boolean(order && isOnTheRoad(order))
+  // The owner decides whether customers see him
+  const isShown = useShopNumbers()?.customersSeeDeliveryMan !== false
+  const onTheRoad = Boolean(order && isShown && isOnTheWay(order))
   const live = useOrderLiveLocation(order?.id, null, onTheRoad)
 
   const load = useCallback(async () => {
@@ -89,6 +94,7 @@ export function CustomerOrderDetail({ id }: { id: string }) {
         setOrder((now) => now ?? kept.order)
         setSavedAt((now) => now ?? kept.savedAt)
       }
+      setIsGone(isNotThere(err))
       setError(err instanceof Error ? err.message : 'The order could not be loaded.')
     }
   }, [id, userId])
@@ -98,16 +104,25 @@ export function CustomerOrderDetail({ id }: { id: string }) {
   }, [load])
   useRefresh(load, 30, !moving)
 
+  if (!order && isGone) return <NotThere text="There is no such order in your account." href="/customer/orders" way="See all orders" />
   if (!order) return error ? <LoadError text={error} onRetry={load} /> : <DetailSkeleton />
 
   const cancelled = order.status === 'cancelled'
   const isBack = order.status === 'delivered' || order.status === 'closed'
   const isWithUs = inWork.includes(order.status)
 
+  // On a phone the map comes first while he is on the way, because the head alone fills the screen. On a big screen it stands beside it
   return (
     <div className="grid grid-cols-1 gap-6 lg:grid-cols-[minmax(0,1fr)_360px]">
-      <div className="space-y-6">
+      <div className="contents lg:block lg:space-y-6">
+        <div className="space-y-6 empty:hidden max-lg:-order-2">
         <SavedNote savedAt={savedAt} />
+        {order.pieceNotes.some(isAsked) ? (
+          <section className={card}>
+            <h2 className="heading">We need your answer</h2>
+            <PieceNotes order={order} only="asked" onChanged={savedAt ? undefined : setOrder} />
+          </section>
+        ) : null}
         <section className={card}>
           <div className="flex flex-wrap items-start justify-between gap-3">
             <div>
@@ -124,7 +139,7 @@ export function CustomerOrderDetail({ id }: { id: string }) {
           </div>
           {cancelled ? (
             <p className="note-bad mt-3 text-sm font-bold">
-              This order is cancelled. {order.money.notChecked > 0 ? 'We are still checking your bKash payment. Once we have found it, we will refund it.' : order.money.paid > 0 ? 'Your payment will be refunded.' : 'No payment is required.'}{order.cancelReason ? ` Reason: ${order.cancelReason}` : ''}
+              This order is cancelled. {order.money.notChecked > 0 ? 'We are still checking your bKash payment. Once we have found it, we will refund it.' : order.money.paid > 0 ? 'Your payment will be refunded.' : 'No payment is required.'}{order.cancelReason ? ` Reason: “${order.cancelReason}”` : ''}
             </p>
           ) : (
             <>
@@ -157,13 +172,14 @@ export function CustomerOrderDetail({ id }: { id: string }) {
             </Link>
           </div>
         </section>
+        </div>
 
         <section className={card}>
           <h2 className="heading">Clothes</h2>
           <ItemLines items={order.items} />
           <CountLine order={order} />
           <MissingPieces order={order} />
-          <PieceNotes order={order} onChanged={savedAt ? undefined : setOrder} />
+          <PieceNotes order={order} only="rest" onChanged={savedAt ? undefined : setOrder} />
           {order.waitingPieces > 0 ? (
             <p className="note-warn mt-3 text-sm">
               {`Your bag contained ${order.waitingPieces} more than we counted at the door. We will call you before doing anything with the extra items.`}
@@ -195,8 +211,12 @@ export function CustomerOrderDetail({ id }: { id: string }) {
         {isBack ? <OrderReviewPanel order={order} /> : null}
       </div>
 
-      <div className="space-y-6">
-        {onTheRoad ? <LiveLocationPanel title="Delivery man’s location" location={live.location} path={live.path} state={live.state} error={live.error} /> : null}
+      <div className="contents lg:block lg:space-y-6">
+        {onTheRoad ? (
+          <div className="max-lg:-order-3">
+            <LiveLocationPanel title="Delivery man’s location" location={live.location} path={live.path} state={live.state} error={live.error} />
+          </div>
+        ) : null}
         <section className={card}>
           <TrackingTimeline events={tracking} />
         </section>

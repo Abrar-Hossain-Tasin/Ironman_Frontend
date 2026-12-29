@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useState, type FormEvent } from 'react'
 import { AddPhoto } from '@/components/claims/add-photo'
+import { AnswerQuestion, ClaimQuestions } from '@/components/claims/claim-questions'
 import { noWorth, WorthFields, worthOf } from '@/components/claims/worth-fields'
 import { useShopNumbers } from '@/components/layout/shop-facts'
 import { PhotoRow } from '@/components/photos/photo-row'
@@ -173,6 +174,8 @@ function Report({ issue, forOffice, onChanged }: { issue: IssueResponse; forOffi
           <PhotoRow photos={issue.photos} of={issue.piece ?? 'the report'} />
         </div>
       ) : null}
+      <ClaimQuestions issue={issue} />
+      {isOpen && issue.questions.some((one) => !one.answer) ? <AnswerQuestion issue={issue} forOffice={forOffice} onChanged={onChanged} /> : null}
       {mayBePaid && issue.limit ? (
         <p className="mt-2 text-sm">
           {issue.type === 'missing' ? 'If we do not find it, we pay' : 'If it cannot be repaired, we pay'} what it is worth today: at most <strong>{formatBdt(issue.limit)}</strong>
@@ -198,10 +201,16 @@ function Report({ issue, forOffice, onChanged }: { issue: IssueResponse; forOffi
       ) : (
         <div className="mt-3 border-t border-line pt-3">
           <p className="font-bold">
-            Our answer: {solutionNames[issue.solution ?? 'nothing']}
-            {issue.amount ? `, ${formatBdt(issue.amount)}` : ''}
+            {issue.piece || (issue.solution ?? 'nothing') !== 'nothing' ? (
+              <>
+                Our answer: {solutionNames[issue.solution ?? 'nothing']}
+                {issue.amount ? `, ${formatBdt(issue.amount)}` : ''}
+              </>
+            ) : (
+              'Our answer'
+            )}
           </p>
-          <p>{issue.answer}</p>
+          <p translate="no">{issue.answer}</p>
           {issue.answeredAt ? <p className="text-sm">{momentText(issue.answeredAt)}</p> : null}
           {issue.amount && !issue.withdrawn ? <p className="mt-1 text-sm font-bold">{issue.work ? `${formatBdt(issue.amount)} for the item and ${formatBdt(issue.work)} for the work, ${formatBdt(issue.amount + issue.work)} in total. ` : ''}{(issue.paid ?? 0) >= issue.amount ? 'The money has been sent.' : 'You will receive the money within 5 working days, by bKash or in cash.'}</p> : null}
           {issue.withdrawn ? <p className="mt-1 font-bold">This answer has been withdrawn: {issue.withdrawn}</p> : null}

@@ -6,7 +6,7 @@ import ts from 'typescript'
 
 const source = readFileSync(new URL('../lib/taps.ts', import.meta.url), 'utf8')
 const code = ts.transpileModule(source, { compilerOptions: { module: ts.ModuleKind.ESNext, target: ts.ScriptTarget.ES2022 } })
-const { afterAnswer, afterTap, answerOf, needsOtherBagNumber, putRight, withTaps } = await import(`data:text/javascript,${encodeURIComponent(code.outputText)}`)
+const { afterAnswer, afterTap, answerOf, bagsInHand, needsOtherBagNumber, putRight, withTaps } = await import(`data:text/javascript,${encodeURIComponent(code.outputText)}`)
 
 const at = '2026-01-05T10:00:00.000Z'
 const visit = (id, kind = 'pickup', state = 'planned') => ({
@@ -17,6 +17,14 @@ const visit = (id, kind = 'pickup', state = 'planned') => ({
 const tap = (stopId, action, body = {}, more = {}) => ({ id: `${stopId}-${action}`, userId: 'jashim', stopId, action, body, doneAt: at, late: false, state: 'waiting', reason: null, isKept: false, label: '', ...more })
 const day = (...stops) => ({ day: '2026-01-05', stops, bags: [], back: [] })
 const states = (list) => list.stops.map((door) => door.stop.state)
+
+test('a bag number counted without internet is taken for no second order', () => {
+  const list = day(visit('a'), visit('b'))
+  const shown = withTaps(list, [tap('a', 'on-my-way'), tap('a', 'arrived'), tap('a', 'count', { lines: [{ itemId: 'shirt', quantity: 5 }], more: [], total: 140, bagNumber: 'B30', bagCount: 1 })])
+  assert.deepEqual(bagsInHand(shown, 'order-b'), ['B30'])
+  // The order itself may keep its own number, when he counts once more
+  assert.deepEqual(bagsInHand(shown, 'order-a'), [])
+})
 
 test('three stops without internet are finished on the phone, with bag and money', () => {
   const list = day(visit('a'), visit('b', 'delivery'), visit('c', 'delivery'))

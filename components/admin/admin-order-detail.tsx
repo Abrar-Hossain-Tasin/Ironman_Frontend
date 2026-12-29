@@ -27,18 +27,19 @@ import { ReportPanel } from '@/components/claims/report-panel'
 import { VisitCard } from '@/components/orders/visit-card'
 import { LiveLocationPanel } from '@/components/tracking/live-location-panel'
 import { plainButton } from '@/components/ui/form'
-import { LoadError } from '@/components/ui/load-error'
+import { LoadError, NotThere } from '@/components/ui/load-error'
 import { DetailSkeleton } from '@/components/ui/skeleton'
 import { PartBadge, OrderBadge } from '@/components/ui/status-badge'
 import { TrackingTimeline } from '@/components/ui/tracking-timeline'
 import { apiFetch } from '@/lib/api'
+import { isNotThere } from '@/lib/api-base'
 import { useRight } from '@/lib/auth-store'
 import { dayText } from '@/lib/days'
 import { inWork, isOnTheRoad, needsNewTime, partNames, pieces } from '@/lib/orders'
 import { isForSameDay } from '@/lib/same-day'
 import { useOrderLiveLocation } from '@/lib/use-live-location'
 import { useRefresh } from '@/lib/use-refresh'
-import { localPhone } from '@/lib/utils'
+import { localPhone, personName } from '@/lib/utils'
 import type { OrderResponse, PlanResponse, StopResponse, TrackingEvent } from '@/types'
 
 const card = 'card p-5 sm:p-6'
@@ -51,6 +52,7 @@ export function AdminOrderDetail({ id }: { id: string }) {
   const [tracking, setTracking] = useState<TrackingEvent[]>([])
   const [deliveryMen, setDeliveryMen] = useState<PlanResponse['deliveryMen']>([])
   const [error, setError] = useState<string | null>(null)
+  const [isGone, setIsGone] = useState(false)
   const [moving, setMoving] = useState(false)
   const [giving, setGiving] = useState<StopResponse | null>(null)
   const onTheRoad = Boolean(plansWork && order && isOnTheRoad(order))
@@ -66,6 +68,7 @@ export function AdminOrderDetail({ id }: { id: string }) {
       setTracking(nextTracking)
       setError(null)
     } catch (err) {
+      setIsGone(isNotThere(err))
       setError(err instanceof Error ? err.message : 'The order could not be loaded.')
     }
   }, [id])
@@ -79,6 +82,7 @@ export function AdminOrderDetail({ id }: { id: string }) {
     if (plansWork) apiFetch<PlanResponse>('/admin/stops').then((plan) => setDeliveryMen(plan.deliveryMen), () => {})
   }, [plansWork])
 
+  if (!order && isGone) return <NotThere text="There is no such order." href="/admin/orders" way="See all orders" />
   if (!order) return error ? <LoadError text={error} onRetry={load} /> : <DetailSkeleton />
 
   const { customer } = order
@@ -95,10 +99,10 @@ export function AdminOrderDetail({ id }: { id: string }) {
               <p>
                 {seesCustomers ? (
                   <Link href={`/admin/customers/${customer.id}`} className="link py-2">
-                    {customer.fullName}
+                    {personName(customer.fullName)}
                   </Link>
                 ) : (
-                  customer.fullName
+                  personName(customer.fullName)
                 )}
                 {customer.phone ? (
                   <>

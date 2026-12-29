@@ -1,18 +1,36 @@
 import bangla from '@/messages/pages.bn.json'
 
+/*
+ * messages/pages.bn.json comes with every page: what a visitor and a customer can see, and the answers of the backend.
+ * messages/office.bn.json has what only the pages of the shop and the office say. lib/words/office.ts loads it for them.
+ */
+
 /** An element inside a sentence, for example a link. It keeps its place in the translated sentence. */
 export const mark = (index: number) => `\u0001${index}\u0002`
 export const marks = /\u0001(\d+)\u0002/
 
-type Pattern = { longest: string; test: RegExp; places: number[]; says: string; short: boolean; starts: boolean }
+type Pattern = { longest: string; test: RegExp; places: number[]; says: string; short: boolean; starts: boolean; money: number[] }
 
-const sentences = bangla as Record<string, string>
+const sentences: Record<string, string> = { ...bangla }
 /** The same without capital letters, because "Shift Lead" and "Shift lead" are one word. */
-const small = new Map(Object.entries(sentences).filter(([english]) => !english.includes('{')).map(([english, says]) => [english.toLowerCase(), says]))
+const small = new Map<string, string>()
 /** Clothes, work and areas. The owner gives them a Bangla name in the settings. */
 const names = new Map<string, string>()
 const said = new Map<string, string>()
 let patterns: Pattern[] | null = null
+/** The names of buttons and pages that stand in quotes in our own sentences, for example “Confirm booking”. */
+const ownQuotes = new Set<string>()
+
+export function learnSentences(more: Record<string, string>) {
+  Object.assign(sentences, more)
+  for (const [english, says] of Object.entries(more)) {
+    if (!english.includes('{')) small.set(english.toLowerCase(), says)
+    for (const [, words] of english.matchAll(/“([^”{]*)”/g)) ownQuotes.add(words)
+  }
+  patterns = null
+  said.clear()
+}
+learnSentences(bangla)
 
 export function learnNames(all: Iterable<[string, string]>) {
   names.clear()
@@ -42,6 +60,7 @@ function allPatterns() {
         places: [...english.matchAll(/\{(\d)\}/g)].map((found) => Number(found[1])),
         says,
         starts: english.startsWith('{0}'),
+        money: fixed.slice(0, -1).flatMap((words, index) => (words.endsWith('BDT ') ? [index] : [])),
         short: !/[:“]/.test(english) && fixed.join('').replace(/[^A-Za-z]/g, '').length < 10
       }
     })
@@ -102,9 +121,12 @@ function listInBangla(text: string, depth: number): string | null {
   return answer
 }
 
+/** The dot of "Md. Babul", "Mr. Karim" or "A. Rahman" ends no sentence: it belongs to the name. */
+const nextSentence = /(?<=[.!?])(?<!(?:^|[\s(“])(?:Md|Mr|Mrs|Ms|Mst|Dr|Mohd|Prof|Engr|Sk|Jr|Sr|St|[A-Z])\.) (?=[A-Z“\d\u0001])/
+
 /** "Sohel came. 25 Dec, 14:05, written by Rashed": one sentence after the other, and each has its own stop. */
 function sentencesInBangla(text: string, depth: number): string | null {
-  const all = text.split(/(?<=[.!?]) (?=[A-Z“\d\u0001])/)
+  const all = text.split(nextSentence)
   if (all.length > 1) {
     const spoken = all.map((one) => part(one, depth + 1))
     return spoken.some((one, index) => (one === all[index] && /\b[a-z]{2,}\b/.test(one)) || isSentence(one)) ? null : spoken.map((one) => one.replace(/(?<!^\d+)\.$/, '।')).join(' ')
@@ -136,11 +158,13 @@ function inBangla(text: string, depth: number): string {
   // "Piece is missing: 1", where every part is known
   const parts = text.split(separators).map((piece) => (piece === undefined ? '' : exactly(piece)))
   if (parts.length > 1 && parts.every((piece) => piece !== null)) return parts.join('')
-  const each = /[.!?] [^a-z]/.test(text) ? sentencesInBangla(text, depth) : null
+  const each = text.split(nextSentence).length > 1 ? sentencesInBangla(text, depth) : null
   if (each) return each
   for (const pattern of allPatterns()) {
     const found = text.includes(pattern.longest) ? pattern.test.exec(text) : null
     if (found) {
+      // "500 : soap" is no amount: only a number, or an element with one, stands before "টাকা"
+      if (pattern.money.some((index) => !/^(?:-?[\d.,]*\d|\u0001\d+\u0002)?$/.test((found[index + 1] ?? '').trim()))) continue
       const values = new Map(pattern.places.map((place, index) => [place, part(found[index + 1] ?? '', depth + 1)]))
       // "01700000011, 2 orders until now" is a list, and only the end of it is this sentence
       const list = pattern.starts && /,( |$)/.test(values.get(0) ?? '') ? listInBangla(text, depth) : null
@@ -154,7 +178,30 @@ function inBangla(text: string, depth: number): string {
         .replace(/(টি কাপড়)-(?:এ(র)|(কে|তে|ে)(?![ঀ-৿]))/g, (_, word, of, end) => word + (of ? 'ের' : end))
     }
   }
-  return sentencesInBangla(text, depth) ?? listInBangla(text, depth) ?? beforeElement(text, depth) ?? text
+  return sentencesInBangla(text, depth) ?? listInBangla(text, depth) ?? beforeElement(text, depth) ?? amountWithElements(text) ?? text
+}
+
+/** "BDT 500 " with only elements and signs behind it */
+function amountWithElements(text: string) {
+  const found = /^BDT (-?[\d.,]*\d)([^A-Za-z]*)$/.exec(text)
+  return found ? `${found[1]} টাকা${found[2]}` : null
+}
+
+const HELD = 0xe300
+const held = /[\ue300-\ue3ff]/g
+
+/**
+ * What stands between “ and ” somebody has typed. It is taken out before the sentence is translated, and put back as it was:
+ * an amount, a day or a full stop in it must neither be changed nor cut the sentence.
+ */
+function aroundTyped(text: string) {
+  if (!text.includes('“') || exactly(text) !== null) return part(text, 0)
+  const typed: string[] = []
+  const rest = text.replace(/“([^“”\u0001]+)”/g, (whole, words: string) => (ownQuotes.has(words) || typed.length > 255 ? whole : `“${String.fromCharCode(HELD + typed.push(words) - 1)}”`))
+  return part(rest, 0).replace(held, (sign) => {
+    const words = typed[sign.charCodeAt(0) - HELD]
+    return small.get(words.toLowerCase()) ?? words
+  })
 }
 
 /** The sentence in the language of the person. What has no Bangla yet stays as it is. */
@@ -162,7 +209,7 @@ export function say(text: string, language: string) {
   if (language !== 'bn') return text
   let answer = said.get(text)
   if (answer === undefined) {
-    answer = part(text, 0)
+    answer = aroundTyped(text)
     if (said.size > 5000) said.clear()
     said.set(text, answer)
   }

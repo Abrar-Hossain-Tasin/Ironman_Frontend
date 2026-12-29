@@ -17,7 +17,7 @@ export function CorrectPayment({ payment, onDone }: { payment: PaymentResponse; 
 
   return (
     <>
-      <button type="button" className={plainButton} aria-label={`Correct the payment of ${formatBdt(payment.amount)}`} onClick={() => setOpen(true)}>
+      <button type="button" className={plainButton} aria-label={`Incorrect entry: ${formatBdt(payment.amount)}`} onClick={() => setOpen(true)}>
         Incorrect entry
       </button>
       {open ? <CorrectionDialog payment={payment} onDone={onDone} onClose={() => setOpen(false)} /> : null}

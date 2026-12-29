@@ -4,6 +4,15 @@ export function Skeleton({ className }: { className?: string }) {
   return <div className={cn('animate-pulse rounded-lg bg-line', className)} aria-hidden />
 }
 
+/** The grey bars say nothing to who cannot see them. */
+function Loading() {
+  return (
+    <p className="sr-only" role="status">
+      Loading…
+    </p>
+  )
+}
+
 function CardSkeleton() {
   return (
     <div className="card p-5">
@@ -15,7 +24,8 @@ function CardSkeleton() {
 
 export function TableSkeleton({ rows = 5 }: { rows?: number }) {
   return (
-    <div className="card lines px-5">
+    <div className="card lines relative px-5">
+      <Loading />
       {Array.from({ length: rows }, (_, i) => (
         <div key={i} className="flex items-center gap-4 py-4">
           <Skeleton className="h-10 w-10 rounded-xl" />
@@ -29,9 +39,11 @@ export function TableSkeleton({ rows = 5 }: { rows?: number }) {
   )
 }
 
-export function PanelSkeleton({ rows = 3, className }: { rows?: number; className?: string }) {
+/** @param quiet beside another one that says it already */
+export function PanelSkeleton({ rows = 3, className, quiet = false }: { rows?: number; className?: string; quiet?: boolean }) {
   return (
-    <div className={cn('card space-y-4 p-5', className)}>
+    <div className={cn('card relative space-y-4 p-5', className)}>
+      {quiet ? null : <Loading />}
       <Skeleton className="h-6 w-1/3" />
       {Array.from({ length: rows }, (_, i) => (
         <Skeleton key={i} className={cn('h-4', i % 2 === 0 ? 'w-full' : 'w-4/5')} />
@@ -44,7 +56,7 @@ export function DetailSkeleton() {
   return (
     <div className="grid grid-cols-1 gap-6 lg:grid-cols-[minmax(0,1fr)_380px]">
       <PanelSkeleton rows={6} />
-      <PanelSkeleton rows={4} />
+      <PanelSkeleton rows={4} quiet />
     </div>
   )
 }

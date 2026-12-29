@@ -10,12 +10,15 @@ export function wantedPage() {
 
 /**
  * The first page after a sign-in. On the website the browser loads it afresh: Next.js still remembers that the pages behind
- * the sign-in led to the sign-in, and would show the same form once more.
+ * the sign-in led to the sign-in, and would show the same form once more. It takes the place of the form, so "Back" never leads to it.
  */
-export function goOnSignedIn(router: { push: (href: string) => void }, href: string) {
-  if (isApp) router.push(href)
-  else window.location.assign(href)
+export function goOnSignedIn(router: { replace: (href: string) => void }, href: string) {
+  if (isApp) router.replace(href)
+  else window.location.replace(href)
 }
+
+/** The server of the website lets somebody in only with this cookie. Without it the way on would lead back to the sign-in, again and again. */
+export const mayGoOn = () => isApp || document.cookie.includes('ironman_session=')
 
 /** The page that is open now. */
 export const thisPage = (pathname: string) => pageWithWish(pathname, window.location.search)

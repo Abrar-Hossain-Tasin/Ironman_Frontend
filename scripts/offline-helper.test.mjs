@@ -7,13 +7,13 @@ import ts from 'typescript'
 
 const SITE = 'https://shop.test'
 const listeners = {}
-let kept, first, fromInternet
-const cache = { put: async (request) => kept.push(request.url ?? request), addAll: async (all) => first.push(...all) }
-const caches = { match: async () => 'kept', keys: async () => [], open: async () => cache }
+let kept, first, fromInternet, given
+const cache = { put: async (request) => kept.push(request.url ?? request), addAll: async (all) => first.push(...all), match: async (file) => file === '/_next/static/chunks/here.js', add: async (file) => kept.push(file) }
+const caches = { match: async (place) => `kept ${place.url ?? place}`, keys: async () => [], open: async () => cache }
 const self = { location: { origin: SITE }, addEventListener: (name, listener) => (listeners[name] = listener), skipWaiting() {} }
 vm.runInNewContext(readFileSync(new URL('../public/sw.js', import.meta.url), 'utf8'), { self, caches, URL, fetch: async (request) => fromInternet(request) })
 
-const answer = ({ ok = true, redirected = false, type = 'text/html; charset=utf-8' } = {}) => ({ ok, redirected, headers: new Headers({ 'content-type': type }), clone() { return this } })
+const answer = ({ ok = true, redirected = false, type = 'text/html; charset=utf-8', text = '' } = {}) => ({ ok, redirected, headers: new Headers({ 'content-type': type }), clone() { return this }, text: async () => text })
 beforeEach(() => {
   ;[kept, first] = [[], []]
   fromInternet = () => answer()
@@ -24,6 +24,7 @@ async function answers(path, { method = 'GET', mode = 'cors', headers = {} } = {
   const work = []
   let answered = false
   listeners.fetch({ request: { url: SITE + path, method, mode, headers: new Headers(headers) }, waitUntil: (part) => work.push(part), respondWith: (part) => work.push(part) && (answered = true) })
+  given = await work.find((part) => part)
   for (const part of work) await part
   return answered
 }
@@ -56,6 +57,26 @@ test('the first page of a person is kept as a whole, also if only a part of it w
   await answers('/customer/dashboard?_rsc=1', { headers: { RSC: '1' } })
   await answers('/customer/profile?_rsc=1', { headers: { RSC: '1' } })
   assert.deepEqual(kept, ['/customer/dashboard'])
+})
+
+test('at a door without internet the page opens, whatever visit or step stands in its address', async () => {
+  fromInternet = () => Promise.reject(new Error('no internet'))
+  await answers('/delivery/dashboard?stop=1&step=count', { mode: 'navigate' })
+  assert.equal(given, 'kept /delivery/dashboard')
+  await answers('/admin/orders?state=open', { mode: 'navigate' })
+  assert.equal(given, `kept ${SITE}/admin/orders?state=open`)
+})
+
+test('each page of the delivery man is kept once, with the files that are not on the phone yet', async () => {
+  fromInternet = () => answer({ text: '<link href="/_next/static/css/a.css"><script src="/_next/static/chunks/here.js"></script><script src="/_next/static/chunks/new.js"></script>' })
+  await answers('/delivery/dashboard?stop=1', { mode: 'navigate' })
+  await answers('/delivery/waiting?_rsc=1', { headers: { RSC: '1' } })
+  assert.deepEqual(kept, ['/delivery/dashboard', '/_next/static/css/a.css', '/_next/static/chunks/new.js', '/delivery/waiting', '/_next/static/css/a.css', '/_next/static/chunks/new.js'])
+})
+
+test('the logo is there without internet, a picture of somebody is not kept', async () => {
+  assert.ok(await answers('/_next/image?url=%2FIronman-logo.png&w=384&q=75'))
+  assert.equal(await answers('/_next/image?url=%2Fother.png&w=384&q=75'), false)
 })
 
 test('nothing that needs a sign-in is loaded ahead', async () => {

@@ -14,7 +14,7 @@ public class PlacesToSendTest {
     private final PlacesToSend places = new PlacesToSend();
 
     private static Place place(double latitude, Float accuracy, long at) {
-        return new Place(latitude, 90.41, accuracy, at);
+        return new Place(latitude, 90.41, accuracy, at, false);
     }
 
     @Test
@@ -58,6 +58,24 @@ public class PlacesToSendTest {
             assertNull(places.next(now + 3_999));
             assertNotNull(places.next(now + 4_000));
         }
+    }
+
+    @Test
+    public void onTheWayToNobodyItSavesTheBattery() {
+        places.hurry(false);
+        places.found(place(23.71, 8f, 0));
+        assertNotNull(places.next(0));
+        assertNull(places.next(PlacesToSend.EVERY));
+        assertNotNull(places.next(PlacesToSend.SLOWLY));
+        places.answered(0, PlacesToSend.SLOWLY);
+        assertNull(places.next(PlacesToSend.SLOWLY + PlacesToSend.AGAIN_AFTER));
+        places.hurry(true); // he taps "I am on my way"
+        assertNotNull(places.next(PlacesToSend.SLOWLY + 1));
+    }
+
+    @Test
+    public void aMadeUpPlaceSaysSo() {
+        assertEquals("{\"latitude\":23.71,\"longitude\":90.41,\"fake\":true}", new Place(23.71, 90.41, null, 0, true).json());
     }
 
     @Test

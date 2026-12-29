@@ -1,10 +1,12 @@
 'use client'
 
 import { useEffect, useState, type ReactNode } from 'react'
-import { Mail, Phone } from 'lucide-react'
+import { Mail, MapPin, Phone } from 'lucide-react'
+import { useLocale } from 'next-intl'
 import { apiFetch, endpoints } from '@/lib/api'
+import { nameIn } from '@/lib/landing'
 import { cn, formatBdt, localPhone } from '@/lib/utils'
-import type { ShopNumbersResponse } from '@/types'
+import type { AreaResponse, ShopNumbersResponse } from '@/types'
 
 let asked: Promise<ShopNumbersResponse> | null = null
 
@@ -16,6 +18,29 @@ export function useShopNumbers() {
     asked.then(setNumbers, () => { asked = null })
   }, [])
   return numbers
+}
+
+let askedAreas: Promise<AreaResponse[]> | null = null
+
+/** Who lives elsewhere reads it before the account, not after it. The office can change the areas. */
+export function AreaLine({ given, className }: { given?: AreaResponse[]; className?: string }) {
+  const language = useLocale()
+  const [loaded, setLoaded] = useState<AreaResponse[]>([])
+  useEffect(() => {
+    if (given) return
+    askedAreas ??= apiFetch<AreaResponse[]>(endpoints.areas)
+    askedAreas.then(setLoaded, () => { askedAreas = null })
+  }, [given])
+  const towns = [...new Set((given ?? loaded).map((area) => nameIn(area, language).split(', ')[0]))]
+  if (!towns.length) return null
+  return (
+    <p className={cn('flex items-start gap-2 font-bold', className)}>
+      <MapPin className="mt-0.5 h-5 w-5 flex-none" aria-hidden />
+      <span>
+        We pick up in <span translate="no">{towns.join(', ')}</span>
+      </span>
+    </p>
+  )
 }
 
 /** The rule in the settings, so that no page promises something else than the booking. */

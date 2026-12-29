@@ -45,11 +45,11 @@ export function MyPay() {
               <span className="block text-sm font-bold text-good">You got it, {momentText(wage.receivedAt)}</span>
             ) : (
               <span className="mt-3 flex flex-wrap gap-3">
-                <button type="button" className={mainButton} disabled={busy} aria-label={`I got ${formatBdt(wage.amount)}`} onClick={() => void answer(wage, true)}>
+                <button type="button" className={mainButton} disabled={busy} aria-label={`I got it: ${formatBdt(wage.amount)}`} onClick={() => void answer(wage, true)}>
                   I got it
                 </button>
                 {wage.notReceived ? null : (
-                  <button type="button" className={plainButton} disabled={busy} aria-label={`I did not get ${formatBdt(wage.amount)}`} onClick={() => setMissing(wage)}>
+                  <button type="button" className={plainButton} disabled={busy} aria-label={`I did not get it: ${formatBdt(wage.amount)}`} onClick={() => setMissing(wage)}>
                     I did not get it
                   </button>
                 )}

@@ -11,7 +11,7 @@ import { LoadError } from '@/components/ui/load-error'
 import { TableSkeleton } from '@/components/ui/skeleton'
 import { apiFetch } from '@/lib/api'
 import { useRight } from '@/lib/auth-store'
-import { clockText, dayText, today } from '@/lib/days'
+import { addDays, clockText, dayText, today } from '@/lib/days'
 import { pieces } from '@/lib/orders'
 import { useAction } from '@/lib/use-action'
 import { useRefresh } from '@/lib/use-refresh'
@@ -42,8 +42,18 @@ export function IroningCounts({ onlyMine = false }: { onlyMine?: boolean }) {
   }, [load])
   useRefresh(load, 60, !open)
 
+  const now = today()
+  const quick: [string, string][] = [['Today', now], ['Last 7 days', addDays(now, -6)], ['This month', `${now.slice(0, 8)}01`]]
+
   return (
     <section aria-label="Ironing count" className="space-y-5">
+      <div className="flex flex-wrap gap-2.5" role="group" aria-label="Which days">
+        {quick.map(([name, first]) => (
+          <button key={name} type="button" aria-pressed={from === first && until === now} onClick={() => (setFrom(first), setUntil(now))} className={plainButton}>
+            {name}
+          </button>
+        ))}
+      </div>
       <div className="dates">
         <Field label="From">
           <DateInput className="mt-1.5" value={from} max={until} onChange={(event) => setFrom(event.target.value)} />
@@ -67,6 +77,7 @@ export function IroningCounts({ onlyMine = false }: { onlyMine?: boolean }) {
           </p>
           {count.withoutRate && count.amount !== null ? <p className="mt-1 text-sm font-bold text-warn">No rate yet for {pieces(count.withoutRate)}, so the money is not complete. The owner sets the rates.</p> : null}
           {count.atThePacker ? <p className="mt-1 text-sm font-bold">{pieces(count.atThePacker)} at the packer now, not checked yet and not in this number.</p> : null}
+          {count.lines.length ? <Sum lines={count.lines} /> : null}
           <ul className="lines mt-3">
             {count.days.map((day) => (
               <li key={day.day}>
@@ -94,6 +105,30 @@ export function IroningCounts({ onlyMine = false }: { onlyMine?: boolean }) {
   )
 }
 
+/** How the money comes together, so that the ironer can check it with a pencil. */
+function Sum({ lines }: { lines: IroningCount['lines'] }) {
+  return (
+    <table className="mt-3 w-full" aria-label="How the money comes together">
+      <thead className="text-left text-sm text-muted">
+        <tr>
+          <th className="py-1 pr-2 font-normal">Item</th>
+          <th className="py-1 pr-2 text-right font-normal">Pieces × rate</th>
+          <th className="py-1 text-right font-normal">Taka</th>
+        </tr>
+      </thead>
+      <tbody className="divide-y divide-line border-y border-line">
+        {lines.map((line) => (
+          <tr key={`${line.clothing} ${line.rate}`}>
+            <td className="py-2 pr-2 [overflow-wrap:anywhere]">{line.clothing}</td>
+            <td className="whitespace-nowrap py-2 pr-2 text-right">{line.rate === null ? line.pieces : `${line.pieces} × ${line.rate}`}</td>
+            <td className="whitespace-nowrap py-2 text-right font-bold">{line.amount === null ? 'No rate yet' : formatBdt(line.amount)}</td>
+          </tr>
+        ))}
+      </tbody>
+    </table>
+  )
+}
+
 /** Piece by piece, to compare with the notebook. */
 function Notebook({ ironer, day, onlyMine, onChanged }: { ironer: IroningCount; day: string; onlyMine: boolean; onChanged: () => Promise<void> }) {
   const corrects = useRight('PACK') && !onlyMine
@@ -113,7 +148,7 @@ function Notebook({ ironer, day, onlyMine, onChanged }: { ironer: IroningCount; 
       {checks?.map((check) => (
         <li key={check.id} className="flex flex-wrap items-center justify-between gap-2">
           <span className={check.struck ? 'line-through' : undefined}>
-            {clockText(check.at)} <strong>{check.orderNumber.slice(-4)}</strong> {check.clothing}
+            {clockText(check.at)} <strong>{check.orderNumber.slice(-4)}</strong> {check.tag ? `Tag ${check.tag}, ` : ''}{check.clothing}
             {check.amount !== null ? `, ${formatBdt(check.amount)}` : ''}
             {check.accepted ? '' : `: came back, “${check.reason}”${check.atFault ? ', not paid' : ', paid'}`}
           </span>

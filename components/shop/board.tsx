@@ -8,7 +8,7 @@ import { StopNote } from '@/components/shop/stop-note'
 import { OpenBag } from '@/components/shop/open-bag'
 import { PieceButtons } from '@/components/shop/piece-buttons'
 import { OrderHeading, ShopLines } from '@/components/shop/shop-order'
-import { mainButton, plainButton } from '@/components/ui/form'
+import { inputStyle, mainButton, plainButton } from '@/components/ui/form'
 import { LoadError } from '@/components/ui/load-error'
 import { Modal } from '@/components/ui/modal'
 import { ShownOrder } from '@/components/ui/shown-order'
@@ -18,7 +18,9 @@ import { apiFetch } from '@/lib/api'
 import { momentText } from '@/lib/days'
 import { partNames, partSteps, pieces } from '@/lib/orders'
 import { here, withoutPhoto } from '@/lib/pieces'
+import { rest, useRest } from '@/lib/rest'
 import { useAction } from '@/lib/use-action'
+import { useKeptFilter } from '@/lib/use-kept-filter'
 import { useRefresh } from '@/lib/use-refresh'
 import { cn } from '@/lib/utils'
 import type { BoardResponse, PartStep, ShopOrder, ShopPart } from '@/types'
@@ -32,14 +34,19 @@ type Row = { order: ShopOrder; part: ShopPart }
 export function Board() {
   const [board, setBoard] = useState<BoardResponse | null>(null)
   const [error, setError] = useState<string | null>(null)
-  const [only, setOnly] = useState<PartStep | 'late' | null>(null)
+  // It stays when somebody looks at another page of the shop and comes back
+  const [{ show }, setFilter] = useKeptFilter({ show: '' })
+  const only = (show || null) as PartStep | 'late' | null
+  const [moved, setMoved] = useState<{ partId: string; orderNumber: string } | null>(null)
+  const setOnly = (next: typeof only) => (setMoved(null), setFilter({ show: next ?? '' }))
   const [opening, setOpening] = useState<ShopOrder | null>(null)
   const [counting, setCounting] = useState<ShopOrder | null>(null)
   const [choosing, setChoosing] = useState<Row | null>(null)
   const [looking, setLooking] = useState<string | null>(null)
   const [asking, setAsking] = useState<Row | null>(null)
   const [backing, setBacking] = useState<Row | null>(null)
-  const { busy, run } = useAction()
+  const { busy: isWorking, run } = useAction()
+  const busy = useRest(isWorking)
 
   const load = useCallback(async () => {
     try {
@@ -63,17 +70,25 @@ export function Board() {
   )
   const shown = rows.filter((row) => !only || (only === 'late' ? row.order.late : row.part.step === only))
   const late = rows.filter((row) => row.order.late).length
+  const landed = moved && rows.find((row) => row.part.id === moved.partId)
   const looked = rows.find((row) => row.part.id === looking)
+  const filters: { key: typeof only; label: string }[] = [
+    { key: null, label: `All ${rows.length}` },
+    ...(late > 0 || only === 'late' ? [{ key: 'late' as const, label: `Late ${late}` }] : []),
+    ...steps.map((step) => ({ key: step, label: `${step === 'waiting' ? 'Open the bag' : partSteps[step].label} ${rows.filter((row) => row.part.step === step).length}` }))
+  ]
 
   function move(row: Row, way: 'next' | 'back', ironerId?: string) {
     void run(async () => {
       try {
         await apiFetch(`/shop/parts/${row.part.id}/${way}`, { method: 'POST', body: { from: row.part.step, ironerId } })
+        setMoved({ partId: row.part.id, orderNumber: row.order.orderNumber })
       } finally {
         setChoosing(null)
         setAsking(null)
         setBacking(null)
         await load()
+        rest()
       }
     })
   }
@@ -95,25 +110,54 @@ export function Board() {
 
   return (
     <section aria-label="Board">
-      <div className="mb-5 flex flex-wrap gap-2.5" role="group" aria-label="Show">
-        <Chip label={`All ${rows.length}`} active={!only} onClick={() => setOnly(null)} />
-        {late > 0 || only === 'late' ? <Chip label={`Late ${late}`} active={only === 'late'} onClick={() => setOnly(only === 'late' ? null : 'late')} /> : null}
-        {steps.map((step) => {
-          const count = rows.filter((row) => row.part.step === step).length
-          return <Chip key={step} label={`${step === 'waiting' ? 'Open the bag' : partSteps[step].label} ${count}`} active={only === step} onClick={() => setOnly(only === step ? null : step)} />
-        })}
+      {/* On a phone one line, so that the work is on the first screen */}
+      <select aria-label="Show" className={cn(inputStyle, '!mt-0 mb-5 font-bold sm:hidden')} value={only ?? ''} onChange={(event) => setOnly(filters.find((one) => one.key === event.target.value)?.key ?? null)}>
+        {filters.map(({ key, label }) => (
+          <option key={key} value={key ?? ''}>
+            {label}
+          </option>
+        ))}
+      </select>
+      <div className="mb-5 hidden flex-wrap gap-2.5 sm:flex" role="group" aria-label="Show">
+        {filters.map(({ key, label }) => (
+          <Chip key={key} label={label} active={only === key} onClick={() => setOnly(only === key ? null : key)} />
+        ))}
       </div>
       <ShownOrder list={board} />
+      {moved && landed ? (
+        // In sight wherever the card was, because the order jumps to another place or leaves the list
+        <div role="status" className="note-good sticky top-[calc(env(safe-area-inset-top)+0.75rem)] z-20 mb-5 flex flex-wrap items-center justify-between gap-x-3 gap-y-1 shadow-over">
+          <p className="min-w-0 flex-1 basis-40 font-bold">
+            {moved.orderNumber.slice(-4)} → <span>{partSteps[landed.part.step].label}</span>
+            {landed.part.step === 'ironing' && landed.part.ironer ? <span>: {landed.part.ironer}</span> : null}
+          </p>
+          <span className="flex flex-wrap gap-x-3">
+            {shown.includes(landed) ? null : (
+              <button type="button" className="btn-text" onClick={() => setOnly(landed.part.step)}>
+                Show it
+              </button>
+            )}
+            {landed.part.before && landed.part.before !== 'waiting' && !landed.order.stopped ? (
+              <button type="button" className="btn-text" disabled={busy} onClick={() => setBacking(landed)}>
+                One step back
+              </button>
+            ) : null}
+            <button type="button" className="btn-text" onClick={() => setMoved(null)}>
+              OK
+            </button>
+          </span>
+        </div>
+      ) : null}
       {shown.length === 0 ? <p className="card p-5 font-bold">Nothing here.</p> : null}
-      <ul className="space-y-5">
+      <ul className="grid items-start gap-5 lg:grid-cols-2 2xl:grid-cols-3">
         {shown.map((row) => (
-          <li key={row.part.id}>
+          <li key={row.part.id} className="min-w-0">
             <PartCard row={row} busy={busy} onOpen={() => setOpening(row.order)} onCount={() => setCounting(row.order)} onNext={() => goOn(row)} onBack={() => setBacking(row)} onIroner={() => setChoosing(row)} onPieces={() => setLooking(row.part.id)} />
           </li>
         ))}
       </ul>
 
-      {opening ? <OpenBag order={opening} onOpened={() => void load()} onClose={() => setOpening(null)} /> : null}
+      {opening ? <OpenBag order={opening} onOpened={() => (setMoved({ partId: opening.parts[0].id, orderNumber: opening.orderNumber }), void load())} onClose={() => setOpening(null)} /> : null}
       {counting ? <CountFinished order={counting} onCounted={() => (setCounting(null), void load())} onClose={() => setCounting(null)} /> : null}
       {choosing ? (
         <ChooseIroner now={choosing.part.step === 'ironing' ? choosing.part.ironerId : null} busy={busy} onClose={() => setChoosing(null)} onChoose={(id) => (choosing.part.step === 'ironing' ? changeIroner(choosing, id) : move(choosing, 'next', id))} />
@@ -178,12 +222,12 @@ function PartCard({ row: { order, part }, busy, onOpen, onCount, onNext, onBack,
         {momentText(part.since)}
         {part.step === 'final_check' ? `. ${all.filter((piece) => piece.arrived).length} of ${pieces(all.length)} are at the packer` : ''}
       </p>
-      {part.washedAt ? <p className="mt-2 font-bold text-good">Washed {momentText(part.washedAt)}. Now choose who irons it.</p> : null}
+      {part.washedAt ? <p className="mt-2 font-bold text-good">{part.kind === 'laundry' ? 'Washed' : 'Cleaned'} {momentText(part.washedAt)}. Now choose who irons it.</p> : null}
       {part.waiting && !part.next && part.step !== 'final_check' ? <p className="mt-2 font-bold text-warn">Nothing to do until the customer has answered.</p> : null}
       {noPhoto ? <p className="mt-2 font-bold text-warn">{pieces(noPhoto)} without a photo. After the work begins it is too late for one.</p> : null}
       <div className="mt-4 flex flex-wrap items-center gap-3">
         {isHeld && !isClosed ? (
-          <button type="button" className={order.stopped === 'count' ? mainButton : plainButton} aria-label={`Count what is finished: ${order.orderNumber}`} onClick={onCount}>
+          <button type="button" className={order.stopped === 'count' ? mainButton : plainButton} aria-label={`${order.stopped === 'count' ? 'Count what is finished' : 'Count again'}: ${order.orderNumber}`} onClick={onCount}>
             {order.stopped === 'count' ? 'Count what is finished' : 'Count again'}
           </button>
         ) : null}
@@ -208,8 +252,8 @@ function PartCard({ row: { order, part }, busy, onOpen, onCount, onNext, onBack,
           </button>
         ) : null}
         {part.before && part.before !== 'waiting' && !order.stopped ? (
-          <button type="button" className="btn-text" disabled={busy} aria-label={`Back to ${partSteps[part.before].label}: ${name}`} onClick={onBack}>
-            Back to {partSteps[part.before].label.toLowerCase()}
+          <button type="button" className="btn-text" disabled={busy} aria-label={`One step back: ${name}`} onClick={onBack}>
+            One step back
           </button>
         ) : null}
       </div>

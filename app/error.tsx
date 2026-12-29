@@ -1,13 +1,13 @@
 'use client'
 
-import * as Sentry from '@sentry/nextjs'
 import Link from 'next/link'
 import { useEffect } from 'react'
 import { MessagePage } from '@/components/layout/message-page'
+import { report } from '@/lib/watcher'
 
 export default function ErrorPage({ error, retry }: { error: unknown; retry: () => void }) {
   useEffect(() => {
-    Sentry.captureException(error)
+    report(error)
     console.error('Unhandled error:', error)
   }, [error])
 

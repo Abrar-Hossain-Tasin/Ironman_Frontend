@@ -132,7 +132,7 @@ export function MyCash() {
               <EnvelopeCard key={envelope.id} envelope={envelope} title={dayText(envelope.day)}>
                 {envelope.red ? <p className="mt-2 font-bold">Please count it together with {envelope.countedBy} at the start of your next shift.</p> : null}
                 {envelope.difference && !envelope.answer ? (
-                  <button type="button" className={`${plainButton} mt-2`} aria-label={`Say something about the envelope of ${dayText(envelope.day)}`} onClick={() => setSaying(envelope)}>
+                  <button type="button" className={`${plainButton} mt-2`} aria-label={`What do you say about it? ${dayText(envelope.day)}`} onClick={() => setSaying(envelope)}>
                     What do you say about it?
                   </button>
                 ) : null}

@@ -32,6 +32,11 @@ export function together(line: ShopLine) {
   return here(line).filter((piece) => !isAside(piece))
 }
 
+/** What the washer or the ironer works on. The rest of {@link together} only lies with it. */
+export function toDo(line: ShopLine, work: 'cleaning' | 'ironing') {
+  return together(line).filter((piece) => piece.mark !== 'refused' && (work === 'cleaning' ? line.cleaned : line.ironed && piece.care !== 'no_iron'))
+}
+
 /** The photo has to be taken before the work. */
 export function withoutPhoto(part: ShopPart) {
   return part.lines.flatMap(here).filter((piece) => piece.needsPhoto)

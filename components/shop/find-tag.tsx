@@ -10,10 +10,16 @@ import { apiFetch } from '@/lib/api'
 import { goingBack } from '@/lib/orders'
 import { placeNames } from '@/lib/pieces'
 import { useAction } from '@/lib/use-action'
+import { cn } from '@/lib/utils'
 import type { ShopHeading, TaggedPieceResponse } from '@/types'
 
-/** A loose piece lies on the table. The number on its tag says whose it is and where it should be. */
-export function FindTag() {
+/**
+ * A loose piece lies on the table. The number on its tag says whose it is and where it should be.
+ *
+ * @param isFolded on a phone only a button, for who has much else on the page
+ */
+export function FindTag({ isFolded = false }: { isFolded?: boolean }) {
+  const [isOpen, setIsOpen] = useState(!isFolded)
   const [number, setNumber] = useState('')
   const [found, setFound] = useState<TaggedPieceResponse | null>(null)
   const [orders, setOrders] = useState<ShopHeading[] | null>(null)
@@ -21,8 +27,13 @@ export function FindTag() {
 
   return (
     <>
+      {isOpen ? null : (
+        <button type="button" className={`${plainButton} mb-5 w-full sm:hidden`} onClick={() => setIsOpen(true)}>
+          Find a tag or an order
+        </button>
+      )}
       <form
-        className="mb-5 flex flex-wrap items-center gap-3"
+        className={cn('mb-5 flex flex-wrap items-center gap-3', isOpen || 'max-sm:hidden')}
         onSubmit={(event) => {
           event.preventDefault()
           void run(async () => setFound(await apiFetch<TaggedPieceResponse>(`/shop/tags/${Number(number)}`)))

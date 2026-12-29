@@ -79,17 +79,17 @@ export function AdminCash() {
                 <EnvelopeCard key={envelope.id} envelope={envelope} title={envelope.man}>
                   <div className="mt-3 flex flex-wrap items-start gap-2">
                     {envelope.counted === null ? (
-                      <button type="button" className={mainButton} aria-label={`Count the envelope of ${envelope.man}`} onClick={() => setOpen({ what: 'count', envelope })}>
+                      <button type="button" className={mainButton} aria-label={`Count it: ${envelope.man}`} onClick={() => setOpen({ what: 'count', envelope })}>
                         Count it
                       </button>
                     ) : null}
                     {envelope.red ? (
-                      <button type="button" className={mainButton} aria-label={`Explain the difference of ${envelope.man}`} onClick={() => setOpen({ what: 'explain', envelope })}>
+                      <button type="button" className={mainButton} aria-label={`Add an explanation: ${envelope.man}`} onClick={() => setOpen({ what: 'explain', envelope })}>
                         Add an explanation
                       </button>
                     ) : null}
                     {envelope.counted !== null && !envelope.explanation && !envelope.corrected ? (
-                      <button type="button" className={plainButton} aria-label={`Correct the count of ${envelope.man}`} onClick={() => setOpen({ what: 'recount', envelope })}>
+                      <button type="button" className={plainButton} aria-label={`Typed wrong? ${envelope.man}`} onClick={() => setOpen({ what: 'recount', envelope })}>
                         Typed wrong?
                       </button>
                     ) : null}
@@ -183,7 +183,7 @@ function OrdersInIt({ envelope }: { envelope: EnvelopeResponse }) {
         disabled={busy}
         className={plainButton}
         aria-expanded={payments !== null}
-        aria-label={`Orders in the envelope of ${envelope.man}`}
+        aria-label={`${payments ? 'Hide the orders' : 'The orders in it'}: ${envelope.man}`}
         onClick={() => (payments ? setPayments(null) : void run(async () => setPayments(await apiFetch<PaymentResponse[]>(`/admin/cash/envelopes/${envelope.id}/payments`))))}
       >
         {payments ? 'Hide the orders' : 'The orders in it'}

@@ -90,15 +90,17 @@ type DialogProps = {
   no?: string
   busy?: boolean
   wide?: boolean
+  /** "Back" does not ask, because the form keeps what was typed for the next time. */
+  keepsTyped?: boolean
   onSubmit: (event: FormEvent<HTMLFormElement>) => void
   onClose: () => void
   children: ReactNode
 }
 
 /** A box above the page with a form in it. */
-export function Dialog({ title, save, no = 'Cancel', busy = false, wide = false, onSubmit, onClose, children }: DialogProps) {
+export function Dialog({ title, save, no = 'Cancel', busy = false, wide = false, keepsTyped, onSubmit, onClose, children }: DialogProps) {
   return (
-    <Modal title={title} wide={wide} onClose={onClose}>
+    <Modal title={title} wide={wide} keepsTyped={keepsTyped} onClose={onClose}>
       <form onSubmit={onSubmit} className="space-y-4">
         {children}
         <div className="flex gap-3 pt-2 sm:justify-end">

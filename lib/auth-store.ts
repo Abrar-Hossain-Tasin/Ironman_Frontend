@@ -10,6 +10,7 @@ import { chooseLanguage, languageNow } from '@/lib/language'
 import { isApp, phoneStorage } from '@/lib/phone'
 import { forgetSignIn, keepSignIn } from '@/lib/session'
 import { forgetTyped } from '@/lib/typed'
+import { unsent } from '@/lib/unsent'
 import type { AuthResponse, Right, UserSummary } from '@/types'
 
 const COOKIE_SESSION_TOKEN = 'cookie-session'
@@ -63,6 +64,7 @@ export const useAuthStore = create<AuthState>()(
         void forgetOrders()
         dropDraft()
         forgetTyped()
+        void unsent.forget()
         writeSessionMarker(false)
         set({ accessToken: null, refreshToken: null, user: null, hasHydrated: true })
       },

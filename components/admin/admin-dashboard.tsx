@@ -3,6 +3,7 @@
 import Link from 'next/link'
 import { useCallback, useEffect, useState } from 'react'
 import { ChevronRight } from 'lucide-react'
+import { MoneyToday } from '@/components/admin/money-today'
 import { OpenProblems } from '@/components/admin/open-problems'
 import { OrderTable } from '@/components/orders/order-table'
 import { MetricCard } from '@/components/ui/metric-card'
@@ -19,6 +20,7 @@ import type { OpenDay, OrderNoteResponse, PlanResponse } from '@/types'
 export function AdminDashboard() {
   const plansWork = useRight('PLAN_WORK')
   const seesProblems = useRight('PROBLEMS')
+  const seesMoney = useRight('SEE_MONEY')
   const [plan, setPlan] = useState<PlanResponse | null>(null)
   const [notes, setNotes] = useState<OrderNoteResponse[]>([])
   const [nobody, setNobody] = useState<OpenDay[]>([])
@@ -41,8 +43,12 @@ export function AdminDashboard() {
   const laterDays = nobody.filter((one) => one.day > today())
   const toDo = plan?.stops.filter((row) => isOpenVisit(row.stop)).length
 
+  // First for whose work the money is, and for the owner after the visits
+  const money = seesMoney ? <MoneyToday /> : null
+
   return (
     <div className="space-y-8">
+      {plansWork ? null : money}
       {plan?.leftOver.length ? (
         <Link href="/admin/assignments" className="note-bad flex items-center justify-between gap-3 font-bold">
           <span>{plan.leftOver.length === 1 ? 'One visit was' : `${plan.leftOver.length} visits were`} not done on the planned day. Look at them now.</span>
@@ -73,6 +79,7 @@ export function AdminDashboard() {
           </>
         ) : null}
       </div>
+      {plansWork ? money : null}
       {seesProblems ? <OpenProblems /> : null}
       {notes.length ? (
         <section className="card p-5 sm:p-6" aria-label="Notes from the last 24 hours">

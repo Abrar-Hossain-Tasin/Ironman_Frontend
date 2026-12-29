@@ -15,6 +15,8 @@ export function PricingTable({ categories, clothingTypes, pricing, onChoose }: P
 
   return (
     <div className="card overflow-hidden">
+      {/* On a phone the last column that is seen can look like the end of the table */}
+      <p className="px-5 pt-3 text-sm text-muted md:hidden">Push the table to the left for the other services.</p>
       <div className="overflow-x-auto [&_tr>*:first-child]:pl-5 sm:[&_tr>*:first-child]:pl-8 [&_tr>*:last-child]:pr-5 sm:[&_tr>*:last-child]:pr-8">
         <table className="w-full min-w-[680px]">
           <thead>
@@ -42,7 +44,7 @@ export function PricingTable({ categories, clothingTypes, pricing, onChoose }: P
                   return (
                     <td key={category.id} className="px-3 py-2 text-right">
                       {onChoose ? (
-                        <button type="button" onClick={() => onChoose(clothing.id, category.id)} aria-label={`Change ${clothing.name}, ${category.name}`} className="btn-plain whitespace-nowrap px-3">
+                        <button type="button" onClick={() => onChoose(clothing.id, category.id)} aria-label={`${cell ? formatBdt(cell.price) : 'No price'}: ${clothing.name}, ${category.name}`} className="btn-plain whitespace-nowrap px-3">
                           {price}
                         </button>
                       ) : (

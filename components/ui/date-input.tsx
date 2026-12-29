@@ -15,8 +15,9 @@ export function DateInput({ className, value, withTime, ...input }: Omit<Compone
   return (
     <span className={cn('relative block', className)}>
       <input type={withTime ? 'datetime-local' : 'date'} value={value} {...input} className={cn(inputStyle, 'peer mt-0 [&:not(:focus)::-webkit-datetime-edit]:opacity-0')} />
-      <span className="pointer-events-none absolute inset-y-0 left-4 right-11 flex items-center overflow-hidden whitespace-nowrap peer-focus:hidden" aria-hidden>
-        {value ? <span>{time ? `${text}, ${hourText(time)}` : text}</span> : <span className="text-muted">Choose</span>}
+      {/* In a narrow field the letters get smaller, so that the year is never cut off */}
+      <span className="pointer-events-none absolute inset-y-0 left-4 right-10 flex items-center overflow-hidden whitespace-nowrap [container-type:inline-size] peer-focus:hidden" aria-hidden>
+        {value ? <span className={time ? 'text-[clamp(0.7rem,7.5cqw,1rem)]' : 'text-[clamp(0.7rem,12.5cqw,1rem)]'}>{time ? `${text}, ${hourText(time)}` : text}</span> : <span className="text-muted">Choose</span>}
       </span>
     </span>
   )

@@ -50,6 +50,8 @@ export function BookingReview(props: BookingReviewProps) {
         <Heading title="Clothes" onEdit={() => onEdit(1)} />
         <ItemLines items={items} />
       </div>
+      {/* Right under the clothes it is about, on the first screen, while "Confirm booking" stands at the bottom already (CU-06) */}
+      <IfItIsLost items={items} factor={numbers.lossFactor} hours={numbers.claimHours} />
 
       <div className="grid gap-6 sm:grid-cols-2">
         <VisitBlock title="Pickup" visit={pickup} onEdit={onEdit} />
@@ -84,7 +86,6 @@ export function BookingReview(props: BookingReviewProps) {
           The total changes only if the count at your door differs from your booking, and only after you approve the new total.
         </p>
       </div>
-      <IfItIsLost items={items} factor={numbers.lossFactor} hours={numbers.claimHours} />
     </div>
   )
 }
@@ -95,7 +96,7 @@ function IfItIsLost({ items, factor, hours }: { items: BookingReviewProps['items
   return (
     <div className="well p-5 text-sm text-muted" role="group" aria-label="If an item is lost or damaged">
       <p className="font-bold">If we lose or damage an item</p>
-      <p>Where possible, we repair or replace it. Otherwise we pay its current value, up to {factor} times the price of the work, and refund the price of that work:</p>
+      {/* The amounts first: on a small phone they are what stands above the bar */}
       <ul className="mt-1">
         {kinds.map(([name, price]) => (
           <li key={name}>
@@ -103,6 +104,7 @@ function IfItIsLost({ items, factor, hours }: { items: BookingReviewProps['items
           </li>
         ))}
       </ul>
+      <p className="mt-1">Where possible, we repair or replace it. Otherwise we pay its current value, up to {factor} times the price of the work, and refund the price of that work.</p>
       <p className="mt-1">Please do not send us items worth more than this limit. Report any problem within {hours} hours of the return.</p>
     </div>
   )

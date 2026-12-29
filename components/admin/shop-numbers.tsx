@@ -6,10 +6,13 @@ import { Dialog, Field, inputStyle, mainButton, ReasonField } from '@/components
 import { AmountInput } from '@/components/ui/amount-input'
 import { LoadError } from '@/components/ui/load-error'
 import { TableSkeleton } from '@/components/ui/skeleton'
+import { Sure } from '@/components/ui/sure'
 import { Switch } from '@/components/ui/switch'
 import { apiFetch } from '@/lib/api'
 import { useRight } from '@/lib/auth-store'
+import { toast } from '@/lib/toast'
 import { useAction } from '@/lib/use-action'
+import { isUnusual } from '@/lib/usual-numbers'
 import { formatBdt, localPhone } from '@/lib/utils'
 import type { BkashKind, DiscountType, NumbersResponse, PhoneOrderCopy } from '@/types'
 
@@ -97,9 +100,77 @@ function OfferBox({ numbers, change, onSaved, onClose }: OfferBoxProps) {
   )
 }
 
+const labels: Record<string, string> = {
+  deliveryCharge: 'Pickup and return charge, in taka',
+  freeDeliveryFrom: 'Free delivery for orders from, in taka',
+  extraTripCharge: 'Third visit after two missed ones, in taka. 0: free',
+  changeAmount: 'Morning change for each delivery man, in taka',
+  bkashNumber: 'bKash number for customer payments',
+  shopPhone: 'Shop phone number',
+  shopEmail: 'Shop email address',
+  lossFactor: 'Compensation limit for a lost or damaged item, as a multiple of the work price',
+  creditLimit: 'Maximum credit per order by the operations admin, in taka',
+  creditDays: 'Credit validity, in days',
+  claimHours: 'Time to report a problem after the return, in hours',
+  answerHours: 'Time for our answer to a report, in hours',
+  searchHours: 'Time to look for a missing item before it counts as lost, in hours',
+  doorWaitMinutes: 'Time to wait at the door if nobody opens, in minutes',
+  refundDays: 'Time until a refund is paid, in working days',
+  bkashKind: 'Payment option in the bKash app',
+  payCuts: 'Wage deductions for damage or missing money',
+  sameDayType: 'How it is counted',
+  phoneOrderCopy: 'Copy of an order by phone'
+}
+const labelOf = (key: string, sameDayType?: string) => (key === 'sameDayValue' ? (sameDayType === 'percent' ? 'Extra price, in percent' : 'Extra price, in taka') : labels[key])
+
+/** What can be chosen, and its words. */
+const choices: Record<string, Record<string, string>> = {
+  sameDayType: { percent: 'Percent of the work', fixed: 'Taka for the whole order' },
+  phoneOrderCopy: { sms: 'As an SMS', email: 'As an email', none: 'No copy' },
+  bkashKind: { send_money: 'Send Money, for a personal number', payment: 'Payment, for a merchant number' },
+  payCuts: { off: 'Off. The shop covers the loss', on: 'On. A lawyer has confirmed what is allowed' }
+}
+const optionsOf = (key: string) =>
+  Object.entries(choices[key]).map(([value, label]) => (
+    <option key={value} value={value}>
+      {label}
+    </option>
+  ))
+
+type Change = { key: string; label: string; from: string; to: string; unusual: boolean }
+
+/** Old and new side by side, before anything counts. A number that looks like a slip needs a tick of its own. */
+function BeforeSaving({ changes, busy, onSave, onClose }: { changes: Change[]; busy: boolean; onSave: () => void; onClose: () => void }) {
+  return (
+    <Dialog
+      title="Save these numbers?"
+      save={busy ? 'Saving…' : 'Save'}
+      busy={busy}
+      onSubmit={(event) => {
+        event.preventDefault()
+        onSave()
+      }}
+      onClose={onClose}
+    >
+      <ul className="lines">
+        {changes.map((change) => (
+          <li key={change.key} className="py-3">
+            <p className="text-sm">{change.label}</p>
+            <p className="font-bold">
+              <span className="text-muted">Old</span> <span>{change.from || '–'}</span> → <span className="text-muted">New</span> <span className="text-xl">{change.to || '–'}</span>
+            </p>
+            {change.unusual ? <p className="text-sm font-bold text-warn">This is unusual. Is a digit wrong?</p> : null}
+          </li>
+        ))}
+      </ul>
+      {changes.some((change) => change.unusual) ? <Sure>I have checked it. The unusual number is right</Sure> : null}
+    </Dialog>
+  )
+}
+
 function NumbersForm({ numbers, onSaved }: { numbers: NumbersResponse; onSaved: (numbers: NumbersResponse) => void }) {
   const isOwner = useRight('SHOP_NUMBERS')
-  const [draft, setDraft] = useState(() => ({
+  const [first] = useState(() => ({
     deliveryCharge: String(numbers.deliveryCharge),
     freeDeliveryFrom: String(numbers.freeDeliveryFrom),
     extraTripCharge: String(numbers.extraTripCharge),
@@ -121,51 +192,73 @@ function NumbersForm({ numbers, onSaved }: { numbers: NumbersResponse; onSaved: 
     payCuts: numbers.payCutsAllowed ? 'on' : 'off',
     phoneOrderCopy: numbers.phoneOrderCopy as string
   }))
+  const [draft, setDraft] = useState(first)
+  const [asked, setAsked] = useState<Change[] | null>(null)
   const [reason, setReason] = useState('')
   const { busy, run } = useAction()
 
-  function save(event: FormEvent) {
+  function ask(event: FormEvent) {
     event.preventDefault()
+    const percent = draft.sameDayType === 'percent'
+    const sameKind = draft.sameDayType === first.sameDayType
+    const changes = (Object.keys(first) as (keyof typeof first)[]).flatMap((key) => {
+      const [from, to] = [first[key], draft[key].trim()]
+      const isNumber = typeof numbers[key as keyof NumbersResponse] === 'number'
+      if (isNumber ? Number(from) === Number(to) : from === to) return []
+      const words = choices[key]
+      return [{ key, label: labelOf(key, draft.sameDayType), from: words?.[from] ?? from, to: words?.[to] ?? to, unusual: isNumber && isUnusual(key, Number(to), key === 'sameDayValue' && !sameKind ? 0 : Number(from), percent) }]
+    })
+    // Another kind of extra price makes another price of the same number
+    if (!sameKind && !changes.some((change) => change.key === 'sameDayValue')) {
+      const value = Number(draft.sameDayValue)
+      changes.push({ key: 'sameDayValue', label: labelOf('sameDayValue', draft.sameDayType), from: first.sameDayValue, to: draft.sameDayValue, unusual: isUnusual('sameDayValue', value, 0, percent) })
+    }
+    if (changes.length) setAsked(changes)
+    else toast.warning('No number was changed.')
+  }
+
+  function save() {
     void run(async () => {
       const { sameDayType, bkashNumber, bkashKind, shopPhone, shopEmail, payCuts, phoneOrderCopy, ...rest } = draft
       const { deliveryChargeOn, sameDayOn } = numbers
       const amounts = Object.fromEntries(Object.entries(rest).map(([key, value]) => [key, Number(value)]))
       onSaved(await apiFetch<NumbersResponse>('/admin/numbers', { method: 'PUT', body: { ...amounts, deliveryChargeOn, sameDayOn, sameDayType, bkashNumber, bkashKind, shopPhone, shopEmail, payCutsAllowed: payCuts === 'on', phoneOrderCopy, reason: reason.trim() } }))
+      setAsked(null)
     }, 'Saved. This applies to new orders')
   }
 
-  const number = (key: keyof typeof draft, label: string, off = false, whole = false) => (
-    <Field label={label}>
+  const number = (key: keyof typeof draft, off = false, whole = false) => (
+    <Field label={labelOf(key, draft.sameDayType)}>
       <AmountInput min={0} whole={whole} disabled={off} className={inputStyle} value={draft[key]} onChange={(event) => setDraft({ ...draft, [key]: event.target.value })} />
     </Field>
   )
-  const text = (key: keyof typeof draft, label: string, type: string) => (
-    <Field label={label}>
+  const text = (key: keyof typeof draft, type: string) => (
+    <Field label={labelOf(key)}>
       <input type={type} maxLength={200} disabled={!isOwner} className={inputStyle} value={draft[key]} onChange={(event) => setDraft({ ...draft, [key]: event.target.value })} />
     </Field>
   )
   return (
-    <form onSubmit={save} className="space-y-6">
+    <>
+    <form onSubmit={ask} className="space-y-6">
       <section className={card} aria-label="Delivery">
         <h2 className="heading">Delivery charges and change</h2>
         <div className="mt-3 grid gap-4 sm:grid-cols-2">
-          {number('deliveryCharge', 'Pickup and return charge, in taka', false, true)}
-          {number('freeDeliveryFrom', 'Free delivery for orders from, in taka', false, true)}
-          {number('extraTripCharge', 'Third visit after two missed ones, in taka. 0: free', false, true)}
-          {number('changeAmount', 'Morning change for each delivery man, in taka')}
+          {number('deliveryCharge', false, true)}
+          {number('freeDeliveryFrom', false, true)}
+          {number('extraTripCharge', false, true)}
+          {number('changeAmount')}
         </div>
         {numbers.deliveryChargeOn ? null : <p className="mt-3 text-sm text-muted">Pickup and return are free at the moment. The first two numbers count again when the owner switches the charge on.</p>}
       </section>
       <section className={card} aria-label="Same day">
         <h2 className="heading">Extra price for the same day</h2>
         <div className="mt-3 grid gap-4 sm:grid-cols-2">
-          <Field label="How it is counted">
+          <Field label={labels.sameDayType}>
             <select className={inputStyle} value={draft.sameDayType} onChange={(event) => setDraft({ ...draft, sameDayType: event.target.value as DiscountType })}>
-              <option value="percent">Percent of the work</option>
-              <option value="fixed">Taka for the whole order</option>
+              {optionsOf('sameDayType')}
             </select>
           </Field>
-          {number('sameDayValue', draft.sameDayType === 'percent' ? 'Extra price, in percent' : 'Extra price, in taka', false, true)}
+          {number('sameDayValue', false, true)}
         </div>
       </section>
       <section className={card} aria-label="Orders by phone">
@@ -173,9 +266,7 @@ function NumbersForm({ numbers, onSaved }: { numbers: NumbersResponse; onSaved: 
         <div className="mt-3 grid gap-4 sm:grid-cols-2">
           <Field label="How the customer gets it">
             <select className={inputStyle} value={draft.phoneOrderCopy} onChange={(event) => setDraft({ ...draft, phoneOrderCopy: event.target.value as PhoneOrderCopy })}>
-              <option value="sms">As an SMS</option>
-              <option value="email">As an email</option>
-              <option value="none">No copy</option>
+              {optionsOf('phoneOrderCopy')}
             </select>
           </Field>
         </div>
@@ -190,22 +281,20 @@ function NumbersForm({ numbers, onSaved }: { numbers: NumbersResponse; onSaved: 
       <section className={card} aria-label="Only the owner">
         <h2 className="heading">Only the owner can change these</h2>
         <div className="mt-3 grid gap-4 sm:grid-cols-2">
-          {text('bkashNumber', 'bKash number for customer payments', 'tel')}
-          <Field label="Payment option in the bKash app">
+          {text('bkashNumber', 'tel')}
+          <Field label={labels.bkashKind}>
             <select disabled={!isOwner} className={inputStyle} value={draft.bkashKind} onChange={(event) => setDraft({ ...draft, bkashKind: event.target.value as BkashKind })}>
-              <option value="send_money">Send Money, for a personal number</option>
-              <option value="payment">Payment, for a merchant number</option>
+              {optionsOf('bkashKind')}
             </select>
           </Field>
-          {text('shopPhone', 'Shop phone number', 'tel')}
-          {text('shopEmail', 'Shop email address', 'email')}
-          {number('lossFactor', 'Compensation limit for a lost or damaged item, as a multiple of the work price', !isOwner, true)}
-          {number('creditLimit', 'Maximum credit per order by the operations admin, in taka', !isOwner)}
-          {number('creditDays', 'Credit validity, in days', !isOwner, true)}
-          <Field label="Wage deductions for damage or missing money">
+          {text('shopPhone', 'tel')}
+          {text('shopEmail', 'email')}
+          {number('lossFactor', !isOwner, true)}
+          {number('creditLimit', !isOwner)}
+          {number('creditDays', !isOwner, true)}
+          <Field label={labels.payCuts}>
             <select disabled={!isOwner} className={inputStyle} value={draft.payCuts} onChange={(event) => setDraft({ ...draft, payCuts: event.target.value })}>
-              <option value="off">Off. The shop covers the loss</option>
-              <option value="on">On. A lawyer has confirmed what is allowed</option>
+              {optionsOf('payCuts')}
             </select>
           </Field>
         </div>
@@ -214,19 +303,22 @@ function NumbersForm({ numbers, onSaved }: { numbers: NumbersResponse; onSaved: 
         <h2 className="heading">Our promises in numbers</h2>
         <p className="mt-1 text-sm text-muted">Only the owner can change these. The pages, the messages and the policies show the new numbers by themselves. Orders that are booked keep their time for a report and at the door.</p>
         <div className="mt-3 grid gap-4 sm:grid-cols-2">
-          {number('claimHours', 'Time to report a problem after the return, in hours', !isOwner, true)}
-          {number('answerHours', 'Time for our answer to a report, in hours', !isOwner, true)}
-          {number('searchHours', 'Time to look for a missing item before it counts as lost, in hours', !isOwner, true)}
-          {number('doorWaitMinutes', 'Time to wait at the door if nobody opens, in minutes', !isOwner, true)}
-          {number('refundDays', 'Time until a refund is paid, in working days', !isOwner, true)}
+          {number('claimHours', !isOwner, true)}
+          {number('answerHours', !isOwner, true)}
+          {number('searchHours', !isOwner, true)}
+          {number('doorWaitMinutes', !isOwner, true)}
+          {number('refundDays', !isOwner, true)}
         </div>
       </section>
       <section className={card} aria-label="Save">
         <ReasonField value={reason} onChange={setReason} often={['Costs have increased', 'New number', 'Offer for new customers']} />
         <button type="submit" className={`${mainButton} mt-4`} disabled={busy}>
-          {busy ? 'Saving…' : 'Save'}
+          Save
         </button>
       </section>
     </form>
+    {/* Beside the form: a form in a form does not work */}
+    {asked ? <BeforeSaving changes={asked} busy={busy} onSave={save} onClose={() => setAsked(null)} /> : null}
+    </>
   )
 }

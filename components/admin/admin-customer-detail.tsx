@@ -12,7 +12,7 @@ import { Badge } from '@/components/ui/status-badge'
 import { apiFetch } from '@/lib/api'
 import { useRight } from '@/lib/auth-store'
 import { useAction } from '@/lib/use-action'
-import { issueNames, solutionNames } from '@/lib/claims'
+import { issueNames, solutionText } from '@/lib/claims'
 import { dayOf, dayText, momentText } from '@/lib/days'
 import { formatBdt, localPhone } from '@/lib/utils'
 import type { CustomerDetailResponse } from '@/types'
@@ -140,7 +140,7 @@ export function AdminCustomerDetail({ customerId }: { customerId: string }) {
                 <p translate="no">{issue.description}</p>
                 {issue.solution ? (
                   <p className="mt-1 text-sm">
-                    {solutionNames[issue.solution]}
+                    {solutionText(issue.solution, issue.piece)}
                     {issue.amount ? `, ${formatBdt(issue.amount)}` : ''}: “{issue.answer}”
                   </p>
                 ) : null}

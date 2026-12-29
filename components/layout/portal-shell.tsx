@@ -4,9 +4,11 @@ import Link from 'next/link'
 import { usePathname, useRouter } from 'next/navigation'
 import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { ArrowLeft, ChevronDown, Menu, X } from 'lucide-react'
+import { OfficeOnWebsite } from '@/components/account/office-on-website'
 import { OwnPasswordBar } from '@/components/account/own-password-bar'
 import { LogoutButton } from '@/components/auth/logout-button'
 import { RequireAuth } from '@/components/auth/require-auth'
+import { Follow } from '@/components/delivery/follow'
 import { WaitingBar } from '@/components/delivery/waiting-bar'
 import { LanguageToggle } from '@/components/language-toggle'
 import { Logo } from '@/components/layout/logo'
@@ -15,6 +17,7 @@ import { Icon } from '@/components/ui/icon'
 import { Modal } from '@/components/ui/modal'
 import { NotificationBell } from '@/components/ui/notification-bell'
 import { RoleNames } from '@/components/ui/role-names'
+import { SkipLink } from '@/components/ui/skip-link'
 import { useAuthStore } from '@/lib/auth-store'
 import { does, fitsInDock, menuOf, type MenuItem } from '@/lib/menu'
 import { usePageTitle } from '@/lib/page-title'
@@ -42,6 +45,18 @@ function activeHref(hrefs: string[], pathname: string | null) {
 let before: string | null = null
 let here: string | null = null
 
+/** With big letters the menu at the bottom of the phone is higher. What stands above it has to know how high. */
+function measureMenu(menu: HTMLElement | null) {
+  if (!menu) return
+  const root = document.documentElement
+  const watcher = new ResizeObserver(() => root.style.setProperty('--menu', `${menu.offsetHeight}px`))
+  watcher.observe(menu)
+  return () => {
+    watcher.disconnect()
+    root.style.removeProperty('--menu')
+  }
+}
+
 /** What stands around every page of somebody who is signed in: the menu, the title and the bell. */
 export function PortalShell({ title, right, back, ownBar = false, children }: PortalShellProps) {
   const pathname = usePathname()
@@ -62,6 +77,7 @@ export function PortalShell({ title, right, back, ownBar = false, children }: Po
 
   return (
     <div className="min-h-dvh bg-page lg:pl-72" data-portal>
+      <SkipLink />
       <aside className="fixed inset-y-0 left-0 hidden w-72 border-r border-line bg-surface lg:block">
         <div className="flex h-full flex-col">
           <Link href={menu[0]?.href ?? '/'} className="flex h-20 flex-none [@media(max-height:900px)]:h-14 items-center border-b border-line px-6 -outline-offset-4">
@@ -113,15 +129,18 @@ export function PortalShell({ title, right, back, ownBar = false, children }: Po
         </div>
       </header>
 
-      <main className={cn('container-page pb-10 pt-5 lg:pt-8', hasDock && 'pb-28 lg:pb-10')}>
+      <main className={cn('container-page outline-none pb-10 pt-5 lg:pt-8', hasDock && 'pb-28 lg:pb-10')}>
         <OwnPasswordBar />
         {user && does(user, 'DELIVER') ? <WaitingBar userId={user.id} /> : null}
+        {user && user.role !== 'owner' && does(user, 'DELIVER') ? <Follow userId={user.id} /> : null}
+        {/* On the first page and with the account. An owner opens the app every day and knows it, so only with the account */}
+        {active && (active === '/account' || (active === menu[0]?.href && user?.role !== 'owner')) ? <OfficeOnWebsite /> : null}
         <RequireAuth right={right}>{children}</RequireAuth>
         {user?.rights?.includes('BOOK') ? <ShopHelp /> : null}
       </main>
 
       {hasDock ? (
-        <nav aria-label="Menu" className="fixed inset-x-0 bottom-0 z-40 flex bg-surface pb-[env(safe-area-inset-bottom)] shadow-dock lg:hidden">
+        <nav ref={measureMenu} aria-label="Menu" className="fixed inset-x-0 bottom-0 z-40 flex bg-surface pb-[env(safe-area-inset-bottom)] shadow-dock lg:hidden">
           {menu.map((item) => (
             <Link
               key={item.href}

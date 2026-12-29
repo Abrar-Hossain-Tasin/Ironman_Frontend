@@ -66,7 +66,7 @@ export function PolicyEditor() {
                 <p className="font-bold">{policyTitles[name]}</p>
                 <p className="flex flex-wrap items-center gap-2 text-sm text-muted">
                   <span>
-                    Effective <span translate="no">{fullDay(own ? dayOf(own.at) : standardSince, language)}</span>
+                    Effective <span translate="no">{fullDay(own ? dayOf(own.at) : standardSince[name], language)}</span>
                   </span>
                   {own ? <Badge label="Your own text" tone="blue" /> : null}
                 </p>

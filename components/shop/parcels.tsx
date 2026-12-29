@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useState, type FormEvent } from 'react'
 import { SameDayMark } from '@/components/orders/same-day'
 import { SendBack } from '@/components/shop/send-back'
+import { WrongTaps } from '@/components/shop/wrong-taps'
 import { Dialog, mainButton, plainButton } from '@/components/ui/form'
 import { LoadError } from '@/components/ui/load-error'
 import { TableSkeleton } from '@/components/ui/skeleton'
@@ -11,7 +12,7 @@ import { apiFetch } from '@/lib/api'
 import { pieces, visitText } from '@/lib/orders'
 import { useAction } from '@/lib/use-action'
 import { useRefresh } from '@/lib/use-refresh'
-import { formatBdt } from '@/lib/utils'
+import { cn, formatBdt } from '@/lib/utils'
 import type { ParcelResponse, ShopOrder } from '@/types'
 
 /** Packed parcels, by the delivery man who takes them. Both read the number and the amount before it changes hands. */
@@ -21,6 +22,9 @@ export function Parcels() {
   const [chosen, setChosen] = useState<ParcelResponse | null>(null)
   const [opened, setOpened] = useState<ShopOrder | null>(null)
   const { run } = useAction()
+  // After a refusal the list is loaded again, and the open box shows the new amount. What somebody else has given or taken back
+  // meanwhile is no longer the question of this box, so it stays as it was
+  const now = parcels?.find((parcel) => parcel.orderId === chosen?.orderId && parcel.out === chosen.out) ?? chosen
 
   const load = useCallback(async () => {
     try {
@@ -46,6 +50,7 @@ export function Parcels() {
 
   return (
     <section aria-label="Parcels" className="space-y-6">
+      <WrongTaps kind="sentBack" fresh={parcels} onDone={load} />
       {parcels.length === 0 ? <p className="card p-5 font-bold">No parcel is ready.</p> : null}
       {/* What was given stays at its place, so the next tap does not meet another parcel */}
       {byMan([...canLeave, ...out]).map(([man, his]) => (
@@ -53,7 +58,7 @@ export function Parcels() {
       ))}
       {waiting.length ? <Group title="Stay here for now" parcels={waiting} onBad={open} /> : null}
       {opened ? <SendBack order={opened} onDone={load} onClose={() => setOpened(null)} /> : null}
-      {chosen ? <ChangeHands parcel={chosen} onDone={load} onClose={() => setChosen(null)} /> : null}
+      {now ? <ChangeHands parcel={now} onDone={load} onClose={() => setChosen(null)} /> : null}
     </section>
   )
 }
@@ -63,6 +68,22 @@ function byMan(parcels: ParcelResponse[]) {
   parcels.forEach((parcel) => groups.set(parcel.deliveryMan ?? '', [...(groups.get(parcel.deliveryMan ?? '') ?? []), parcel]))
   groups.forEach((his) => his.sort((one, other) => one.orderNumber.localeCompare(other.orderNumber)))
   return [...groups].sort(([one], [other]) => one.localeCompare(other))
+}
+
+/** Before it goes out, not at the door: the packer and the delivery man both read it. */
+function MissingFrom({ parcel, className }: { parcel: ParcelResponse; className?: string }) {
+  const { missing } = parcel
+  if (!missing.length) return null
+  return (
+    <p className={cn('font-bold text-bad', className)}>
+      <span>{missing.length === 1 ? '1 piece is missing' : `${missing.length} pieces are missing`}</span>
+      {missing.map((one, index) => (
+        <span key={index} className="block text-sm">
+          {one.tag ? `Tag ${one.tag}, ${one.clothing}` : one.clothing}
+        </span>
+      ))}
+    </p>
+  )
 }
 
 type GroupProps = {
@@ -87,6 +108,7 @@ function Group({ title, parcels, onChoose, onBad }: GroupProps) {
               <p className="text-sm text-muted">
                 {pieces(parcel.pieces)}, {visitText(parcel)}
               </p>
+              <MissingFrom parcel={parcel} />
               {parcel.out && parcel.bagCount ? <p className="text-sm font-bold text-good">{parcel.bagCount === 1 ? 'One bag went out' : `${parcel.bagCount} bags went out`}</p> : null}
               <p className="font-bold">
                 {parcel.due > 0 ? `Due ${formatBdt(parcel.due)}` : 'Paid'}
@@ -150,8 +172,9 @@ function ChangeHands({ parcel, onDone, onClose }: { parcel: ParcelResponse; onDo
           })
         } finally {
           await onDone()
-          onClose()
         }
+        // Only when it has worked. Otherwise the box stays open and says why
+        onClose()
       },
       parcel.out ? 'The parcel is in the shop again' : `The parcel is with ${name} now`
     )
@@ -170,6 +193,7 @@ function ChangeHands({ parcel, onDone, onClose }: { parcel: ParcelResponse; onDo
         <p className="text-5xl font-bold">{parcel.orderNumber.slice(-4)}</p>
         {parcel.out ? null : <p className="mt-3 text-4xl font-bold">{parcel.due > 0 ? formatBdt(parcel.due) : 'Paid'}</p>}
         <p className="mt-2 text-lg">{pieces(parcel.pieces)}</p>
+        {parcel.out ? null : <MissingFrom parcel={parcel} className="note-bad mt-2" />}
       </div>
       {parcel.out ? null : <p>Read the number and the amount to each other. {parcel.due > 0 ? 'This is what the customer has to pay at the door.' : ''}</p>}
       {parcel.out ? (

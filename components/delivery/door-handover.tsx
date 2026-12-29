@@ -18,6 +18,8 @@ type How = 'cash' | 'bkash' | 'both' | 'later'
 type Draft = {
   how: How | null
   cash: string
+  /** What the customer puts into his hand, to count the change with. It never leaves this phone. */
+  given?: string
   transactionId: string
   receivedBy: string
   isAsking: boolean
@@ -66,7 +68,12 @@ export function DoorHandover({ door, isOffline, onReload, onDone, onBack }: Door
   const cash = how === 'cash' ? due : how === 'both' || how === 'later' ? typed : 0
   const bkash = how === 'bkash' ? due : how === 'both' ? due - typed : 0
   const rest = due === 0 ? 0 : due - cash - bkash
-  const isRight = due === 0 || (how === 'cash' ? true : how === 'bkash' ? bkashNumber.test(transactionId) : how === 'both' ? typed > 0 && typed < due && bkashNumber.test(transactionId) : how === 'later' && typed >= 0 && typed < due)
+  const short = draft.given && cash > 0 ? Math.max(0, cash - Number(draft.given)) : 0
+  const isRight = short === 0 && isPaid()
+
+  function isPaid() {
+    return due === 0 || (how === 'cash' ? true : how === 'bkash' ? bkashNumber.test(transactionId) : how === 'both' ? typed > 0 && typed < due && bkashNumber.test(transactionId) : how === 'later' && typed >= 0 && typed < due)
+  }
 
   const todo =
     due > 0 && !how
@@ -75,6 +82,10 @@ export function DoorHandover({ door, isOffline, onReload, onDone, onBack }: Door
         ? `The cash has to be less than ${formatBdt(due)}. For all of it, choose “Cash”.`
         : how === 'both' && typed === 0
           ? 'Write down how much is in cash.'
+          : short > 0
+            ? how === 'later'
+              ? `You have ${formatBdt(short)} less than you wrote down. Write down only what the customer gives you.`
+              : `${formatBdt(short)} are missing. Take the rest, or tap “${door.payLater ? 'Pays later' : 'The customer cannot pay all of it'}”.`
           : !isRight
             ? 'Write down the transaction number of bKash. It has exactly 10 English letters and digits.'
             : !draft.receivedBy.trim()
@@ -215,7 +226,7 @@ export function DoorHandover({ door, isOffline, onReload, onDone, onBack }: Door
               />
             </Field>
           ) : null}
-          {cash > 0 ? <Change due={cash} /> : null}
+          {cash > 0 ? <Change due={cash} given={draft.given ?? ''} onGiven={(given) => change({ given })} /> : null}
           {how === 'both' && typed > 0 && typed < due ? <p className="text-xl font-bold">{formatBdt(due - typed)} with bKash</p> : null}
           {how === 'bkash' || how === 'both' ? (
             <>
@@ -242,7 +253,7 @@ export function DoorHandover({ door, isOffline, onReload, onDone, onBack }: Door
         Back
       </button>
       {due > 0 && !door.payLater ? (
-        <button type="button" className="btn-text w-full" onClick={() => setNotPaid(true)}>
+        <button type="button" className={short > 0 ? bigPlain : 'btn-text w-full'} onClick={() => setNotPaid(true)}>
           The customer cannot pay all of it
         </button>
       ) : null}
@@ -250,14 +261,13 @@ export function DoorHandover({ door, isOffline, onReload, onDone, onBack }: Door
   )
 }
 
-/** Only for him to count with. It is saved nowhere. */
-function Change({ due }: { due: number }) {
-  const [given, setGiven] = useState('')
+/** For him to count with. Optional, but if it is too little he cannot go on. */
+function Change({ due, given, onGiven }: { due: number; given: string; onGiven: (given: string) => void }) {
   const back = Number(given) - due
   return (
     <>
       <Field label="The customer gives (optional)">
-        <input className={`${inputStyle} text-2xl font-bold`} inputMode="numeric" maxLength={6} value={given} onChange={(event) => setGiven(latinDigits(event.target.value).replace(/\D/g, ''))} />
+        <input className={`${inputStyle} text-2xl font-bold`} inputMode="numeric" maxLength={6} value={given} onChange={(event) => onGiven(latinDigits(event.target.value).replace(/\D/g, ''))} />
       </Field>
       {given ? (
         <p className={`text-2xl font-bold ${back < 0 ? 'text-bad' : 'text-good'}`} role="status">

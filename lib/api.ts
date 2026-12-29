@@ -1,4 +1,4 @@
-import { API_URL, ApiError, ask, hadNoAnswer } from '@/lib/api-base'
+import { API_URL, ApiError, ask, hadNoAnswer, read } from '@/lib/api-base'
 import { addSignIn, credentials, isRunningOut, mayTryAgain, readAnswer, renewal, signInAddress } from '@/lib/session'
 import type { AuthResponse } from '@/types'
 
@@ -13,6 +13,8 @@ type ApiOptions = Omit<RequestInit, 'body'> & {
   body?: BodyInit | Record<string, unknown> | null
   /** When true, skip the silent-refresh retry on 401. Used internally to avoid loops. */
   skipRefresh?: boolean
+  /** A photo or a paper that is loaded. It may take longer. */
+  isFile?: boolean
   /** Used internally: this is already the second try. */
   isSecondTry?: boolean
 }
@@ -59,13 +61,13 @@ export async function apiFetch<T>(path: string, init?: ApiOptions): Promise<T> {
   if (response.status === 204) {
     return undefined as T
   }
-  return (await response.json()) as T
+  return read<T>(response.json())
 }
 
 /** A file of the backend, for example a receipt. */
 export async function loadFile(path: string): Promise<Blob> {
-  const response = await apiRequest(path, { headers: { Accept: '*/*' } })
-  return response.blob()
+  const response = await apiRequest(path, { headers: { Accept: '*/*' }, isFile: true })
+  return read(response.blob())
 }
 
 /** An answer that comes in pieces, for as long as somebody listens. */
@@ -90,7 +92,7 @@ async function apiRequest(path: string, init?: ApiOptions): Promise<Response> {
     body,
     cache: 'no-store',
     credentials
-  })
+  }, init?.isFile || body instanceof FormData || body instanceof Blob)
   readAnswer(response)
 
   if (response.status === 403 && changesSomething && !init?.isSecondTry && mayTryAgain()) {

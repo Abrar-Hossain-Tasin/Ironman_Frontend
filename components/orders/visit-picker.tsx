@@ -74,7 +74,12 @@ export function VisitPicker({ title, days, value, onChange, from, forPieces = 0,
 
   // A preset day can lie outside of a small screen
   useEffect(() => {
-    strip.current?.querySelector('[aria-pressed=true]')?.scrollIntoView({ block: 'nearest', inline: 'center' })
+    const row = strip.current
+    const chosenDay = row?.querySelector('[aria-pressed=true]')?.getBoundingClientRect()
+    if (!row || !chosenDay) return
+    // Only the row moves. scrollIntoView would move the page too, and hide the question above
+    const place = row.getBoundingClientRect()
+    row.scrollLeft += chosenDay.left + chosenDay.width / 2 - place.left - place.width / 2
   }, [value?.day])
 
   function isFree(day: DayResponse, window: DayResponse['windows'][number]) {

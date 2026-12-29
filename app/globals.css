@@ -52,7 +52,7 @@
   }
 
   /* Big English letters stand a little closer. Bangla ones have to keep their place */
-  :lang(en) :where(h1, h2) {
+  :where(h1, h2):lang(en) {
     letter-spacing: -0.015em;
   }
 
@@ -324,6 +324,11 @@
     scrollbar-width: thin;
     scrollbar-color: theme('colors.edge') transparent;
     mask-image: linear-gradient(to bottom, black calc(100% - 3rem), transparent);
+  }
+
+  /* The phone of the hero ends above the white card that lies over the hero, so the card never cuts through a line of it */
+  .hero-fade {
+    mask-image: linear-gradient(to bottom, black calc(100% - 9rem), transparent calc(100% - 4.5rem));
   }
 
   .label {

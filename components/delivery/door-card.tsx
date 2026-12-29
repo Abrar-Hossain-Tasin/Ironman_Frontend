@@ -1,42 +1,74 @@
 'use client'
 
+import { useEffect, useRef, useState } from 'react'
 import { MapPin, MessageSquare, Phone } from 'lucide-react'
 import { useLocale } from 'next-intl'
 import { PayLaterNote } from '@/components/delivery/door-handover'
 import { FinishPicture } from '@/components/orders/finish-picture'
 import { SameDayMark } from '@/components/orders/same-day'
 import { bigMain, bigPlain } from '@/components/ui/form'
+import { Modal } from '@/components/ui/modal'
 import { StopBadge } from '@/components/ui/status-badge'
 import { timeText } from '@/lib/days'
 import { callsOf, useDoorAction, useSaved } from '@/lib/door'
 import { doorVerbs, pieces } from '@/lib/orders'
+import { useFollowStore } from '@/lib/follow'
 import { cn, formatBdt } from '@/lib/utils'
 import { say } from '@/lib/words/words'
 import { openLocationSettings, sharingText, type Sharing } from '@/lib/use-share-location'
+import { useSmallEnough } from '@/lib/use-small-enough'
 import type { DoorStop } from '@/types'
 
 type DoorCardProps = {
   door: DoorStop
   sharing: Sharing
+  /** Another visit to which he is on the way, or where he stands at the door. */
+  left: DoorStop | null
+  onOpen: (door: DoorStop) => void
   onChanged: () => void
   onStep: (step: 'count' | 'handover' | 'nobody') => void
 }
 
 /** One visit: whom, where, what, and the one button that comes next. It stays above the menu, also when the card is long. */
-export function DoorCard({ door, sharing, onChanged, onStep }: DoorCardProps) {
+export function DoorCard({ door, sharing, left, onOpen, onChanged, onStep }: DoorCardProps) {
   const { stop } = door
   const { place } = stop
   const { busy, send } = useDoorAction(door, onChanged)
   const [, saveCalls] = useSaved<string[]>(callsOf(stop.id), [])
+  const [isSure, setIsSure] = useState(true)
+  const customersSee = useFollowStore((state) => state.rule?.customersSee !== false)
   const toCollect = stop.kind === 'pickup'
   const language = useLocale()
+  // With big letters these lines belong to the card, or the bar would cover half of the screen
+  const [whatPlace, fitsOnTheBar] = useSmallEnough<HTMLDivElement>(0.09)
+  const card = useRef<HTMLElement>(null)
+  const button = useRef<HTMLButtonElement>(null)
+  useEffect(() => {
+    // With big letters the card begins so low that its button lies under the menu. Then the page opens at the card.
+    // Lines above it can come a moment later, so it looks for two seconds, or until he touches the page
+    const look = () => {
+      const menu = parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--menu')) || 0
+      if (button.current && button.current.getBoundingClientRect().bottom > window.innerHeight - menu) card.current?.scrollIntoView({ block: 'start' })
+    }
+    const watcher = new ResizeObserver(look)
+    watcher.observe(document.body)
+    const signs = ['pointerdown', 'wheel', 'keydown'] as const
+    const end = () => {
+      watcher.disconnect()
+      clearTimeout(clock)
+      signs.forEach((sign) => window.removeEventListener(sign, end))
+    }
+    const clock = setTimeout(end, 2000)
+    signs.forEach((sign) => window.addEventListener(sign, end))
+    return end
+  }, [stop.state])
   if (!place) return null
 
-  const [next, begin] = (stop.state === 'planned' ? ['I am on my way', () => void send('on-my-way')] : stop.state === 'on_the_way' ? ['I am here', () => void send('arrived')] : [toCollect ? 'Count the clothes' : 'Hand over the parcel', () => onStep(toCollect ? 'count' : 'handover')]) as [string, () => void]
+  const [next, begin] = (stop.state === 'planned' ? ['I am on my way', () => (left ? setIsSure(false) : void send('on-my-way'))] : stop.state === 'on_the_way' ? ['I am here', () => void send('arrived')] : [toCollect ? 'Count the clothes' : 'Hand over the parcel', () => onStep(toCollect ? 'count' : 'handover')]) as [string, () => void]
 
   const atTheDoor = say(`I am at your door for your clothes, ${door.orderNumber}.`, language)
   const what = (
-    <div className="flex flex-wrap items-baseline justify-between gap-x-4 text-xl font-bold">
+    <div ref={whatPlace} className="flex flex-wrap items-baseline justify-between gap-x-4 text-xl font-bold">
       <p>
         {door.bagNumber ? `Bag ${door.bagNumber}, ` : ''}
         {pieces(door.pieces)}
@@ -45,16 +77,25 @@ export function DoorCard({ door, sharing, onChanged, onStep }: DoorCardProps) {
     </div>
   )
 
+  const [here, before] = [place.contactName, left?.stop.place?.contactName ?? '']
   return (
-    <article data-order={door.orderId} className="card" aria-label={`${doorVerbs[stop.kind]}: ${door.orderNumber}`}>
+    <article ref={card} data-order={door.orderId} className="card scroll-mt-2" aria-label={`${doorVerbs[stop.kind]}: ${door.orderNumber}`}>
       <div className={cn('flex flex-wrap items-center justify-between gap-x-3 rounded-t-[0.6875rem] px-5 py-3 text-white', toCollect ? 'bg-ironman-navy' : 'bg-good')}>
         <p className="whitespace-nowrap text-xl font-bold">{doorVerbs[stop.kind]}</p>
         <p className="text-right font-bold">{timeText(stop)}</p>
       </div>
 
-      <div className="space-y-4 p-5">
-        {/* First, so that the bar at the bottom never hides it */}
+      {/* What he has to know before he rings. The bar with the button floats only over the part below, so it never covers this */}
+      <div className="space-y-4 px-5 pt-5">
         {place.contactWay === 'message' ? <p>At the door, send a message.</p> : <p className="note-bad text-lg font-bold">{place.contactWay === 'call' ? 'Please call at the door, do not ring.' : 'Do not ring the bell. Send a message or call.'}</p>}
+
+        {[...(door.specialInstructions ? [door.specialInstructions] : []), ...door.notes].map((note, index) => (
+          <p key={index} className="note-warn">
+            “{note}”
+          </p>
+        ))}
+      </div>
+      <div className="space-y-4 p-5 pt-4">
         <div>
           <div className="flex items-start justify-between gap-3">
             <h2 className="text-2xl font-bold">{place.contactName}</h2>
@@ -95,21 +136,16 @@ export function DoorCard({ door, sharing, onChanged, onStep }: DoorCardProps) {
           ) : null}
         </div>
 
-        {door.canBegin ? null : what}
+        {door.canBegin && fitsOnTheBar ? null : what}
         {toCollect ? <p className="text-sm text-muted">{door.due > 0 ? 'Take no money now. The customer pays when the clothes come back.' : 'Take no money now. It is paid already.'}</p> : null}
         <PayLaterNote door={door} />
-        {[...(door.specialInstructions ? [door.specialInstructions] : []), ...door.notes].map((note, index) => (
-          <p key={index} className="note-warn">
-            “{note}”
-          </p>
-        ))}
         {stop.tripNumber > 1 ? <p className="font-bold">{door.missedBefore === 'not_paid' ? `Trip ${stop.tripNumber}. Last time the customer did not pay.` : door.missedBefore === 'nobody_home' ? `Trip ${stop.tripNumber}. Last time nobody was home.` : `Trip ${stop.tripNumber}. Something was brought before.`}</p> : null}
 
         {door.canBegin ? (
           // What he has to know stands on the bar too, so the bar never hides it
-          <div className="sticky bottom-[calc(4rem+env(safe-area-inset-bottom))] z-10 -mx-5 space-y-2 border-t border-line bg-surface px-5 pb-3 pt-2 shadow-dock lg:bottom-4">
-            {what}
-            <button type="button" disabled={busy} className={bigMain} onClick={begin}>
+          <div className="sticky bottom-[var(--menu,calc(4rem+env(safe-area-inset-bottom)))] z-10 -mx-5 space-y-2 border-t border-line bg-surface px-5 pb-3 pt-2 shadow-dock lg:bottom-4">
+            {fitsOnTheBar ? what : null}
+            <button ref={button} type="button" disabled={busy} className={bigMain} onClick={begin}>
               {next}
             </button>
           </div>
@@ -123,7 +159,7 @@ export function DoorCard({ door, sharing, onChanged, onStep }: DoorCardProps) {
         ) : null}
         {stop.state === 'on_the_way' && sharing !== 'off' ? (
           <div className={sharing === 'on' ? 'text-sm text-muted' : 'note-warn'}>
-            <p>{sharingText[sharing]}</p>
+            <p>{sharingText(sharing, customersSee)}</p>
             {sharing === 'blocked' && openLocationSettings ? (
               <button type="button" className={cn(bigPlain, 'mt-3 min-h-14')} onClick={openLocationSettings}>
                 Open the settings
@@ -159,6 +195,21 @@ export function DoorCard({ door, sharing, onChanged, onStep }: DoorCardProps) {
           </button>
         ) : null}
       </div>
+      {left && !isSure ? (
+        <Modal title={`First to ${here}?`} onClose={() => setIsSure(true)}>
+          <div className="space-y-4">
+            <p className="text-lg">
+              {left.stop.state === 'arrived' ? `You are still at the door of ${before}, and this visit is not finished.` : `${before} has read that you are on the way. If you go to ${here} first, ${before} gets a message that you come later.`}
+            </p>
+            <button type="button" className={bigMain} onClick={() => (setIsSure(true), onOpen(left))}>
+              {`No, back to ${before}`}
+            </button>
+            <button type="button" disabled={busy} className={bigPlain} onClick={() => (setIsSure(true), void send('on-my-way'))}>
+              {`Yes, first to ${here}`}
+            </button>
+          </div>
+        </Modal>
+      ) : null}
     </article>
   )
 }

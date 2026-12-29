@@ -5,7 +5,7 @@ import { Minus, Plus } from 'lucide-react'
 import { finishNames, FinishPicture } from '@/components/orders/finish-picture'
 import { ClothIcon } from '@/components/ui/cloth-icon'
 import { inputStyle, plainButton } from '@/components/ui/form'
-
+import { usualFinish } from '@/lib/orders'
 import { cn, formatBdt, latinDigits } from '@/lib/utils'
 import type { ClothingType, Finish, PricingCell, ServiceCategory } from '@/types'
 
@@ -23,6 +23,7 @@ type BookingPiecesProps = {
 }
 
 const newKey = () => Math.random().toString(36).slice(2)
+
 
 /** Which clothes and what to do with them. Below, single pieces can get a note or a hanger of their own. */
 export function BookingPieces({ clothingTypes, categories, pricing, lines, onChange }: BookingPiecesProps) {
@@ -46,7 +47,7 @@ export function BookingPieces({ clothingTypes, categories, pricing, lines, onCha
       if (total > 0) {
         onChange([
           ...lines,
-          { key: newKey(), clothingTypeId: cell.clothingTypeId, serviceCategoryId: cell.serviceCategoryId, quantity: total, finish: 'fold', notes: '' }
+          { key: newKey(), clothingTypeId: cell.clothingTypeId, serviceCategoryId: cell.serviceCategoryId, quantity: total, finish: usualFinish(cell.clothingTypeName), notes: '' }
         ])
       }
       return
@@ -100,6 +101,11 @@ export function BookingPieces({ clothingTypes, categories, pricing, lines, onCha
                         <span className="text-sm text-muted">{formatBdt(cell.price)} each</span>
                       </span>
                       <Counter name={`${shown.name}, ${cell.serviceCategoryName}`} quantity={countOf(lines.filter((line) => isLine(line, cell)))} onChange={(total) => setTotal(cell, total)} />
+                      {lines.filter((line) => isLine(line, cell)).length === 1 ? (
+                        <span className="basis-full">
+                          <FinishChoice line={lines.filter((line) => isLine(line, cell))[0]} name={`${shown.name}, ${cell.serviceCategoryName}`} onChange={(finish) => onChange(lines.map((line) => (isLine(line, cell) ? { ...line, finish } : line)))} />
+                        </span>
+                      ) : null}
                     </li>
                   ))}
                 </ul>
@@ -182,6 +188,21 @@ function Counter({ name, quantity, onChange }: CounterProps) {
   )
 }
 
+type FinishChoiceProps = { line: CartLine; name: string; onChange: (finish: Finish) => void }
+
+/** Folded or on a hanger. */
+function FinishChoice({ line, name, onChange }: FinishChoiceProps) {
+  return (
+    <span role="group" aria-label={name} className="flex flex-wrap gap-3">
+      {(Object.keys(finishNames) as Finish[]).map((finish) => (
+        <button key={finish} type="button" aria-pressed={line.finish === finish} onClick={() => onChange(finish)} className={`${plainButton} px-4`}>
+          <FinishPicture finish={finish} />
+        </button>
+      ))}
+    </span>
+  )
+}
+
 type ChosenLineProps = { line: CartLine; name: string; onChange: (change: Partial<CartLine>) => void; onSplit?: () => void }
 
 /** Pieces that are chosen: folded or on a hanger, and what to look out for. */
@@ -192,12 +213,8 @@ function ChosenLine({ line, name, onChange, onSplit }: ChosenLineProps) {
       <p className="font-bold">
         {line.quantity} × {name}
       </p>
-      <div role="group" aria-label={name} className="mt-2 flex flex-wrap gap-3">
-        {(Object.keys(finishNames) as Finish[]).map((finish) => (
-          <button key={finish} type="button" aria-pressed={line.finish === finish} onClick={() => onChange({ finish })} className={`${plainButton} px-4`}>
-            <FinishPicture finish={finish} />
-          </button>
-        ))}
+      <div className="mt-2">
+        <FinishChoice line={line} name={name} onChange={(finish) => onChange({ finish })} />
       </div>
       {withNote ? (
         <input

@@ -5,6 +5,8 @@ type Message = {
   /** Empty: an old message, from before the backend wrote this down. */
   kind?: MessageKind | null
   order?: string | null
+  /** The single piece of this order, if it is about one. */
+  piece?: string | null
   /** The first message of a new customer, who wants to book now. */
   isWelcome?: boolean
 }
@@ -19,7 +21,8 @@ const officePages: Partial<Record<MessageKind, string[]>> = {
   to_check: ['/admin/payments'],
   cash: ['/admin/cash', '/money'],
   staff_pay: ['/admin/wages'],
-  late_tap: ['/admin/phones']
+  late_tap: ['/admin/phones'],
+  no_place: ['/admin/ways', '/admin/assignments']
 }
 
 /** What a delivery man hears about. Everything else is about the clothes in the shop. */
@@ -29,7 +32,7 @@ const ofTheRoad: MessageKind[] = ['visits', 'bag', 'payment', 'new_time']
  * The page that a tap on a message opens: the order, or the list where this person has something to do about it.
  * Null: the message says everything, or this person has no page for it here.
  */
-export function messagePage({ kind, order, isWelcome }: Message, user: UserSummary): string | null {
+export function messagePage({ kind, order, piece, isWelcome }: Message, user: UserSummary): string | null {
   const rights = user.rights ?? []
   const at = (page: string) => (order ? `${page}?order=${order}` : page)
   if (kind === 'news') return null
@@ -44,7 +47,7 @@ export function messagePage({ kind, order, isWelcome }: Message, user: UserSumma
   const [delivers, inShop] = [does(user, 'DELIVER'), worksInShop(user)]
   if (delivers && kind === 'cash') return '/delivery/cash'
   if (delivers && kind === 'visits' && order) return at('/delivery/dashboard')
-  if (inShop && (kind === 'ironing' || kind === 'stain')) return at('/worker/dashboard')
+  if (inShop && (kind === 'ironing' || kind === 'stain')) return piece ? `/worker/dashboard?piece=${piece}` : at('/worker/dashboard')
   if (order && menu.includes('/admin/orders')) return `/admin/orders/${order}`
   if (kind === 'visits' && menu.includes('/admin/assignments')) return '/admin/assignments'
   if (delivers && (!inShop || !kind || ofTheRoad.includes(kind))) return at('/delivery/dashboard')

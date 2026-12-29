@@ -67,7 +67,7 @@ export function PolicyText({ of, given = null }: { of: PolicyName; given?: Polic
   return (
     <>
       <PolicySections text={inLanguage(language, policy.english, policy.bangla) ?? standardPolicies[of][language === 'bn' ? 'bn' : 'en']} />
-      <p className="text-sm text-muted">Effective <span translate="no">{fullDay(policy.since ?? standardSince, language)}</span></p>
+      <p className="text-sm text-muted">Effective <span translate="no">{fullDay(policy.since ?? standardSince[of], language)}</span></p>
     </>
   )
 }

@@ -56,7 +56,7 @@ function List({ missing, onFound }: { missing: SinglePiece[]; onFound: (piece: S
                 {piece.tag ? <span className="block">Tag {piece.tag}</span> : null}
                 {piece.mark === 'lost' ? <span className="block text-sm font-bold text-bad">Missing for too long. It counts as lost</span> : null}
               </p>
-              <button type="button" className={plainButton} aria-label={`Found: ${clothing}, ${order.orderNumber}`} onClick={() => onFound(one)}>
+              <button type="button" className={plainButton} aria-label={`I have found it: ${clothing}, ${order.orderNumber}`} onClick={() => onFound(one)}>
                 I have found it
               </button>
             </li>

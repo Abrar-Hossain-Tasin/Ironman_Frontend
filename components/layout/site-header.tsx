@@ -8,6 +8,7 @@ import { useTranslations } from 'next-intl'
 import { LanguageToggle } from '@/components/language-toggle'
 import { Logo } from '@/components/layout/logo'
 import { mainButton, plainButton } from '@/components/ui/form'
+import { SkipLink } from '@/components/ui/skip-link'
 import { useAuthStore } from '@/lib/auth-store'
 import { homeOf } from '@/lib/menu'
 import { isApp } from '@/lib/phone'
@@ -41,6 +42,7 @@ export function SiteHeader() {
 
   return (
     <header className="sticky top-[env(safe-area-inset-top)] z-30 border-b border-line bg-surface" onKeyDown={(event) => event.key === 'Escape' && close()}>
+      <SkipLink />
       <div className="container-page">
         <div className="flex min-h-16 items-center gap-3 lg:min-h-[4.75rem]">
           {isApp ? (

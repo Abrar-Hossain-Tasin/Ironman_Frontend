@@ -1,21 +1,26 @@
 'use client'
 
 import Link from 'next/link'
-import { useCallback, useEffect, useState } from 'react'
+import { useCallback, useEffect, useState, type ReactNode } from 'react'
 import { LoadError } from '@/components/ui/load-error'
 import { TableSkeleton } from '@/components/ui/skeleton'
 import { apiFetch } from '@/lib/api'
 import { problemKinds } from '@/lib/claims'
 import { agoText, isOver } from '@/lib/days'
 import { stopNames, visitText } from '@/lib/orders'
+import { isApp } from '@/lib/phone'
 import { useRefresh } from '@/lib/use-refresh'
-import { formatBdt, localPhone } from '@/lib/utils'
+import { formatBdt, localPhone, personName } from '@/lib/utils'
 import type { Problem } from '@/types/claims'
 
 const order = Object.keys(problemKinds)
 
-/** Everything that needs somebody today. A problem disappears by itself when its reason is gone, so nobody ticks anything off. */
-export function AdminProblems() {
+/**
+ * Everything that needs somebody today. A problem disappears by itself when its reason is gone, so nobody ticks anything off.
+ *
+ * @param below under something else on the same page, with a title of its own. The app has no pages of the office, so there it has no links to them
+ */
+export function AdminProblems({ below = false }: { below?: boolean }) {
   const [problems, setProblems] = useState<Problem[] | null>(null)
   const [error, setError] = useState<string | null>(null)
 
@@ -33,11 +38,19 @@ export function AdminProblems() {
   useRefresh(load, 30, true)
 
   if (!problems) return error ? <LoadError text={error} onRetry={load} /> : <TableSkeleton rows={6} />
-  if (problems.length === 0) return <p className="card p-5 text-lg font-bold">There are no open problems.</p>
+  if (problems.length === 0)
+    return (
+      <>
+        {below ? <h2 className="heading">Problems: 0</h2> : null}
+        <p className="card p-5 text-lg font-bold">There are no open problems.</p>
+      </>
+    )
 
   const kinds = [...new Set(problems.map((one) => one.kind))].sort((one, other) => place(one) - place(other))
   return (
     <div className="space-y-5">
+      {below ? <h2 className="heading">Problems: {problems.length}</h2> : null}
+      {isApp ? <p className="text-sm text-muted">The pages of the office are on the website. Here you see everything, and can call.</p> : null}
       {error ? <LoadError text={error} onRetry={load} /> : null}
       {kinds.map((kind) => {
         const rows = problems.filter((one) => one.kind === kind)
@@ -53,20 +66,16 @@ export function AdminProblems() {
                 <li key={index} className="gap-x-4 py-3 sm:flex sm:items-baseline sm:justify-between">
                   <div className="min-w-0 [overflow-wrap:anywhere]">
                     {one.orderNumber ? (
-                      <Link href={words.href(one.orderId)} className="link">
-                        {one.orderNumber}
-                      </Link>
+                      <PageLink href={words.href(one.orderId)}>{one.orderNumber}</PageLink>
                     ) : null}
                     {one.amount ? (
-                      <Link href={words.href(one.orderId)} className="link">
-                        {one.amount > 0 ? `Missing cash ${formatBdt(one.amount)}` : `Too much cash ${formatBdt(-one.amount)}`}
-                      </Link>
+                      <PageLink href={words.href(one.orderId)}>{one.amount > 0 ? `Missing cash ${formatBdt(one.amount)}` : `Too much cash ${formatBdt(-one.amount)}`}</PageLink>
                     ) : null}
                     {one.piece ? <span>{one.orderNumber ? ', ' : ''}{one.piece}</span> : null}
                     {one.visit ? <span className={isOver(one.visit) ? 'block text-sm font-bold text-bad' : 'block text-sm font-bold'}>{`${stopNames[one.visit.kind]}: ${visitText(one.visit)}`}{isOver(one.visit) ? <span>. The time is over</span> : null}</span> : null}
                     {one.customer ? (
                       <span className="block text-sm">
-                        {one.customer}
+                        {personName(one.customer)}
                         {one.phone ? (
                           <>
                             ,{' '}
@@ -89,6 +98,15 @@ export function AdminProblems() {
         )
       })}
     </div>
+  )
+}
+
+function PageLink({ href, children }: { href: string; children: ReactNode }) {
+  if (isApp) return <strong>{children}</strong>
+  return (
+    <Link href={href} className="link">
+      {children}
+    </Link>
   )
 }
 

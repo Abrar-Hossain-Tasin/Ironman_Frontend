@@ -29,6 +29,8 @@ export type IssueResponse = {
   paid: number | null
   /** Why the answer does not count any more, for example because the piece was found. */
   withdrawn: string | null
+  /** What the office has asked about it, the first one first. Who asked, only for the office. */
+  questions: { id: string; question: string; askedBy: string | null; askedAt: string; answer: string | null; answeredAt: string | null }[]
   office: {
     customer: string
     phone: string

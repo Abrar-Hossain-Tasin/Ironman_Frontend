@@ -9,7 +9,10 @@ import ts from 'typescript'
 const root = path.resolve(import.meta.dirname, '..')
 const backend = path.resolve(root, '../Ironman_Backend/src/main/java')
 const args = process.argv.slice(2)
-const bangla = JSON.parse(fs.readFileSync(path.join(root, 'messages/pages.bn.json'), 'utf8'))
+const banglaIn = (name) => JSON.parse(fs.readFileSync(path.join(root, `messages/${name}.bn.json`), 'utf8'))
+/** What comes with every page, and what only the pages of the shop and the office load, see lib/words/words.ts. */
+const [forAll, forOffice] = [banglaIn('pages'), banglaIn('office')]
+const bangla = { ...forAll, ...forOffice }
 // Icons, cookies and the like: they look like words, but nobody reads them
 const notShown = new Set(JSON.parse(fs.readFileSync(path.join(import.meta.dirname, 'texts-not-shown.json'), 'utf8')))
 const found = new Map()
@@ -19,10 +22,12 @@ const note = (text) => said.add(text.replace(/\s+/g, ' ').trim().toLowerCase())
 
 // The pages put many sentences together from known parts. So the translator of the pages itself says what stays English
 const translator = ts.transpileModule(fs.readFileSync(path.join(root, 'lib/words/words.ts'), 'utf8'), { compilerOptions: { module: 'esnext', target: 'es2022' } }).outputText
-  .replace(/^import bangla .*$/m, `const bangla = ${JSON.stringify(bangla)}`)
-const { say, learnNames } = await import(`data:text/javascript;base64,${Buffer.from(translator).toString('base64')}`)
+const speaker = (words) => import(`data:text/javascript;base64,${Buffer.from(translator.replace(/^import bangla .*$/m, () => `const bangla = ${JSON.stringify(words)}`)).toString('base64')}`)
+const { say, learnNames } = await speaker(bangla)
+const { say: sayToVisitor } = await speaker(forAll)
 // What stands right before a word is an icon or another element, and the page says it with a mark
-const hasBangla = (text) => Boolean(bangla[text]) || !/\b[A-Za-z]?[a-z]{2,}\b/.test(say(text.replace(/([.!?])(\{\d\})+$/, '$1').replace(/\{(\d)\}(?=[A-Za-z])/g, '\u0001$1\u0002').replace(/\{\d\}/g, '7'), 'bn'))
+const knows = (words, speak, text) => Boolean(words[text]) || !/\b[A-Za-z]?[a-z]{2,}\b/.test(speak(text.replace(/([.!?])(\{\d\})+$/, '$1').replace(/\{(\d)\}(?=[A-Za-z])/g, '\u0001$1\u0002').replace(/\{\d\}/g, '7'), 'bn'))
+const hasBangla = (text) => knows(bangla, say, text)
 
 // Not shown to anybody, or never to be translated
 const silentProps = /^(className|.*ClassName|href|src|type|name|id|key|role|variant|size|tone|autoComplete|inputMode|target|rel|method|d|viewBox|fill|stroke.*|style|as|htmlFor|accept|capture|sizes|pattern|step|min|max|value|defaultValue|icon|right|translate|kind|color|data-.*|aria-(?!label$).*)$/
@@ -178,9 +183,25 @@ function files(folder, ending) {
     entry.isDirectory() ? files(path.join(folder, entry.name), ending) : ending.test(entry.name) ? [path.join(folder, entry.name)] : [])
 }
 
+/** Every file that a visitor or a customer can meet: what the pages outside of the shop and the office bring along. The titles of all pages stand around them. */
+function forEverybody() {
+  const met = new Set()
+  const meet = (file) => {
+    if (met.has(file)) return
+    met.add(file)
+    for (const [, name] of fs.readFileSync(file, 'utf8').matchAll(/(?:from|import\() ?['"](@\/[^'"]+|\.[^'"]+)['"]/g)) {
+      const base = name.startsWith('@/') ? path.join(root, name.slice(2)) : path.resolve(path.dirname(file), name)
+      for (const ending of ['.ts', '.tsx', '.app.ts', '.app.tsx', '.web.ts', '.web.tsx']) if (fs.existsSync(base + ending)) meet(base + ending)
+    }
+  }
+  const pages = files(path.join(root, 'app'), /\.tsx?$/)
+  pages.filter((file) => !/^(admin|worker|delivery|money|decisions)$/.test(path.relative(path.join(root, 'app'), file).split(path.sep)[0])).forEach(meet)
+  return new Set([...met, ...pages])
+}
+
 const only = args.filter((arg) => !arg.startsWith('--'))
 for (const folder of only.length ? only.filter((one) => one !== 'backend') : ['app', 'components', 'lib'])
-  files(path.resolve(root, folder), /\.tsx?$/).filter((file) => !/words[\\/]/.test(file)).forEach(read)
+  files(path.resolve(root, folder), /\.tsx?$/).filter((file) => !/words[\\/]|[\\/]route\./.test(file)).forEach(read)
 if (!only.length || only.includes('backend')) files(backend, /\.java$/).forEach(readJava)
 
 if (args.includes('--unused')) Object.keys(bangla).filter((text) => !found.has(text) && !said.has(text.toLowerCase())).forEach((text) => console.log(text))
@@ -192,6 +213,21 @@ else {
     console.log(text)
   }
   console.log(`\n${missing.length} of ${found.size} sentences have no Bangla yet, ${missing.reduce((sum, [text]) => sum + text.length, 0)} letters`)
+
+  // A visitor would read them in English
+  const everybody = forEverybody()
+  const hidden = new Set()
+  const all = new Set(found.keys())
+  for (const file of everybody) {
+    if (/words[\/]/.test(file)) continue
+    found.clear()
+    read(file)
+    for (const text of found.keys()) if (sayToVisitor(text, 'bn') !== say(text, 'bn')) hidden.add(`${text}  (${sayToVisitor(text, 'bn')} / ${say(text, 'bn')})`)
+  }
+  found.clear()
+  for (const text of all) found.set(text, '')
+  hidden.forEach((text) => console.log(`Move from office.bn.json to pages.bn.json, a visitor or a customer can see it: ${text}`))
+  if (hidden.size) process.exitCode = 1
 }
 
 // Names from the settings of the shop. Without them this is not what a phone does

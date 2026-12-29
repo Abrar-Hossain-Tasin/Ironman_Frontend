@@ -12,10 +12,15 @@ export function whenNamesChange(listener: () => void) {
   return () => void listeners.delete(listener)
 }
 
-function learn(names: [string, string][]) {
-  learnNames(names)
+/** Everything on the page says its words once more. */
+export function wordsChanged() {
   version++
   listeners.forEach((listener) => listener())
+}
+
+function learn(names: [string, string][]) {
+  learnNames(names)
+  wordsChanged()
 }
 
 /** Bangla names of clothes, work, areas and what can be seen on a piece. The phone keeps them, so they are there without internet too. */

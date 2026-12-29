@@ -13,7 +13,9 @@ import { clockText, deadlineText } from '@/lib/days'
 import { asideText, careNames, isAside, isBeforeWork, pieceName, signsOf } from '@/lib/pieces'
 import { markName, marksToChoose } from '@/lib/shop'
 import { useAction } from '@/lib/use-action'
-import type { Care, ShopOrder, ShopPiece } from '@/types'
+import type { UnsentWords } from '@/lib/unsent'
+import { useUnsent } from '@/lib/use-unsent'
+import type { Care, ShopLine, ShopOrder, ShopPart, ShopPiece } from '@/types'
 
 const QUESTIONS = ['The stain is old. A stronger cleaner can harm the cloth. Shall we try it?', 'The colour can run in the wash. Shall we wash it?', 'The cloth is weak and can tear. Shall we go on?']
 const REASONS = ['The cloth is too old', 'The work would damage it', 'We do not clean this material']
@@ -33,26 +35,35 @@ export function PieceDialog({ order, pieceId, place, onChanged, onClose }: Piece
   const looksAtStains = useRight('CONDITION')
   const leads = useRight('LEAD_SHOP')
   const [now, setNow] = useState(order)
-  const [form, setForm] = useState<Form | null>(null)
   const part = now.parts.find((one) => one.lines.some((line) => line.pieces.some((piece) => piece.id === pieceId)))
   const line = part?.lines.find((one) => one.pieces.some((piece) => piece.id === pieceId))
   if (!part || !line) return null
+  return <OpenPiece {...{ now, part, line, pieceId, place, looksAtStains, leads, onClose }} onNow={(next) => (setNow(next), onChanged())} />
+}
+
+type OpenPieceProps = Pick<PieceDialogProps, 'pieceId' | 'place' | 'onClose'> & { now: ShopOrder; part: ShopPart; line: ShopLine; looksAtStains: boolean; leads: boolean; onNow: (next: ShopOrder) => void }
+
+function OpenPiece({ now, part, line, pieceId, place, looksAtStains, leads, onNow, onClose }: OpenPieceProps) {
   const index = line.pieces.findIndex((piece) => piece.id === pieceId)
   const piece = line.pieces[index]
   const before = isBeforeWork(piece, part.step)
   const name = `${pieceName(piece, index)}: ${line.clothing}`
+  const { kept, keep } = useUnsent(pieceId, `${name}, ${now.orderNumber}`, now)
+  // What is not sent yet is open again at once
+  const [form, setForm] = useState<Form | null>(kept?.see ? 'see' : kept?.ask ? 'ask' : kept?.refuse ? 'refuse' : null)
   // The customer reads the words and wants to see what is meant
   const hasPhoto = piece.photos.length > 0
   const canChange = part.step !== 'waiting' && !piece.packed && piece.mark !== 'missing' && piece.mark !== 'lost'
 
-  function changed(next: ShopOrder) {
-    setNow(next)
+  /** @param sent what is not needed on this device any more */
+  function changed(next: ShopOrder, sent?: UnsentWords) {
+    if (sent) keep(sent)
+    onNow(next)
     setForm(null)
-    onChanged()
   }
 
   return (
-    <Modal title={name} onClose={onClose}>
+    <Modal title={name} keepsTyped={form !== 'tag'} onClose={onClose}>
       <div className="space-y-4">
         <div>
           <p>
@@ -68,7 +79,7 @@ export function PieceDialog({ order, pieceId, place, onChanged, onClose }: Piece
 
         {canChange && (looksAtStains || !before) ? (
           <div className="flex flex-wrap gap-3">
-            <TakePhoto pieceId={pieceId} name={name} isNeeded={piece.needsPhoto || (!hasPhoto && (form === 'ask' || form === 'refuse'))} onTaken={(next) => (setNow(next), onChanged())} />
+            <TakePhoto pieceId={pieceId} name={name} isNeeded={piece.needsPhoto || (!hasPhoto && (form === 'ask' || form === 'refuse'))} unsent={kept?.photo} onUnsent={(photo) => keep({ photo })} onTaken={onNow} />
             <FormButton name="see" form={form} onOpen={setForm}>
               What do you see?
             </FormButton>
@@ -91,13 +102,15 @@ export function PieceDialog({ order, pieceId, place, onChanged, onClose }: Piece
         ) : null}
         {piece.needsPhoto && canChange && looksAtStains ? <p className="text-sm font-bold text-warn">This piece needs a photo before the work. It proves how it came to us.</p> : null}
 
-        <Fresh piece={piece} onTakenBack={changed} />
+        {kept ? <p role="status" className="note-warn font-bold">Not sent yet. It stays on this device until you send it.</p> : null}
 
-        {form === 'see' ? <SeeForm piece={piece} before={before} onSaved={changed} /> : null}
+        <Fresh piece={piece} onTakenBack={(next) => changed(next)} />
+
+        {form === 'see' ? <SeeForm piece={piece} before={before} seen={kept?.see} onSee={(see) => keep({ see })} onSaved={(next) => changed(next, { see: undefined })} /> : null}
         {!hasPhoto && (form === 'ask' || form === 'refuse') ? <p role="status" className="note-warn font-bold">Please take a photo of this piece first. The customer sees it together with your words.</p> : null}
-        {hasPhoto && form === 'ask' ? <TextForm key="ask" path={`/shop/pieces/${pieceId}/question`} label="Your question. The customer answers yes or no" often={QUESTIONS} save="Send the question" done="The customer has the question now" hint="It goes out as an SMS too. The piece waits, the others go on. Without an answer until tomorrow night it is cleaned gently, and the stain can stay." onSaved={changed} /> : null}
-        {hasPhoto && form === 'refuse' ? <TextForm key="refuse" ask={(reason) => <RefuseQuestion clothing={line.clothing} reason={reason} />} path={`/shop/pieces/${pieceId}/refuse`} label="Why? The customer reads it" often={REASONS} save="Send it back without work" done="The customer knows it, and does not pay for it" hint="The piece goes back untouched and costs nothing. This cannot be undone." onSaved={changed} /> : null}
-        {form === 'tag' ? <TagForm pieceId={pieceId} onSaved={changed} /> : null}
+        {hasPhoto && form === 'ask' ? <TextForm key="ask" path={`/shop/pieces/${pieceId}/question`} label="Your question. The customer answers yes or no" often={QUESTIONS} save="Send the question" done="The customer has the question now" hint="It goes out as an SMS too. The piece waits, the others go on. Without an answer until tomorrow night it is cleaned gently, and the stain can stay." text={kept?.ask ?? ''} onText={(ask) => keep({ ask })} onSaved={(next) => changed(next, { ask: undefined })} /> : null}
+        {hasPhoto && form === 'refuse' ? <TextForm key="refuse" ask={(reason) => <RefuseQuestion clothing={line.clothing} reason={reason} />} path={`/shop/pieces/${pieceId}/refuse`} label="Why? The customer reads it" often={REASONS} save="Send it back without work" done="The customer knows it, and does not pay for it" hint="The piece goes back untouched and costs nothing. This cannot be undone." text={kept?.refuse ?? ''} onText={(refuse) => keep({ refuse })} onSaved={(next) => changed(next, { refuse: undefined })} /> : null}
+        {form === 'tag' ? <TagForm pieceId={pieceId} onSaved={(next) => changed(next)} /> : null}
       </div>
     </Modal>
   )
@@ -170,10 +183,11 @@ export function QuestionText({ piece }: { piece: ShopPiece }) {
   )
 }
 
-function SeeForm({ piece, before, onSaved }: { piece: ShopPiece; before: boolean; onSaved: (order: ShopOrder) => void }) {
-  const [marks, setMarks] = useState<string[]>([])
-  const [care, setCare] = useState<Care | null>(null)
-  const [note, setNote] = useState('')
+type Seen = NonNullable<UnsentWords['see']>
+type SeeFormProps = { piece: ShopPiece; before: boolean; seen: Seen | undefined; onSee: (seen: Seen) => void; onSaved: (order: ShopOrder) => void }
+
+function SeeForm({ piece, before, seen = { marks: [], care: null, note: '' }, onSee, onSaved }: SeeFormProps) {
+  const { marks, care, note } = seen
   const { busy, run } = useAction()
 
   function save(event: FormEvent) {
@@ -183,11 +197,12 @@ function SeeForm({ piece, before, onSaved }: { piece: ShopPiece; before: boolean
 
   return (
     <form onSubmit={save} className="space-y-4 border-t border-line pt-4">
-      <Choice label={before ? 'What was there before the work?' : 'What have you found?'} options={marksToChoose()} chosen={marks} onChoose={(mark) => setMarks(marks.includes(mark) ? marks.filter((one) => one !== mark) : [...marks, mark])} />
-      <Choice label="For the ironer" options={(Object.entries(careNames) as [Care, string][]).filter(([one]) => one !== 'normal' || piece.care)} chosen={care ? [care] : []} onChoose={(one) => setCare(care === one ? null : one)} />
+      <Choice label={before ? 'What was there before the work?' : 'What have you found?'} options={marksToChoose()} chosen={marks} onChoose={(mark) => onSee({ ...seen, marks: marks.includes(mark) ? marks.filter((one) => one !== mark) : [...marks, mark] })} />
+      <Choice label="For the ironer" options={(Object.entries(careNames) as [Care, string][]).filter(([one]) => one !== 'normal' || piece.care)} chosen={care ? [care] : []} onChoose={(one) => onSee({ ...seen, care: care === one ? null : one })} />
       <Field label="In words, if you want">
-        <input className={inputStyle} value={note} maxLength={300} placeholder="Left sleeve" onChange={(event) => setNote(event.target.value)} />
+        <input className={inputStyle} value={note} maxLength={300} placeholder="Left sleeve" onChange={(event) => onSee({ ...seen, note: event.target.value })} />
       </Field>
+      <p className="text-sm font-bold">{before ? 'The customer will read this and see it with the order.' : 'The office reads this first and talks to the customer.'}</p>
       <button type="submit" className={mainButton} disabled={busy || (marks.length === 0 && !care && !note.trim())}>
         Save
       </button>
@@ -216,11 +231,12 @@ type TextFormProps = {
   hint: string
   /** What stands there before the second tap, for something that cannot be undone. */
   ask?: (text: string) => ReactNode
+  text: string
+  onText: (text: string) => void
   onSaved: (order: ShopOrder) => void
 }
 
-function TextForm({ path, label, often, save, done, hint, ask, onSaved }: TextFormProps) {
-  const [text, setText] = useState('')
+function TextForm({ path, label, often, save, done, hint, ask, text, onText, onSaved }: TextFormProps) {
   const [isAsked, setIsAsked] = useState(false)
   const { busy, run } = useAction()
   return (
@@ -236,7 +252,7 @@ function TextForm({ path, label, often, save, done, hint, ask, onSaved }: TextFo
         label={label}
         value={text}
         onChange={(next) => {
-          setText(next)
+          onText(next)
           setIsAsked(false)
         }}
         often={often}

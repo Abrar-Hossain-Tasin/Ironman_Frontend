@@ -48,6 +48,9 @@ test('the office comes to the list where it has to do something', () => {
   assert.equal(website.messagePage({ kind: 'staff_pay', order: null }, accounts), '/admin/wages')
   assert.equal(website.messagePage({ kind: 'visits', order: null }, operations), '/admin/assignments')
   assert.equal(website.messagePage({ kind: 'late_tap', order }, operations), '/admin/phones?order=5b7c')
+  // The way of the day is only for the owner. The office sees the map of now
+  assert.equal(website.messagePage({ kind: 'no_place', order: null }, operations), '/admin/assignments')
+  assert.equal(website.messagePage({ kind: 'no_place', order: null }, { ...owner, rights: [...owner.rights, 'SEE_WAYS'] }), '/admin/ways')
 })
 
 test('without a right for that list, and for everything else, the office comes to the order', () => {
@@ -60,7 +63,7 @@ test('without a right for that list, and for everything else, the office comes t
 test('the app has no admin panel, so it never leads there', () => {
   assert.equal(app.messagePage({ kind: 'decide', order }, owner), '/decisions?order=5b7c')
   assert.equal(app.messagePage({ kind: 'cash', order: null }, owner), '/money')
-  for (const kind of ['complaint', 'give_back', 'to_check', 'staff_pay', 'late_tap', 'visits', 'cancelled', null]) assert.equal(app.messagePage({ kind, order }, owner), null, kind)
+  for (const kind of ['complaint', 'give_back', 'to_check', 'staff_pay', 'late_tap', 'no_place', 'visits', 'cancelled', null]) assert.equal(app.messagePage({ kind, order }, owner), null, kind)
 })
 
 test('the people who do the work come to their own list', () => {
@@ -68,6 +71,9 @@ test('the people who do the work come to their own list', () => {
   assert.equal(app.messagePage({ kind: 'visits', order: null }, deliveryMan), '/delivery/dashboard')
   assert.equal(app.messagePage({ kind: 'cash', order: null }, deliveryMan), '/delivery/cash')
   assert.equal(app.messagePage({ kind: 'ironing', order }, ironer), '/worker/dashboard?order=5b7c')
+  // About a single piece: this one, and not only the list
+  for (const kind of ['ironing', 'stain']) assert.equal(app.messagePage({ kind, order, piece: '9a1f' }, kind === 'stain' ? shiftLead : ironer), '/worker/dashboard?piece=9a1f')
+  assert.equal(website.messagePage({ kind: 'stain', order, piece: null }, shiftLead), '/worker/dashboard?order=5b7c')
   assert.equal(app.messagePage({ kind: 'stopped', order }, shiftLead), '/worker/dashboard?order=5b7c')
   assert.equal(app.messagePage({ kind: 'booked', order }, shiftLead), null)
   for (const person of [deliveryMan, ironer, operations]) assert.equal(app.messagePage({ kind: 'wage', order: null }, person), '/account')

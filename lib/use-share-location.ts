@@ -2,16 +2,22 @@
 
 import { useEffect, useState } from 'react'
 import { apiFetch } from '@/lib/api'
+import { useFollowStore } from '@/lib/follow'
 
 const EVERY_SECONDS = 10
 const AGAIN_AFTER_SECONDS = 2
 
 export type Sharing = 'off' | 'on' | 'blocked'
 
-export const sharingText = {
-  on: 'The customer can see your location on the map while this page is open.',
-  blocked: 'This phone is not sharing its location, so the customer cannot see the map.'
-}
+/** @param customersSee what the owner has decided. The shop sees him in any case */
+export const sharingText = (sharing: 'on' | 'blocked', customersSee: boolean) =>
+  sharing === 'on'
+    ? customersSee
+      ? 'The customer can see your location on the map while this page is open.'
+      : 'The shop can see your location while this page is open.'
+    : customersSee
+      ? 'This phone is not sharing its location, so the customer cannot see the map.'
+      : 'This phone is not sharing its location, so the shop cannot see where you are.'
 
 /** Only the app can open them. */
 export const openLocationSettings: (() => void) | null = null
@@ -53,7 +59,11 @@ export function useShareLocation(orderId: string | null | undefined, isKnown: bo
         place = coords
         send()
       },
-      () => setState('blocked'),
+      (error) => {
+        // A phone that lies still also runs out of time. That is no reason to warn him
+        if (error.code === error.TIMEOUT && (place || useFollowStore.getState().sharing === 'on')) return
+        setState('blocked')
+      },
       { enableHighAccuracy: true, maximumAge: 5000, timeout: 20000 }
     )
     // A phone that lies still reports no new place, but the customer waits for one

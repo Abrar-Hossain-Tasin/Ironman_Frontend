@@ -7,6 +7,7 @@ import { useLocale } from 'next-intl'
 import { ErrorHere } from '@/components/ui/error-here'
 import { CodeField } from '@/components/auth/code-field'
 import { AuthShell } from '@/components/layout/auth-shell'
+import { AreaLine } from '@/components/layout/shop-facts'
 import { PolicyText } from '@/components/layout/policy-text'
 import { Field, inputStyle, mainButton, Problem } from '@/components/ui/form'
 import { Modal } from '@/components/ui/modal'
@@ -19,7 +20,6 @@ import { policyTitles } from '@/lib/policies'
 import { toast } from '@/lib/toast'
 import { keepTyped } from '@/lib/typed'
 import { useAction } from '@/lib/use-action'
-import { useBackCloses } from '@/lib/use-back-closes'
 import { phoneNumber } from '@/lib/utils'
 import { goOnSignedIn, useWantedPage, wantedPage, withWish } from '@/lib/wanted-page'
 import type { AuthResponse, CodeSentResponse } from '@/types'
@@ -69,7 +69,7 @@ export function SignUpView() {
     if (!auth) return
     await setAuth(auth)
     toast.success(`Welcome, ${auth.user.fullName}.`)
-    if (auth.user.email) router.push(withWish('/verify-email', wantedPage()))
+    if (auth.user.email) router.replace(withWish('/verify-email', wantedPage()))
     else goOnSignedIn(router, wantedPage() ?? homeOf(auth.user))
   }
 
@@ -93,6 +93,7 @@ export function SignUpView() {
         </>
       }
     >
+      <AreaLine className="mt-3" />
       <form className="mt-6 space-y-5" onSubmit={submit} noValidate>
         <Field label="Your name" wrong={wrong('fullName')}>
           <input name="fullName" maxLength={120} aria-invalid={Boolean(wrong('fullName'))} autoComplete="name" required value={fullName} onChange={(event) => setFullName(event.target.value)} className={inputStyle} />
@@ -182,9 +183,7 @@ export function SignUpView() {
 /** The answer of the backend to a number that is known. */
 const taken = 'This number already has an account. Please sign in, or choose a new password.'
 
-/** The back button of the phone closes it too, or the form would be gone. */
 function Reading({ of, onClose }: { of: 'terms' | 'privacy'; onClose: () => void }) {
-  useBackCloses(onClose)
   return (
     <Modal title={policyTitles[of]} onClose={onClose}>
       <div className="space-y-6">

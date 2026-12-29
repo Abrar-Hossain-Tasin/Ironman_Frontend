@@ -1,14 +1,14 @@
 'use client'
 
-import * as Sentry from '@sentry/nextjs'
 import { useEffect } from 'react'
 import { font } from '@/lib/font'
+import { report } from '@/lib/watcher'
 import './globals.css'
 
 /** When even the frame around the pages is broken. Nothing around it knows the language any more, so it says both. */
 export default function GlobalError({ error, retry }: { error: unknown; retry: () => void }) {
   useEffect(() => {
-    Sentry.captureException(error)
+    report(error)
     console.error('Fatal error:', error)
   }, [error])
 

@@ -6,6 +6,7 @@ import { PhotoRow } from '@/components/photos/photo-row'
 import { mainButton, plainButton } from '@/components/ui/form'
 import { apiFetch } from '@/lib/api'
 import { deadlineText, momentText } from '@/lib/days'
+import { isAsked } from '@/lib/orders'
 import { markName } from '@/lib/shop'
 import { useAction } from '@/lib/use-action'
 import { localPhone } from '@/lib/utils'
@@ -16,18 +17,20 @@ type PieceNotesProps = {
   forOffice?: boolean
   /** Without it nobody answers here. */
   onChanged?: (order: OrderResponse) => void
+  /** For the customer the open questions stand first on the page, and the rest with the clothes. */
+  only?: 'asked' | 'rest'
 }
 
 /** Photos from before the work, stains and questions. A question that waits for an answer stands first. */
-export function PieceNotes({ order, forOffice = false, onChanged }: PieceNotesProps) {
+export function PieceNotes({ order, forOffice = false, onChanged, only }: PieceNotesProps) {
   const { busy, run } = useAction()
   const [chosen, setChosen] = useState<{ id: string; yes: boolean } | null>(null)
-  const isOpen = (note: PieceNote) => Boolean(note.question && !note.question.answer)
+  const isOpen = isAsked
   // What was not begun when the customer cancelled stands in the box of the cancelling already
   const isCancelled = Boolean(order.stopped?.agreedAt)
   const says = (note: PieceNote) => !isCancelled || note.photos.length + note.marks.length + note.notes.length + note.foundInWork.length + note.told.length > 0 || note.question
-  const notes = order.pieceNotes.filter(says).sort((one, other) => Number(isOpen(other)) - Number(isOpen(one)))
-  const canSplit = order.canComeInTwo && onChanged
+  const notes = order.pieceNotes.filter((note) => says(note) && (!only || isOpen(note) === (only === 'asked'))).sort((one, other) => Number(isOpen(other)) - Number(isOpen(one)))
+  const canSplit = only !== 'asked' && order.canComeInTwo && onChanged
   if (notes.length === 0 && !canSplit) return null
 
   function answer(note: PieceNote, yes: boolean) {
@@ -89,10 +92,10 @@ export function PieceNotes({ order, forOffice = false, onChanged }: PieceNotesPr
                       </div>
                     ) : onChanged ? (
                       <div className="mt-3 flex flex-wrap gap-3">
-                        <button type="button" className={mainButton} aria-label={`Yes: ${note.clothing}`} onClick={() => setChosen({ id: note.id, yes: true })}>
+                        <button type="button" className={mainButton} aria-label={`${forOffice ? 'The customer says yes' : 'Yes, please try'}: ${note.clothing}`} onClick={() => setChosen({ id: note.id, yes: true })}>
                           {forOffice ? 'The customer says yes' : 'Yes, please try'}
                         </button>
-                        <button type="button" className={plainButton} aria-label={`No: ${note.clothing}`} onClick={() => setChosen({ id: note.id, yes: false })}>
+                        <button type="button" className={plainButton} aria-label={`${forOffice ? 'The customer says no' : 'No, clean it gently'}: ${note.clothing}`} onClick={() => setChosen({ id: note.id, yes: false })}>
                           {forOffice ? 'The customer says no' : 'No, clean it gently'}
                         </button>
                       </div>

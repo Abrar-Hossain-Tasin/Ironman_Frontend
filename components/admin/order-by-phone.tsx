@@ -200,13 +200,14 @@ function OpenOrders({ orders }: { orders: OrderResponse[] }) {
 function WhatToBook({ caller, onChoose }: { caller: CustomerDetailResponse; onChoose: (again: OrderResponse | null) => void }) {
   const last = caller.orders.find((order) => order.status !== 'cancelled' && !order.stopped)
   const [left, setLeft] = useState(() => (readDraft(caller.id).lines ?? []).reduce((sum, line) => sum + line.quantity, 0))
-  return (
-    <section className={card}>
-      {left > 0 ? (
-        <div className="note-warn mb-5" role="status">
+  // Everything else would throw it away without a word. So first the caller says what happens with it
+  if (left > 0) {
+    return (
+      <section className={card}>
+        <div className="note-warn" role="status">
           <p className="font-bold">{`A booking with ${pieces(left)} was begun for this caller and not finished.`}</p>
           <div className="mt-3 flex flex-wrap gap-3">
-            <button type="button" onClick={() => onChoose(null)} className={plainButton}>
+            <button type="button" onClick={() => onChoose(null)} className={mainButton}>
               Go on with it
             </button>
             <button
@@ -221,7 +222,11 @@ function WhatToBook({ caller, onChoose }: { caller: CustomerDetailResponse; onCh
             </button>
           </div>
         </div>
-      ) : null}
+      </section>
+    )
+  }
+  return (
+    <section className={card}>
       {last ? (
         <>
           <h3 className="heading">The last order</h3>

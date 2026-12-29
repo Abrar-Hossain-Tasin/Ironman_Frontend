@@ -4,6 +4,7 @@ import Link from 'next/link'
 import { useRef, useState, type TouchEvent } from 'react'
 import { ArrowRight, ListChecks, Pause, Play } from 'lucide-react'
 import { useLocale } from 'next-intl'
+import { AreaLine } from '@/components/layout/shop-facts'
 import { firstVisit } from '@/components/orders/visit-picker'
 import { Steam } from '@/components/public/drawings'
 import { PhonePreview } from '@/components/public/phone-preview'
@@ -60,7 +61,8 @@ export function Hero({ slides, data }: { slides: HeroSlide[]; data: LandingData 
                 </div>
               ))}
             </div>
-            <BookOrTrack className="mt-8" />
+            {data ? <AreaLine given={data.areas} className="mt-5" /> : null}
+            <BookOrTrack className="mt-6" />
           </div>
           {moves ? (
             <div className="mt-6 flex items-center lg:mt-10">
@@ -84,7 +86,7 @@ export function Hero({ slides, data }: { slides: HeroSlide[]; data: LandingData 
         </div>
 
         <div className="relative -mx-[min(1rem,5vw)] h-[22rem] sm:-mx-6 sm:h-[28rem] lg:mx-0 lg:h-auto">
-          <div className={cn('absolute inset-0 transition-all duration-700', slides[now].pictureId && 'invisible translate-y-6 opacity-0')} aria-hidden>
+          <div className={cn('hero-fade absolute inset-0 transition-all duration-700', slides[now].pictureId && 'invisible translate-y-6 opacity-0')} aria-hidden>
             <PhonePreview drawing={slides[now].drawing} data={data} className="absolute left-1/2 top-2 -translate-x-1/2 sm:top-9 lg:top-14" />
             <PriceExample data={data} />
             <div className="card absolute right-[4%] top-52 hidden animate-float items-center gap-3 p-3 pr-5 shadow-lift [animation-delay:-3s] sm:flex lg:-right-2 lg:top-64 xl:right-0">

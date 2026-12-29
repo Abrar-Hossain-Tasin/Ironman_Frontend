@@ -2,10 +2,12 @@
 
 import { useEffect, useMemo } from 'react'
 import L from 'leaflet'
-import { MapContainer, Marker, Polyline, Popup, TileLayer, useMap } from 'react-leaflet'
+import { useLocale } from 'next-intl'
+import { MapContainer, Marker, Polyline, Popup, TileLayer, useMap, ZoomControl } from 'react-leaflet'
 import 'leaflet/dist/leaflet.css'
 import { mapPin } from '@/components/tracking/map-pin'
 import { momentText } from '@/lib/days'
+import { say } from '@/lib/words/words'
 import type { DeliveryLocation } from '@/types'
 
 type LocationMapProps = {
@@ -18,6 +20,7 @@ export default function LocationMap({ locations, path = [], heightClassName = 'h
   const validLocations = locations.filter(isValidLocation)
   const validPath = path.filter(isValidLocation)
   const center = validLocations[0]
+  const language = useLocale()
 
   if (!center) return null
 
@@ -27,8 +30,10 @@ export default function LocationMap({ locations, path = [], heightClassName = 'h
         center={[Number(center.latitude), Number(center.longitude)]}
         zoom={15}
         scrollWheelZoom={false}
+        zoomControl={false}
         className="h-full w-full"
       >
+        <ZoomControl zoomInTitle={say('Zoom in', language)} zoomOutTitle={say('Zoom out', language)} />
         <TileLayer
           attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>'
           url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png"

@@ -163,10 +163,10 @@ function OneWindow({ window, onSaved, onClose }: SavedProps & { window: Window |
   return (
     <Dialog title={window ? timeText(window) : 'Add a time'} save={busy ? 'Saving…' : 'Save'} busy={busy} onSubmit={save} onClose={onClose}>
       <div className="grid grid-cols-2 gap-3">
-        <Field label="From">
+        <Field label="Starts at">
           <input type="time" step={900} required className={inputStyle} value={startsAt} onChange={(event) => setStartsAt(event.target.value)} />
         </Field>
-        <Field label="Until">
+        <Field label="Ends at">
           <input type="time" step={900} required className={inputStyle} value={endsAt} onChange={(event) => setEndsAt(event.target.value)} />
         </Field>
       </div>

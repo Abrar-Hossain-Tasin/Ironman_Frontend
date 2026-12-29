@@ -264,7 +264,7 @@ function VisitRow({ row, withBoxes, chosen, withDay = false, withTime = false, o
         <div className="mt-1 flex flex-wrap items-center justify-between gap-2">
           <p className={cn('font-bold', stop.deliveryMan ? 'text-ironman-navy' : 'text-bad')}>{stop.deliveryMan ?? 'Unassigned'}</p>
           {canGive(row) ? (
-            <button type="button" onClick={onGive} className={plainButton} aria-label={`${stop.deliveryMan ? 'Reassign' : 'Assign a delivery man'}: ${name}`}>
+            <button type="button" onClick={onGive} className={plainButton} aria-label={`${stop.deliveryMan ? 'Reassign' : 'Assign'}: ${name}`}>
               {stop.deliveryMan ? 'Reassign' : 'Assign'}
             </button>
           ) : null}
