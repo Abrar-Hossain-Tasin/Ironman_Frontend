@@ -5,6 +5,7 @@ import { MapPin } from 'lucide-react'
 import { useLocale } from 'next-intl'
 import { Logo } from '@/components/layout/logo'
 import { ShopContact } from '@/components/layout/shop-facts'
+import { appFile } from '@/lib/app-file'
 import { OwnText } from '@/components/own-text'
 import { inLanguage, nameOf, useShop } from '@/lib/shop'
 
@@ -14,7 +15,8 @@ const groups = [
     links: [
       { href: '/', label: 'Home page' },
       { href: '/pricing', label: 'Prices' },
-      { href: '/track', label: 'Track your order' }
+      { href: '/track', label: 'Track your order' },
+      ...(appFile ? [{ href: '/app', label: 'Get the app' }] : [])
     ]
   },
   {

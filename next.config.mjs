@@ -1,4 +1,4 @@
-import { readFileSync } from 'node:fs'
+import { existsSync, readFileSync } from 'node:fs'
 import { withSentryConfig } from '@sentry/nextjs'
 import { validateFrontendEnv } from './env.validation.mjs'
 
@@ -8,6 +8,12 @@ import { validateFrontendEnv } from './env.validation.mjs'
  */
 const isApp = process.env.BUILD_FOR === 'app'
 const { version } = JSON.parse(readFileSync(new URL('./package.json', import.meta.url), 'utf8'))
+
+/** The app file that lies on this website, if there is one. `demo app` and `build-app.mjs website` write both files. */
+const appFile = (() => {
+  const [about, file] = ['json', 'apk'].map((end) => new URL(`./public/ironman.${end}`, import.meta.url))
+  return existsSync(about) && existsSync(file) ? JSON.parse(readFileSync(about, 'utf8')) : null
+})()
 
 validateFrontendEnv()
 
@@ -39,7 +45,12 @@ const website = {
   reactStrictMode: true,
   poweredByHeader: false,
   pageExtensions: ['web.tsx', 'web.ts', 'tsx', 'ts'],
-  env: { NEXT_PUBLIC_BUILD_FOR: 'website', NEXT_PUBLIC_APP_VERSION: version },
+  env: {
+    NEXT_PUBLIC_BUILD_FOR: 'website',
+    NEXT_PUBLIC_APP_VERSION: version,
+    NEXT_PUBLIC_APP_FILE_VERSION: appFile?.version ?? '',
+    NEXT_PUBLIC_APP_FILE_SIZE: appFile ? (appFile.size / 1024 / 1024).toFixed(1) : ''
+  },
   output: process.env.FOR_CONTAINER ? 'standalone' : undefined, // see the Dockerfile
   /** Here, so that they come along on every host. */
   async headers() {
@@ -54,6 +65,14 @@ const website = {
         { key: 'Strict-Transport-Security', value: 'max-age=31536000' },
         ...(process.env.NODE_ENV === 'production' ? [{ key: 'Content-Security-Policy-Report-Only', value: contentPolicy() }] : [])
       ]
+    }, {
+      // The app asks from an address of its own which version is here. It is no secret
+      source: '/ironman.json',
+      headers: [{ key: 'Access-Control-Allow-Origin', value: '*' }, { key: 'Cache-Control', value: 'no-cache' }]
+    }, {
+      // A kept old file would be installed again and again
+      source: '/ironman.apk',
+      headers: [{ key: 'Content-Type', value: 'application/vnd.android.package-archive' }, { key: 'Cache-Control', value: 'no-cache' }]
     }]
   },
   /** The first page of each area, and the addresses that the staff pages had before. */

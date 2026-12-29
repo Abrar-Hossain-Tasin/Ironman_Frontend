@@ -2,6 +2,7 @@
 
 import { useEffect, useState, type FormEvent } from 'react'
 import Link from 'next/link'
+import { AppVersion } from '@/components/account/app-version'
 import { DeleteAccount } from '@/components/account/delete-account'
 import { MessagesOnPhone } from '@/components/account/messages-on-phone'
 import { CodeField } from '@/components/auth/code-field'
@@ -55,6 +56,7 @@ export function SignInCards() {
       <MessagesOnPhone />
       <PasswordForm />
       <SignIns />
+      <AppVersion />
       {user.rights?.includes('DELETE_ACCOUNT') ? <DeleteAccount /> : null}
     </>
   )

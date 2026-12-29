@@ -3,14 +3,17 @@
 import { useEffect, useState, type ReactNode } from 'react'
 import { useRouter } from 'next/navigation'
 import { NextIntlClientProvider } from 'next-intl'
+import { UpdateNotice } from '@/components/app/update-notice'
 import { NamesInBangla } from '@/components/names-in-bangla'
 import { ShopProvider } from '@/components/shop-provider'
 import { Messages } from '@/components/ui/messages'
+import { watchForUpdate } from '@/lib/app-update'
 import { useAuthStore } from '@/lib/auth-store'
 import { languageNow, whenLanguageChanges } from '@/lib/language'
 import { homeOf } from '@/lib/menu'
 import { listenToBackButton } from '@/lib/phone'
 import { askForMessages } from '@/lib/push'
+import { watchWhileClosed } from '@/lib/update-watch'
 import bangla from '@/messages/bn.json'
 import english from '@/messages/en.json'
 
@@ -39,8 +42,10 @@ export function AppFrame({ children }: { children: ReactNode }) {
       }),
     []
   )
+  useEffect(watchForUpdate, [])
   useEffect(() => {
-    if (user) void askForMessages(user, router.push).catch(() => {})
+    // One after the other, because both may ask whether the phone may show notifications
+    if (user) void askForMessages(user, router.push).catch(() => {}).then(watchWhileClosed).catch(() => {})
     // Once for every person, and not again when something about the person changes
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [user?.id])
@@ -49,8 +54,10 @@ export function AppFrame({ children }: { children: ReactNode }) {
     <NextIntlClientProvider locale={language} messages={texts[language]} timeZone="Asia/Dhaka">
       <ShopProvider />
       <NamesInBangla />
-      {children}
-      <Messages />
+      <UpdateNotice>
+        {children}
+        <Messages />
+      </UpdateNotice>
     </NextIntlClientProvider>
   )
 }

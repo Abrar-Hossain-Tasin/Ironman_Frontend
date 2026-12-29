@@ -10,6 +10,7 @@ import { SiteHeader } from '@/components/layout/site-header'
 import { AreaLine, ShopPhone } from '@/components/layout/shop-facts'
 import { HeroDrawing, Steam } from '@/components/public/drawings'
 import { BookOrTrack, Hero, HeroWords, NextPickup } from '@/components/public/hero'
+import { AppCard } from '@/components/public/get-app'
 import { Banners, News } from '@/components/public/news'
 import { usePromises } from '@/components/public/promises'
 import { ServiceTabs } from '@/components/public/service-tabs'
@@ -55,6 +56,7 @@ export function LandingPage({ given }: { given: LandingData | null }) {
         )}
         <Steps />
         <BookNow areas={data?.areas ?? []} isFree={data?.numbers.deliveryCharge === 0} />
+        <AppCard className="container-page pb-12" />
         <HomeScreenHint className="container-page pb-12" />
       </main>
       <SiteFooter />

@@ -21,6 +21,8 @@ export const siteTexts = {
   'promises.4.title': 'Item protection',
   'promises.4.text': 'We compensate for loss or damage, up to the limit shown when you book',
   'end.title': 'Leave your laundry to us.',
+  'app.title': 'Our app for Android phones',
+  'app.text': 'Book, follow your order and get your messages in one place.',
   'footer.text': 'Professional laundry, ironing and dry cleaning, with pickup and return at your door.',
   'welcome.text': 'We collect, clean, press and return your clothes.',
   'prices.text': 'Prices are per piece. You see the total before you book.',
@@ -54,6 +56,7 @@ export const siteParts: { title: string; says: string; parts: Part[] }[] = [
     parts: [
       { name: 'Services on the landing page', keys: ['services.title', 'services.text'] },
       { name: 'End of the landing page', keys: ['end.title'] },
+      { name: 'Android app', hide: 'app', keys: ['app.title', 'app.text'] },
       { name: 'Bottom of every page', keys: ['footer.text'] },
       { name: 'Page with the prices', keys: ['prices.text'] },
       { name: 'Page for tracking an order', keys: ['track.text'] },

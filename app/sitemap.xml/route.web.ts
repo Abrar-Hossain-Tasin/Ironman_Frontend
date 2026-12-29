@@ -1,8 +1,9 @@
+import { appFile } from '@/lib/app-file'
 import { addressNow } from '@/lib/site-address'
 
 export const dynamic = 'force-dynamic'
 
-const pages = ['/', '/pricing', '/track', '/register', '/legal/terms', '/legal/privacy', '/legal/refund-policy']
+const pages = ['/', '/pricing', '/track', '/register', '/legal/terms', '/legal/privacy', '/legal/refund-policy', ...(appFile ? ['/app'] : [])]
 const safe = (text: string) => text.replace(/[<>&"']/g, (sign) => `&#${sign.charCodeAt(0)};`)
 
 /** The pages that everybody can see. */

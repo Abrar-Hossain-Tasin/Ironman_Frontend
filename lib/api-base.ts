@@ -1,5 +1,8 @@
 export const API_URL = process.env.NEXT_PUBLIC_API_URL ?? 'http://localhost:8090/api/v1'
 
+/** The backend does not work with this version of the app any more, see AppVersion.java. */
+export const TOO_OLD = 'ironman-app-too-old'
+
 /** An answer of the backend that is not a yes. No answer at all is another error. */
 export class ApiError extends Error {
   constructor(
@@ -37,7 +40,9 @@ export async function ask(url: string, init: RequestInit, isFile = init.body ins
   const limit = init.signal ? null : new AbortController()
   if (limit) setTimeout(() => limit.abort(), isFile ? PATIENCE_FOR_FILES : PATIENCE)
   try {
-    return await fetch(url, limit ? { ...init, signal: limit.signal } : init)
+    const answer = await fetch(url, limit ? { ...init, signal: limit.signal } : init)
+    if (answer.status === 426) window.dispatchEvent(new Event(TOO_OLD))
+    return answer
   } catch (err) {
     throw init.signal?.aborted ? err : new NoAnswerError()
   }

@@ -8,5 +8,8 @@ build/
 !.env.example
 *.log
 out-app/
+# The app file for the website, see docs/GO_LIVE.md
+public/ironman.apk
+public/ironman.json
 # Firebase: belongs to the account of the shop
 android/app/google-services.json
