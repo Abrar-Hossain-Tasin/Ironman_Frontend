@@ -24,6 +24,12 @@ import { phoneNumber } from '@/lib/utils'
 import { goOnSignedIn, useWantedPage, wantedPage, withWish } from '@/lib/wanted-page'
 import type { AuthResponse, CodeSentResponse } from '@/types'
 
+/**
+ * Higher than its words for a thumb, but the line is not, otherwise the words stand lower than the box in front of them.
+ * The first link grows upwards and the second one downwards, so on a narrow phone none lies over the words of the other.
+ */
+const policyLink = 'font-bold text-ironman-red-dark underline underline-offset-4'
+
 /** First the code goes to the phone number, then the same form makes the account with it. */
 export function SignUpView() {
   const router = useRouter()
@@ -131,13 +137,13 @@ export function SignUpView() {
         <div>
         <label className="flex items-start gap-3 py-3 text-sm">
           <input type="checkbox" name="terms" checked={acceptedTerms} onChange={(event) => setAcceptedTerms(event.target.checked)} />
-          <span>
+          <span className="mt-0.5">
             I agree to the{' '}
-            <button type="button" onClick={() => setReading('terms')} className="min-h-11 py-1 font-bold text-ironman-red-dark underline underline-offset-4">
+            <button type="button" onClick={() => setReading('terms')} className={`${policyLink} -mb-1 -mt-2.5 pb-1 pt-2.5`}>
               Terms of Service
             </button>{' '}
             and{' '}
-            <button type="button" onClick={() => setReading('privacy')} className="min-h-11 py-1 font-bold text-ironman-red-dark underline underline-offset-4">
+            <button type="button" onClick={() => setReading('privacy')} className={`${policyLink} -mb-2.5 -mt-1 pb-2.5 pt-1`}>
               Privacy Policy
             </button>
             .
