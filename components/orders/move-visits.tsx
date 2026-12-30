@@ -12,7 +12,7 @@ import { Skeleton } from '@/components/ui/skeleton'
 import { apiFetch } from '@/lib/api'
 import { addDays, dayText, isOver, today } from '@/lib/days'
 import { isMissed, isOpenVisit, visitInside } from '@/lib/orders'
-import { isForSameDay, pickupsFor, returnsOn, withoutOrder } from '@/lib/same-day'
+import { isForSameDay, normalTotal, pickupsFor, returnsOn, withoutOrder } from '@/lib/same-day'
 import { toast } from '@/lib/toast'
 import { useAction } from '@/lib/use-action'
 import { formatBdt } from '@/lib/utils'
@@ -83,6 +83,9 @@ export function MoveVisits({ order, forOffice = false, onMoved, onClose }: MoveV
   const noReturn = Boolean(hours && returnDays && !returnDays[0]?.windows.some((window) => window.id === back.windowId))
   const usualCost = (pickupAgain ? order.nextPickupCost : 0) + (returnAgain ? order.nextDeliveryCost : 0)
   const cost = isFree ? 0 : usualCost
+
+  // Before the pickup a normal return takes the extra price off
+  const goesNormal = Boolean(promise && !isCollected && !staysFast)
 
   // After the pickup a later day takes the extra price off, unless the customer wants it or was not there
   const comesLater = Boolean(promise?.charge) && isCollected && back.day > order.delivery.day
@@ -180,6 +183,11 @@ export function MoveVisits({ order, forOffice = false, onMoved, onClose }: MoveV
           }}
           whyNot={null}
         />
+      ) : null}
+      {days && goesNormal ? (
+        <p className="font-bold" role="status">
+          <span>{`The order then costs ${formatBdt(normalTotal(order))}, not ${formatBdt(order.totalAmount)}.`}</span> <span className="font-normal">You cannot change it back to the same day later.</span>
+        </p>
       ) : null}
       {pickupDays && order.canMovePickup ? (
         <>

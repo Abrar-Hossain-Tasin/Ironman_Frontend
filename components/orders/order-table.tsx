@@ -1,7 +1,8 @@
 import Link from 'next/link'
 import { SameDayMark } from '@/components/orders/same-day'
+import { OneLine } from '@/components/ui/one-line'
 import { OrderBadge } from '@/components/ui/status-badge'
-import { orderPage } from '@/lib/menu'
+import { officeOrderPage, orderPage } from '@/lib/menu'
 import { answerText, missingText, needsNewTime, nextVisit, pieces } from '@/lib/orders'
 import { isForSameDay } from '@/lib/same-day'
 import { formatBdt, personName } from '@/lib/utils'
@@ -22,7 +23,7 @@ export function OrderTable({ orders, withCustomer = false, forOffice = withCusto
       {orders.map((order) => (
         <li key={order.id}>
           <Link
-            href={forOffice ? `/admin/orders/${order.id}` : orderPage(order.id)}
+            href={forOffice ? officeOrderPage(order.id) : orderPage(order.id)}
             className="flex flex-wrap items-center gap-x-4 gap-y-2 px-5 py-4 hover:bg-page md:grid md:grid-cols-[minmax(10rem,1.3fr)_minmax(0,1.6fr)_minmax(0,14rem)_6rem]"
           >
             <span className="min-w-0 flex-1 basis-[min(9.5rem,100%)]">
@@ -39,7 +40,7 @@ export function OrderTable({ orders, withCustomer = false, forOffice = withCusto
               {order.missingPieces?.length ? <span className="block font-bold text-bad">{missingText(order.missingPieces.length)}</span> : null}
               {!forOffice && answerText(order) ? <span className="block font-bold text-bad">{answerText(order)}</span> : null}
               {!forOffice && needsNewTime(order) ? <span className="block font-bold text-bad">Please choose a new time</span> : null}
-              {nextVisit(order) ? <span className="block">{nextVisit(order)}</span> : null}
+              {nextVisit(order) ? <span className="block"><OneLine text={nextVisit(order)!} /></span> : null}
             </span>
           </Link>
         </li>

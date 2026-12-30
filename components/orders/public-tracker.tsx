@@ -38,6 +38,19 @@ export function PublicTracker() {
     }
   }
 
+  /** Nothing is searched, so neither the old steps nor the old complaint may stand beside the new one. */
+  function forget() {
+    setEvents([])
+    setShown(null)
+    setError(null)
+  }
+
+  /** Letters stay in the field, or it says "please fill in" to somebody who has just typed something. */
+  function typedDigits(typed: string) {
+    const text = latinDigits(typed)
+    return text.replace(/\D/g, '').slice(-4) || text.trim().slice(0, 4)
+  }
+
   useRefresh(
     async () => {
       try {
@@ -52,33 +65,37 @@ export function PublicTracker() {
 
   return (
     <div className="grid gap-6 lg:grid-cols-[360px_1fr]">
-      <form onSubmit={search} className="card h-fit space-y-5 p-6">
+      <form onSubmit={search} onInvalidCapture={forget} className="card h-fit space-y-5 p-6">
         <Field label="Order number">
           <input
             value={orderNumber}
             onChange={(event) => setOrderNumber(latinDigits(event.target.value))}
             required
             className={inputStyle}
-            placeholder="For example: IRM-20270501-0042"
           />
         </Field>
+        <p className="!mt-1.5 text-sm text-muted">It stands in our messages and on your receipt. Please type all of it, for example IRM-20270501-0042.</p>
         <Field label="Last 4 digits of your phone number">
           <input
             value={lastDigits}
-            onChange={(event) => setLastDigits(latinDigits(event.target.value).replace(/\D/g, '').slice(0, 4))}
+            onChange={(event) => setLastDigits(typedDigits(event.target.value))}
             required
             pattern="\d{4}"
             title="Please enter 4 digits."
             inputMode="numeric"
             className={inputStyle}
-            placeholder="For example: 5678"
           />
         </Field>
+        <p className="!mt-1.5 text-sm text-muted">For 01712345678 this is 5678.</p>
         <button className={`${mainButton} w-full`} type="submit" disabled={loading}>
           <Search className="h-5 w-5" aria-hidden />
           {loading ? 'Searching…' : 'Track'}
         </button>
-        {error ? <p className="note-bad font-bold">{error}</p> : null}
+        {error ? (
+          <p className="note-bad font-bold" role="alert">
+            <span>{error}</span> {/-\d{8}-\d+$/.test(orderNumber.trim()) ? null : <span>The order number is not complete. It looks like IRM-20270501-0042.</span>}
+          </p>
+        ) : null}
       </form>
       {events.length ? (
         <section className="card p-6">

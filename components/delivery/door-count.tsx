@@ -209,11 +209,11 @@ export function DoorCount({ door, usedBags = [], onDone, onBack }: DoorCountProp
                   type="button"
                   onClick={() => setQuantity(line.key, line.quantity ?? line.booked)}
                   aria-label={line.quantity === undefined ? `${line.booked} tap if right: ${line.clothing}, ${line.service}` : `${line.quantity} counted: ${line.clothing}, ${line.service}`}
-                  className={cn('flex min-h-16 items-center justify-center gap-2 rounded-btn border-2 text-3xl font-bold', line.quantity === undefined ? 'border-dashed border-alarm' : 'border-good bg-good-soft')}
+                  className={cn('flex min-h-16 items-center justify-center gap-2 rounded-btn border-2 px-2 text-3xl font-bold', line.quantity === undefined ? 'border-dashed border-alarm' : 'border-good bg-good-soft')}
                 >
                   {line.quantity === undefined ? (
                     <>
-                      {line.booked} <span className="text-base">tap if right</span>
+                      {line.booked} <span className="min-w-0 text-base leading-tight">tap if right</span>
                     </>
                   ) : (
                     <>
@@ -302,7 +302,7 @@ export function DoorCount({ door, usedBags = [], onDone, onBack }: DoorCountProp
       <div className="sticky bottom-[calc(0.75rem+env(safe-area-inset-bottom))] z-20 mt-6 space-y-2 rounded-xl bg-surface p-3 shadow-dock">
         <p className="flex justify-between gap-3 px-2 text-xl font-bold">
           <span>{missing ? `${missing} ${missing === 1 ? 'line' : 'lines'} left to count` : pieces(count)}</span>
-          <span>{formatBdt(bill.total)}</span>
+          <span className="flex-none">{formatBdt(bill.total)}</span>
         </p>
         {todo && !missing ? <p className="px-2 text-sm font-bold text-warn">{todo}</p> : null}
         <div className="grid grid-cols-[1fr_2fr] gap-3">

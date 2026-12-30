@@ -97,6 +97,9 @@ export function AdminCoupons() {
   )
 }
 
+/** So much a coupon can take off. The backend refuses more. */
+const MOST = 100_000
+
 /** The clock of the shop in a field, and back. */
 const inField = (moment?: string | null) => (moment ? shopTime(moment) : '')
 const moment = (typed: string) => (typed ? new Date(`${typed}:00+06:00`).toISOString() : null)
@@ -124,7 +127,7 @@ function CouponForm({ coupon, onSaved, onClose }: { coupon: CouponResponse | nul
   // One digit too many, or half of the price for everybody and for ever
   const value = Number(draft.discountValue)
   const isPercent = draft.discountType === 'percent'
-  const isBig = isPercent ? value >= 50 && value <= 100 && !Number(draft.maxDiscountAmount) : value > 500
+  const isBig = isPercent ? value >= 50 && value <= 100 && !Number(draft.maxDiscountAmount) : value > 500 && value <= MOST
   const hasNoEnd = !draft.validTo && !draft.maxUses
 
   const endsTooEarly = Boolean(draft.validFrom && draft.validTo && draft.validTo <= draft.validFrom)
@@ -173,13 +176,13 @@ function CouponForm({ coupon, onSaved, onClose }: { coupon: CouponResponse | nul
           </select>
         </Field>
         <Field label="Value">
-          <AmountInput {...typed('discountValue')} whole={draft.discountType === 'fixed'} max={draft.discountType === 'percent' ? 100 : undefined} pieces={draft.discountType === 'percent'} />
+          <AmountInput {...typed('discountValue')} whole={draft.discountType === 'fixed'} max={draft.discountType === 'percent' ? 100 : MOST} pieces={draft.discountType === 'percent'} />
         </Field>
         <Field label="Minimum order">
-          <AmountInput {...typed('minOrderAmount')} min={0} whole required={false} />
+          <AmountInput {...typed('minOrderAmount')} min={0} max={1_000_000} whole required={false} />
         </Field>
         <Field label="Maximum discount">
-          <AmountInput {...typed('maxDiscountAmount')} min={0} whole required={false} />
+          <AmountInput {...typed('maxDiscountAmount')} min={0} max={MOST} whole required={false} />
         </Field>
         <Field label="Maximum uses">
           <AmountInput {...typed('maxUses')} min={1} whole required={false} />

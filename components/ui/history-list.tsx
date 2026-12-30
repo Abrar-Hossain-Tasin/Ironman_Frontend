@@ -1,6 +1,7 @@
 import Link from 'next/link'
 import { momentText } from '@/lib/days'
 import { aboutText, isCrossedOut, subjectName, valueText, whatText } from '@/lib/history'
+import { officeOrderPage } from '@/lib/menu'
 import type { HistoryEntry } from '@/types'
 
 type HistoryListProps = {
@@ -16,12 +17,14 @@ export function HistoryList({ entries, ofOrder = false }: HistoryListProps) {
       {entries.map((entry, index) => {
         const about = aboutText(entry)
         const [before, after] = [valueText(entry, entry.oldValue), valueText(entry, entry.newValue)]
+        // A name alone reads as if the visit was given to him
+        const isTakenAway = entry.what === 'delivery_man' && before && !after
         return (
           <li key={index} className="py-3">
             <p>
-              {!ofOrder && entry.orderNumber ? (
+              {!ofOrder && entry.orderNumber && entry.orderId ? (
                 <>
-                  <Link href={`/admin/orders/${entry.orderId}`} className="link">
+                  <Link href={officeOrderPage(entry.orderId)} className="link">
                     {entry.orderNumber}
                   </Link>{' '}
                 </>
@@ -35,6 +38,7 @@ export function HistoryList({ entries, ofOrder = false }: HistoryListProps) {
                   {before ? <span>{before}</span> : null}
                   {before && after ? ' → ' : null}
                   {after ? <span>{after}</span> : null}
+                  {isTakenAway ? <> → <span>nobody</span></> : null}
                 </span>
               ) : null}
             </p>

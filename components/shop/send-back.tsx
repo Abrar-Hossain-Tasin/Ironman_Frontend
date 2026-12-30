@@ -34,6 +34,16 @@ export function SendBack({ order, pieceId, onDone, onClose }: SendBackProps) {
   const one = all.find(({ piece }) => piece.id === chosen)
   const ironer = one?.piece.ironer ?? null
 
+  /** Another piece can have another ironer, or none. What was said about the first one does not count for it. */
+  function choose(id: string) {
+    if (id === chosen) return
+    setChosen(id)
+    if (all.find(({ piece }) => piece.id === id)?.piece.ironerId === one?.piece.ironerId) return
+    setTo(null)
+    setReason('')
+    setFault(null)
+  }
+
   function save(event: FormEvent) {
     event.preventDefault()
     void run(
@@ -51,17 +61,20 @@ export function SendBack({ order, pieceId, onDone, onClose }: SendBackProps) {
 
   return (
     <Dialog title={one && pieceId ? `Send back: ${one.name}` : 'Send one piece back'} save={busy ? 'Saving…' : 'Send it back'} busy={busy || !one || !to || !reason.trim() || (Boolean(ironer) && !fault)} onSubmit={save} onClose={onClose}>
-      {pieceId ? null : <Choice label="Which one?" options={all.map(({ piece, name }) => [piece.id, name])} chosen={[chosen]} onChoose={setChosen} />}
+      {pieceId ? null : <Choice label="Which one?" options={all.map(({ piece, name }) => [piece.id, name])} chosen={[chosen]} onChoose={choose} />}
       {!pieceId && all.some(({ piece }) => piece.packed) ? <p className="text-sm text-muted">The tags are off already. Any piece of the same kind is right, it gets a new tag.</p> : null}
-      <Choice
-        label="Where to?"
-        options={[...(ironer ? ([['ironing', 'Ironing']] as ['ironing', string][]) : []), ['cleaning', 'Cleaning']]}
-        chosen={to ? [to] : []}
-        onChoose={(next) => {
-          setTo(next)
-          setReason('')
-        }}
-      />
+      {/* Whether it can go back to the ironing depends on the piece */}
+      {one ? (
+        <Choice
+          label="Where to?"
+          options={[...(ironer ? ([['ironing', 'Ironing']] as ['ironing', string][]) : []), ['cleaning', 'Cleaning']]}
+          chosen={to ? [to] : []}
+          onChoose={(next) => {
+            setTo(next)
+            setReason('')
+          }}
+        />
+      ) : null}
       {to ? <ReasonField label="What is wrong?" value={reason} onChange={setReason} often={REASONS[to]} /> : null}
       {ironer && to ? (
         <>

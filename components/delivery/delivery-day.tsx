@@ -15,8 +15,10 @@ import { ShownOrder } from '@/components/ui/shown-order'
 import { DetailSkeleton } from '@/components/ui/skeleton'
 import { StopBadge } from '@/components/ui/status-badge'
 import { addDays, clockText, dayText, timeText, today } from '@/lib/days'
-import { doorVerbs, isOpenVisit, pieces } from '@/lib/orders'
+import { doorVerbs, isOpenVisit, isSameDoor, pieces } from '@/lib/orders'
+import { apiFetch } from '@/lib/api'
 import { useAuthStore } from '@/lib/auth-store'
+import { saveCash } from '@/lib/my-day'
 import { toCollect } from '@/lib/to-collect'
 import { toast } from '@/lib/toast'
 import { useTapList, waitingOf } from '@/lib/tap-list'
@@ -26,6 +28,7 @@ import { useRefresh } from '@/lib/use-refresh'
 import { useShareLocation } from '@/lib/use-share-location'
 import { cn, formatBdt } from '@/lib/utils'
 import type { DoorStop } from '@/types'
+import type { MyCashResponse } from '@/types/money'
 
 const HERE = '/delivery/dashboard'
 /**
@@ -34,6 +37,14 @@ const HERE = '/delivery/dashboard'
  */
 const show = (address: string) => window.history.replaceState(null, '', address)
 const back = () => window.history.back()
+
+/** So long he is probably still at the door where he has just finished. */
+const STILL_THERE = 30 * 60_000
+
+/** Orders for one door follow each other, at the place of the first one. */
+function besideEachOther(doors: DoorStop[]) {
+  return doors.filter((door, index) => !doors.slice(0, index).some((one) => isSameDoor(one.stop, door.stop))).flatMap((first) => [first, ...doors.filter((door) => door !== first && isSameDoor(first.stop, door.stop))])
+}
 
 /** The parcel is gone, but not all of the money was right: the bKash number was used before, or the phone showed an old total. */
 const isNotPaidInFull = ({ stop, due, payLater }: DoorStop) => stop.kind === 'delivery' && stop.state === 'done' && due > 0 && !payLater
@@ -67,13 +78,26 @@ export function DeliveryDay() {
   }, [mine, load])
 
   const stops = list?.stops ?? []
-  const open = stops.filter((door) => isOpenVisit(door.stop))
+  // He may open the page of his cash for the first time where there is no internet. So this phone knows the amount before
+  const doneCount = stops.filter((door) => door.stop.finishedAt).length
+  const isFresh = Boolean(list) && !savedAt
+  useEffect(() => {
+    if (isFresh && userId) void apiFetch<MyCashResponse>('/delivery/cash').then((cash) => saveCash(userId, cash)).catch(() => {})
+  }, [isFresh, doneCount, userId])
+  const allOpen = stops.filter((door) => isOpenVisit(door.stop))
+  /** He cannot go there before the shop gives him the parcel, so it is no visit that is left for him now. */
+  const inTheShop = isToday ? allOpen.filter((door) => door.stop.kind === 'delivery' && door.stop.state === 'planned' && !door.canBegin && door.stop.id !== chosenId && door.orderId !== order) : []
+  const open = allOpen.filter((door) => !inTheShop.includes(door))
+  /** Where he was a moment ago. Another order of the same people comes next, before he drives on. */
+  const last = stops.filter((door) => door.stop.state === 'done' && door.stop.finishedAt).sort((one, other) => (other.stop.finishedAt ?? '').localeCompare(one.stop.finishedAt ?? ''))[0]
+  const isHere = (door: DoorStop) => Boolean(last && door.canBegin && isSameDoor(door.stop, last.stop) && Date.now() - new Date(last.stop.finishedAt ?? 0).getTime() < STILL_THERE)
   const begun = open.find((door) => door.stop.state === 'arrived') ?? open.find((door) => door.stop.state === 'on_the_way')
   // Only today one visit fills the screen. For tomorrow all of them stand in the list
-  const next = isToday ? (open.find((door) => door.stop.id === chosenId || door.orderId === order) ?? begun ?? open.find((door) => door.canBegin) ?? open[0] ?? null) : null
+  const next = isToday ? (open.find((door) => door.stop.id === chosenId || door.orderId === order) ?? begun ?? open.find(isHere) ?? open.find((door) => door.canBegin) ?? open[0] ?? null) : null
   /** He has not finished there, and is about to go to another customer. */
   const left = open.find((door) => door !== next && (door.stop.state === 'arrived' || door.stop.state === 'on_the_way')) ?? null
-  const others = stops.filter((door) => door !== next && isOpenVisit(door.stop))
+  const others = besideEachOther(open.filter((door) => door !== next))
+  const alsoHere = next ? others.filter((door) => door.canBegin && isSameDoor(door.stop, next.stop)) : []
   const finished = stops.filter((door) => !isOpenVisit(door.stop))
   const refused = useTapList((state) => state.taps.some((tap) => tap.userId === userId && tap.state === 'refused'))
   const money = toCollect(open)
@@ -82,17 +106,17 @@ export function DeliveryDay() {
   const isKnown = !waits.some((tap) => tap.stopId === onTheWay?.stop.id)
   const sharing = useShareLocation(list && isRead && isToday ? (onTheWay?.orderId ?? null) : undefined, isKnown)
 
-  const isHere = stops.some((door) => door.orderId === order)
+  const isOnList = stops.some((door) => door.orderId === order)
   const isLoaded = Boolean(list)
   const isLost = Boolean(error) && !list
   useEffect(() => {
     if (!sought || !(isLoaded || (isLost && !isToday))) return
-    if (isHere) return setSought(null)
+    if (isOnList) return setSought(null)
     if (isToday) return setDay(addDays(today(), 1))
     setSought(null)
     setDay(today())
     toast.warning('This visit is not on your list any more.')
-  }, [isHere, isLoaded, isLost, isToday, sought])
+  }, [isOnList, isLoaded, isLost, isToday, sought])
 
   function changed() {
     void load()
@@ -112,7 +136,7 @@ export function DeliveryDay() {
 
   return (
     <div className="max-w-xl space-y-5">
-      {isHere ? <ShownOrder key={day} list={list} /> : null}
+      {isOnList ? <ShownOrder key={day} list={list} /> : null}
       <div className="flex gap-3" role="group" aria-label="Day">
         {[today(), addDays(today(), 1)].map((one) => (
           <button key={one} type="button" aria-pressed={one === day} className={`${plainButton} min-h-12 flex-1 text-base`} onClick={() => setDay(one)}>
@@ -138,9 +162,9 @@ export function DeliveryDay() {
       ) : null}
 
       {isToday && next ? (
-        <DoorCard key={next.stop.id} door={next} sharing={sharing} left={left} onOpen={openVisit} onChanged={changed} onStep={(name) => window.history.pushState(null, '', `${HERE}?stop=${next.stop.id}&step=${name}`)} />
+        <DoorCard key={next.stop.id} door={next} sharing={sharing} left={left} alsoHere={alsoHere} isHere={isHere(next)} onOpen={openVisit} onChanged={changed} onStep={(name) => window.history.pushState(null, '', `${HERE}?stop=${next.stop.id}&step=${name}`)} />
       ) : (
-        <p className="card p-5 text-lg font-bold">{open.length === 0 ? (stops.length ? 'Everything is done.' : `No visits ${isToday ? 'today' : 'on this day'}.`) : `${open.length} ${open.length === 1 ? 'visit' : 'visits'}`}</p>
+        <p className="card p-5 text-lg font-bold">{open.length === 0 ? (inTheShop.length ? 'Nothing to do now. The next parcels are still in the shop.' : stops.length ? 'Everything is done.' : `No visits ${isToday ? 'today' : 'on this day'}.`) : `${open.length} ${open.length === 1 ? 'visit' : 'visits'}`}</p>
       )}
 
       {isToday && (list.bags.length || list.back.length) ? (
@@ -199,6 +223,19 @@ export function DeliveryDay() {
         </section>
       ) : null}
 
+      {inTheShop.length ? (
+        <details className="card overflow-hidden">
+          <summary className="heading flex min-h-14 cursor-pointer items-center px-5">Still in the shop, {inTheShop.length}</summary>
+          <ul className="lines">
+            {inTheShop.map((door) => (
+              <li key={door.stop.id} data-order={door.orderId}>
+                <OtherVisit door={door} withDay={false} onOpen={() => openVisit(door)} />
+              </li>
+            ))}
+          </ul>
+        </details>
+      ) : null}
+
       {finished.length ? (
         <details className="card overflow-hidden" open={finished.some((door) => door.orderId === order) || undefined}>
           <summary className="heading flex min-h-14 cursor-pointer items-center px-5">Finished, {finished.length}</summary>
@@ -218,7 +255,8 @@ export function DeliveryDay() {
 /** He counts his cash in the head, so the cash stands apart from what came with bKash or before. */
 function cashText({ cash, paid }: DoorStop) {
   if (cash === null || cash === undefined) return `${formatBdt(paid)} paid`
-  return cash > 0 ? `${formatBdt(cash)} in cash` : 'No cash taken'
+  if (cash <= 0) return 'No cash taken'
+  return paid > cash ? `${formatBdt(cash)} in cash, ${formatBdt(paid - cash)} by bKash or before` : `${formatBdt(cash)} in cash`
 }
 
 function OtherVisit({ door, withDay, onOpen }: { door: DoorStop; withDay: boolean; onOpen: (() => void) | null }) {
@@ -236,9 +274,10 @@ function OtherVisit({ door, withDay, onOpen }: { door: DoorStop; withDay: boolea
         </span>
       </span>
       <span className="mt-1 block">
-        <strong>{doorVerbs[stop.kind]}</strong>, {stop.place?.contactName}, {stop.place?.addressLine1}, {stop.place?.area}
+        <strong>{doorVerbs[stop.kind]}</strong>, {stop.place?.contactName}, <span translate="no">{stop.place?.addressLine1}</span>, {stop.place?.area}
       </span>
       <span className="mt-1 block text-sm text-muted">
+        {door.bagNumber ? <strong className="text-ironman-navy">Bag {door.bagNumber}, </strong> : null}
         <span>{door.orderNumber}</span>, <span>{pieces(door.pieces)}</span>
       </span>
       {stop.kind === 'delivery' && stop.state !== 'cancelled' ? <span className="mt-1 block font-bold">{door.due > 0 ? `Money to collect: ${formatBdt(door.due)}` : stop.state === 'done' ? cashText(door) : 'Paid'}</span> : null}

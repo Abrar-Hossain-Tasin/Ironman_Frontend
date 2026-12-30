@@ -12,6 +12,7 @@ import { OrderBadge } from '@/components/ui/status-badge'
 import { addressText } from '@/components/customer/address-editor'
 import { apiFetch } from '@/lib/api'
 import { dropDraft, readDraft } from '@/lib/cart'
+import { officeOrderPage } from '@/lib/menu'
 import { activeStatuses, pieces, visitInside } from '@/lib/orders'
 import { useAction } from '@/lib/use-action'
 import { formatBdt, latinDigits, localPhone, phoneNumber } from '@/lib/utils'
@@ -182,7 +183,7 @@ function OpenOrders({ orders }: { orders: OrderResponse[] }) {
         {open.map((order) => (
           <li key={order.id} className="flex flex-wrap items-center justify-between gap-2 py-2 text-sm text-muted">
             <span>
-              <Link href={`/admin/orders/${order.id}`} className="link py-2">
+              <Link href={officeOrderPage(order.id)} className="link py-2">
                 {order.orderNumber}
               </Link>
               , {pieces(order.pieces)}
@@ -299,7 +300,7 @@ function ReadBack({ order, caller, onNext }: { order: OrderResponse; caller: Cus
         <button type="button" onClick={onNext} className={mainButton}>
           Next call
         </button>
-        <Link href={`/admin/orders/${order.id}`} className={plainButton}>
+        <Link href={officeOrderPage(order.id)} className={plainButton}>
           Correct something in the order
         </Link>
       </div>

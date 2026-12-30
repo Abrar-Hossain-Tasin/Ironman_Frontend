@@ -5,6 +5,7 @@ import { Minus, Plus } from 'lucide-react'
 import { finishNames, FinishPicture } from '@/components/orders/finish-picture'
 import { ClothIcon } from '@/components/ui/cloth-icon'
 import { inputStyle, plainButton } from '@/components/ui/form'
+import { isFull } from '@/lib/full'
 import { usualFinish } from '@/lib/orders'
 import { cn, formatBdt, latinDigits } from '@/lib/utils'
 import type { ClothingType, Finish, PricingCell, ServiceCategory } from '@/types'
@@ -226,7 +227,7 @@ function ChosenLine({ line, name, onChange, onSplit }: ChosenLineProps) {
           onChange={(event) => onChange({ notes: event.target.value })}
         />
       ) : null}
-      {line.notes.length >= 300 ? <p className="mt-1 text-sm text-warn">A note can have 300 letters. The rest is not kept.</p> : null}
+      {isFull(line.notes, 300) ? <p className="mt-1 text-sm text-warn">A note can have 300 letters. The rest is not kept.</p> : null}
       <div className="mt-1 flex flex-wrap gap-x-5">
         {withNote ? null : (
           <button type="button" className="btn-text" onClick={() => setWithNote(true)}>

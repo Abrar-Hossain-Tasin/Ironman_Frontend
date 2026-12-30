@@ -10,16 +10,13 @@ import { TableSkeleton } from '@/components/ui/skeleton'
 import { Sure } from '@/components/ui/sure'
 import { apiFetch } from '@/lib/api'
 import { addDays, dayOf, dayText, momentText, today } from '@/lib/days'
-import { isFarFromNormal, payFrom, placeNames } from '@/lib/money'
+import { isFarFromNormal, isPeriod, paidFromNames, payFrom, placeNames } from '@/lib/money'
 import { inLanguage } from '@/lib/shop'
 import { useAction } from '@/lib/use-action'
 import { useRefresh } from '@/lib/use-refresh'
 import { cn, formatBdt } from '@/lib/utils'
 import type { ExpenseResponse, MoneyPlace, StaffName } from '@/types/money'
 import type { ListWord } from '@/types/shop'
-
-/** Wages without a note say for which days they are. The shop has written this itself, so it has its Bangla. */
-const isPeriod = (description: string) => /^\d{1,2} [A-Z][a-z]{2} \d{4} to \d{1,2} [A-Z][a-z]{2} \d{4}$/.test(description)
 
 /** Soap, petrol and everything else that is paid, with the name of the person who took the money. */
 export function AdminExpenses() {
@@ -89,7 +86,7 @@ export function AdminExpenses() {
                   <span>Missing at the envelope</span>
                 ) : (
                   <>
-                    <span>{placeNames[one.paidFrom]}</span>
+                    <span>{paidFromNames[one.paidFrom] ?? placeNames[one.paidFrom]}</span>
                     <span>
                       , taken by <span translate="no">{one.takenBy}</span>
                     </span>

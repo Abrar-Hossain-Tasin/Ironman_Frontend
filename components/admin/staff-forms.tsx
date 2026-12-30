@@ -90,7 +90,7 @@ export function EditStaff({ person, roles, onSaved, onClose }: StaffFormProps) {
         <input className={inputStyle} type="email" value={draft.email} onChange={(event) => setDraft({ ...draft, email: event.target.value })} />
       </Field>
       {/* Nobody changes the own role. Only an owner, who may do everything anyway, says which work is the own one */}
-      {isMe && !isOwner ? null : <RolePicker roles={roles} value={work} onChange={setWork} isMe={isMe} before={before} />}
+      {isMe && !isOwner ? null : <RolePicker roles={roles} value={work} onChange={setWork} isMe={isMe} before={before} beforeRights={person.extraRights ?? []} />}
       <ReasonField value={draft.reason} onChange={(reason) => setDraft({ ...draft, reason })} often={['New number', 'New work', 'Stands in for somebody']} />
       {person.onlyByOwner || isForOwner(work, roles) ? <OwnPassword value={ownPassword} onChange={setOwnPassword} /> : null}
     </Dialog>

@@ -7,21 +7,29 @@ type MetricCardProps = {
   label: string
   value: string
   icon: string
+  /** What the number alone does not say. */
+  warn?: string
   /** The list that was counted. */
   href?: string
 }
 
-const card = 'card grid grid-cols-[minmax(0,1fr)_auto] content-start items-start gap-x-2 p-4 sm:p-5'
+const card = 'card block p-4 sm:p-5'
 
-export function MetricCard({ label, value, icon, href }: MetricCardProps) {
+export function MetricCard({ label, value, icon, warn, href }: MetricCardProps) {
   const content = (
     <>
-      <span className="whitespace-nowrap text-xl font-bold leading-[2.75rem] sm:text-3xl sm:leading-[2.75rem]">{value}</span>
-      <span className="tile">
-        <Icon name={icon} className="h-5 w-5" aria-hidden />
+      {/* A long amount pushes the icon above it. It never lies under the icon */}
+      <span className="flex flex-wrap-reverse items-center justify-between gap-x-2">
+        <span className="min-w-0 max-w-full py-1 text-xl font-bold sm:text-3xl">{value}</span>
+        <span className="tile flex-none">
+          <Icon name={icon} className="h-5 w-5" aria-hidden />
+        </span>
       </span>
-      <span className="col-span-2 mt-2 flex items-end justify-between gap-1 text-sm text-muted">
-        <span className="min-w-0">{label}</span>
+      <span className="mt-2 flex items-end justify-between gap-1 text-sm text-muted">
+        <span className="min-w-0">
+          <span className="block">{label}</span>
+          {warn ? <span className="block font-bold text-warn">{warn}</span> : null}
+        </span>
         {href ? <ChevronRight className="h-5 w-5 flex-none" aria-hidden /> : null}
       </span>
     </>

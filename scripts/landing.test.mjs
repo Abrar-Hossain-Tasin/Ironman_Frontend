@@ -104,3 +104,35 @@ test('a part of the town is named only once', () => {
     'Bashundhara R/A: Block A to D · Block E to H', 'Banani', 'Mirpur: Section 10, Block C'
   ])
 })
+
+test('the lowest price is in the short list, because "From" stands above it', () => {
+  const list = (...prices) => prices.map((price) => ({ price }))
+  const short = (...prices) => website.shortPrices(list(...prices), 3).map((one) => one.price)
+  assert.deepEqual(short(40, 60, 30, 10, 20), [40, 60, 10])
+  assert.deepEqual(short(40, 10, 30, 10, 20), [40, 10, 30]) // it is there already
+  assert.deepEqual(short(40, 10), [40, 10])
+  assert.deepEqual(short(), [])
+})
+
+test('the office hears why customers do not see a slide', () => {
+  const slides = ['a', 'b', 'c', 'd', 'e', 'f', 'g'].map((id) => ({ id, active: id !== 'a' }))
+  const why = (id, page = {}, active = true) => website.whySlideHidden({ id, active }, { heroShown: true, heroMoves: true, slides, ...page })
+  assert.equal(why('b'), null)
+  assert.equal(why('b', {}, false), 'off')
+  assert.equal(why('b', { heroShown: false }), 'heroOff')
+  assert.equal(why('b', { heroMoves: false }), null) // the one before it is off
+  assert.equal(why('c', { heroMoves: false }), 'notFirst')
+  assert.equal(why('a', { heroMoves: false }), null) // switched on in the form, it is the first
+  assert.equal(why('g'), null)
+  assert.equal(why('new'), 'tooMany') // six are active already, and a new one comes last
+  assert.equal(why('new', { slides: [] }), null)
+})
+
+test('the office hears why customers do not see an announcement', () => {
+  const why = (more) => website.whyNewsHidden({ active: true, firstDay: '2026-01-05', lastDay: '2026-01-05', ...more })
+  assert.equal(why({}), null)
+  assert.equal(why({ lastDay: null }), null)
+  assert.equal(why({ active: false }), 'off')
+  assert.equal(why({ firstDay: '2026-01-01', lastDay: '2026-01-04' }), 'over')
+  assert.equal(why({ firstDay: '2026-01-06', lastDay: null }), 'coming')
+})

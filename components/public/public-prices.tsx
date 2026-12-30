@@ -3,7 +3,7 @@
 import Link from 'next/link'
 import { useEffect, useState } from 'react'
 import { AreaLine } from '@/components/layout/shop-facts'
-import { DeliveryPrice } from '@/components/orders/delivery-price'
+import { BackAfter, DeliveryPrice } from '@/components/orders/delivery-price'
 import { ClothIcon } from '@/components/ui/cloth-icon'
 import { mainButton, plainButton } from '@/components/ui/form'
 import { PricingTable } from '@/components/ui/pricing-table'
@@ -48,6 +48,7 @@ export function PublicPrices({ given = null }: { given?: PriceList | null }) {
     <>
       <AreaLine given={list.areas} className="mb-4 text-lg" />
       <DeliveryPrice numbers={list.numbers} className="note-good mb-6 font-bold" />
+      <BackAfter services={list.categories} className="mb-6" />
       <div className="hidden md:block">
         <PricingTable {...list} />
       </div>

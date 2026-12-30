@@ -68,6 +68,7 @@ export function PaymentPanel({ order, forOffice = false, onChanged, children }: 
                   {forOffice && payment.cashIsWith ? `. Now ${payment.cashIsWith}` : ''}
                 </p>
                 {forOffice && payment.note ? <p>“{payment.note}”</p> : null}
+                {forOffice && payment.struckBy && payment.struckAt ? <p>{`Struck out by ${payment.struckBy}, ${momentText(payment.struckAt)}`}</p> : null}
               </div>
               <div className="flex flex-none flex-col items-end gap-2">
                 <PaymentBadge payment={forOffice ? payment : { ...payment, cashIsWith: null }} />

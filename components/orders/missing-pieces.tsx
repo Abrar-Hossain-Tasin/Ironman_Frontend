@@ -1,15 +1,7 @@
 import Link from 'next/link'
 import { momentText } from '@/lib/days'
+import { lastPlaceText } from '@/lib/last-place'
 import type { OrderResponse } from '@/types'
-
-const places: Record<string, string> = {
-  with_delivery_man_to_shop: 'on the way to the shop',
-  sorted: 'sorting',
-  cleaning: 'cleaning',
-  ironing: 'ironing',
-  final_check: 'the final check',
-  packed: 'the packed parcels'
-}
 
 /** What nobody finds at the moment. The other pieces go on. */
 export function MissingPieces({ order }: { order: OrderResponse }) {
@@ -23,7 +15,7 @@ export function MissingPieces({ order }: { order: OrderResponse }) {
           </strong>{' '}
           We are looking for it since {momentText(piece.since)}.
           <span className="block">{`If we do not find it by ${momentText(piece.until)}, it counts as lost. Then we pay for it by our rules, and you do not have to report it.`}</span>
-          {piece.lastPerson ? `Last place: ${places[piece.lastPlace] ?? piece.lastPlace}, ${piece.lastPerson}.` : ''}
+          {piece.lastPerson ? lastPlaceText(piece.lastPlace, piece.lastPerson) : ''}
         </li>
       ))}
       <li>

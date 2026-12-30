@@ -29,6 +29,16 @@ export function addressText(address: Pick<AddressResponse, 'addressLine1' | 'add
   return text.replace(/\S{30}(?=\S)/g, '$&\u200b') // a word without an end may break there, or the page gets wider than the phone
 }
 
+/** The same on the page. What somebody has typed stays as it is, and only the area and the city have a Bangla name: "Shop 4" is a door and not our shop. */
+export function AddressWords({ address }: { address: Parameters<typeof addressText>[0] }) {
+  const typed = addressText({ ...address, area: '', city: '', postalCode: null })
+  return (
+    <>
+      <span translate="no">{typed}</span>, <span>{addressText({ ...address, addressLine1: '', addressLine2: null })}</span>
+    </>
+  )
+}
+
 /** What the backend wants to know of an address. */
 export function addressBody(address: Omit<AddressResponse, 'id' | 'area'>) {
   return {
@@ -88,7 +98,7 @@ export function AddressEditor({ address, first = false, path = '/users/me/addres
   }
 
   return (
-    <Dialog title={address ? 'Change address' : 'Add an address'} save={busy ? 'Saving…' : 'Save address'} busy={busy || draft.areaId === OTHER} keepsTyped onSubmit={save} onClose={leave}>
+    <Dialog title={address ? 'Change address' : 'Add an address'} save={busy ? 'Saving…' : 'Save address'} busy={busy || draft.areaId === OTHER} long keepsTyped onSubmit={save} onClose={leave}>
       <Field label="Address name">
         <input className={inputStyle} value={draft.label} maxLength={40} onChange={(e) => setDraft({ ...draft, label: e.target.value })} />
       </Field>

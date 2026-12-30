@@ -1,6 +1,7 @@
 'use client'
 
-import { useEffect, useState } from 'react'
+import { useCallback, useEffect, useState } from 'react'
+import { LoadError } from '@/components/ui/load-error'
 import { Modal } from '@/components/ui/modal'
 import { apiFetch } from '@/lib/api'
 import { pieces } from '@/lib/orders'
@@ -18,13 +19,23 @@ type ChooseIronerProps = {
 /** The one with the fewest pieces stands first. */
 export function ChooseIroner({ title = 'Who irons it?', now, busy, onChoose, onClose }: ChooseIronerProps) {
   const [ironers, setIroners] = useState<Ironer[] | null>(null)
-  useEffect(() => {
-    apiFetch<Ironer[]>('/shop/ironers').then(setIroners, () => setIroners([]))
+  const [error, setError] = useState<string | null>(null)
+  const load = useCallback(async () => {
+    try {
+      setIroners(await apiFetch<Ironer[]>('/shop/ironers'))
+      setError(null)
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'The ironers could not be loaded.')
+    }
   }, [])
+  useEffect(() => {
+    void load()
+  }, [load])
   const others = ironers?.filter((ironer) => ironer.id !== now).sort((one, other) => one.pieces - other.pieces)
 
   return (
     <Modal title={title} onClose={onClose}>
+      {!ironers && error ? <LoadError text={error} onRetry={load} /> : null}
       {others?.length === 0 ? <p>There is no {now ? 'other ' : ''}ironer with an account that is switched on.</p> : null}
       <ul className="space-y-3">
         {others?.map((ironer) => (

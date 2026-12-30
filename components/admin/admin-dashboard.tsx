@@ -11,6 +11,7 @@ import { TableSkeleton } from '@/components/ui/skeleton'
 import { apiFetch } from '@/lib/api'
 import { useRight } from '@/lib/auth-store'
 import { dayText, momentText, today } from '@/lib/days'
+import { officeOrderPage } from '@/lib/menu'
 import { activeStatuses, isOpenVisit } from '@/lib/orders'
 import { useOrderSearch } from '@/lib/use-order-search'
 import { LoadError } from '@/components/ui/load-error'
@@ -69,7 +70,7 @@ export function AdminDashboard() {
           </ul>
         </section>
       ) : null}
-      <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">
+      <div className="grid grid-cols-[repeat(auto-fill,minmax(min(100%,9rem),1fr))] gap-4 sm:grid-cols-2 lg:grid-cols-4">
         <MetricCard label="Open orders" value={String(active.found?.totalElements ?? '–')} icon="PackageCheck" href="/admin/orders?status=active" />
         {plansWork ? (
           <>
@@ -87,7 +88,7 @@ export function AdminDashboard() {
           <ul className="lines mt-2">
             {notes.map((note, index) => (
               <li key={index}>
-                <Link href={`/admin/orders/${note.orderId}`} className="block py-3 hover:text-ironman-red-dark">
+                <Link href={officeOrderPage(note.orderId)} className="block py-3 hover:text-ironman-red-dark">
                   <span className="block whitespace-pre-line" translate="no">
                     {note.body}
                   </span>

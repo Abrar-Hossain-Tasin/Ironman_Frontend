@@ -4,10 +4,10 @@ import Link from 'next/link'
 import { useRef, useState, type KeyboardEvent } from 'react'
 import { ArrowRight } from 'lucide-react'
 import { useLocale } from 'next-intl'
-import { DeliveryPrice } from '@/components/orders/delivery-price'
+import { BackAfter, DeliveryPrice } from '@/components/orders/delivery-price'
 import { ClothIcon, WorkIcon } from '@/components/ui/cloth-icon'
 import { mainButton } from '@/components/ui/form'
-import { nameIn, pricesOf, type LandingData } from '@/lib/landing'
+import { nameIn, pricesOf, shortPrices, type LandingData } from '@/lib/landing'
 import { inLanguage } from '@/lib/shop'
 import { cn, formatBdt } from '@/lib/utils'
 
@@ -37,7 +37,7 @@ export function ServiceTabs({ data, className }: { data: LandingData; className?
 
   return (
     <div className={cn('card overflow-hidden shadow-lift', className)}>
-      <div ref={tabs} role="tablist" aria-label="Our services" onKeyDown={onKeyDown} className="navy flex overflow-x-auto [scrollbar-width:none]">
+      <div ref={tabs} role="tablist" aria-label="Our services" onKeyDown={onKeyDown} className="navy flex flex-wrap">
         {services.map(({ service }, index) => (
           <button
             key={service.id}
@@ -49,12 +49,12 @@ export function ServiceTabs({ data, className }: { data: LandingData; className?
             tabIndex={index === chosen ? 0 : -1}
             onClick={() => setChosen(index)}
             className={cn(
-              'flex min-w-[3.5rem] flex-1 flex-col items-center gap-2 px-1 py-4 text-center text-xs min-[360px]:px-1.5 font-bold leading-tight transition-colors -outline-offset-4 sm:flex-row sm:justify-center sm:gap-3 sm:px-4 sm:py-5 sm:text-base',
+              'flex flex-1 flex-col items-center gap-2 px-1 py-4 text-center text-xs min-[360px]:px-1.5 font-bold leading-tight transition-colors -outline-offset-4 sm:flex-row sm:justify-center sm:gap-3 sm:px-4 sm:py-5 sm:text-base',
               index === chosen ? 'bg-ironman-red' : 'hover:bg-white/10'
             )}
           >
             <WorkIcon name={service.name} icon={service.icon} className="h-6 w-6 flex-none" />
-            <span translate="no">{nameIn(service, language)}</span>
+            <span translate="no">{nameIn(service, language).replaceAll('+', '+\u200b')}</span>
           </button>
         ))}
       </div>
@@ -75,6 +75,7 @@ export function ServiceTabs({ data, className }: { data: LandingData; className?
                 {inLanguage(language, service.description, service.descriptionBn)}
               </p>
               <p className="mt-5 text-2xl font-bold text-ironman-red-dark">From {formatBdt(Math.min(...prices.map(({ price }) => price)))}</p>
+              <BackAfter services={[service]} className="mt-1 font-bold" />
               <DeliveryPrice numbers={data.numbers} className="mt-1 text-sm text-muted" />
               <Link href="/customer/orders/new" className={`${mainButton} mt-6 min-h-12 px-6 text-base lg:mt-auto`}>
                 Book a pickup
@@ -83,7 +84,7 @@ export function ServiceTabs({ data, className }: { data: LandingData; className?
             </div>
             <div>
               <ul className="grid sm:grid-cols-2 sm:gap-x-10">
-                {prices.slice(0, MOST_PRICES).map(({ cloth, price }) => (
+                {shortPrices(prices, MOST_PRICES).map(({ cloth, price }) => (
                   <li key={cloth.id} className="flex items-center gap-3 border-b border-line py-3">
                     <ClothIcon name={cloth.name} className="h-6 w-6 flex-none text-ironman-red" />
                     <span className="min-w-0 flex-1" translate="no">

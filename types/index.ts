@@ -144,6 +144,9 @@ export type PaymentResponse = {
   /** Who has the cash now, or where it is. Only for cash. */
   cashIsWith: string | null
   note: string | null
+  /** Only for the office. */
+  struckBy: string | null
+  struckAt: string | null
 }
 
 export type PaymentsResponse = {
@@ -356,7 +359,7 @@ export type ShopNumbersResponse = {
   refundDays: number
   /** Whether the page of an order has a map while the delivery man comes to the door. */
   customersSeeDeliveryMan: boolean
-  /** The address of the website, for the people who open the app. */
+  /** The address of the website. The app needs it for "Open the website" on the page "Landing page". */
   website: string | null
 }
 
@@ -600,6 +603,8 @@ export type StopResponse = {
   state: StopState
   deliveryManId: string | null
   deliveryMan: string | null
+  /** Only on the page of an order, for the office. */
+  deliveryManPhone: string | null
   charge: number
   /** Null for those who may not see addresses. */
   place: {
@@ -694,6 +699,8 @@ export type OrderResponse = {
   reportUntil: string | null
   /** Who has the parcel, while it is out. */
   parcelWith: string | null
+  /** Who has the clothes and does not work here any more. Only for the office. */
+  withWhoLeft: string | null
   items: OrderItemResponse[]
   /** Booked to come back on the day of the pickup. Null: a normal order. */
   sameDay: OrderSameDay | null
@@ -983,6 +990,8 @@ export type ShopPiece = {
   /** By their code in the list of the shop: markName() in lib/shop.ts. */
   marks: string[]
   notes: string[]
+  /** The same with the name and the time, for who asks about it. */
+  seen: { marks: string[]; care: Care | null; note: string | null; by: string; at: string }[]
   needsPhoto: boolean
   photos: PhotoResponse[]
   question: QuestionResponse | null
@@ -1019,6 +1028,9 @@ export type SinglePiece = {
   notes: string | null
   piece: ShopPiece
   chooseIroner: boolean
+  /** Where it was when somebody missed it, and who had it. Only for a piece that nobody finds. */
+  lastPlace: string | null
+  lastPerson: string | null
 }
 
 /** A bag that came in, or a single piece that was finished or sent back, a moment ago. */
@@ -1040,6 +1052,8 @@ export type JustDone = {
   orderNumber: string
   /** Only if the order has two parts. */
   kind: PartKind | null
+  /** Nobody knows the numbers by heart. */
+  clothes: { clothing: string; pieces: number }[]
   since: string
   until: string
 }
@@ -1069,6 +1083,9 @@ export type PieceNote = {
 
 /** An order that was looked for by its number. */
 export type ShopHeading = { orderId: string; orderNumber: string; status: OrderStatus; dueDay: string; dueTime: string; late: boolean; goesBack: boolean; ironers: string[]; missing: number }
+
+/** The answer to "Where is this order?". The places are empty before the pickup and after the return. */
+export type FoundOrder = ShopHeading & { places: { place: string; person: string | null; pieces: number }[] }
 
 export type TaggedPieceResponse = { order: ShopOrder; pieceId: string; place: string; person: string | null }
 
@@ -1218,7 +1235,7 @@ export type NotificationResponse = {
   referenceId: string | null
   /** The single piece of this order that it is about. */
   pieceId: string | null
-  /** This message on the website. */
+  /** This message on the website, for apps up to 0.2.0. Newer ones open every message themselves. */
   link: string | null
   read: boolean
   createdAt: string

@@ -110,10 +110,23 @@ export function Banners({ news, className }: { news: Announcement[]; className?:
   )
 }
 
-/** One announcement after the other. The office opens it too, to see what the customers will see. */
-export function NewsBox({ news, onClose }: { news: Announcement[]; onClose: () => void }) {
+type NewsBoxProps = { news: Announcement[]; onClose: () => void }
+
+/** One announcement after the other. */
+export function NewsBox({ news, onClose }: NewsBoxProps) {
   const language = useLocale()
   const [index, setIndex] = useState(0)
+  const one = news[index]
+  return (
+    <Overlay label={written(one, language).title ?? newsKinds[one.kind].label} onClose={onClose} closeOutside className={one.wholePicture ? 'sm:max-w-xl' : undefined}>
+      <NewsInside news={news} index={index} onIndex={setIndex} onClose={onClose} />
+    </Overlay>
+  )
+}
+
+/** What stands in the box. The office shows it in its preview too. */
+export function NewsInside({ news, index = 0, onIndex: setIndex = () => {}, onClose }: NewsBoxProps & { index?: number; onIndex?: (index: number) => void }) {
+  const language = useLocale()
   const one = news[index]
   const { label, icon: Icon } = newsKinds[one.kind]
   const { title, text } = written(one, language)
@@ -125,7 +138,7 @@ export function NewsBox({ news, onClose }: { news: Announcement[]; onClose: () =
   )
 
   return (
-    <Overlay label={title ?? label} onClose={onClose} closeOutside className={one.wholePicture ? 'sm:max-w-xl' : undefined}>
+    <>
       {one.pictureId && one.wholePicture ? (
         <>
           {/* Nothing lies on the design, not even the button that closes the box */}
@@ -183,7 +196,7 @@ export function NewsBox({ news, onClose }: { news: Announcement[]; onClose: () =
           )}
         </div>
       </div>
-    </Overlay>
+    </>
   )
 }
 

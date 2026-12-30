@@ -18,8 +18,10 @@ export function OfficePayment({ order, onChanged }: OfficePaymentProps) {
   const checksPayments = useRight('CHECK_PAYMENTS')
   const allowsLater = useRight('PAY_LATER')
   const asksLater = useRight('ASK_PAY_LATER') && !allowsLater
-  const [open, setOpen] = useState<'payment' | 'later' | 'ask' | null>(null)
+  const [open, setOpen] = useState<'payment' | 'later' | 'no' | 'ask' | null>(null)
   const asked = order.payLaterAsked
+  /** Somebody waits at a door for a yes or a no. */
+  const isWaiting = allowsLater && !order.payLater && asked?.answer === null
   const isWithUs = !['delivered', 'closed', 'cancelled'].includes(order.status)
 
   return (
@@ -38,7 +40,12 @@ export function OfficePayment({ order, onChanged }: OfficePaymentProps) {
         ) : null}
         {allowsLater && isWithUs && (order.payLater || order.money.due > 0) ? (
           <button type="button" className={plainButton} onClick={() => setOpen('later')}>
-            {order.payLater ? 'Require payment at the door again' : 'Allow payment later'}
+            {order.payLater ? 'Require payment at the door again' : isWaiting ? 'Yes, later' : 'Allow payment later'}
+          </button>
+        ) : null}
+        {isWaiting && isWithUs ? (
+          <button type="button" className={plainButton} onClick={() => setOpen('no')}>
+            No, now
           </button>
         ) : null}
         {asksLater && isWithUs && !order.payLater && order.money.due > 0 && (!asked || asked.answer !== null) ? (
@@ -49,7 +56,7 @@ export function OfficePayment({ order, onChanged }: OfficePaymentProps) {
       </div>
       {open === 'payment' ? <PaymentDialog order={order} onChanged={onChanged} onClose={() => setOpen(null)} /> : null}
       {open === 'ask' ? <AskDialog order={order} onChanged={onChanged} onClose={() => setOpen(null)} /> : null}
-      {open === 'later' ? <LaterDialog order={order} onChanged={onChanged} onClose={() => setOpen(null)} /> : null}
+      {open === 'later' || open === 'no' ? <LaterDialog order={order} allowed={open === 'later' && !order.payLater} onChanged={onChanged} onClose={() => setOpen(null)} /> : null}
     </>
   )
 }
@@ -124,10 +131,10 @@ function AskDialog({ order, onChanged, onClose }: DialogProps) {
   )
 }
 
-function LaterDialog({ order, onChanged, onClose }: DialogProps) {
+function LaterDialog({ order, allowed, onChanged, onClose }: DialogProps & { allowed: boolean }) {
   const [reason, setReason] = useState('')
   const { busy, run } = useAction()
-  const allowed = !order.payLater
+  const isAnswer = !allowed && !order.payLater
 
   function save(event: FormEvent) {
     event.preventDefault()
@@ -138,11 +145,11 @@ function LaterDialog({ order, onChanged, onClose }: DialogProps) {
   }
 
   return (
-    <Dialog title={allowed ? 'Allow the customer to pay later?' : 'Require payment at the door again?'} save={busy ? 'Saving…' : 'Yes'} busy={busy} onSubmit={save} onClose={onClose}>
+    <Dialog title={allowed ? 'Allow the customer to pay later?' : isAnswer ? 'No, the customer pays now?' : 'Require payment at the door again?'} save={busy ? 'Saving…' : 'Yes'} busy={busy} onSubmit={save} onClose={onClose}>
       <p className="text-sm text-muted">
         {allowed ? `The delivery man hands over the parcel although ${formatBdt(order.money.due)} are due. The order stays open until it is paid.` : 'The parcel is handed over only against full payment.'}
       </p>
-      <ReasonField value={reason} onChange={setReason} often={allowed ? ['A regular customer', 'Pays at the end of the month'] : ['Decision changed']} label="Reason (visible to the office)" />
+      <ReasonField value={reason} onChange={setReason} often={allowed ? ['A regular customer', 'Pays at the end of the month'] : isAnswer ? ['Has not paid before', 'Too much money'] : ['Decision changed']} label="Reason (visible to the office)" />
     </Dialog>
   )
 }

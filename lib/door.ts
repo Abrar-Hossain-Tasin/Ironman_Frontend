@@ -19,7 +19,7 @@ export function useDoorAction(door: DoorStop, onDone: () => void) {
   const userId = useAuthStore((state) => state.user?.id)
 
   /** @param withPlace also saves where the phone is. The button is grey from the first tap on, also while the phone looks for it */
-  function send(action: TapAction, typed: Record<string, unknown> = {}, done?: string, withPlace = false) {
+  function send(action: TapAction, typed: Record<string, unknown> = {}, done?: string, withPlace = false, onRefused?: (why: string) => void) {
     return run(async () => {
       if (!userId) throw new Error('Please sign in again.')
       const { stop } = door
@@ -32,7 +32,7 @@ export function useDoorAction(door: DoorStop, onDone: () => void) {
       if (!isSent && done) toast.warning('Saved on this phone. It is sent as soon as there is internet.', { id: 'saved-on-phone' })
       else if (done) toast.success(done)
       onDone()
-    })
+    }, undefined, onRefused)
   }
 
   return { busy, send }

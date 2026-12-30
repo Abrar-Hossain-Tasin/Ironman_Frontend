@@ -61,7 +61,7 @@ export const toast = {
     if (places || document.querySelector('[aria-modal="true"]')) return setInBox(text)
     red = { id: show.error(spoken(text)), since: Date.now() }
   },
-  warning: (text: string, how?: { id: string }) => {
+  warning: (text: string, how?: { id: string; position?: 'bottom-center' }) => {
     quick.add(show.warning(spoken(text), how))
   },
 

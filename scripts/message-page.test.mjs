@@ -1,10 +1,11 @@
 // Where a tap on a message leads, for every kind of person, on the website and in the app.
 import assert from 'node:assert/strict'
-import { readFileSync } from 'node:fs'
+import { existsSync, readFileSync } from 'node:fs'
 import test from 'node:test'
 import ts from 'typescript'
 
-const compiled = (file) => ts.transpileModule(readFileSync(new URL(file, import.meta.url), 'utf8'), { compilerOptions: { module: ts.ModuleKind.ESNext, target: ts.ScriptTarget.ES2022 } }).outputText.replace(/^import .*$/gm, '')
+const read = (file) => readFileSync(new URL(file, import.meta.url), 'utf8')
+const compiled = (file) => ts.transpileModule(read(file), { compilerOptions: { module: ts.ModuleKind.ESNext, target: ts.ScriptTarget.ES2022 } }).outputText.replace(/^import .*$/gm, '')
 const load = (text) => import(`data:text/javascript,${encodeURIComponent(text)}`)
 /** The same files for the website and for the app. */
 const pages = (isApp) => load(`const isApp = ${isApp}\n${compiled('../lib/menu.ts')}\n${compiled('../lib/message-page.ts')}`)
@@ -25,6 +26,8 @@ const operations = { rights: ['SEE_ALL_ORDERS', 'PLAN_WORK', 'CLAIMS', 'CUSTOMER
 const accounts = { rights: ['SEE_ALL_ORDERS', 'REFUNDS', 'CHECK_PAYMENTS', 'CASH', 'SEE_PAY', 'SEE_MONEY'] }
 const owner = { role: 'owner', rights: ['SEE_ALL_ORDERS', 'DECIDE', 'PLAN_WORK', 'CLAIMS', 'REFUNDS', 'CHECK_PAYMENTS', 'CASH', 'SEE_PAY', 'SEE_MONEY', 'DELIVER', 'SHOP_WORK', 'LEAD_SHOP'] }
 const order = '5b7c'
+/** The app is built from page.tsx and page.app.tsx, see next.config.mjs. */
+const isInTheApp = (page) => ['page.tsx', 'page.app.tsx'].some((file) => existsSync(new URL(`../app${page.split('?')[0]}/${file}`, import.meta.url)))
 
 test('a customer comes to the order', () => {
   for (const kind of ['booked', 'near', 'question', 'refund', 'answer', null]) {
@@ -60,10 +63,24 @@ test('without a right for that list, and for everything else, the office comes t
   assert.equal(website.messagePage({ kind: 'visits', order: null }, accounts), null)
 })
 
-test('the app has no admin panel, so it never leads there', () => {
-  assert.equal(app.messagePage({ kind: 'decide', order }, owner), '/decisions?order=5b7c')
-  assert.equal(app.messagePage({ kind: 'cash', order: null }, owner), '/money')
-  for (const kind of ['complaint', 'give_back', 'to_check', 'staff_pay', 'late_tap', 'no_place', 'visits', 'cancelled', null]) assert.equal(app.messagePage({ kind, order }, owner), null, kind)
+test('in the app every message of the office opens a page of the app, and never the website', () => {
+  const kinds = [...read('../../Ironman_Backend/src/main/java/com/ironman/model/MessageKind.java').matchAll(/^ {2}([a-z]\w+)\("/gm)].map((one) => one[1]).filter((kind) => kind !== 'news')
+  assert.ok(kinds.length > 10, kinds.join())
+  for (const [name, person] of Object.entries({ owner, operations, accounts })) {
+    for (const kind of [...kinds, null]) {
+      const page = app.messagePage({ kind, order }, person)
+      assert.ok(page, `${name}, ${kind}`)
+      assert.ok(isInTheApp(page), `${name}, ${kind}: ${page} is not in the app`)
+    }
+  }
+  assert.equal(app.messagePage({ kind: null, order }, owner), '/admin/orders/view?id=5b7c')
+  assert.equal(app.messagePage({ kind: 'complaint', order }, operations), '/admin/issues?order=5b7c')
+})
+
+test('every page in the menu of the office is in the app', () => {
+  const all = [...compiled('../lib/menu.ts').matchAll(/href: '([^']+)'/g)].map((one) => one[1])
+  assert.ok(all.length > 25)
+  for (const page of [...all, app.officeOrderPage('1'), app.customerPage('1')]) assert.ok(isInTheApp(page), page)
 })
 
 test('the people who do the work come to their own list', () => {

@@ -81,7 +81,7 @@ export function IroningCounts({ onlyMine = false }: { onlyMine?: boolean }) {
           <ul className="lines mt-3">
             {count.days.map((day) => (
               <li key={day.day}>
-                <button type="button" className="tap-target flex w-full items-center justify-between gap-3 py-2 text-left" onClick={() => setOpen(open?.ironer.ironerId === count.ironerId && open.day === day.day ? null : { ironer: count, day: day.day })}>
+                <button type="button" aria-expanded={open?.ironer.ironerId === count.ironerId && open.day === day.day} className="option my-2 flex min-h-14 w-full items-center justify-between gap-3 px-4 py-2" onClick={() => setOpen(open?.ironer.ironerId === count.ironerId && open.day === day.day ? null : { ironer: count, day: day.day })}>
                   <span className="font-bold">{dayText(day.day)}</span>
                   <span>
                     {pieces(day.pieces)}
@@ -148,9 +148,10 @@ function Notebook({ ironer, day, onlyMine, onChanged }: { ironer: IroningCount; 
       {checks?.map((check) => (
         <li key={check.id} className="flex flex-wrap items-center justify-between gap-2">
           <span className={check.struck ? 'line-through' : undefined}>
-            {clockText(check.at)} <strong>{check.orderNumber.slice(-4)}</strong> {check.tag ? `Tag ${check.tag}, ` : ''}{check.clothing}
-            {check.amount !== null ? `, ${formatBdt(check.amount)}` : ''}
-            {check.accepted ? '' : `: came back, “${check.reason}”${check.atFault ? ', not paid' : ', paid'}`}
+            <span>{clockText(check.at)}</span> <strong>{check.orderNumber.slice(-4)}</strong> {check.tag ? <span>Tag {check.tag}, </span> : null}
+            <span>{check.clothing}</span>
+            {check.amount !== null ? <span>, {formatBdt(check.amount)}</span> : null}
+            {check.accepted ? null : <span className="block">{check.atFault ? 'Came back, not paid:' : 'Came back, paid:'} “{check.reason}”</span>}
           </span>
           {check.struck ? <span>Does not count: “{check.struck}”</span> : null}
           {corrects && !check.struck ? (

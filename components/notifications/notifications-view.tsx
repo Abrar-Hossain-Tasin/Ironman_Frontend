@@ -3,7 +3,7 @@
 import Link from 'next/link'
 import { useRouter, useSearchParams } from 'next/navigation'
 import { useCallback, useEffect, useState } from 'react'
-import { BellOff, CheckCheck, ChevronRight, ExternalLink } from 'lucide-react'
+import { BellOff, CheckCheck, ChevronRight } from 'lucide-react'
 import { useLocale } from 'next-intl'
 import { plainButton } from '@/components/ui/form'
 import { LoadError } from '@/components/ui/load-error'
@@ -13,7 +13,6 @@ import { useAuthStore } from '@/lib/auth-store'
 import { momentText } from '@/lib/days'
 import { messagePage } from '@/lib/message-page'
 import { markRead } from '@/lib/messages'
-import { isApp } from '@/lib/phone'
 import { useAction } from '@/lib/use-action'
 import { useRefresh } from '@/lib/use-refresh'
 import { cn } from '@/lib/utils'
@@ -38,8 +37,6 @@ export function NotificationsView() {
   const opened = all?.find((one) => one.id === openId) ?? null
   const pageOf = (one: NotificationResponse) => user && messagePage({ kind: one.kind, order: one.referenceId, piece: one.pieceId, isWelcome: /^(Welcome to |.*স্বাগতম$)/.test(one.title) }, user)
   const goesTo = opened && pageOf(opened)
-  /** The app has no pages of the office, but the browser of the phone opens them. */
-  const hasMoreOnTheWebsite = isApp && user?.rights?.includes('SEE_ALL_ORDERS')
 
   const load = useCallback(async () => {
     try {
@@ -108,16 +105,10 @@ export function NotificationsView() {
                   <p className="mt-0.5 whitespace-pre-line text-sm text-muted" translate="no">
                     {one.body}
                   </p>
-                  <div className="mt-1 flex flex-wrap items-center justify-between gap-x-3">
+                  <div className="mt-1 flex flex-wrap items-center justify-between gap-x-3 gap-y-4">
                     <p className="text-xs text-muted">
                       <span>{about[one.type] ?? 'Message'}</span>, <span>{momentText(one.createdAt)}</span>
                     </p>
-                    {hasMoreOnTheWebsite && !page && one.link && one.kind !== 'news' ? (
-                      <a href={one.link} target="_blank" rel="noreferrer" className="btn-text -my-2">
-                        <ExternalLink className="h-4 w-4" aria-hidden />
-                        Open on the website
-                      </a>
-                    ) : null}
                     {one.read ? null : (
                       <button type="button" disabled={busy} onClick={() => void run(() => mark(one.id))} className="btn-text relative -my-2">
                         Mark as read

@@ -6,17 +6,17 @@ import { LoadError } from '@/components/ui/load-error'
 import { TableSkeleton } from '@/components/ui/skeleton'
 import { apiFetch } from '@/lib/api'
 import { momentText } from '@/lib/days'
+import { officeOrderPage } from '@/lib/menu'
 import { pieces } from '@/lib/orders'
 import { useRight } from '@/lib/auth-store'
-import { isApp } from '@/lib/phone'
-import { placeNames } from '@/lib/pieces'
+import { inTheOrderOfTheWork, placeNames } from '@/lib/pieces'
 import { useRefresh } from '@/lib/use-refresh'
 import { cn } from '@/lib/utils'
 import type { PlacesResponse } from '@/types'
 
 /** Every piece that was collected and is not yet returned. All numbers together are the total. */
 export function AllPlaces() {
-  const opensOrders = useRight('SEE_ALL_ORDERS') && !isApp
+  const opensOrders = useRight('SEE_ALL_ORDERS')
   const [places, setPlaces] = useState<PlacesResponse | null>(null)
   const [loadedAt, setLoadedAt] = useState<string | null>(null)
   const [error, setError] = useState<string | null>(null)
@@ -38,8 +38,7 @@ export function AllPlaces() {
   useRefresh(load, 30)
 
   if (!places) return error ? <LoadError text={error} onRetry={load} /> : <TableSkeleton rows={5} />
-  const order = Object.keys(placeNames)
-  const rows = [...places.places].sort((one, other) => order.indexOf(one.place) - order.indexOf(other.place))
+  const rows = inTheOrderOfTheWork(places.places)
 
   return (
     <section aria-label="Where everything is" className="card p-5">
@@ -81,7 +80,7 @@ export function AllPlaces() {
 
 function OrderLink({ id, number }: { id: string; number: string }) {
   return (
-    <Link href={`/admin/orders/${id}`} className="link">
+    <Link href={officeOrderPage(id)} className="link">
       {number}
     </Link>
   )

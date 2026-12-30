@@ -39,7 +39,7 @@ export function LandingPage({ given }: { given: LandingData | null }) {
     <>
       <News news={news} opens wide />
       <SiteHeader />
-      <main>
+      <main id="content">
         {data && !data.heroShown ? (
           <>
             <Banners news={news} className="py-8" />
@@ -106,7 +106,7 @@ function Heading({ title, text }: { title: SiteTextKey; text: SiteTextKey }) {
 /** The owner can hide a promise or a step. The others then share the whole width. */
 const columns = ['', '', 'lg:grid-cols-2', 'lg:grid-cols-3', 'lg:grid-cols-4']
 
-function Promises({ className }: { className?: string }) {
+export function Promises({ className }: { className?: string }) {
   const shown = usePromises()
   if (!shown.length) return null
   return (

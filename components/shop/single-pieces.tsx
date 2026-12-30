@@ -34,20 +34,23 @@ type SinglePiecesProps = {
   /** What stands there if nothing goes its own way. */
   empty?: string
   onChanged?: () => void
-  /** As soon as the list is there. A message can be about one of these pieces. */
-  onLoaded?: () => void
+  /** As soon as the list is there, and how many are in it. A message can be about one of these pieces. */
+  onLoaded?: (count: number) => void
 }
 
 /** Pieces that go their own way: they wait for an answer, are done again, or follow after the parcel. */
 export function SinglePieces({ only, title, empty, onChanged, onLoaded }: SinglePiecesProps) {
   const finishes = useRight('FINISH_PIECE')
   const packs = useRight('PACK')
+  const leads = useRight('LEAD_SHOP')
+  const myId = useAuthStore((state) => state.user?.id)
   const me = useAuthStore((state) => state.user?.fullName)
   const [singles, setSingles] = useState<SinglePiece[] | null>(null)
   const [error, setError] = useState<string | null>(null)
   const [choosing, setChoosing] = useState<SinglePiece | null>(null)
   const [open, setOpen] = useState<TaggedPieceResponse | null>(null)
   const [missing, setMissing] = useState<SinglePiece | null>(null)
+  const [room, setRoom] = useState(0)
   const [bad, setBad] = useState<{ order: ShopOrder; pieceId: string } | null>(null)
   const { busy: isWorking, run } = useAction()
   const busy = useRest(isWorking)
@@ -67,10 +70,10 @@ export function SinglePieces({ only, title, empty, onChanged, onLoaded }: Single
   }, [load])
   useRefresh(load, 20, !choosing && !open && !bad && !missing)
 
-  const isLoaded = singles !== null
+  const count = singles?.length
   useEffect(() => {
-    if (isLoaded) onLoaded?.()
-  }, [isLoaded, onLoaded])
+    if (count !== undefined) onLoaded?.(count)
+  }, [count, onLoaded])
 
   if (!singles) return error ? <LoadError text={error} onRetry={load} /> : empty ? <TableSkeleton rows={3} /> : null
   const all = singles.filter((one) => only !== 'final_check' || isAtThePacker(one) || isToKeep(one))
@@ -79,7 +82,7 @@ export function SinglePieces({ only, title, empty, onChanged, onLoaded }: Single
     onChanged?.()
   }
   // Also when the list is empty: the last one can have been the wrong tap
-  const wrongTaps = finishes && only !== 'final_check' ? <WrongTaps kind="done" fresh={singles} onDone={refresh} /> : null
+  const wrongTaps = finishes && only !== 'final_check' ? <WrongTaps kind="done" fresh={singles} room={room} onDone={refresh} /> : null
   // Who may open every piece sees it in its window already
   const lit = only === 'ironing' && !opensThem ? <ShownOrder by="piece" list={singles} /> : null
   if (all.length === 0 && !empty)
@@ -91,6 +94,9 @@ export function SinglePieces({ only, title, empty, onChanged, onLoaded }: Single
     )
   const shown = all.filter((one) => !isToKeep(one))
   const kept = [...new Set(all.filter(isToKeep).map((one) => one.order.orderId))].map((id) => all.filter((one) => isToKeep(one) && one.order.orderId === id))
+
+  /** The cleaning belongs to the washer and the stain expert, the ironing to its ironer. The shift lead helps everywhere. */
+  const mayFinish = (piece: SinglePiece['piece']) => piece.mark !== 'again_ironing' || leads || piece.ironerId === myId
 
   function change(path: string, body: Record<string, unknown> | null, done: string) {
     void run(async () => {
@@ -106,8 +112,9 @@ export function SinglePieces({ only, title, empty, onChanged, onLoaded }: Single
   }
 
   function finish(single: SinglePiece, ironerId?: string) {
-    if (single.chooseIroner && !ironerId) setChoosing(single)
-    else change(`/shop/pieces/${single.piece.id}/done`, { from: single.piece.mark, ironerId }, single.piece.mark === 'again_cleaning' ? 'Cleaned' : 'Ironed. It goes to the packer')
+    if (single.chooseIroner && !ironerId) return setChoosing(single)
+    setRoom(document.querySelector<HTMLElement>(`[data-piece="${single.piece.id}"]`)?.offsetHeight ?? 0)
+    change(`/shop/pieces/${single.piece.id}/done`, { from: single.piece.mark, ironerId }, single.piece.mark === 'again_cleaning' ? 'Cleaned' : 'Ironed. It goes to the packer')
   }
 
   return (
@@ -138,8 +145,9 @@ export function SinglePieces({ only, title, empty, onChanged, onLoaded }: Single
                 <p>{piece.sentBack.paid ? 'Your ironing before counts for the pay. This one counts too, when the packer accepts it.' : 'Your ironing before is not paid. This one is, when the packer accepts it.'}</p>
               ) : null}
               {piece.mark === 'waiting' ? <QuestionText piece={piece} /> : null}
+              {finishes && !mayFinish(piece) ? <p className="font-bold">{piece.ironer ? `${piece.ironer} irons it and says when it is done.` : 'It waits for the shift lead, who chooses the ironer.'}</p> : null}
               <div className="mt-4 flex flex-wrap gap-3">
-                {finishes && (piece.mark === 'again_cleaning' || piece.mark === 'again_ironing') ? (
+                {finishes && mayFinish(piece) && (piece.mark === 'again_cleaning' || piece.mark === 'again_ironing') ? (
                   <button type="button" className={mainButton} disabled={busy} aria-label={`${piece.mark === 'again_cleaning' ? 'Cleaned' : 'Ironed'}: ${name}`} onClick={() => finish(single)}>
                     {piece.mark === 'again_cleaning' ? 'Cleaned' : 'Ironed'}
                   </button>

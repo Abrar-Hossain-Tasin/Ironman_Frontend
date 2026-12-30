@@ -3,6 +3,7 @@
 import { useEffect, useRef, type ComponentProps, type FormEvent, type ReactNode } from 'react'
 import { useLocale } from 'next-intl'
 import { Modal } from '@/components/ui/modal'
+import { cn } from '@/lib/utils'
 import { useProblem } from '@/components/ui/problem'
 import { say } from '@/lib/words/words'
 
@@ -20,11 +21,13 @@ type FieldProps = {
   className?: string
   /** A mistake that only the page can know. */
   wrong?: string
+  /** What stands in the field, if a button beside it can fill it too. */
+  value?: string
   children: ReactNode
 }
 
-export function Field({ label, className = '', wrong, children }: FieldProps) {
-  const { problem, watch } = useProblem()
+export function Field({ label, className = '', wrong, value, children }: FieldProps) {
+  const { problem, watch } = useProblem(value)
   return (
     <label className={`block ${className}`} {...watch}>
       <span className={labelStyle}>{label}</span>
@@ -52,23 +55,32 @@ export function WordsInput({ value, ...input }: Omit<ComponentProps<'input'>, 'v
   return <input ref={box} className={inputStyle} required value={value} {...input} />
 }
 
+/** The same with room for a whole question. */
+function WordsArea({ value, ...input }: Omit<ComponentProps<'textarea'>, 'value'> & { value: string }) {
+  const box = useRef<HTMLTextAreaElement>(null)
+  useEffect(() => box.current?.setCustomValidity(value.trim() && !saysWhy(value) ? 'Please write in a few words why.' : ''), [value])
+  return <textarea ref={box} rows={3} maxLength={300} className={inputStyle} required value={value} {...input} />
+}
+
 type ReasonFieldProps = {
   value: string
   onChange: (reason: string) => void
   /** What people type most of the time, one tap is enough. */
   often?: string[]
   label?: string
+  /** Several lines, for something that a customer reads. */
+  long?: boolean
 }
 
-export function ReasonField({ value, onChange, often = [], label = 'Reason (visible to the owner in the history)' }: ReasonFieldProps) {
+export function ReasonField({ value, onChange, often = [], long = false, label = 'Reason (visible to the owner in the history)' }: ReasonFieldProps) {
   const language = useLocale()
   // A ready-made reason is kept in English, so everybody reads it in their own language. The box shows it like its button
   const shown = often.includes(value) ? say(value, language) : value
   const keep = (typed: string) => onChange(often.find((text) => say(text, language) === typed) ?? typed)
   return (
     <div>
-      <Field label={label}>
-        <WordsInput value={shown} onChange={(e) => keep(e.target.value)} />
+      <Field label={label} value={value}>
+        {long ? <WordsArea value={shown} onChange={(e) => keep(e.target.value)} /> : <WordsInput value={shown} onChange={(e) => keep(e.target.value)} />}
       </Field>
       {often.length ? (
         <div className="mt-3 flex flex-wrap gap-2">
@@ -89,6 +101,10 @@ type DialogProps = {
   /** For a box that asks whether something is cancelled: "Cancel" would be understood wrong there. */
   no?: string
   busy?: boolean
+  /** Why the button cannot be pressed yet. */
+  whyNot?: string
+  /** The buttons stay in sight while a long form scrolls behind them. */
+  long?: boolean
   wide?: boolean
   /** "Back" does not ask, because the form keeps what was typed for the next time. */
   keepsTyped?: boolean
@@ -98,12 +114,13 @@ type DialogProps = {
 }
 
 /** A box above the page with a form in it. */
-export function Dialog({ title, save, no = 'Cancel', busy = false, wide = false, keepsTyped, onSubmit, onClose, children }: DialogProps) {
+export function Dialog({ title, save, no = 'Cancel', busy = false, whyNot, long = false, wide = false, keepsTyped, onSubmit, onClose, children }: DialogProps) {
   return (
     <Modal title={title} wide={wide} keepsTyped={keepsTyped} onClose={onClose}>
       <form onSubmit={onSubmit} className="space-y-4">
         {children}
-        <div className="flex gap-3 pt-2 sm:justify-end">
+        {whyNot ? <p className="text-sm font-bold text-warn">{whyNot}</p> : null}
+        <div className={cn('flex gap-3 pt-2 sm:justify-end', long && 'sticky -bottom-5 z-10 -mx-5 -mb-5 border-t border-line bg-surface px-5 pb-5 pt-3')}>
           <button type="button" onClick={onClose} className={`${plainButton} flex-1 sm:flex-none`}>
             {no}
           </button>

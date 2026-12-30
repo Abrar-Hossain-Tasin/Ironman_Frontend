@@ -2,6 +2,7 @@ import Link from 'next/link'
 import type { ReactNode } from 'react'
 import { MessageBadge } from '@/components/ui/status-badge'
 import { momentText } from '@/lib/days'
+import { officeOrderPage } from '@/lib/menu'
 import { localPhone } from '@/lib/utils'
 import type { MessageResponse, MessageWay } from '@/types'
 
@@ -42,7 +43,7 @@ export function MessageLine({ message, withOrder = false, children }: { message:
         {withOrder && message.orderId ? (
           <>
             ,{' '}
-            <Link href={`/admin/orders/${message.orderId}`} className="link">
+            <Link href={officeOrderPage(message.orderId)} className="link">
               {message.orderNumber}
             </Link>
           </>

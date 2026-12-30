@@ -38,7 +38,7 @@ export function StatusBadge({ status, className }: { status: OrderStatus | 'acti
 }
 
 /** The same for a whole order. One that was cancelled after the pickup says so, wherever it is now. */
-export function OrderBadge({ order }: { order: Pick<OrderResponse, 'status' | 'stopped' | 'delivery'> }) {
+export function OrderBadge({ order }: { order: Pick<OrderResponse, 'status' | 'stopped' | 'pickup' | 'delivery'> }) {
   const state = orderState(order)
   return state === orderStatuses[order.status] ? <StatusBadge status={order.status} /> : <Badge {...state} />
 }

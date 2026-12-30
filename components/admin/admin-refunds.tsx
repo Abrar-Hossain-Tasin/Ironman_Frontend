@@ -10,6 +10,7 @@ import { TableSkeleton } from '@/components/ui/skeleton'
 import { Badge } from '@/components/ui/status-badge'
 import { apiFetch } from '@/lib/api'
 import { dayText, momentText } from '@/lib/days'
+import { officeOrderPage } from '@/lib/menu'
 import { creditStates } from '@/lib/money'
 import { useRefresh } from '@/lib/use-refresh'
 import { cn, formatBdt, localPhone, personName } from '@/lib/utils'
@@ -38,6 +39,9 @@ export function AdminRefunds() {
   useRefresh(load, 60, !open && !paying)
 
   if (!data) return error ? <LoadError text={error} onRetry={load} /> : <TableSkeleton rows={6} />
+  /** The money for a piece and the price of its work stand in two lists, and the customer gets both. */
+  const alsoToPay = (order: string) => data.toPay.filter((one) => one.orderId === order).reduce((sum, one) => sum + one.amount, 0)
+  const alsoBack = (order: string) => data.toGiveBack.find((one) => one.orderId === order)?.amount ?? 0
 
   return (
     <div className="space-y-6">
@@ -54,6 +58,13 @@ export function AdminRefunds() {
                   <OrderLink id={one.orderId} number={one.orderNumber} />, {personName(one.customer)}
                   {one.phone ? `, ${localPhone(one.phone)}` : ''}. {one.cancelled ? 'The order was cancelled.' : ''} {one.bkash ? `Paid with bKash from ${localPhone(one.bkash)}.` : ''}
                 </p>
+                {one.cancelled ? null : (
+                  <p>
+                    {one.claim ? <span>{`We pay for a piece, so its work costs nothing: ${one.claim}.`} </span> : null}
+                    <span>{`The order costs ${formatBdt(one.cost)} now, and ${formatBdt(one.paid)} is paid.`}</span>
+                  </p>
+                )}
+                {alsoToPay(one.orderId) ? <p className="font-bold">{`${formatBdt(alsoToPay(one.orderId))} more go to this customer, see “Lost and damaged items”.`}</p> : null}
               </div>
               <button type="button" className={mainButton} aria-label={`Refund: ${one.orderNumber}`} onClick={() => setOpen(one)}>
                 Refund
@@ -75,6 +86,7 @@ export function AdminRefunds() {
                   <p>
                     {one.piece}, <OrderLink id={one.orderId} number={one.orderNumber} />, {personName(one.customer)}, {localPhone(one.phone)}. {one.bkash ? `Paid with bKash from ${localPhone(one.bkash)}.` : ''}
                   </p>
+                  {alsoBack(one.orderId) ? <p className="font-bold">{`${formatBdt(alsoBack(one.orderId))} more go to this customer, see “Refunds due”.`}</p> : null}
                 </div>
                 <button type="button" className={mainButton} aria-label={`Pay it: ${one.piece}, ${one.orderNumber}`} onClick={() => setPaying(one)}>
                   Pay it
@@ -130,14 +142,14 @@ export function AdminRefunds() {
         </ul>
       </section>
       {paying ? <GiveBack orderId={paying.orderId} issueId={paying.issueId} orderNumber={paying.orderNumber} customer={paying.customer} tooMuch={paying.amount} bkash={paying.bkash} phone={paying.phone} reason={`For a lost or damaged piece: ${paying.piece}`} onDone={() => (setPaying(null), void load())} onClose={() => setPaying(null)} /> : null}
-      {open ? <GiveBack orderId={open.orderId} orderNumber={open.orderNumber} customer={open.customer} tooMuch={open.amount} bkash={open.bkash} phone={open.phone} reason={open.cancelled ? 'The order was cancelled' : ''} onDone={() => (setOpen(null), void load())} onClose={() => setOpen(null)} /> : null}
+      {open ? <GiveBack orderId={open.orderId} orderNumber={open.orderNumber} customer={open.customer} tooMuch={open.amount} bkash={open.bkash} phone={open.phone} reason={open.cancelled ? 'The order was cancelled' : open.claim ? 'The shop pays for this piece, so the work costs nothing' : ''} onDone={() => (setOpen(null), void load())} onClose={() => setOpen(null)} /> : null}
     </div>
   )
 }
 
 function OrderLink({ id, number }: { id: string; number: string }) {
   return (
-    <Link href={`/admin/orders/${id}`} className="link">
+    <Link href={officeOrderPage(id)} className="link">
       {number}
     </Link>
   )

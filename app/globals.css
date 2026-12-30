@@ -229,7 +229,8 @@
     @apply bg-ironman-navy text-white;
   }
 
-  .navy :focus-visible {
+  /* Not the title: it only takes the place of the button that is gone, and nobody can press it */
+  .navy :focus-visible:not(h1) {
     outline-color: white;
   }
 
@@ -242,9 +243,9 @@
     @apply border-white/60 bg-transparent text-white hover:border-white hover:bg-white/10 hover:text-white active:bg-white/20;
   }
 
-  /* "FREE" on the card: a word in a red block. It stays one block, also where the words need two lines */
+  /* "FREE" on the card: a word in a red block. Where the words need two lines, each line is a block as wide as its words */
   .mark {
-    @apply inline-block rounded-[0.12em] bg-ironman-red px-[0.28em] text-white;
+    @apply box-decoration-clone rounded-[0.12em] bg-ironman-red px-[0.28em] leading-[1.38] text-white;
   }
 
   /* The phone number on the card: white, with a red edge on the left */
@@ -280,7 +281,7 @@
 
   /* One of several things to choose from, with more than a word in it */
   .option {
-    @apply min-h-11 rounded-btn border border-edge/50 bg-surface p-4 text-left transition duration-150 hover:border-ironman-red hover:text-ironman-red-dark disabled:pointer-events-none disabled:opacity-50;
+    @apply min-h-11 rounded-btn border border-edge/50 bg-surface p-4 text-left transition duration-150 hover:border-ironman-red hover:text-ironman-red-dark disabled:pointer-events-none disabled:border-dashed disabled:bg-page disabled:text-muted;
   }
 
   /* The chosen one. Its thick red edge is there for the sun, where nobody sees the light red */
@@ -320,10 +321,13 @@
 
   /* Shows that there is more below: a bar that stays, and entries that fade out */
   .menu-scroll {
-    @apply overflow-y-scroll overscroll-contain pb-12;
+    @apply overflow-y-scroll overscroll-contain;
     scrollbar-width: thin;
     scrollbar-color: theme('colors.edge') transparent;
-    mask-image: linear-gradient(to bottom, black calc(100% - 3rem), transparent);
+    /* A shadow at the lower edge as long as there is more. The white over it moves with the list and hides it at the end */
+    background:
+      linear-gradient(theme('colors.surface'), theme('colors.surface')) bottom / 100% 1.5rem no-repeat local,
+      linear-gradient(to top, rgb(var(--navy) / 0.22), transparent) bottom / 100% 0.75rem no-repeat scroll;
   }
 
   /* The phone of the hero ends above the white card that lies over the hero, so the card never cuts through a line of it */

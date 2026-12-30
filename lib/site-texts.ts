@@ -26,7 +26,7 @@ export const siteTexts = {
   'footer.text': 'Professional laundry, ironing and dry cleaning, with pickup and return at your door.',
   'welcome.text': 'We collect, clean, press and return your clothes.',
   'prices.text': 'Prices are per piece. You see the total before you book.',
-  'track.text': 'Enter your order number and the phone number you used when booking.',
+  'track.text': 'Enter your order number and the last 4 digits of your phone number.',
   'search.text': 'Professional laundry, ironing and dry cleaning in Dhaka, with pickup and return at your door.'
 } as const
 

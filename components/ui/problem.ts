@@ -2,6 +2,7 @@
 
 import { useState, type FormEvent } from 'react'
 import { dayText } from '@/lib/days'
+import { isFull } from '@/lib/full'
 
 type Typed = HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement
 
@@ -29,9 +30,15 @@ function inWords(field: Typed) {
 }
 
 /** What is wrong with a field, right under it. The first one of a form gets the cursor. */
-export function useProblem() {
+/** @param value of a field that a button can fill too. Then the complaint is over without a letter typed */
+export function useProblem(value?: string) {
   const [problem, setProblem] = useState<string | null>(null)
   const [full, setFull] = useState<number | null>(null)
+  const [before, setBefore] = useState(value)
+  if (value !== before) {
+    setBefore(value)
+    setProblem(null)
+  }
   return {
     problem: problem ?? (full ? `No more fits here: at most ${full} letters.` : null),
     watch: {
@@ -47,7 +54,7 @@ export function useProblem() {
         field.removeAttribute('aria-invalid')
         setProblem(null)
         // The browser cuts the rest without a word
-        setFull(field.maxLength > 0 && field.value.length >= field.maxLength ? field.maxLength : null)
+        setFull(field.maxLength > 0 && isFull(field.value, field.maxLength) ? field.maxLength : null)
       }
     }
   }

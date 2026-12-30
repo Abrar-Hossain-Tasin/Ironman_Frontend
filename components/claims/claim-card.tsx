@@ -15,8 +15,8 @@ import { apiFetch } from '@/lib/api'
 import { useRight } from '@/lib/auth-store'
 import { ageText, issueNames, solutionNames, solutionText, sumsIn } from '@/lib/claims'
 import { momentText } from '@/lib/days'
+import { officeOrderPage } from '@/lib/menu'
 import { pieces } from '@/lib/orders'
-import { isApp } from '@/lib/phone'
 import { markName } from '@/lib/shop'
 import { useAction } from '@/lib/use-action'
 import { cn, formatBdt, localPhone } from '@/lib/utils'
@@ -47,10 +47,10 @@ export function ClaimCard({ issue, all, onChanged }: { issue: IssueResponse; all
           {issue.reportedBy ? issueNames[issue.type] : 'Lost, nobody found it in time'}
           {issue.piece ? `: ${issue.piece}` : ''}
         </h2>
-        <Badge label={isOpen ? (issue.status === 'open' ? 'Needs a proposal' : 'Needs the owner') : issue.withdrawn ? 'Taken back' : 'Answered'} tone={isOpen ? 'red' : 'gray'} />
+        <Badge label={isOpen ? (decides ? 'You can decide now' : issue.status === 'open' ? 'Needs a proposal' : 'Needs the owner') : issue.withdrawn ? 'Taken back' : 'Answered'} tone={isOpen ? 'red' : 'gray'} />
       </div>
       <p>
-        {isApp ? <strong>{issue.orderNumber}</strong> : <Link href={`/admin/orders/${issue.orderId}`} className="link">{issue.orderNumber}</Link>}, {office?.customer}
+        <Link href={officeOrderPage(issue.orderId)} className="link">{issue.orderNumber}</Link>, {office?.customer}
         {office?.phone ? (
           <>
             ,{' '}
@@ -100,7 +100,7 @@ export function ClaimCard({ issue, all, onChanged }: { issue: IssueResponse; all
         <p className="mt-3">
           At most <strong className="text-xl">{formatBdt(issue.limit)}</strong>
           {issue.work ? <> and the <strong>{formatBdt(issue.work)}</strong> for the work</> : null}.{' '}
-          {issue.customerPrice === null ? <span className="font-bold text-bad">The customer has not said yet what it cost and how old it is.</span> : `The customer says: it did cost ${formatBdt(issue.customerPrice)}, ${ageText(issue.ageMonths ?? 0)} ago.`}
+          {issue.customerPrice === null ? <span className="font-bold text-bad">The customer has not said yet what it cost and how old it is.</span> : issue.ageMonths === null ? <span className="font-bold text-bad">{`The customer says: it did cost ${formatBdt(issue.customerPrice)}. Nobody knows yet how old it is.`}</span> : `The customer says: it did cost ${formatBdt(issue.customerPrice)}, ${ageText(issue.ageMonths)} ago.`}
         </p>
       ) : null}
 
@@ -142,7 +142,7 @@ export function ClaimCard({ issue, all, onChanged }: { issue: IssueResponse; all
         ) : null}
         {decides && !isOpen && issue.solution === 'money' && !issue.withdrawn && !issue.paid ? (
           <button type="button" className={plainButton} onClick={() => setOpen('withdraw')}>
-            Take it back, we found it
+            {isLost(issue) ? 'Take it back, we found it' : 'Take back the answer'}
           </button>
         ) : null}
         {decides && issue.piece && people.length ? (
@@ -181,6 +181,11 @@ const openings: Record<ClaimSolution, string> = {
   money: 'We are sorry. We will compensate you for the item, and you will not be charged for the work on it.',
   nothing: 'We have reviewed the photos taken before the work.'
 }
+/** Without a photo nobody may say that there was one. */
+const noPhotoOpening = 'We have checked everything that was recorded about your order.'
+
+/** It can turn up again. What is damaged is not found. */
+const isLost = (issue: IssueResponse) => issue.type === 'missing' || !issue.reportedBy
 
 function AnswerDialog({ issue, decides, onDone, onClose }: { issue: IssueResponse; decides: boolean; onDone: () => void; onClose: () => void }) {
   const [solution, setSolution] = useState<ClaimSolution | null>(issue.office?.proposal ?? null)
@@ -189,7 +194,8 @@ function AnswerDialog({ issue, decides, onDone, onClose }: { issue: IssueRespons
   const { busy, run } = useAction()
   // A ready sentence is kept in English, so the customer reads it in the own language. The box shows it like the page
   const language = useLocale()
-  const ready = Object.values(openings)
+  const ready = [...Object.values(openings), noPhotoOpening]
+  const hasPhoto = issue.office?.pieces.some(({ note }) => note.photos.length > 0)
   const keep = (typed: string) => setAnswer(ready.find((text) => say(text, language) === typed) ?? typed)
   // The customer would read one sum and get another one
   const right = solution === 'money' ? [Number(amount), Number(amount) + (issue.work ?? 0), issue.work ?? 0] : []
@@ -199,7 +205,7 @@ function AnswerDialog({ issue, decides, onDone, onClose }: { issue: IssueRespons
 
   function choose(one: ClaimSolution) {
     // Only as long as nobody has written an own text
-    if (!answer.trim() || Object.values(openings).includes(answer)) setAnswer(openings[one])
+    if (!answer.trim() || ready.includes(answer)) setAnswer(one === 'nothing' && !hasPhoto ? noPhotoOpening : openings[one])
     setSolution(one)
   }
 
@@ -249,7 +255,7 @@ function WithdrawDialog({ issue, onDone, onClose }: { issue: IssueResponse; onDo
   return (
     <Dialog title="Take the answer back?" save={busy ? 'Saving…' : 'Take it back'} busy={busy || !reason.trim()} onSubmit={save} onClose={onClose}>
       <p>Nothing was paid yet, so the {formatBdt(issue.amount ?? 0)} are not sent.</p>
-      <ReasonField label="Reason (visible to the customer)" value={reason} onChange={setReason} often={['We have found the item and will return it to you']} />
+      <ReasonField label="Reason (visible to the customer)" value={reason} onChange={setReason} often={isLost(issue) ? ['We have found the item and will return it to you'] : ['This answer was a mistake. We will call you']} />
     </Dialog>
   )
 }

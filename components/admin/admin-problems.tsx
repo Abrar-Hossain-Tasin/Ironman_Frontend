@@ -5,10 +5,11 @@ import { useCallback, useEffect, useState, type ReactNode } from 'react'
 import { LoadError } from '@/components/ui/load-error'
 import { TableSkeleton } from '@/components/ui/skeleton'
 import { apiFetch } from '@/lib/api'
-import { problemKinds } from '@/lib/claims'
+import { forWhoDecides, problemKinds } from '@/lib/claims'
+import { useRight } from '@/lib/auth-store'
 import { agoText, isOver } from '@/lib/days'
+import { officeOrderPage } from '@/lib/menu'
 import { stopNames, visitText } from '@/lib/orders'
-import { isApp } from '@/lib/phone'
 import { useRefresh } from '@/lib/use-refresh'
 import { formatBdt, localPhone, personName } from '@/lib/utils'
 import type { Problem } from '@/types/claims'
@@ -18,7 +19,7 @@ const order = Object.keys(problemKinds)
 /**
  * Everything that needs somebody today. A problem disappears by itself when its reason is gone, so nobody ticks anything off.
  *
- * @param below under something else on the same page, with a title of its own. The app has no pages of the office, so there it has no links to them
+ * @param below under something else on the same page, with a title of its own
  */
 export function AdminProblems({ below = false }: { below?: boolean }) {
   const [problems, setProblems] = useState<Problem[] | null>(null)
@@ -36,6 +37,15 @@ export function AdminProblems({ below = false }: { below?: boolean }) {
     void load()
   }, [load])
   useRefresh(load, 30, true)
+  const decides = useRight('DECIDE')
+  const isLoaded = problems !== null
+  // The list comes after the page, so the browser has not found the place that a link names
+  useEffect(() => {
+    if (!isLoaded || !window.location.hash) return
+    const place = document.getElementById(decodeURIComponent(window.location.hash.slice(1)))
+    place?.scrollIntoView({ block: 'start' })
+    place?.focus({ preventScroll: true })
+  }, [isLoaded])
 
   if (!problems) return error ? <LoadError text={error} onRetry={load} /> : <TableSkeleton rows={6} />
   if (problems.length === 0)
@@ -50,13 +60,12 @@ export function AdminProblems({ below = false }: { below?: boolean }) {
   return (
     <div className="space-y-5">
       {below ? <h2 className="heading">Problems: {problems.length}</h2> : null}
-      {isApp ? <p className="text-sm text-muted">The pages of the office are on the website. Here you see everything, and can call.</p> : null}
       {error ? <LoadError text={error} onRetry={load} /> : null}
       {kinds.map((kind) => {
         const rows = problems.filter((one) => one.kind === kind)
-        const words: (typeof problemKinds)[string] = problemKinds[kind] ?? { title: kind.replaceAll('_', ' '), todo: 'View the order', href: (id: string | null) => `/admin/orders/${id ?? ''}` }
+        const words: (typeof problemKinds)[string] = (decides ? forWhoDecides[kind] : null) ?? problemKinds[kind] ?? { title: kind.replaceAll('_', ' '), todo: 'View the order', href: (id: string | null) => officeOrderPage(id ?? '') }
         return (
-          <section key={kind} id={kind} className="card scroll-mt-5 p-5 sm:p-6" aria-label={words.title}>
+          <section key={kind} id={kind} tabIndex={-1} className="card scroll-mt-5 p-5 sm:p-6" aria-label={words.title}>
             <h2 className="heading">
               {words.title}: {rows.length}
             </h2>
@@ -102,7 +111,6 @@ export function AdminProblems({ below = false }: { below?: boolean }) {
 }
 
 function PageLink({ href, children }: { href: string; children: ReactNode }) {
-  if (isApp) return <strong>{children}</strong>
   return (
     <Link href={href} className="link">
       {children}

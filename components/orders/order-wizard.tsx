@@ -16,7 +16,7 @@ import { LoadError } from '@/components/ui/load-error'
 import { DetailSkeleton } from '@/components/ui/skeleton'
 import { ApiError, apiFetch, endpoints, hadNoAnswer } from '@/lib/api'
 import { useAuthStore } from '@/lib/auth-store'
-import { dropDraft, keepDraft, readDraft } from '@/lib/cart'
+import { dropDraft, keepDraft, noteBooked, readDraft } from '@/lib/cart'
 import { addDays, today } from '@/lib/days'
 import { orderPage } from '@/lib/menu'
 import { pieces } from '@/lib/orders'
@@ -127,6 +127,26 @@ function sameAddress(addresses: AddressResponse[], visit?: StopResponse) {
   return addresses.find((address) => address.addressLine1 === visit?.place?.addressLine1 && address.areaId === visit.place.areaId)?.id
 }
 
+/** So many steps of this booking lie behind this one in the history. */
+const stepsBehind = () => Number(window.history.state?.steps) || 0
+
+/** The page of the order takes the place of the first step. Otherwise "Back" would open the booking again, filled, and somebody books twice. */
+function leaveTheSteps() {
+  const steps = stepsBehind()
+  if (!steps) return Promise.resolve()
+  return new Promise<void>((resolve) => {
+    const go = () => {
+      window.removeEventListener('popstate', go)
+      window.clearTimeout(timer)
+      // The page has to read the new address first
+      window.setTimeout(resolve, 0)
+    }
+    const timer = window.setTimeout(go, 1000)
+    window.addEventListener('popstate', go)
+    window.history.go(-steps)
+  })
+}
+
 type BookingProps = OrderWizardProps & { userId: string; catalog: Catalog; again: OrderResponse | null; onCatalog: (catalog: Catalog) => void }
 
 function Booking({ userId, caller, catalog, again, onCatalog, onBooked }: BookingProps) {
@@ -173,7 +193,9 @@ function Booking({ userId, caller, catalog, again, onCatalog, onBooked }: Bookin
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [])
 
+  const isBooked = useRef(false)
   useEffect(() => {
+    if (isBooked.current) return
     keepDraft({ userId, lines, pickupAddressId, returnAddressId, pickup, back, sameDay: wantsSameDay, paymentMethod, specialInstructions, couponCode, bookingKey })
   }, [userId, lines, pickupAddressId, returnAddressId, pickup, back, wantsSameDay, paymentMethod, specialInstructions, couponCode, bookingKey])
 
@@ -303,7 +325,8 @@ function Booking({ userId, caller, catalog, again, onCatalog, onBooked }: Bookin
     if (next !== step) {
       const address = new URLSearchParams(window.location.search)
       address.set('step', String(next))
-      window.history.pushState(null, '', `?${address.toString()}`)
+      // How far this is from the page where the booking began. After it "Back" leads out of it, see leaveTheSteps
+      window.history.pushState({ steps: stepsBehind() + 1 }, '', `?${address.toString()}`)
     }
     top.current?.scrollIntoView({ block: 'start' })
   }
@@ -333,7 +356,10 @@ function Booking({ userId, caller, catalog, again, onCatalog, onBooked }: Bookin
         setIsOpen(hadNoAnswer(err))
         throw err
       })
+      isBooked.current = true
       dropDraft()
+      noteBooked(order.id)
+      await leaveTheSteps()
       // The first try had arrived, only its answer got lost. After it something else was chosen here
       if (order.totalAmount !== quote.total) toast.warning('Your booking had already reached us the first time. This is how we have it. Please check it.')
       else toast.success(office ? 'Booked.' : 'Your pickup is booked. Thank you!')

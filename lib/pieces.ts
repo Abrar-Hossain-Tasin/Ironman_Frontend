@@ -1,5 +1,5 @@
 import { markName } from '@/lib/shop'
-import type { Care, PartStep, ShopLine, ShopPart, ShopPiece } from '@/types'
+import type { Care, PartStep, ShopLine, ShopOrder, ShopPart, ShopPiece } from '@/types'
 
 export const careNames: Record<Care, string> = { low_heat: 'Low heat, one dot', no_iron: 'Do not iron, only fold or hang', normal: 'Normal' }
 
@@ -7,14 +7,38 @@ export const careNames: Record<Care, string> = { low_heat: 'Low heat, one dot', 
 export const placeNames: Record<string, string> = {
   with_delivery_man_to_shop: 'On the way to the shop',
   not_opened: 'In the shop, bag not opened',
-  sorted: 'Sorting',
+  sorted: 'Sorted, waits for the work',
   waiting_for_customer: 'Waits for the customer',
   cleaning: 'Cleaning',
   ironing: 'Ironing',
   final_check: 'Final check',
   packed: 'Packed',
   with_delivery_man_back: 'On the way to the customer',
-  missing: 'Missing'
+  missing: 'Missing',
+  lost: 'Lost'
+}
+
+/** From the door of the customer through the shop and back, and at the end what nobody finds. */
+export function inTheOrderOfTheWork<T extends { place: string }>(places: T[]) {
+  const names = Object.keys(placeNames)
+  return [...places].sort((one, other) => names.indexOf(one.place) - names.indexOf(other.place))
+}
+
+/**
+ * The final check loads its list again and again. New orders come in where they are due, but nothing pushes in above the card
+ * the packer is working on: what stood there stays there.
+ */
+export function inTheirPlace(before: ShopOrder[], next: ShopOrder[]) {
+  const begun = (order: ShopOrder) => order.parts.some((part) => part.step === 'final_check' && part.lines.flatMap(here).some((piece) => piece.arrived))
+  const now = before.flatMap((order) => next.filter((one) => one.orderId === order.orderId))
+  const last = now.findLastIndex(begun)
+  const above = now.slice(0, last + 1)
+  return [...above, ...next.filter((order) => !above.includes(order))]
+}
+
+/** Of a part, what somebody has chosen on this phone and not sent. After "Washed" nobody thinks of it any more. */
+export function notSentIn(part: ShopPart, notSent: string[]) {
+  return part.lines.flatMap((line) => here(line).filter((piece) => notSent.includes(piece.id)).map((piece, index) => `${pieceName(piece, index)}, ${line.clothing}`))
 }
 
 /** In the shop and not lost. */

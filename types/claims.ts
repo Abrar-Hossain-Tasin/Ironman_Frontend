@@ -1,3 +1,4 @@
+import type { CashMan } from '@/types/money'
 import type { IssueStatus, IssueType, PhotoResponse, PieceNote, StopResponse } from '@/types'
 
 export type ClaimSolution = 'repair' | 'replacement' | 'exchange' | 'money' | 'nothing'
@@ -10,6 +11,8 @@ export type IssueResponse = {
   /** Null: nobody found the piece in time. */
   reportedBy: string | null
   type: IssueType
+  /** The line of the order with this piece. */
+  itemId: string | null
   /** "Suit, Dry Clean" */
   piece: string | null
   description: string
@@ -69,6 +72,8 @@ export type DecisionsResponse = {
   payLater: { orderId: string; orderNumber: string; customer: string; phone: string; due: number; question: string; askedBy: string; askedAt: string }[]
   claims: IssueResponse[]
   cuts: PayCut[]
+  /** Whose envelopes had too little in them. */
+  cash: CashMan[]
 }
 
 export type Problem = {

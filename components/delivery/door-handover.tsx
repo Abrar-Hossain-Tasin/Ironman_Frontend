@@ -9,6 +9,7 @@ import { apiFetch, endpoints } from '@/lib/api'
 import { useDoorAction, useSaved } from '@/lib/door'
 import { bkashKinds, bkashNumber, pieces } from '@/lib/orders'
 import { loadWithCopy } from '@/lib/saved-copy'
+import { useTapList } from '@/lib/tap-list'
 import { useAction } from '@/lib/use-action'
 import { useRefresh } from '@/lib/use-refresh'
 import { formatBdt, latinDigits, localPhone } from '@/lib/utils'
@@ -48,6 +49,10 @@ export function DoorHandover({ door, isOffline, onReload, onDone, onBack }: Door
   const [numbers, setNumbers] = useState<ShopNumbersResponse | null>(null)
   const [isNotPaid, setNotPaid] = useState(false)
   const [isKeeping, setKeeping] = useState(false)
+  /** The number that the shop did not take, and why. It stands at the field until he types another one */
+  const [notTaken, setNotTaken] = useState<{ number: string; why: string } | null>(null)
+  /** On this phone he has written it down at another door already. That is known without internet too */
+  const usedHere = useTapList((state) => state.taps.some((tap) => tap.action === 'handover' && tap.state !== 'refused' && tap.stopId !== stop.id && tap.body.transactionId === draft.transactionId))
   const { busy, send } = useDoorAction(door, () => {
     save(null)
     onDone()
@@ -69,7 +74,10 @@ export function DoorHandover({ door, isOffline, onReload, onDone, onBack }: Door
   const bkash = how === 'bkash' ? due : how === 'both' ? due - typed : 0
   const rest = due === 0 ? 0 : due - cash - bkash
   const short = draft.given && cash > 0 ? Math.max(0, cash - Number(draft.given)) : 0
-  const isRight = short === 0 && isPaid()
+  /** What he has to give back. It stands on the last question too, because there he has the money in his hand */
+  const changeBack = draft.given && cash > 0 ? Math.max(0, Number(draft.given) - cash) : 0
+  const wrongNumber = bkash === 0 || !transactionId ? undefined : notTaken?.number === transactionId ? notTaken.why : usedHere ? 'You have written down this number at another door already. Please look at the message of bKash again.' : undefined
+  const isRight = short === 0 && isPaid() && !wrongNumber
 
   function isPaid() {
     return due === 0 || (how === 'cash' ? true : how === 'bkash' ? bkashNumber.test(transactionId) : how === 'both' ? typed > 0 && typed < due && bkashNumber.test(transactionId) : how === 'later' && typed >= 0 && typed < due)
@@ -86,6 +94,8 @@ export function DoorHandover({ door, isOffline, onReload, onDone, onBack }: Door
             ? how === 'later'
               ? `You have ${formatBdt(short)} less than you wrote down. Write down only what the customer gives you.`
               : `${formatBdt(short)} are missing. Take the rest, or tap “${door.payLater ? 'Pays later' : 'The customer cannot pay all of it'}”.`
+          : wrongNumber
+            ? 'This number was not taken. Write down another one, or take cash.'
           : !isRight
             ? 'Write down the transaction number of bKash. It has exactly 10 English letters and digits.'
             : !draft.receivedBy.trim()
@@ -103,7 +113,8 @@ export function DoorHandover({ door, isOffline, onReload, onDone, onBack }: Door
         receivedBy: draft.receivedBy.trim()
       },
       `Delivered: ${door.orderNumber}`,
-      true
+      true,
+      (why) => bkash > 0 && /TrxID|bKash/.test(why) && setNotTaken({ number: transactionId, why })
     )
     // Refused, for example because the bKash number was used before: back to the fields, where it can be changed
     if (!worked) save({ ...draft, isAsking: false })
@@ -165,6 +176,7 @@ export function DoorHandover({ door, isOffline, onReload, onDone, onBack }: Door
               <strong>{formatBdt(cash)}</strong> in cash, you have it in your hand
             </li>
           ) : null}
+          {changeBack > 0 ? <li className="font-bold">{`Change to give: ${formatBdt(changeBack)}`}</li> : null}
           {bkash > 0 ? (
             <li>
               <strong>{formatBdt(bkash)}</strong> with bKash, number <strong>{transactionId}</strong>
@@ -236,7 +248,7 @@ export function DoorHandover({ door, isOffline, onReload, onDone, onBack }: Door
                   {numbers.bkashKind ? `, “${bkashKinds[numbers.bkashKind]}”` : ''}
                 </p>
               ) : null}
-              <TrxField big label="Transaction number of bKash" value={transactionId} onChange={(next) => change({ transactionId: next })} />
+              <TrxField big label="Transaction number of bKash" value={transactionId} wrong={wrongNumber} onChange={(next) => change({ transactionId: next })} />
               {cannotCheck}
             </>
           ) : null}

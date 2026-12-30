@@ -16,6 +16,7 @@ type RolePickerProps = {
   isMe?: boolean
   /** What this person had before the change. A role that is switched off stays with who has it. */
   before?: string[]
+  beforeRights?: Right[]
 }
 
 /** All work that a person has with these ticks. */
@@ -24,11 +25,13 @@ export function workOf({ roles: keys, extraRights }: ChosenWork, { roles, work }
 }
 
 /** One person can have several roles. The owner can also give single work beside them. */
-export function RolePicker({ roles, value, onChange, isMe = false, before = [] }: RolePickerProps) {
+export function RolePicker({ roles, value, onChange, isMe = false, before = [], beforeRights = [] }: RolePickerProps) {
   const isOwner = useRight('ADMIN_ACCOUNTS')
   const offered = roles.roles.filter((role) => (role.active || before.includes(role.key)) && (isOwner || !role.onlyByOwner))
   const willOwn = value.roles.includes('owner')
   const fromRoles = workOf({ roles: value.roles, extraRights: [] }, roles)
+  // Never without a word: the visits go away from this person in the same moment
+  const stopsDelivering = !willOwn && workOf({ roles: before, extraRights: beforeRights }, roles).includes('DELIVER') && !workOf(value, roles).includes('DELIVER')
   const toggle = (key: string, on: boolean) => onChange({ ...value, roles: on ? [...value.roles, key] : value.roles.filter((one) => one !== key) })
 
   return (
@@ -57,6 +60,7 @@ export function RolePicker({ roles, value, onChange, isMe = false, before = [] }
           <WorkPicker work={roles.work} ticked={value.extraRights} fromRoles={fromRoles} onChange={(extraRights) => onChange({ ...value, extraRights })} />
         </div>
       ) : null}
+      {stopsDelivering ? <p className="note-bad font-bold">This person will not deliver any more. All open visits are taken away at once and wait for another delivery man. Please assign them on the page “Plan visits”.</p> : null}
       {willOwn ? null : <RiskNote work={workOf(value, roles)} />}
     </>
   )

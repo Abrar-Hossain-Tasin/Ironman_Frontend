@@ -4,6 +4,7 @@ import { useCallback, useEffect, useState, type FormEvent } from 'react'
 import { AdminProblems } from '@/components/admin/admin-problems'
 import { ClaimCard } from '@/components/claims/claim-card'
 import { PayCutCard } from '@/components/claims/pay-cut-card'
+import { TakeOff } from '@/components/money/take-off'
 import { Dialog, mainButton, plainButton, ReasonField } from '@/components/ui/form'
 import { LoadError } from '@/components/ui/load-error'
 import { ShownOrder } from '@/components/ui/shown-order'
@@ -15,6 +16,7 @@ import { useAction } from '@/lib/use-action'
 import { useRefresh } from '@/lib/use-refresh'
 import { formatBdt, localPhone } from '@/lib/utils'
 import type { DecisionsResponse } from '@/types/claims'
+import type { CashMan } from '@/types/money'
 
 type Asked = DecisionsResponse['payLater'][number]
 
@@ -24,6 +26,8 @@ export function Decisions() {
   const [error, setError] = useState<string | null>(null)
   const seesProblems = useRight('PROBLEMS')
   const [answering, setAnswering] = useState<{ asked: Asked; allowed: boolean } | null>(null)
+
+  const [clearing, setClearing] = useState<CashMan | null>(null)
 
   const load = useCallback(async () => {
     try {
@@ -36,15 +40,15 @@ export function Decisions() {
   useEffect(() => {
     void load()
   }, [load])
-  useRefresh(load, 20, !answering)
+  useRefresh(load, 20, !answering && !clearing)
 
   if (!data) return error ? <LoadError text={error} onRetry={load} /> : <TableSkeleton rows={4} />
-  const { payLater, claims, cuts } = data
+  const { payLater, claims, cuts, cash } = data
 
   return (
     <div className="max-w-3xl space-y-6">
       <ShownOrder list={data} />
-      {payLater.length || claims.length || cuts.length ? null : <p className="card p-5 text-lg font-bold">There is nothing waiting for your decision.</p>}
+      {payLater.length || claims.length || cuts.length || cash.length ? null : <p className="card p-5 text-lg font-bold">There is nothing waiting for your decision.</p>}
       {payLater.length ? (
         <section className="space-y-4" aria-label="Pay later">
           <h2 className="heading">May they pay later?</h2>
@@ -85,7 +89,26 @@ export function Decisions() {
           {cuts.map((cut) => <PayCutCard key={cut.id} cut={cut} onChanged={() => void load()} />)}
         </section>
       ) : null}
+      {cash.length ? (
+        <section className="space-y-4" aria-label="Missing cash">
+          <h2 className="heading">Missing cash</h2>
+          <ul className="card lines px-5 py-1 sm:px-6">
+            {cash.map((man) => (
+              <li key={man.id} className="flex flex-wrap items-center justify-between gap-3 py-4">
+                <div>
+                  <p className="text-2xl font-bold text-bad">{formatBdt(man.before)}</p>
+                  <p>{`This did not come with the envelopes of ${man.name}.`}</p>
+                </div>
+                <button type="button" className={plainButton} aria-label={`Clear the amount for ${man.name}`} onClick={() => setClearing(man)}>
+                  Clear the amount
+                </button>
+              </li>
+            ))}
+          </ul>
+        </section>
+      ) : null}
       {seesProblems ? <AdminProblems below /> : null}
+      {clearing ? <TakeOff man={clearing} onDone={() => (setClearing(null), void load())} onClose={() => setClearing(null)} /> : null}
       {answering ? <LaterDialog {...answering} onDone={() => (setAnswering(null), void load())} onClose={() => setAnswering(null)} /> : null}
     </div>
   )

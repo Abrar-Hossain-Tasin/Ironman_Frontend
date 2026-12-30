@@ -9,6 +9,7 @@ import { TableSkeleton } from '@/components/ui/skeleton'
 import { Badge } from '@/components/ui/status-badge'
 import { apiFetch } from '@/lib/api'
 import { dayOf, dayText } from '@/lib/days'
+import { customerPage } from '@/lib/menu'
 import { useKeptFilter } from '@/lib/use-kept-filter'
 import { formatBdt, latinDigits, localPhone } from '@/lib/utils'
 import type { CustomerListResponse } from '@/types'
@@ -64,13 +65,16 @@ export function AdminCustomers() {
           <ul className="card lines overflow-hidden">
             {found.content.map((person) => (
               <li key={person.id}>
-                <Link href={`/admin/customers/${person.id}`} className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-4 gap-y-1 px-5 py-4 hover:bg-page md:grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)_minmax(0,1fr)_8rem]">
+                <Link href={customerPage(person.id)} className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-4 gap-y-1 px-5 py-4 hover:bg-page md:grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)_minmax(0,1fr)_8rem]">
                   <span className="min-w-0">
-                    <span className="block truncate font-bold" translate="no">
+                    <span className="typed block font-bold" translate="no">
                       {person.fullName}
                     </span>
-                    <span className="block truncate text-sm text-muted" translate="no">
-                      {[localPhone(person.phone), person.email].filter(Boolean).join(', ')}
+                    <span className="typed block text-sm text-muted" translate="no">
+                      {/* A number in two pieces is typed wrong */}
+                      {person.phone ? <span className="whitespace-nowrap">{localPhone(person.phone)}</span> : null}
+                      {person.phone && person.email ? ', ' : null}
+                      {person.email}
                     </span>
                   </span>
                   {/* Without its name the sum reads like a debt */}
@@ -82,7 +86,7 @@ export function AdminCustomers() {
                     {person.orderCount === 1 ? '1 order' : `${person.orderCount} orders`}
                     {person.lastOrderAt ? <span className="block">Last on {dayText(dayOf(person.lastOrderAt), false)}</span> : null}
                   </span>
-                  <span className="flex flex-wrap justify-end gap-2 md:justify-start">
+                  <span className="flex flex-wrap gap-2 max-md:col-span-2 max-md:empty:hidden">
                     {person.openIssues ? <Badge label={person.openIssues === 1 ? '1 open report' : `${person.openIssues} open reports`} tone="red" /> : null}
                     {person.active ? null : <Badge label="Switched off" tone="gray" />}
                   </span>

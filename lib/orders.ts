@@ -33,11 +33,14 @@ export const goingBack: { label: string; tone: Tone } = { label: 'Cancelled, goe
 /** Nobody took the parcel. It is on its way to the shop, not to the customer. */
 export const backToShop: { label: string; tone: Tone } = { label: 'Goes back to the shop', tone: 'red' }
 /** The word for the whole order, and its colour. */
-export function orderState(order: Pick<OrderResponse, 'status' | 'stopped' | 'delivery'>) {
+export function orderState(order: Pick<OrderResponse, 'status' | 'stopped' | 'pickup' | 'delivery'>) {
+  // The same word as on the card of the visit below
+  const visit = order.status === 'on_the_way_to_pickup' ? order.pickup : order.status === 'out_for_delivery' ? order.delivery : null
+  if (visit?.state === 'arrived') return stopStates.arrived
   if (order.status === 'out_for_delivery' && isMissed(order.delivery)) return backToShop
   return goesBack(order) ? goingBack : orderStatuses[order.status]
 }
-export const orderLabel = (order: Pick<OrderResponse, 'status' | 'stopped' | 'delivery'>) => orderState(order).label
+export const orderLabel = (order: Pick<OrderResponse, 'status' | 'stopped' | 'pickup' | 'delivery'>) => orderState(order).label
 
 export const partSteps: Record<PartStep, { label: string; tone: Tone }> = {
   waiting: { label: 'Bag not opened yet', tone: 'gray' },
@@ -81,6 +84,12 @@ export function nextVisit(order: OrderResponse) {
   return order.pickup.state === 'done' ? `Return ${visitInside(order.delivery)}` : `Pickup ${visitInside(order.pickup)}`
 }
 
+/** The same person at the same place. One ring is enough for all orders there. */
+export function isSameDoor(one: Pick<StopResponse, 'place'>, other: Pick<StopResponse, 'place'>) {
+  const [here, there] = [one.place, other.place]
+  return Boolean(here && there && here.contactPhone === there.contactPhone && here.areaId === there.areaId && here.addressLine1 === there.addressLine1 && here.addressLine2 === there.addressLine2)
+}
+
 /** Somebody still has to go there. */
 export function isOpenVisit(stop: Pick<StopResponse, 'state'>) {
   return ['open', 'planned', 'on_the_way', 'arrived'].includes(stop.state)
@@ -119,14 +128,17 @@ export function byUrgency(one: OrderResponse, other: OrderResponse) {
 /** The clothes are here and not all finished, so the rest of the work can still be stopped. */
 export const inWork: OrderStatus[] = ['picked_up', 'in_shop', 'sorted', 'cleaning', 'ironing', 'final_check']
 
+/** Until the work begins. Whether it really is possible, and why not, the shop says when somebody asks. */
+export const canChangeClothes = (order: Pick<OrderResponse, 'status' | 'stopped'>) => !order.stopped && !['out_for_delivery', 'delivered', 'closed', 'cancelled', 'ready', 'delivery_planned'].includes(order.status)
+
 /** The words in the bKash app. */
 export const bkashKinds: Record<BkashKind, string> = { send_money: 'Send Money', payment: 'Payment' }
 
 /** The transaction number in the message of bKash. */
 export const bkashNumber = /^(?=.*\d)[A-Za-z0-9]{10}$/
 
-/** Nobody wants these back with a fold in them. The customer can still choose otherwise. */
-export const usualFinish = (cloth: string): Finish => (/suit|coat|blazer|sherwani|jacket|saree|sari|lehenga|gown/i.test(cloth) ? 'hanger' : 'fold')
+/** Nobody wants these back with a fold in them. A saree is folded, as in every shop. The customer can still choose otherwise. */
+export const usualFinish = (cloth: string): Finish => (/suit|coat|blazer|sherwani|jacket|lehenga|gown/i.test(cloth) ? 'hanger' : 'fold')
 
 export function pieces(count: number) {
   return `${count} ${count === 1 ? 'piece' : 'pieces'}`

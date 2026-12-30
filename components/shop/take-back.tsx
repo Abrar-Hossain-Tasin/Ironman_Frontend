@@ -6,7 +6,7 @@ import { plainButton } from '@/components/ui/form'
 import { apiFetch } from '@/lib/api'
 import { clockText } from '@/lib/days'
 import { partNames } from '@/lib/orders'
-import { rest, useRest } from '@/lib/rest'
+import { REST, rest, useRest } from '@/lib/rest'
 import { useAction } from '@/lib/use-action'
 import { cn } from '@/lib/utils'
 import type { JustDone, ShopOrder } from '@/types'
@@ -54,6 +54,15 @@ export function TakeBack({ list, what, orders, tap, room, onDone }: TakeBackProp
   const [all, setAll] = useState(false)
   const { busy, run } = useAction()
   const isOff = useRest(busy)
+  // The place of the card, until a second tap can do no harm any more. A moment before the buttons can be tapped again, so nothing moves under a finger
+  const [isKept, setIsKept] = useState(true)
+  useEffect(() => {
+    const timer = setTimeout(() => setIsKept(false), REST - 400)
+    return () => clearTimeout(timer)
+  }, [])
+  const height = isKept ? room : 0
+  // After the page is opened again the work comes first, and this is one line
+  const [isOpen, setIsOpen] = useState(tap > 0)
 
   const load = useCallback(async () => setDone(await apiFetch<JustDone[]>(`${list}/just-done`).catch(() => [])), [list])
   useEffect(() => {
@@ -67,16 +76,17 @@ export function TakeBack({ list, what, orders, tap, room, onDone }: TakeBackProp
     if (tap > 0 && isThere) box.current?.scrollIntoView({ block: 'nearest' })
   }, [tap, isThere])
 
-  if (!done && room) return <div style={{ minHeight: room }} />
-  if (!done?.length) return null
+  if (!done?.length) return height ? <div style={{ minHeight: height }} /> : null
+  if (!isOpen) return <WasItWrong count={done.length} onOpen={() => setIsOpen(true)} />
   return (
-    <section style={{ minHeight: room }} className={cn('well px-4 py-2', tap === 0 && 'mb-5')} aria-label="Just finished">
-      <ul ref={box} className="lines scroll-mb-[calc(var(--menu,4rem)+1rem)] scroll-mt-28">
+    <section style={{ minHeight: height }} className={cn('well px-4 py-2', tap === 0 && 'mb-5')} aria-label="Just finished">
+      <ul ref={box} className="lines scroll-mb-[calc(var(--menu,4rem)+1rem)] scroll-mt-20">
         {/* The newest is the one that was tapped by mistake. Ten of them would push the work off the screen */}
         {done.slice(0, all ? undefined : 1).map((one) => (
           <li key={one.partId} className="flex flex-wrap items-center justify-between gap-3 py-2">
             <p>
-              <strong className="block">{one.started ? `${one.orderNumber} is in the machine` : what === 'washed' ? `${one.orderNumber} is washed` : what === 'cleaned' ? `${one.orderNumber} is cleaned` : what === 'ready' ? `${one.orderNumber} is ready` : `${one.orderNumber} is done`}</strong>
+              <strong className="block text-lg">{one.started ? `${one.orderNumber} is in the machine` : what === 'washed' ? `${one.orderNumber} is washed` : what === 'cleaned' ? `${one.orderNumber} is cleaned` : what === 'ready' ? `${one.orderNumber} is ready` : `${one.orderNumber} is done`}</strong>
+              {one.clothes.length ? <span className="block text-sm">{one.clothes.map((cloth) => <span key={cloth.clothing} className="mr-3 inline-block">{`${cloth.pieces} × ${cloth.clothing}`}</span>)}</span> : null}
               {one.kind ? <span className="block text-sm">{partNames[one.kind]}</span> : null}
               <span className="block text-sm text-muted">Can be taken back until {clockText(one.until)}</span>
             </p>
@@ -98,7 +108,7 @@ export function TakeBack({ list, what, orders, tap, room, onDone }: TakeBackProp
               }
             >
               <Undo2 className="h-5 w-5" aria-hidden />
-              That was a wrong tap
+              <span>{one.started ? 'Not in the machine yet' : what === 'washed' ? 'Not washed yet' : what === 'cleaned' ? 'Not cleaned yet' : what === 'ready' ? 'Not ready yet' : 'Not ironed yet'}</span>
             </button>
           </li>
         ))}
@@ -109,5 +119,17 @@ export function TakeBack({ list, what, orders, tap, room, onDone }: TakeBackProp
         </button>
       ) : null}
     </section>
+  )
+}
+
+/** One line instead of the whole box, for who opens the page to work. */
+export function WasItWrong({ count, onOpen }: { count: number; onOpen: () => void }) {
+  return (
+    <p className="mb-5">
+      <button type="button" className={`${plainButton} min-h-12`} onClick={onOpen}>
+        <Undo2 className="h-5 w-5" aria-hidden />
+        {`Was something a wrong tap? ${count}`}
+      </button>
+    </p>
   )
 }

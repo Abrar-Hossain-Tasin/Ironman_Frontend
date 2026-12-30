@@ -38,7 +38,7 @@ export function AppFrame({ children }: { children: ReactNode }) {
       listenToBackButton(() => {
         const { user, accessToken } = useAuthStore.getState()
         // In the app every address ends with a slash
-        return Boolean(user && accessToken) && window.location.pathname.replace(/\/$/, '') === homeOf(user!)
+        return Boolean(user && accessToken) && !new URLSearchParams(window.location.search).has('page') && window.location.pathname.replace(/\/$/, '') === homeOf(user!)
       }),
     []
   )

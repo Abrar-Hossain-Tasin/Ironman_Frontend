@@ -4,7 +4,7 @@ import type { Right, UserSummary } from '@/types'
 /** An entry without a section stands in the section before it. */
 export type MenuItem = { href: string; label: string; icon: string; right?: Right; section?: string }
 
-const customerMenu: MenuItem[] = [
+export const customerMenu: MenuItem[] = [
   { href: '/customer/dashboard', label: 'Dashboard', icon: 'LayoutDashboard' },
   { href: '/customer/orders/new', label: 'New order', icon: 'PackagePlus' },
   { href: '/customer/orders', label: 'Orders', icon: 'ListChecks' },
@@ -66,6 +66,12 @@ export function orderPage(id: string) {
   return isApp ? `/customer/orders/view?id=${id}` : `/customer/orders/${id}`
 }
 
+/** The page of one order for the office. */
+export const officeOrderPage = (id: string) => (isApp ? `/admin/orders/view?id=${id}` : `/admin/orders/${id}`)
+
+/** The page of one customer for the office. */
+export const customerPage = (id: string) => (isApp ? `/admin/customers/view?id=${id}` : `/admin/customers/${id}`)
+
 /** The page of the shop has these too, so they do not make an office worker of somebody in the shop. */
 const alsoInTheShop = ['/worker/dashboard', '/admin/pieces', '/admin/ironing']
 
@@ -81,7 +87,7 @@ export function does(user: UserSummary, right: Right) {
 export const worksInShop = (user: UserSummary) => (user.role === 'owner' ? (['LEAD_SHOP', 'WASH', 'CONDITION', 'IRON', 'PACK', 'LIMITS'] as Right[]).some((right) => does(user, right)) : Boolean(user.rights?.includes('SHOP_WORK')))
 
 /**
- * Only what the person may open, from all their roles together. The first page is their home. The admin panel is not in the app.
+ * Only what the person may open, from all their roles together. The first page is their home. Website and app have the same menu.
  * Who has only one kind of work gets the short menu for it.
  */
 export function menuOf(user: UserSummary | null): MenuItem[] {
@@ -91,9 +97,8 @@ export function menuOf(user: UserSummary | null): MenuItem[] {
   const may = officeMenu.filter((item) => item.right && rights.includes(item.right))
   const delivers = does(user, 'DELIVER')
   const inShop = rights.includes('SHOP_WORK')
-  // Before the pages that the app leaves out: also there somebody from the office is no shop worker
   const inOffice = may.some((item) => !alsoInTheShop.includes(item.href))
-  const office = may.filter((item) => (inOffice || !inShop || item === shop) && !(isApp && item.href.startsWith('/admin')))
+  const office = may.filter((item) => inOffice || !inShop || item === shop)
 
   if (!inOffice && delivers && !office.length) return deliveryMenu
   if (!inOffice && inShop && !delivers) return shopMenu
@@ -106,10 +111,6 @@ export function menuOf(user: UserSummary | null): MenuItem[] {
   const isToday = (item: MenuItem) => item.section === 'Today'
   return [...office.filter(isToday), ...own, ...office.filter((item) => !isToday(item)), end]
 }
-
-/** Pages of the office that the app leaves out. The page of the shop has two of them as well, those do not count. */
-export const hasOfficePages = (user: UserSummary | null) =>
-  officeMenu.some((item) => item.right && user?.rights?.includes(item.right) && item.href.startsWith('/admin') && !alsoInTheShop.includes(item.href))
 
 /** So many entries stand side by side at the bottom of a phone. More than that need a menu to open. */
 export function fitsInDock(menu: MenuItem[]) {

@@ -139,7 +139,7 @@ export type CreditResponse = {
   struckBy: string | null
 }
 
-export type ToGiveBack = { orderId: string; orderNumber: string; customer: string; phone: string | null; amount: number; cancelled: boolean; bkash: string | null }
+export type ToGiveBack = { orderId: string; orderNumber: string; customer: string; phone: string | null; amount: number; cancelled: boolean; bkash: string | null; cost: number; paid: number; claim: string | null }
 
 /** What the owner has decided for a lost or damaged piece, and is not paid yet. */
 export type ToPay = { issueId: string; orderId: string; orderNumber: string; customer: string; phone: string; piece: string; amount: number; bkash: string | null }

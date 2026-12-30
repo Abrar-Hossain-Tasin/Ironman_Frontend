@@ -10,6 +10,12 @@ import { cn } from '@/lib/utils'
 
 const reachable = 'a[href], button:not(:disabled), input:not(:disabled), select:not(:disabled), textarea:not(:disabled), [tabindex="0"]'
 
+/** What lies over the page behind a box, and the box itself. The preview of the office draws them too. */
+// Without a margin, also where it stands in a list of boxes with space between them
+export const overlayBack =
+  'fixed inset-0 z-50 !m-0 flex items-end justify-center bg-ironman-navy-dark/50 px-3 pb-[calc(0.75rem+env(safe-area-inset-bottom))] pt-[calc(0.75rem+env(safe-area-inset-top))] sm:items-center sm:px-6'
+export const overlayBox = 'flex max-h-full w-full min-w-0 max-w-md animate-pop flex-col overflow-hidden rounded-xl bg-surface shadow-over outline-none'
+
 type OverlayProps = {
   label: string
   onClose: () => void
@@ -65,8 +71,7 @@ export function Overlay({ label, onClose, closeOutside = false, keepsTyped = fal
 
   return (
     <div
-      // Without a margin, also where it stands in a list of boxes with space between them
-      className="fixed inset-0 z-50 !m-0 flex items-end justify-center bg-ironman-navy-dark/50 px-3 pb-[calc(0.75rem+env(safe-area-inset-bottom))] pt-[calc(0.75rem+env(safe-area-inset-top))] sm:items-center sm:px-6"
+      className={overlayBack}
       onMouseDown={(event) => closeOutside && event.target === event.currentTarget && onClose()}
     >
       <div
@@ -77,7 +82,7 @@ export function Overlay({ label, onClose, closeOutside = false, keepsTyped = fal
         tabIndex={-1}
         onKeyDown={onKeyDown}
         {...watch}
-        className={cn('flex max-h-full w-full min-w-0 max-w-md animate-pop flex-col overflow-hidden rounded-xl bg-surface shadow-over outline-none', className)}
+        className={cn(overlayBox, className)}
       >
         {children}
         {isAsking ? (
@@ -100,8 +105,8 @@ export function Overlay({ label, onClose, closeOutside = false, keepsTyped = fal
 
 type ModalProps = {
   title: string
-  /** For a form with a lot in it. */
-  wide?: boolean
+  /** For a form with a lot in it. "screen": as wide as a computer allows. */
+  wide?: boolean | 'screen'
   keepsTyped?: boolean
   onClose: () => void
   children: ReactNode
@@ -113,7 +118,7 @@ export function Modal({ title, wide = false, keepsTyped, onClose, children }: Mo
   // A new box begins without the message of the last one
   useEffect(() => clearError, [])
   return (
-    <Overlay label={title} onClose={onClose} keepsTyped={keepsTyped} className={wide ? 'max-w-2xl' : undefined}>
+    <Overlay label={title} onClose={onClose} keepsTyped={keepsTyped} className={wide === 'screen' ? 'max-w-5xl' : wide ? 'max-w-2xl' : undefined}>
       <div className="flex items-center justify-between gap-3 py-3 pl-5 pr-3">
         <h2 className="text-xl font-bold">{title}</h2>
         <CloseButton onClose={onClose} />

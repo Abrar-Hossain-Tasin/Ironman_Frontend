@@ -30,6 +30,8 @@ export function PieceNotes({ order, forOffice = false, onChanged, only }: PieceN
   const isCancelled = Boolean(order.stopped?.agreedAt)
   const says = (note: PieceNote) => !isCancelled || note.photos.length + note.marks.length + note.notes.length + note.foundInWork.length + note.told.length > 0 || note.question
   const notes = order.pieceNotes.filter((note) => says(note) && (!only || isOpen(note) === (only === 'asked'))).sort((one, other) => Number(isOpen(other)) - Number(isOpen(one)))
+  /** Something else is in work, and not only refused, missing or waiting for an answer too. */
+  const othersGoOn = order.pieces - order.pieceNotes.filter((note) => note.refused || isOpen(note)).length - (order.missingPieces?.length ?? 0) > 0
   const canSplit = only !== 'asked' && order.canComeInTwo && onChanged
   if (notes.length === 0 && !canSplit) return null
 
@@ -64,6 +66,12 @@ export function PieceNotes({ order, forOffice = false, onChanged, only }: PieceN
             ))}
             {note.toTell ? <TellFinding note={note} phone={order.customer.phone} onTold={onChanged} /> : null}
             {note.refused && !isCancelled ? <p className="mt-1 font-bold">We are unable to treat this item: {note.refused}. It will be returned untouched at no charge.</p> : null}
+            {/* Above the question: who answers it wants to see the stain first */}
+            {note.photos.length ? (
+              <div className="mt-2">
+                <PhotoRow photos={note.photos} of={note.clothing} />
+              </div>
+            ) : null}
             {note.question ? (
               <div className="mt-2">
                 <p className="text-base font-bold">{note.question.question}</p>
@@ -75,7 +83,7 @@ export function PieceNotes({ order, forOffice = false, onChanged, only }: PieceN
                 ) : (
                   <>
                     <p className="mt-1">
-                      {forOffice ? `The customer was asked. For an answer on the phone, call ${localPhone(order.customer.phone)}.` : 'This item is waiting for your answer. Work on the others continues.'} If there is no answer by {deadlineText(note.question.dueAt)}, we will clean it gently and the stain may remain.
+                      {forOffice ? `The customer was asked. For an answer on the phone, call ${localPhone(order.customer.phone)}.` : othersGoOn ? 'This item is waiting for your answer. Work on the others continues.' : 'This item is waiting for your answer.'} If there is no answer by {deadlineText(note.question.dueAt)}, we will clean it gently and the stain may remain.
                     </p>
                     {onChanged && chosen?.id === note.id ? (
                       <div className="mt-3" role="alert">
@@ -102,11 +110,6 @@ export function PieceNotes({ order, forOffice = false, onChanged, only }: PieceN
                     ) : null}
                   </>
                 )}
-              </div>
-            ) : null}
-            {note.photos.length ? (
-              <div className="mt-2">
-                <PhotoRow photos={note.photos} of={note.clothing} />
               </div>
             ) : null}
           </li>

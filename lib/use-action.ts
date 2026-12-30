@@ -9,8 +9,11 @@ export function useAction() {
   // A quick second tap comes before the button is grey
   const isWorking = useRef(false)
 
-  /** @returns true, if it worked */
-  async function run(work: () => Promise<unknown>, done?: string) {
+  /**
+   * @param onRefused for a field that shows the reason too, because the message fades
+   * @returns true, if it worked
+   */
+  async function run(work: () => Promise<unknown>, done?: string, onRefused?: (why: string) => void) {
     if (isWorking.current) return false
     isWorking.current = true
     setBusy(true)
@@ -20,7 +23,9 @@ export function useAction() {
       if (done) toast.success(done)
       return true
     } catch (err) {
-      toast.error(err instanceof Error ? err.message : 'Something went wrong. Please try again.')
+      const why = err instanceof Error ? err.message : 'Something went wrong. Please try again.'
+      toast.error(why)
+      onRefused?.(why)
       return false
     } finally {
       isWorking.current = false

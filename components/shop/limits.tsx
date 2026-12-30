@@ -67,7 +67,7 @@ export function Limits() {
             const over = day.open && day.pieces > day.limit
             return (
               <li key={day.day}>
-                <button type="button" className="tap-target flex w-full items-center justify-between gap-3 py-2 text-left" onClick={() => setOpen({ day })}>
+                <button type="button" className="option my-2 flex min-h-14 w-full items-center justify-between gap-3 px-4 py-2" onClick={() => setOpen({ day })}>
                   <span>
                     <strong>{dayText(day.day)}</strong>
                     <span className="block text-sm text-muted">{day.visits === 1 ? '1 visit' : `${day.visits} visits`}</span>
@@ -106,7 +106,7 @@ export function Limits() {
         <ul className="lines mt-2">
           {limits.services.map((service) => (
             <li key={service.id}>
-              <button type="button" className="tap-target flex w-full items-center justify-between gap-3 py-2 text-left" onClick={() => setOpen({ service })}>
+              <button type="button" className="option my-2 flex min-h-14 w-full items-center justify-between gap-3 px-4 py-2" onClick={() => setOpen({ service })}>
                 <strong>{service.name}</strong>
                 <span className="text-right">
                   <span className="block">{service.days === 1 ? '1 day' : `${service.days} days`}</span>

@@ -1,4 +1,4 @@
-import { addressText } from '@/components/customer/address-editor'
+import { addressText, AddressWords } from '@/components/customer/address-editor'
 import { StopBadge } from '@/components/ui/status-badge'
 import { momentText } from '@/lib/days'
 import { stopNames, visitText } from '@/lib/orders'
@@ -33,7 +33,7 @@ export function VisitCard({ visit, forOffice = false, other, customerPhone, chil
       <p className="mt-1.5 flex">
         <StopBadge state={visit.state} />
       </p>
-      {place ? <p className="mt-2 text-sm text-muted">{isSamePlace ? 'At the same address' : addressText(place)}</p> : null}
+      {place ? <p className="mt-2 text-sm text-muted">{isSamePlace ? 'At the same address' : <AddressWords address={place} />}</p> : null}
       {forOffice && place ? (
         <p className="mt-1 text-sm text-muted">
           {place.contactPhone === customerPhone ? null : (
@@ -51,6 +51,13 @@ export function VisitCard({ visit, forOffice = false, other, customerPhone, chil
       <p className="mt-2 text-sm text-muted">
         {visit.deliveryMan ? visit.finishedAt ? `Visited by ${visit.deliveryMan}.` : `Assigned to ${visit.deliveryMan}.` : forOffice ? 'No delivery man is assigned yet.' : 'We will let you know who is coming.'}
       </p>
+      {forOffice && visit.deliveryManPhone && !visit.finishedAt ? (
+        <p className="text-sm">
+          <a href={`tel:${visit.deliveryManPhone}`} className="link inline-block py-1">
+            {localPhone(visit.deliveryManPhone)}
+          </a>
+        </p>
+      ) : null}
       {visit.finishedAt ? (
         <p className="mt-1 text-sm text-muted">
           {momentText(visit.finishedAt)}

@@ -11,7 +11,7 @@ import { Modal } from '@/components/ui/modal'
 import { StopBadge } from '@/components/ui/status-badge'
 import { timeText } from '@/lib/days'
 import { callsOf, useDoorAction, useSaved } from '@/lib/door'
-import { doorVerbs, pieces } from '@/lib/orders'
+import { doorVerbs, isSameDoor, pieces } from '@/lib/orders'
 import { useFollowStore } from '@/lib/follow'
 import { cn, formatBdt } from '@/lib/utils'
 import { say } from '@/lib/words/words'
@@ -24,13 +24,17 @@ type DoorCardProps = {
   sharing: Sharing
   /** Another visit to which he is on the way, or where he stands at the door. */
   left: DoorStop | null
+  /** More orders of the same people at the same door. */
+  alsoHere: DoorStop[]
+  /** He has just finished another one there, so he does not have to drive. */
+  isHere: boolean
   onOpen: (door: DoorStop) => void
   onChanged: () => void
   onStep: (step: 'count' | 'handover' | 'nobody') => void
 }
 
 /** One visit: whom, where, what, and the one button that comes next. It stays above the menu, also when the card is long. */
-export function DoorCard({ door, sharing, left, onOpen, onChanged, onStep }: DoorCardProps) {
+export function DoorCard({ door, sharing, left, alsoHere, isHere, onOpen, onChanged, onStep }: DoorCardProps) {
   const { stop } = door
   const { place } = stop
   const { busy, send } = useDoorAction(door, onChanged)
@@ -64,7 +68,7 @@ export function DoorCard({ door, sharing, left, onOpen, onChanged, onStep }: Doo
   }, [stop.state])
   if (!place) return null
 
-  const [next, begin] = (stop.state === 'planned' ? ['I am on my way', () => (left ? setIsSure(false) : void send('on-my-way'))] : stop.state === 'on_the_way' ? ['I am here', () => void send('arrived')] : [toCollect ? 'Count the clothes' : 'Hand over the parcel', () => onStep(toCollect ? 'count' : 'handover')]) as [string, () => void]
+  const [next, begin] = (stop.state === 'planned' && isHere ? ['I am here', () => void send('arrived')] : stop.state === 'planned' ? ['I am on my way', () => (left && !isSameDoor(left.stop, stop) ? setIsSure(false) : void send('on-my-way'))] : stop.state === 'on_the_way' ? ['I am here', () => void send('arrived')] : [toCollect ? 'Count the clothes' : 'Hand over the parcel', () => onStep(toCollect ? 'count' : 'handover')]) as [string, () => void]
 
   const atTheDoor = say(`I am at your door for your clothes, ${door.orderNumber}.`, language)
   const what = (
@@ -73,7 +77,7 @@ export function DoorCard({ door, sharing, left, onOpen, onChanged, onStep }: Doo
         {door.bagNumber ? `Bag ${door.bagNumber}, ` : ''}
         {pieces(door.pieces)}
       </p>
-      {toCollect ? <p>Booked for {formatBdt(door.total)}</p> : <p className={door.due > 0 ? 'text-2xl text-bad' : 'text-2xl text-good'}>{door.due > 0 ? `Money to collect: ${formatBdt(door.due)}` : 'Paid'}</p>}
+      {toCollect ? <p className="text-base">{door.due > 0 ? 'Take no money now' : 'Paid already'}</p> : <p className={door.due > 0 ? 'text-2xl text-bad' : 'text-2xl text-good'}>{door.due > 0 ? `Money to collect: ${formatBdt(door.due)}` : 'Paid'}</p>}
     </div>
   )
 
@@ -105,8 +109,7 @@ export function DoorCard({ door, sharing, left, onOpen, onChanged, onStep }: Doo
             </span>
           </div>
           <p className="text-lg">
-            {place.addressLine1}
-            {place.addressLine2 ? `, ${place.addressLine2}` : ''}
+            <span translate="no">{[place.addressLine1, place.addressLine2].filter(Boolean).join(', ')}</span>
           </p>
           <p className="text-lg font-bold">{place.area}</p>
         </div>
@@ -136,8 +139,20 @@ export function DoorCard({ door, sharing, left, onOpen, onChanged, onStep }: Doo
           ) : null}
         </div>
 
+        {alsoHere.length ? (
+          <div className="note-warn font-bold">
+            <p>{alsoHere.length === 1 ? 'One more order at this door:' : `${alsoHere.length} more orders at this door:`}</p>
+            <ul>
+              {alsoHere.map((one) => (
+                <li key={one.stop.id}>
+                  <span>{doorVerbs[one.stop.kind]}</span>, <span>{one.orderNumber}</span>, <span>{pieces(one.pieces)}</span>
+                </li>
+              ))}
+            </ul>
+          </div>
+        ) : null}
         {door.canBegin && fitsOnTheBar ? null : what}
-        {toCollect ? <p className="text-sm text-muted">{door.due > 0 ? 'Take no money now. The customer pays when the clothes come back.' : 'Take no money now. It is paid already.'}</p> : null}
+        {toCollect ? <p className="text-sm text-muted">{door.due > 0 ? <><span>Take no money now. The customer pays when the clothes come back.</span> <span>Booked for {formatBdt(door.total)}.</span></> : 'Take no money now. It is paid already.'}</p> : null}
         <PayLaterNote door={door} />
         {stop.tripNumber > 1 ? <p className="font-bold">{door.missedBefore === 'not_paid' ? `Trip ${stop.tripNumber}. Last time the customer did not pay.` : door.missedBefore === 'nobody_home' ? `Trip ${stop.tripNumber}. Last time nobody was home.` : `Trip ${stop.tripNumber}. Something was brought before.`}</p> : null}
 
@@ -152,6 +167,12 @@ export function DoorCard({ door, sharing, left, onOpen, onChanged, onStep }: Doo
         ) : (
           <p className="well p-4 text-center text-lg font-bold">The parcel is still in the shop.</p>
         )}
+        {/* He was at this door a moment ago, but he can have driven away since */}
+        {stop.state === 'planned' && isHere && door.canBegin ? (
+          <button type="button" disabled={busy} className={bigPlain} onClick={() => (left && !isSameDoor(left.stop, stop) ? setIsSure(false) : void send('on-my-way'))}>
+            I am on my way
+          </button>
+        ) : null}
         {stop.state === 'arrived' ? (
           <button type="button" className={bigPlain} onClick={() => onStep('nobody')}>
             Nobody opens
@@ -198,6 +219,15 @@ export function DoorCard({ door, sharing, left, onOpen, onChanged, onStep }: Doo
       {left && !isSure ? (
         <Modal title={`First to ${here}?`} onClose={() => setIsSure(true)}>
           <div className="space-y-4">
+            <ul className="space-y-2">
+              {[door, left].map((one) => (
+                <li key={one.stop.id} className="well px-4 py-2">
+                  <strong className="block">{one.stop.place?.contactName}</strong>
+                  <span className="block" translate="no">{one.stop.place?.addressLine1}</span>
+                  <span className="block text-sm">{one.orderNumber}</span>
+                </li>
+              ))}
+            </ul>
             <p className="text-lg">
               {left.stop.state === 'arrived' ? `You are still at the door of ${before}, and this visit is not finished.` : `${before} has read that you are on the way. If you go to ${here} first, ${before} gets a message that you come later.`}
             </p>

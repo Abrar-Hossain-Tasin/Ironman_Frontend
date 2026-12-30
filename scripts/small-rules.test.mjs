@@ -11,7 +11,12 @@ const load = (name) => {
 }
 const { toCollect } = await load('to-collect')
 const { cashOnItsWay } = await load('cash-place')
+const { isPeriod, paidFromNames } = await load('money')
 const { isUnusual } = await load('usual-numbers')
+const { toldAbout } = await load('claims')
+const { isFull } = await load('full')
+const { wholeTimes } = await load('days')
+const { orderLabel } = await load('orders')
 
 test('money to collect is only what he can get at a door today', () => {
   const door = (more) => ({ stop: { kind: 'delivery' }, canBegin: true, payLater: false, due: 100, ...more })
@@ -39,4 +44,45 @@ test('a number that looks like a slip is asked about', () => {
   assert.ok(!isUnusual('deliveryCharge', 80, 60))
   assert.ok(!isUnusual('deliveryCharge', 0, 60), 'free is a decision')
   assert.ok(!isUnusual('claimHours', 72, 48))
+})
+
+test('an expense says where the money was taken from, and the days of a wage can be read in Bangla', () => {
+  assert.equal(paidFromNames.shop_cash, 'Paid from the shop’s cash')
+  assert.ok(isPeriod('1 Dec 2026 to 29 Dec 2026'))
+  assert.ok(isPeriod('1 Sept 2026 to 30 Sept 2026'))
+  assert.ok(!isPeriod('Soap for 1 Dec 2026'))
+})
+
+test('nothing is left to report when every piece of the line has a report', () => {
+  const [one, two] = [{ id: 'suit', quantity: 1, pieces: 1 }, { id: 'shirt', quantity: 2, pieces: 2 }]
+  const report = (itemId, withdrawn = null) => ({ itemId, withdrawn })
+  assert.equal(toldAbout(one, []), 'nothing')
+  assert.equal(toldAbout(one, [report('shirt'), report(null)]), 'nothing')
+  assert.equal(toldAbout(one, [report('suit')]), 'all')
+  assert.equal(toldAbout(one, [report('suit', 'It was found')]), 'nothing')
+  assert.equal(toldAbout(two, [report('shirt')]), 'some')
+  assert.equal(toldAbout(two, [report('shirt'), report('shirt')]), 'all')
+  assert.equal(toldAbout({ ...two, pieces: 3 }, [report('shirt'), report('shirt')]), 'some') // one more was found in the bag
+})
+
+test('a field that takes no further smile is full, also with one letter free', () => {
+  assert.ok(!isFull('a'.repeat(299), 300))
+  assert.ok(isFull('a'.repeat(300), 300))
+  assert.ok(isFull('a' + '😀'.repeat(149), 300))
+  assert.ok(!isFull('😀'.repeat(149), 300), 'one more fits')
+})
+
+test('no line breaks inside of a time, in both languages', () => {
+  assert.equal(wholeTimes('Return tomorrow, 2 pm – 4 pm'), 'Return tomorrow, 2\u00a0pm\u00a0–\u00a04\u00a0pm')
+  assert.equal(wholeTimes('ফেরত আগামীকাল, দুপুর 2টা – বিকাল 4টা'), 'ফেরত আগামীকাল, দুপুর\u00a02টা\u00a0–\u00a0বিকাল\u00a04টা')
+  assert.equal(wholeTimes('Return tomorrow'), 'Return tomorrow')
+})
+
+test('the head of the order says the same as the card of the visit', () => {
+  const order = (status, pickup, delivery = 'planned') => ({ status, stopped: null, pickup: { state: pickup }, delivery: { state: delivery } })
+  assert.equal(orderLabel(order('on_the_way_to_pickup', 'on_the_way')), 'On the way for pickup')
+  assert.equal(orderLabel(order('on_the_way_to_pickup', 'arrived')), 'At the door')
+  assert.equal(orderLabel(order('out_for_delivery', 'done', 'on_the_way')), 'Out for delivery')
+  assert.equal(orderLabel(order('out_for_delivery', 'done', 'arrived')), 'At the door')
+  assert.equal(orderLabel(order('out_for_delivery', 'done', 'nobody_home')), 'Goes back to the shop')
 })

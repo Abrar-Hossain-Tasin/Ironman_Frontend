@@ -1,4 +1,4 @@
-import { does, menuOf, orderPage, worksInShop } from '@/lib/menu'
+import { does, menuOf, officeOrderPage, orderPage, worksInShop } from '@/lib/menu'
 import type { MessageKind, UserSummary } from '@/types'
 
 type Message = {
@@ -11,7 +11,7 @@ type Message = {
   isWelcome?: boolean
 }
 
-/** Where the office does something about a message. Of two pages the first one that the person has, for example the app knows only "Money". */
+/** Where the office does something about a message. Of two pages the first one that the person has, for example "Money" without the right to count cash. */
 const officePages: Partial<Record<MessageKind, string[]>> = {
   decide: ['/decisions'],
   pay_later: ['/decisions'],
@@ -30,7 +30,7 @@ const ofTheRoad: MessageKind[] = ['visits', 'bag', 'payment', 'new_time']
 
 /**
  * The page that a tap on a message opens: the order, or the list where this person has something to do about it.
- * Null: the message says everything, or this person has no page for it here.
+ * Null: the message says everything, or this person has no page for it.
  */
 export function messagePage({ kind, order, piece, isWelcome }: Message, user: UserSummary): string | null {
   const rights = user.rights ?? []
@@ -48,7 +48,7 @@ export function messagePage({ kind, order, piece, isWelcome }: Message, user: Us
   if (delivers && kind === 'cash') return '/delivery/cash'
   if (delivers && kind === 'visits' && order) return at('/delivery/dashboard')
   if (inShop && (kind === 'ironing' || kind === 'stain')) return piece ? `/worker/dashboard?piece=${piece}` : at('/worker/dashboard')
-  if (order && menu.includes('/admin/orders')) return `/admin/orders/${order}`
+  if (order && menu.includes('/admin/orders')) return officeOrderPage(order)
   if (kind === 'visits' && menu.includes('/admin/assignments')) return '/admin/assignments'
   if (delivers && (!inShop || !kind || ofTheRoad.includes(kind))) return at('/delivery/dashboard')
   // The clothes of a new order are not in the shop yet, so no list there has it

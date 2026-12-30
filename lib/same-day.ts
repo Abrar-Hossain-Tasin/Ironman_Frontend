@@ -36,5 +36,11 @@ export function withoutOrder(days: DayResponse[], order: { pieces: number; promi
   })
 }
 
+/** What the order costs when it becomes a normal one before the pickup. The credit pays less then, but never more than there is to pay. PriceRule.less of the backend. */
+export function normalTotal({ totalAmount, creditAmount, sameDay }: Pick<OrderResponse, 'totalAmount' | 'creditAmount' | 'sameDay'>) {
+  const cost = totalAmount + creditAmount - (sameDay?.charge ?? 0)
+  return cost - Math.min(creditAmount, cost)
+}
+
 /** The clothes shall still come back on the day of the pickup. */
 export const isForSameDay = (order: Pick<OrderResponse, 'sameDay'>) => Boolean(order.sameDay && !order.sameDay.result)

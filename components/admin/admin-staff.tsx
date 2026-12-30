@@ -13,7 +13,7 @@ import { TableSkeleton } from '@/components/ui/skeleton'
 import { StatusBadge } from '@/components/ui/status-badge'
 import { apiFetch } from '@/lib/api'
 import { useAuthStore, useRight } from '@/lib/auth-store'
-import { localPhone } from '@/lib/utils'
+import { cn, localPhone } from '@/lib/utils'
 import { workOfNobody, workWords } from '@/lib/works'
 import type { RolesResponse, UserSummary } from '@/types'
 
@@ -98,6 +98,8 @@ export function AdminStaff() {
         <ul className="mt-6 grid gap-5 md:grid-cols-2 2xl:grid-cols-3">
           {staff.map((person) => {
             const show = (box: keyof typeof boxes) => () => setOpen({ box, person })
+            // Nothing stands alone in the last line
+            const buttons = [true, true, person.work?.includes('DELIVER'), seesHistory, person.id !== myId].filter(Boolean).length
             return (
               <li key={person.id} className="card flex flex-col p-5">
                 <div className="flex items-start justify-between gap-3">
@@ -126,7 +128,7 @@ export function AdminStaff() {
                   </p>
                 ) : null}
                 {person.passwordFromOffice ? <p className="mt-1 text-sm font-bold text-warn">Still using the password set by the office</p> : null}
-                <div className="mt-auto grid grid-cols-2 justify-items-start gap-x-4 pt-2">
+                <div className={cn('mt-auto grid grid-cols-2 justify-items-start gap-x-4 pt-2', buttons % 2 && 'sm:grid-cols-[repeat(3,auto)] sm:justify-between')}>
                   <button type="button" onClick={show('edit')} className="btn-text">
                     <Pencil className="h-4 w-4" aria-hidden />
                     Edit
@@ -148,7 +150,7 @@ export function AdminStaff() {
                     </button>
                   ) : null}
                   {person.id === myId ? null : (
-                    <button type="button" onClick={show('switch')} className="btn-text">
+                    <button type="button" onClick={show('switch')} className="btn-text text-muted">
                       {person.active ? <PowerOff className="h-4 w-4" aria-hidden /> : <Power className="h-4 w-4" aria-hidden />}
                       {person.active ? 'Switch off' : 'Switch on'}
                     </button>

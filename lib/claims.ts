@@ -1,5 +1,6 @@
-import type { ClaimSolution, Problem } from '@/types/claims'
-import type { IssueType } from '@/types'
+import { officeOrderPage } from '@/lib/menu'
+import type { ClaimSolution, IssueResponse, Problem } from '@/types/claims'
+import type { IssueType, OrderItemResponse } from '@/types'
 
 export const issueNames: Record<IssueType, string> = {
   damage: 'Damaged',
@@ -33,6 +34,12 @@ export function needsPiece(type: IssueType) {
   return type === 'damage' || type === 'missing' || type === 'wrong_item'
 }
 
+/** All pieces of a line look the same, so one more report about it is possible as long as there is a piece that nobody has reported. The backend counts the same way. */
+export function toldAbout(item: Pick<OrderItemResponse, 'id' | 'quantity' | 'pieces'>, reports: Pick<IssueResponse, 'itemId' | 'withdrawn'>[]) {
+  const told = reports.filter((one) => !one.withdrawn && one.itemId === item.id).length
+  return told === 0 ? 'nothing' : told >= (item.pieces ?? item.quantity) ? 'all' : 'some'
+}
+
 type ProblemKind = {
   title: string
   todo: string
@@ -43,7 +50,7 @@ type ProblemKind = {
   oneDoesIt?: boolean
 }
 
-const orderPage = (id: string | null) => (id ? `/admin/orders/${id}` : '/admin/orders')
+const orderPage = (id: string | null) => (id ? officeOrderPage(id) : '/admin/orders')
 
 /** What stands in the list of problems, in the order in which it hurts. */
 export const problemKinds: Record<string, ProblemKind> = {
@@ -70,6 +77,12 @@ export const problemKinds: Record<string, ProblemKind> = {
   stop_was_moved: { title: 'Entry for a reassigned visit', todo: 'Open the “Phones” page', href: () => '/admin/phones' },
   not_possible: { title: 'Offline entry to review', todo: 'Open the “Phones” page', href: () => '/admin/phones' },
   total_differs: { title: 'Phone showed another total', todo: 'Open the “Phones” page', href: () => '/admin/phones' }
+}
+
+/** The owner does not wait for a proposal, and says yes or no on a page of its own. */
+export const forWhoDecides: typeof problemKinds = {
+  claim: { ...problemKinds.claim, todo: 'You can decide now', who: (one) => (one.isCustomer || !one.person ? 'You decide' : `You decide. ${one.person} has proposed`) },
+  asks_pay_later: { ...problemKinds.asks_pay_later, todo: 'You say yes or no', href: () => '/decisions' }
 }
 
 /** "2 years, 3 months" */

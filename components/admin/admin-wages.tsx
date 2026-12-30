@@ -41,8 +41,11 @@ export function AdminWages() {
   const me = useAuthStore((state) => state.user?.id)
 
   const isFuture = until > today()
+  // The field does not stop somebody who types the day
+  const isBackwards = from > until
+  const noDays = isFuture || isBackwards
   const load = useCallback(async () => {
-    if (until > today()) return
+    if (until > today() || from > until) return
     try {
       setWages(await apiFetch<WageResponse[]>(`/admin/wages?from=${from}&until=${until}`))
       setError(null)
@@ -72,10 +75,11 @@ export function AdminWages() {
         ))}
       </div>
       {isFuture ? <p className="note-warn font-bold">Wages are written down for days that are over. Please choose days until today.</p> : null}
-      {error && !isFuture ? <LoadError text={error} onRetry={load} /> : null}
-      {!isFuture && !wages && !error ? <TableSkeleton rows={5} /> : null}
+      {isBackwards && !isFuture ? <p className="note-warn font-bold">The first day is after the last day. Please change one of them.</p> : null}
+      {error && !noDays ? <LoadError text={error} onRetry={load} /> : null}
+      {!noDays && !wages && !error ? <TableSkeleton rows={5} /> : null}
       <ul className="space-y-5">
-        {(isFuture ? [] : wages)?.map((wage) => (
+        {(noDays ? [] : wages)?.map((wage) => (
           <li key={wage.personId} className="card flex flex-wrap items-start justify-between gap-3 p-5" aria-label={wage.name}>
             <div className="text-sm text-muted">
               <p className="heading">

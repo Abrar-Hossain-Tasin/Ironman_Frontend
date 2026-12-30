@@ -92,7 +92,7 @@ const website = {
   }
 }
 
-/** Plain files that lie inside the app, so a page opens without internet. The admin panel is not in it. */
+/** Plain files that lie inside the app, so a page opens without internet. The pages of the office are in it too, except the price list on paper. */
 /** @type {import('next').NextConfig} */
 const app = {
   reactStrictMode: true,

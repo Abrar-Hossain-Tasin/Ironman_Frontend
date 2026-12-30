@@ -49,7 +49,8 @@ export function ShopLines({ lines, work }: ShopLinesProps) {
       {big ? lines.flatMap((line) => here(line).filter(isAside).map((piece) => <li key={piece.id} className="font-bold text-warn">{`Leave aside: ${line.clothing}${piece.tag ? `, tag ${piece.tag}` : ''}. It ${asideText(piece)}.`}</li>)) : null}
       {lines.filter((line) => !work || toDo(line, work).length).map((line) => {
         const mine = work ? toDo(line, work) : here(line)
-        const lost = line.pieces.length - here(line).length
+        const lost = line.pieces.filter((piece) => !here(line).includes(piece))
+        const lostTags = tagText(lost.map((piece) => piece.tag))
         const special = here(line)
           .map((piece, index) => ({ piece, name: pieceName(piece, index), signs: wordsOf(piece) }))
           .filter(({ piece, signs }) => signs.length && mine.includes(piece))
@@ -69,7 +70,7 @@ export function ShopLines({ lines, work }: ShopLinesProps) {
                   {name}: {signs.join(', ')}
                 </span>
               ))}
-              {lost ? <span className="block font-bold text-bad">{lost} missing</span> : null}
+              {lost.length ? <span className="block font-bold text-bad">{lostTags ? `${lost.length} missing: tag ${lostTags}` : `${lost.length} missing`}</span> : null}
             </div>
           </li>
         )

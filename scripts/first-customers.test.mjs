@@ -7,7 +7,7 @@ import ts from 'typescript'
 const read = (file) => readFileSync(new URL(file, import.meta.url), 'utf8')
 const compiled = (file) => ts.transpileModule(read(file), { compilerOptions: { module: ts.ModuleKind.ESNext, target: ts.ScriptTarget.ES2022 } }).outputText.replace(/^import .*$/gm, '')
 const load = (text) => import(`data:text/javascript,${encodeURIComponent(text)}`)
-const { answerText, byUrgency, usualFinish } = await load(`${compiled('../lib/days.ts')}\n${compiled('../lib/orders.ts')}`)
+const { answerText, byUrgency, canChangeClothes, isSameDoor, usualFinish } = await load(`${compiled('../lib/days.ts')}\n${compiled('../lib/orders.ts')}`)
 const { ApiError, NoAnswerError, ask, hadNoAnswer, isNotThere } = await load(`const process = { env: {} }\n${compiled('../lib/api-base.ts')}`)
 
 const visit = (day, state = 'planned') => ({ day, startsAt: '10:00', endsAt: '12:00', state })
@@ -34,9 +34,30 @@ test('a card says until when the first open question has to be answered', () => 
   assert.ok(!answerText({ ...asked, pieceNotes: [question('2026-01-05T12:00:00Z', 'yes')] }))
 })
 
-test('a suit, a saree and a jacket start on a hanger, a shirt folded', () => {
-  for (const cloth of ['Suit', 'Saree', 'Jacket', 'Sherwani', 'Silk saree']) assert.equal(usualFinish(cloth), 'hanger', cloth)
-  for (const cloth of ['Shirt', 'T-Shirt', 'Pants', 'Bed sheet']) assert.equal(usualFinish(cloth), 'fold', cloth)
+test('a suit and a jacket start on a hanger, a shirt and a saree folded', () => {
+  for (const cloth of ['Suit', 'Jacket', 'Sherwani']) assert.equal(usualFinish(cloth), 'hanger', cloth)
+  for (const cloth of ['Shirt', 'T-Shirt', 'Pants', 'Bed sheet', 'Saree', 'Silk saree']) assert.equal(usualFinish(cloth), 'fold', cloth)
+})
+
+test('two orders of one customer at one door need one ring, the same house number elsewhere does not', () => {
+  const at = (more) => ({ place: { contactPhone: '+8801700000001', areaId: 'gulshan', addressLine1: 'House 3', addressLine2: null, ...more } })
+  assert.ok(isSameDoor(at(), at()))
+  for (const other of [{ areaId: 'banani' }, { addressLine1: 'House 4' }, { addressLine2: 'Flat 2' }, { contactPhone: '+8801700000002' }]) assert.ok(!isSameDoor(at(), at(other)), JSON.stringify(other))
+  assert.ok(!isSameDoor({ place: null }, { place: null }))
+})
+
+test('the office can change the clothes from the booking until the work, and not in a finished or stopped order', () => {
+  for (const status of ['booked', 'pickup_planned', 'picked_up', 'in_shop', 'sorted']) assert.ok(canChangeClothes({ status, stopped: null }), status)
+  for (const status of ['ready', 'delivery_planned', 'out_for_delivery', 'delivered', 'closed', 'cancelled']) assert.ok(!canChangeClothes({ status, stopped: null }), status)
+  assert.ok(!canChangeClothes({ status: 'sorted', stopped: {} }))
+})
+
+test('what the shop sends to a customer with one tap has its Bangla where the customer can read it', () => {
+  const source = read('../components/shop/piece-dialog.tsx')
+  const ready = [...source.matchAll(/^const (?:QUESTIONS|REASONS) = \[(.*)\]$/gm)].flatMap(([, list]) => [...list.matchAll(/'([^']+)'/g)].map(([, text]) => text))
+  assert.equal(ready.length, 6)
+  const pages = JSON.parse(read('../messages/pages.bn.json'))
+  for (const text of ready) assert.ok(pages[text], text)
 })
 
 /** A server that takes the call and never answers. */

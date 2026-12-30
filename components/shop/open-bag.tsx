@@ -3,7 +3,7 @@
 import { useEffect, useState, type FormEvent } from 'react'
 import { FinishPicture } from '@/components/orders/finish-picture'
 import { Stepper } from '@/components/shop/stepper'
-import { Dialog, Field, inputStyle, mainButton } from '@/components/ui/form'
+import { Dialog, Field, inputStyle, mainButton, plainButton } from '@/components/ui/form'
 import { Modal } from '@/components/ui/modal'
 import { apiFetch, endpoints } from '@/lib/api'
 import { pieces } from '@/lib/orders'
@@ -22,6 +22,8 @@ export function OpenBag({ order, onOpened, onClose }: OpenBagProps) {
   const [offers, setOffers] = useState<PricingCell[]>([])
   const [opened, setOpened] = useState<ShopOrder | null>(null)
   const { busy, run } = useAction()
+  /** What was counted now, as long as the box is open */
+  const [wasSame, setWasSame] = useState(true)
   const count = Object.values(counted).reduce((sum, one) => sum + one, 0) + more.reduce((sum, one) => sum + one.quantity, 0)
   const isSame = more.length === 0 && lines.every((line) => counted[line.itemId] === line.pieces.length)
 
@@ -40,11 +42,20 @@ export function OpenBag({ order, onOpened, onClose }: OpenBagProps) {
         }
       })
       setOpened(answer)
+      setWasSame(isSame)
       onOpened(answer)
     }, isSame ? undefined : 'Saved. The office knows about the difference.')
   }
 
-  if (opened) return <Tags order={opened} onClose={onClose} />
+  /** The wrong number was tapped. The office and the customer hear the right one as soon as it is counted. */
+  function again() {
+    void run(async () => {
+      onOpened(await apiFetch<ShopOrder>(`/shop/orders/${order.orderId}/pieces/undo`, { method: 'POST' }))
+      setOpened(null)
+    }, 'The bag is closed again. Please count it once more')
+  }
+
+  if (opened) return <Tags order={opened} atTheDoor={wasSame ? null : atTheDoor} busy={busy} onAgain={again} onClose={onClose} />
   return (
     <Dialog title={`Bag ${order.bagNumber}: count again`} save={busy ? 'Saving…' : isSame ? `All ${count} are there` : `Save: ${pieces(count)}`} busy={busy || count === 0} onSubmit={save} onClose={onClose}>
       {order.bagCount > 1 ? <p className="font-bold">This order has {order.bagCount} bags.</p> : null}
@@ -104,7 +115,7 @@ export function OpenBag({ order, onOpened, onClose }: OpenBagProps) {
 }
 
 /** The numbers for the reusable tags. A piece keeps its number until it is packed. */
-function Tags({ order, onClose }: { order: ShopOrder; onClose: () => void }) {
+function Tags({ order, atTheDoor, busy, onAgain, onClose }: { order: ShopOrder; /** Null: it was the same */ atTheDoor: number | null; busy: boolean; onAgain: () => void; onClose: () => void }) {
   const lines = order.parts.flatMap((part) => part.lines).filter((line) => here(line).length)
   return (
     <Modal title={`${order.orderNumber.slice(-4)}: put on these tags`} onClose={onClose}>
@@ -121,8 +132,17 @@ function Tags({ order, onClose }: { order: ShopOrder; onClose: () => void }) {
         ))}
       </ul>
       <p className="mt-4 text-sm text-muted">Pieces of one line are the same, so it does not matter which one gets which number. The numbers also stand on the board.</p>
+      {atTheDoor === null ? null : (
+        <p className="note-warn mt-4 font-bold">
+          <span className="block">You have counted {pieces(lines.reduce((sum, line) => sum + here(line).length, 0))}, and at the door were {atTheDoor}.</span>
+          <span className="block font-normal">Was that a wrong tap? For 10 minutes you can count it again.</span>
+        </p>
+      )}
       <button type="button" className={`${mainButton} mt-4 w-full`} onClick={onClose}>
         All tags are on
+      </button>
+      <button type="button" className={`${plainButton} mt-3 w-full`} disabled={busy} onClick={onAgain}>
+        Count it again
       </button>
     </Modal>
   )

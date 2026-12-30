@@ -40,6 +40,11 @@ export function keepDraft(draft: BookingDraft) {
   }
 }
 
+/** For the page of the order, which opens right after the booking and says that it worked. */
+let booked = ''
+export const noteBooked = (orderId: string) => void (booked = orderId)
+export const isJustBooked = (orderId: string) => booked === orderId
+
 export function dropDraft() {
   try {
     window.localStorage.removeItem(KEY)

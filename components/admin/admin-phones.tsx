@@ -8,6 +8,7 @@ import { ShownOrder } from '@/components/ui/shown-order'
 import { TableSkeleton } from '@/components/ui/skeleton'
 import { apiFetch } from '@/lib/api'
 import { agoText, momentText } from '@/lib/days'
+import { officeOrderPage } from '@/lib/menu'
 import { pieces } from '@/lib/orders'
 import { useAction } from '@/lib/use-action'
 import { useRefresh } from '@/lib/use-refresh'
@@ -78,7 +79,7 @@ export function AdminPhones() {
                   {actionNames[tap.action]}
                   {tap.orderId ? (
                     <>
-                      , <Link href={`/admin/orders/${tap.orderId}`} className="link">{tap.orderNumber}</Link>
+                      , <Link href={officeOrderPage(tap.orderId)} className="link">{tap.orderNumber}</Link>
                     </>
                   ) : null}
                 </p>

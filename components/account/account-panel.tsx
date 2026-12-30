@@ -49,13 +49,15 @@ export function ProfileCard() {
 
 export function SignInCards() {
   const user = useAuthStore((state) => state.user)
+  /** A new password signs out the others, so their list is read again. */
+  const [signedOut, setSignedOut] = useState(0)
   if (!user) return null
   return (
     <>
       <HomeScreenHint />
       <MessagesOnPhone />
-      <PasswordForm />
-      <SignIns />
+      <PasswordForm onSignedOut={() => setSignedOut((times) => times + 1)} />
+      <SignIns key={signedOut} />
       <AppVersion />
       {user.rights?.includes('DELETE_ACCOUNT') ? <DeleteAccount /> : null}
     </>
@@ -153,7 +155,7 @@ function ProfileForm({ user }: { user: UserSummary }) {
   )
 }
 
-function PasswordForm() {
+function PasswordForm({ onSignedOut }: { onSignedOut: () => void }) {
   const user = useAuthStore((state) => state.user)
   const setUser = useAuthStore((state) => state.setUser)
   const [currentPassword, setCurrentPassword] = useState('')
@@ -167,6 +169,7 @@ function PasswordForm() {
       setCurrentPassword('')
       setNewPassword('')
       if (user) setUser({ ...user, passwordFromOffice: false })
+      onSignedOut()
     }, 'Your password has been updated, and all other devices have been signed out.')
   }
 

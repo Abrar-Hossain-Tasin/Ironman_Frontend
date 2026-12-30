@@ -7,7 +7,7 @@ import { useRefresh } from '@/lib/use-refresh'
 import type { MessageResponse } from '@/types'
 
 /** What was told about this order, and to whom. Two people in the office can give the same answer. */
-export function OrderMessages({ orderId, customer }: { orderId: string; customer: string }) {
+export function OrderMessages({ orderId, customer, state }: { orderId: string; customer: string; /** Of the order. With another one a message has gone out, so the list is asked again. */ state: string }) {
   const [messages, setMessages] = useState<MessageResponse[]>([])
   const [all, setAll] = useState(false)
 
@@ -17,7 +17,7 @@ export function OrderMessages({ orderId, customer }: { orderId: string; customer
 
   useEffect(() => {
     void load()
-  }, [load])
+  }, [load, state])
   useRefresh(load, 30)
 
   const shown = messages.filter((message) => all || message.role === 'customer')

@@ -3,7 +3,7 @@ import { endpoints } from '@/lib/api'
 import { today } from '@/lib/days'
 import { recall, remember } from '@/lib/memory'
 import { isApp } from '@/lib/phone'
-import type { Announcement, AreaResponse, ClothingType, DayResponse, HeroSlide, LandingResponse, PricingCell, ServiceCategory, ShopNumbersResponse } from '@/types'
+import type { Announcement, AreaResponse, ClothingType, DayResponse, HeroSlide, LandingResponse, OfficeAnnouncement, OfficeLanding, OfficeSlide, PricingCell, ServiceCategory, ShopNumbersResponse } from '@/types'
 
 export type LandingData = LandingResponse & {
   categories: ServiceCategory[]
@@ -74,6 +74,13 @@ export function pricesOf({ categories, clothingTypes, pricing }: Pick<LandingDat
   )
 }
 
+/** So many prices for a short list, in their order. The lowest one is always among them, because "From" stands above the list. */
+export function shortPrices<T extends { price: number }>(prices: T[], most: number) {
+  const lowest = prices.reduce((one, other) => (other.price < one.price ? other : one), prices[0])
+  const first = prices.slice(0, most)
+  return !lowest || first.some(({ price }) => price === lowest.price) ? first : [...first.slice(0, -1), lowest]
+}
+
 export const nameIn = (one: { name: string; nameBn: string }, language: string) => (language === 'bn' ? one.nameBn : one.name)
 
 /** "Bashundhara R/A: Block A to D · Block E to H", so a part of the town is named only once. */
@@ -103,6 +110,27 @@ export const bannersOf = ({ heroShown, slides, announcements }: LandingResponse)
   offers: announcements.filter((one) => one.kind !== 'notice' && stillRuns(one)),
   slides: heroShown ? slides.filter((one) => one.titleBn || one.title || one.pictureId) : []
 })
+
+// ── Why customers do not see something, for the office ───────────────────
+
+/** So many slides the backend sends while the hero moves, see LandingService. */
+const MOST_SLIDES = 6
+
+/** @param slide as it will be saved. A new one comes last */
+export function whySlideHidden(slide: Pick<OfficeSlide, 'id' | 'active'>, { heroShown, heroMoves, slides }: Pick<OfficeLanding, 'heroShown' | 'heroMoves' | 'slides'>) {
+  if (!slide.active) return 'off'
+  if (!heroShown) return 'heroOff'
+  const place = slides.findIndex((one) => one.id === slide.id)
+  const before = slides.slice(0, place < 0 ? undefined : place).filter((one) => one.active).length
+  if (!heroMoves) return before ? 'notFirst' : null
+  return before >= MOST_SLIDES ? 'tooMany' : null
+}
+
+export function whyNewsHidden({ active, firstDay, lastDay }: Pick<OfficeAnnouncement, 'active' | 'firstDay' | 'lastDay'>) {
+  if (!active) return 'off'
+  if (lastDay && lastDay < today()) return 'over'
+  return firstDay > today() ? 'coming' : null
+}
 
 export function unseen(all: Announcement[]) {
   const seen: Record<string, number> = JSON.parse(recall(SEEN) ?? '{}')

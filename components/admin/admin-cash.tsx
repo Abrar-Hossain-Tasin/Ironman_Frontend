@@ -5,6 +5,7 @@ import { useCallback, useEffect, useState, type FormEvent } from 'react'
 import { AskAboutEnvelope } from '@/components/claims/ask-about-envelope'
 import { EnvelopeCard } from '@/components/money/envelope-card'
 import { Places } from '@/components/money/places'
+import { TakeOff } from '@/components/money/take-off'
 import { AmountInput, amountProblem } from '@/components/ui/amount-input'
 import { Dialog, Field, inputStyle, mainButton, plainButton, ReasonField } from '@/components/ui/form'
 import { LoadError } from '@/components/ui/load-error'
@@ -13,7 +14,8 @@ import { Sure } from '@/components/ui/sure'
 import { apiFetch } from '@/lib/api'
 import { useRight } from '@/lib/auth-store'
 import { dayText, momentText } from '@/lib/days'
-import { placeNames } from '@/lib/money'
+import { officeOrderPage } from '@/lib/menu'
+import { purseNames } from '@/lib/money'
 import { useAction } from '@/lib/use-action'
 import { useRefresh } from '@/lib/use-refresh'
 import { formatBdt } from '@/lib/utils'
@@ -75,7 +77,8 @@ export function AdminCash() {
               </Link>
             ) : null}
             <ul className="mt-3 space-y-3">
-              {day.envelopes.map((envelope) => (
+              {/* What is still to count stands first, so nobody has to look for the button */}
+              {[...day.envelopes].sort((one, other) => Number(one.counted !== null) - Number(other.counted !== null)).map((envelope) => (
                 <EnvelopeCard key={envelope.id} envelope={envelope} title={envelope.man}>
                   <div className="mt-3 flex flex-wrap items-start gap-2">
                     {envelope.counted === null ? (
@@ -122,7 +125,7 @@ export function AdminCash() {
                 </p>
                 <p className="text-sm text-muted">
                   {man.change > 0 ? `${formatBdt(man.change)} of it is change. ` : ''}
-                  {man.before > 0 ? `${formatBdt(man.before)} is still missing from an earlier envelope. If the money is found, it goes into the next envelope.` : man.before < 0 ? `An earlier envelope contained ${formatBdt(-man.before)} too much.` : ''}
+                  {man.before > 0 ? `${formatBdt(man.before)} did not come with the envelopes. If the money is found, it goes into the next envelope.` : man.before < 0 ? `The envelopes contained ${formatBdt(-man.before)} too much.` : ''}
                 </p>
                 <div className="mt-2 flex flex-wrap gap-3">
                   <button type="button" className={plainButton} aria-label={`Give change to ${man.name}`} onClick={() => setOpen({ what: 'change', man })}>
@@ -145,7 +148,7 @@ export function AdminCash() {
             <ul className="lines mt-2 text-sm text-muted">
               {office.transfers.map((one) => (
                 <li key={one.id} className="py-2">
-                  <strong>{formatBdt(one.amount)}</strong> {placeNames[one.from].toLowerCase()} → {one.person ?? placeNames[one.to].toLowerCase()}. “{one.reason}”, {one.madeBy}, {momentText(one.at)}
+                  <strong>{formatBdt(one.amount)}</strong> <span>{purseNames[one.from]}</span> → {one.person ? <span translate="no">{one.person}</span> : <span>{purseNames[one.to]}</span>}. “{one.reason}”, {one.madeBy}, {momentText(one.at)}
                 </li>
               ))}
             </ul>
@@ -193,7 +196,7 @@ function OrdersInIt({ envelope }: { envelope: EnvelopeResponse }) {
           {payments.length === 0 ? <li>No orders, only change.</li> : null}
           {payments.map((one) => (
             <li key={one.id}>
-              <Link href={`/admin/orders/${one.orderId}`} className="link">
+              <Link href={officeOrderPage(one.orderId)} className="link">
                 {one.orderNumber}
               </Link>
               , {one.paidBy}, {momentText(one.collectedAt)}: <strong>{formatBdt(one.amount)}</strong>
@@ -315,15 +318,7 @@ function CashDialog({ open, usualChange, onDone, onClose }: { open: Open; usualC
       </Dialog>
     )
   }
-  if (open.what === 'take-off') {
-    const { man } = open
-    return (
-      <Dialog title={`Clear ${formatBdt(Math.abs(man.before))} for ${man.name}?`} save={busy ? 'Saving…' : 'Clear it'} busy={busy || !reason.trim()} onSubmit={send(`men/${man.id}/take-off`, 'POST', { reason: reason.trim() }, 'The amount has been cleared')} onClose={onClose}>
-        <p>{man.before > 0 ? 'It is recorded as a shop expense under “Missing cash”. If the money is found later, record it as money from the owner.' : 'It was a surplus, so it stays with the shop, as extra cash without an explanation. If somebody only typed a wrong number, correct the count instead.'}</p>
-        <ReasonField label="Reason (visible to the delivery man)" value={reason} onChange={setReason} often={['Cause not found', 'A mistake at the door']} />
-      </Dialog>
-    )
-  }
+  if (open.what === 'take-off') return <TakeOff man={open.man} onDone={onDone} onClose={onClose} />
   if (open.what === 'close') {
     const { day } = open
     return (

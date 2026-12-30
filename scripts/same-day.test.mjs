@@ -5,7 +5,7 @@ import test from 'node:test'
 import ts from 'typescript'
 
 const code = ts.transpileModule(readFileSync(new URL('../lib/same-day.ts', import.meta.url), 'utf8'), { compilerOptions: { module: ts.ModuleKind.ESNext, target: ts.ScriptTarget.ES2022 } })
-const { hoursOf, returnsOn, pickupsFor, withoutOrder, isForSameDay } = await import(`data:text/javascript,${encodeURIComponent(code.outputText)}`)
+const { hoursOf, returnsOn, pickupsFor, withoutOrder, isForSameDay, normalTotal } = await import(`data:text/javascript,${encodeURIComponent(code.outputText)}`)
 
 const TODAY = '2026-12-27'
 /** The times of the shop. left: so many visits still fit in each of them. */
@@ -83,4 +83,12 @@ test('a promise that was kept or broken is not open any more', () => {
   assert.equal(isForSameDay({ sameDay: { charge: 0, hours: 2, result: 'off' } }), false)
   assert.equal(isForSameDay({ sameDay: null }), false)
   assert.equal(isForSameDay({}), false) // saved on a phone by an older version
+})
+
+test('without the promise the order costs less by its extra price, and a credit never pays more than the rest', () => {
+  const order = (totalAmount, creditAmount, charge) => ({ totalAmount, creditAmount, sameDay: { charge, hours: 4, result: null } })
+  assert.equal(normalTotal(order(300, 0, 50)), 250)
+  assert.equal(normalTotal(order(200, 100, 50)), 150)
+  assert.equal(normalTotal(order(20, 280, 50)), 0, 'the credit pays all of it')
+  assert.equal(normalTotal({ totalAmount: 300, creditAmount: 0, sameDay: null }), 300)
 })

@@ -11,6 +11,9 @@ export function dayOf(moment: string) {
   return inDhaka.format(new Date(moment))
 }
 
+/** "2026-12-29 16:57", which Excel can sort. */
+export const dayAndClock = (moment: string) => `${dayOf(moment)} ${hourAndMinute(moment)}`
+
 export function addDays(day: string, count: number) {
   const date = new Date(`${day}T00:00:00Z`)
   date.setUTCDate(date.getUTCDate() + count)
@@ -41,6 +44,9 @@ export function hourText(time: string) {
 export function timeText(window: { startsAt: string; endsAt: string }) {
   return `${hourText(window.startsAt)} – ${hourText(window.endsAt)}`
 }
+
+/** The same time in both languages, so that no line breaks inside of it. */
+export const wholeTimes = (text: string) => text.replace(/[^,\s][^,]* – [^,]*/g, (time) => time.replace(/ /g, '\u00a0'))
 
 /** "3 minutes ago", for things of the last hours. */
 export function agoText(moment: string) {

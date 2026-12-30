@@ -4,8 +4,9 @@ import Link from 'next/link'
 import { useSearchParams } from 'next/navigation'
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { TriangleAlert } from 'lucide-react'
+import { officeOrderPage } from '@/lib/menu'
 import { toast } from '@/lib/toast'
-import { addressText } from '@/components/customer/address-editor'
+import { AddressWords } from '@/components/customer/address-editor'
 import { AdminLiveLocations } from '@/components/admin/admin-live-locations'
 import { GiveVisits } from '@/components/admin/give-visits'
 import { SameDayMark } from '@/components/orders/same-day'
@@ -234,7 +235,7 @@ function VisitRow({ row, withBoxes, chosen, withDay = false, withTime = false, o
         <div className="flex flex-wrap items-center justify-between gap-2">
           <p>
             <strong className="text-base text-ironman-navy">{stopNames[stop.kind]}</strong>{' '}
-            <Link href={`/admin/orders/${row.orderId}`} className="link py-2">
+            <Link href={officeOrderPage(row.orderId)} className="link py-2">
               {row.orderNumber}
             </Link>
             {stop.tripNumber > 1 ? `, trip ${stop.tripNumber}` : ''}
@@ -256,7 +257,7 @@ function VisitRow({ row, withBoxes, chosen, withDay = false, withTime = false, o
             </>
           ) : null}
         </p>
-        {stop.place ? <p>{addressText(stop.place)}</p> : null}
+        {stop.place ? <p><AddressWords address={stop.place} /></p> : null}
         <p>
           {pieces(row.pieces)}, {formatBdt(row.total)}
           {row.bagNumber ? `, bag ${row.bagNumber}` : ''}
@@ -267,6 +268,8 @@ function VisitRow({ row, withBoxes, chosen, withDay = false, withTime = false, o
             <button type="button" onClick={onGive} className={plainButton} aria-label={`${stop.deliveryMan ? 'Reassign' : 'Assign'}: ${name}`}>
               {stop.deliveryMan ? 'Reassign' : 'Assign'}
             </button>
+          ) : isOpen(row) ? (
+            <p>The parcel is out. Somebody else can only have it when it is back in the shop.</p>
           ) : null}
         </div>
       </div>

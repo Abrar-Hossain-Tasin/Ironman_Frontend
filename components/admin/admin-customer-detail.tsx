@@ -2,7 +2,7 @@
 
 import Link from 'next/link'
 import { useEffect, useState, type FormEvent } from 'react'
-import { addressText } from '@/components/customer/address-editor'
+import { AddressWords } from '@/components/customer/address-editor'
 import { OrderTable } from '@/components/orders/order-table'
 import { Dialog, Field, inputStyle, mainButton, ReasonField } from '@/components/ui/form'
 import { MetricCard } from '@/components/ui/metric-card'
@@ -103,7 +103,7 @@ export function AdminCustomerDetail({ customerId }: { customerId: string }) {
                   {address.label}
                   {address.defaultAddress ? <span className="pill bg-good-soft text-good">Default address</span> : null}
                 </p>
-                <p className="text-sm text-muted">{addressText(address)}</p>
+                <p className="text-sm text-muted"><AddressWords address={address} /></p>
               </li>
             ))}
           </ul>

@@ -56,9 +56,6 @@ export function BagsIn() {
     <section className="card p-5" aria-label="Bags in">
       <h2 className="heading">Bags in</h2>
       <p className="text-sm text-muted">Tap “Received” for every bag, in front of the delivery man. The pieces are counted later.</p>
-      <div className="mt-3">
-        <WrongTaps kind="bag" fresh={bags} onDone={load} />
-      </div>
       {error ? <LoadError text={error} onRetry={load} /> : null}
       {!bags && !error ? <TableSkeleton rows={3} /> : null}
       {bags?.length === 0 ? <p className="mt-3 font-bold">No bag is on its way.</p> : null}
@@ -88,6 +85,9 @@ export function BagsIn() {
           </ul>
         </div>
       ))}
+      <div className="mt-4">
+        <WrongTaps kind="bag" isQuiet fresh={bags} onDone={load} />
+      </div>
     </section>
   )
 }

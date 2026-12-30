@@ -7,7 +7,7 @@ export function PublicPage({ title, text, children }: { title: string; text: Rea
   return (
     <>
       <SiteHeader />
-      <main>
+      <main id="content">
         <div className="navy">
           <div className="container-page py-9 sm:py-14">
             <h1 className="text-3xl font-bold sm:text-4xl">{title}</h1>

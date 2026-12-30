@@ -29,10 +29,11 @@ import { OrderBadge } from '@/components/ui/status-badge'
 import { TrackingTimeline } from '@/components/ui/tracking-timeline'
 import { apiFetch, endpoints } from '@/lib/api'
 import { isNotThere } from '@/lib/api-base'
+import { isJustBooked } from '@/lib/cart'
 import { dayText } from '@/lib/days'
 import { keptOrder } from '@/lib/my-orders'
 import { useAuthStore } from '@/lib/auth-store'
-import { inWork, isAsked, isOnTheWay, needsNewTime, pieces } from '@/lib/orders'
+import { inWork, isAsked, isOnTheWay, needsNewTime, pieces, visitInside } from '@/lib/orders'
 import { isForSameDay } from '@/lib/same-day'
 import { useOrderLiveLocation } from '@/lib/use-live-location'
 import { useRefresh } from '@/lib/use-refresh'
@@ -73,6 +74,7 @@ export function CustomerOrderDetail({ id }: { id: string }) {
   const [error, setError] = useState<string | null>(null)
   const [isGone, setIsGone] = useState(false)
   const [moving, setMoving] = useState(false)
+  const [isNew] = useState(() => isJustBooked(id))
   // The owner decides whether customers see him
   const isShown = useShopNumbers()?.customersSeeDeliveryMan !== false
   const onTheRoad = Boolean(order && isShown && isOnTheWay(order))
@@ -117,6 +119,11 @@ export function CustomerOrderDetail({ id }: { id: string }) {
       <div className="contents lg:block lg:space-y-6">
         <div className="space-y-6 empty:hidden max-lg:-order-2">
         <SavedNote savedAt={savedAt} />
+        {isNew && !cancelled ? (
+          <p role="status" className="note-good font-bold">
+            <span>Your booking is done.</span> <span>{`We collect your clothes ${visitInside(order.pickup)}.`}</span>
+          </p>
+        ) : null}
         {order.pieceNotes.some(isAsked) ? (
           <section className={card}>
             <h2 className="heading">We need your answer</h2>

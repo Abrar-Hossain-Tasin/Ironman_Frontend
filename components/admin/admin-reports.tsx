@@ -63,7 +63,7 @@ export function AdminReports() {
       {data ? (
         // The old numbers stay until the new ones are there, so the page does not jump
         <div className={cn('space-y-6 transition-opacity', busy && 'opacity-50')} aria-busy={busy}>
-          <div className={cn('grid grid-cols-2 gap-4', seesMoney ? 'lg:grid-cols-4' : 'lg:grid-cols-3')}>
+          <div className={cn('grid grid-cols-[repeat(auto-fill,minmax(min(100%,9rem),1fr))] gap-4 sm:grid-cols-2', seesMoney ? 'lg:grid-cols-4' : 'lg:grid-cols-3')}>
             <MetricCard label="Orders" value={String(data.orderCount)} icon="ListChecks" href={`/admin/orders?from=${since}`} />
             <MetricCard label={finished > data.deliveredCount ? 'Finished orders that were brought back. The others were cancelled' : 'Finished orders that were brought back'} value={finished ? `${data.deliveredCount} / ${finished}` : '–'} icon="Truck" />
             <MetricCard label="Cancelled orders" value={String(data.failedCount)} icon="TriangleAlert" href={`/admin/orders?status=cancelled&from=${since}`} />

@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState } from 'react'
 import { useLocale } from 'next-intl'
-import { addressText } from '@/components/customer/address-editor'
+import { AddressWords } from '@/components/customer/address-editor'
 import { Bill } from '@/components/orders/bill'
 import { ItemLines } from '@/components/orders/item-lines'
 import { Field, inputStyle, plainButton } from '@/components/ui/form'
@@ -129,7 +129,7 @@ function VisitBlock({ title, visit, isSamePlace = false, onEdit }: VisitBlockPro
     <div className="card p-5">
       <Heading title={title} onEdit={() => onEdit(3)} />
       <p className="font-bold">{visit.day && window ? `${dayText(visit.day.day)}, ${timeText(window)}` : 'Not selected yet'}</p>
-      <p className="mt-1 text-sm text-muted">{isSamePlace ? 'At the same address' : visit.place ? addressText(visit.place) : 'Not selected yet'}</p>
+      <p className="mt-1 text-sm text-muted">{isSamePlace ? 'At the same address' : visit.place ? <AddressWords address={visit.place} /> : 'Not selected yet'}</p>
       {isSamePlace ? null : (
         <>
           {visit.place ? <AtTheDoor place={visit.place} /> : null}
@@ -228,7 +228,7 @@ function Coupon({ coupons, code, off, no, hasSameDay, onCoupon }: CouponProps) {
               if (event.key === 'Enter' && typed.trim()) onCoupon(typed.trim().toUpperCase())
             }}
           />
-          <button type="button" className={`${plainButton} mt-1 min-h-12 flex-none whitespace-nowrap px-4`} disabled={!typed.trim()} onClick={() => onCoupon(typed.trim().toUpperCase())}>
+          <button type="button" className={`${plainButton} mt-1 min-h-12 flex-none whitespace-nowrap px-4`} disabled={!typed.trim()} aria-label="Use this coupon code" onClick={() => onCoupon(typed.trim().toUpperCase())}>
             Use
           </button>
         </span>
@@ -254,7 +254,7 @@ function Coupon({ coupons, code, off, no, hasSameDay, onCoupon }: CouponProps) {
                   </span>
                 ) : null}
               </span>
-              <button type="button" className="btn-text" onClick={() => onCoupon(coupon.code)}>
+              <button type="button" className="btn-text" aria-label={`Use: ${coupon.code}`} onClick={() => onCoupon(coupon.code)}>
                 Use
               </button>
             </li>

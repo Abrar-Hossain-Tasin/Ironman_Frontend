@@ -2,9 +2,10 @@
 
 import { useRef, useState, type FormEvent, type ReactNode } from 'react'
 import { Eye, ImagePlus, Lightbulb } from 'lucide-react'
+import { NewsPreview, SlidePreview } from '@/components/admin/office-preview'
 import { HeroDrawing } from '@/components/public/drawings'
 import { HeroWords } from '@/components/public/hero'
-import { NewsBox, newsKinds } from '@/components/public/news'
+import { newsKinds } from '@/components/public/news'
 import { Choice } from '@/components/ui/choice'
 import { DateInput } from '@/components/ui/date-input'
 import { Dialog, Field, inputStyle, labelStyle, plainButton } from '@/components/ui/form'
@@ -49,9 +50,10 @@ export function newsOf(one: Omit<OfficeAnnouncement, 'state' | 'changedBy'>, cou
   return { ...one, pictureWidth: null, pictureHeight: null, couponCode: coupons.find((coupon) => coupon.id === one.couponId)?.code ?? null }
 }
 
-type FormProps = { onSaved: (all: OfficeLanding) => void; onClose: () => void }
+type FormProps = { all: OfficeLanding; onSaved: (all: OfficeLanding) => void; onClose: () => void }
 
-export function AnnouncementForm({ news, coupons, onSaved, onClose }: FormProps & { news: OfficeAnnouncement | null; coupons: OfficeLanding['coupons'] }) {
+export function AnnouncementForm({ news, all, onSaved, onClose }: FormProps & { news: OfficeAnnouncement | null }) {
+  const { coupons } = all
   const [draft, setDraft] = useState({
     kind: news?.kind ?? ('notice' as NewsKind),
     titleBn: news?.titleBn ?? '',
@@ -81,6 +83,7 @@ export function AnnouncementForm({ news, coupons, onSaved, onClose }: FormProps 
     lastDay: draft.lastDay || null,
     onPage: isDesign && draft.onPage
   }
+  const preview = newsOf({ ...body, id: news?.id ?? 'draft', changedAt: '' }, coupons)
 
   function onSubmit(event: FormEvent) {
     event.preventDefault()
@@ -138,17 +141,15 @@ export function AnnouncementForm({ news, coupons, onSaved, onClose }: FormProps 
           </Switch>
         ) : null}
         <Switch label={draft.active ? 'On' : 'Off'} on={draft.active} onChange={(active) => setDraft({ ...draft, active })} />
-        <button type="button" disabled={isDesign ? !draft.pictureId : !body.titleBn} onClick={() => setIsShown(true)} className={`${plainButton} w-full`}>
-          <Eye className="h-4 w-4" aria-hidden />
-          Preview
-        </button>
+        <PreviewButton disabled={isDesign ? !draft.pictureId : !body.titleBn} onClick={() => setIsShown(true)} />
       </Dialog>
-      {isShown ? <NewsBox news={[newsOf({ ...body, id: 'draft', changedAt: '' }, coupons)]} onClose={() => setIsShown(false)} /> : null}
+      {isShown ? <NewsPreview news={preview} dates={body} all={all} isDraft onClose={() => setIsShown(false)} /> : null}
     </>
   )
 }
 
-export function SlideForm({ slide, onSaved, onClose }: FormProps & { slide: OfficeSlide | null }) {
+export function SlideForm({ slide, all, onSaved, onClose }: FormProps & { slide: OfficeSlide | null }) {
+  const [isShown, setIsShown] = useState(false)
   const [draft, setDraft] = useState({
     titleBn: slide?.titleBn ?? '',
     titleEndBn: slide?.titleEndBn ?? '',
@@ -181,54 +182,67 @@ export function SlideForm({ slide, onSaved, onClose }: FormProps & { slide: Offi
   }
 
   return (
-    <Dialog title={slide ? 'Edit slide' : 'New slide'} save={busy ? 'Saving…' : 'Save'} busy={busy} onSubmit={onSubmit} onClose={onClose}>
-      <LookChoice isDesign={isDesign} onChange={(wholePicture) => setDraft({ ...draft, wholePicture })} />
-      <HeroTips isDesign={isDesign} />
-      {isDesign ? <PictureField label="Your design" pictureId={draft.pictureId} onChange={(pictureId) => setDraft({ ...draft, pictureId })} /> : null}
-      {body.titleBn ? (
-        <div className="navy rounded-lg p-4" aria-live="polite">
-          <HeroWords slide={{ ...body, id: 'draft' }} size="small" />
-        </div>
-      ) : null}
-      <Field label={isDesign ? 'Title in Bangla (optional)' : 'Title in Bangla'}>
-        <input {...field('titleBn')} required={!isDesign || hasMoreWords} maxLength={60} lang="bn" />
-      </Field>
-      {isDesign ? <p className="!mt-1 text-sm text-muted">If left empty, the usual words of the shop stand beside your design.</p> : null}
-      <Field label="End of the title, shown in a red block (optional)">
-        <input {...field('titleEndBn')} maxLength={40} lang="bn" />
-      </Field>
-      <Field label="Text in Bangla (optional)">
-        <textarea {...field('textBn')} rows={2} maxLength={200} lang="bn" />
-      </Field>
-      <InEnglish isFilled={Boolean(draft.title || draft.text)}>
-        <Field label="Title in English">
-          <input {...field('title')} maxLength={60} />
-        </Field>
-        <Field label="End of the title, shown in a red block (optional)">
-          <input {...field('titleEnd')} maxLength={40} />
-        </Field>
-        <Field label="Text in English">
-          <textarea {...field('text')} rows={2} maxLength={200} />
-        </Field>
-      </InEnglish>
-      {isDesign ? null : (
-        <>
-          <div role="group" aria-label="Picture">
-            <p className={labelStyle}>Picture</p>
-            <div className="mt-2 grid grid-cols-3 gap-3">
-              {drawings.map(([drawing, name]) => (
-                <button key={drawing} type="button" aria-pressed={!draft.pictureId && draft.drawing === drawing} onClick={() => setDraft({ ...draft, drawing, pictureId: null })} className="option grid justify-items-center gap-1 p-2 text-sm font-bold">
-                  <HeroDrawing drawing={drawing} className="h-14" />
-                  {name}
-                </button>
-              ))}
-            </div>
+    <>
+      <Dialog title={slide ? 'Edit slide' : 'New slide'} save={busy ? 'Saving…' : 'Save'} busy={busy} onSubmit={onSubmit} onClose={onClose}>
+        <LookChoice isDesign={isDesign} onChange={(wholePicture) => setDraft({ ...draft, wholePicture })} />
+        <HeroTips isDesign={isDesign} />
+        {isDesign ? <PictureField label="Your design" pictureId={draft.pictureId} onChange={(pictureId) => setDraft({ ...draft, pictureId })} /> : null}
+        {body.titleBn ? (
+          <div className="navy rounded-lg p-4" aria-live="polite">
+            <HeroWords slide={{ ...body, id: 'draft' }} size="small" />
           </div>
-          <PictureField label="Or upload your own picture" pictureId={draft.pictureId} onChange={(pictureId) => setDraft({ ...draft, pictureId })} />
-        </>
-      )}
-      <Switch label={draft.active ? 'On' : 'Off'} on={draft.active} onChange={(active) => setDraft({ ...draft, active })} />
-    </Dialog>
+        ) : null}
+        <Field label={isDesign ? 'Title in Bangla (optional)' : 'Title in Bangla'}>
+          <input {...field('titleBn')} required={!isDesign || hasMoreWords} maxLength={60} lang="bn" />
+        </Field>
+        {isDesign ? <p className="!mt-1 text-sm text-muted">If left empty, the usual words of the shop stand beside your design.</p> : null}
+        <Field label="End of the title, shown in a red block (optional)">
+          <input {...field('titleEndBn')} maxLength={40} lang="bn" />
+        </Field>
+        <Field label="Text in Bangla (optional)">
+          <textarea {...field('textBn')} rows={2} maxLength={200} lang="bn" />
+        </Field>
+        <InEnglish isFilled={Boolean(draft.title || draft.text)}>
+          <Field label="Title in English">
+            <input {...field('title')} maxLength={60} />
+          </Field>
+          <Field label="End of the title, shown in a red block (optional)">
+            <input {...field('titleEnd')} maxLength={40} />
+          </Field>
+          <Field label="Text in English">
+            <textarea {...field('text')} rows={2} maxLength={200} />
+          </Field>
+        </InEnglish>
+        {isDesign ? null : (
+          <>
+            <div role="group" aria-label="Picture">
+              <p className={labelStyle}>Picture</p>
+              <div className="mt-2 grid grid-cols-3 gap-3">
+                {drawings.map(([drawing, name]) => (
+                  <button key={drawing} type="button" aria-pressed={!draft.pictureId && draft.drawing === drawing} onClick={() => setDraft({ ...draft, drawing, pictureId: null })} className="option grid justify-items-center gap-1 p-2 text-sm font-bold">
+                    <HeroDrawing drawing={drawing} className="h-14" />
+                    {name}
+                  </button>
+                ))}
+              </div>
+            </div>
+            <PictureField label="Or upload your own picture" pictureId={draft.pictureId} onChange={(pictureId) => setDraft({ ...draft, pictureId })} />
+          </>
+        )}
+        <Switch label={draft.active ? 'On' : 'Off'} on={draft.active} onChange={(active) => setDraft({ ...draft, active })} />
+        <PreviewButton disabled={isDesign ? !draft.pictureId : !body.titleBn} onClick={() => setIsShown(true)} />
+      </Dialog>
+      {isShown ? <SlidePreview slide={{ ...body, id: slide?.id ?? 'draft' }} all={all} isDraft onClose={() => setIsShown(false)} /> : null}
+    </>
+  )
+}
+
+function PreviewButton({ disabled, onClick }: { disabled: boolean; onClick: () => void }) {
+  return (
+    <button type="button" disabled={disabled} onClick={onClick} className={`${plainButton} w-full`}>
+      <Eye className="h-4 w-4" aria-hidden />
+      Preview
+    </button>
   )
 }
 

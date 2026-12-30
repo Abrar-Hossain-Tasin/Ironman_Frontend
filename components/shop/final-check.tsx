@@ -22,7 +22,7 @@ import { apiFetch } from '@/lib/api'
 import { useSaved } from '@/lib/door'
 import { toast } from '@/lib/toast'
 import { partNames, pieces } from '@/lib/orders'
-import { asideText, here, isAside, pieceName, together } from '@/lib/pieces'
+import { asideText, here, inTheirPlace, isAside, pieceName, together } from '@/lib/pieces'
 import { rest, useRest } from '@/lib/rest'
 import { useAction } from '@/lib/use-action'
 import { useRefresh } from '@/lib/use-refresh'
@@ -42,7 +42,7 @@ export function FinalCheck() {
   /** @param isOwn after an own step. Otherwise somebody else took the order away, and the packer has to hear it */
   const load = useCallback(async (isOwn = false) => {
     try {
-      const next = await apiFetch<ShopOrder[]>('/shop/checks')
+      const next = inTheirPlace(shown.current, await apiFetch<ShopOrder[]>('/shop/checks'))
       const gone = shown.current.filter((order) => !next.some((one) => one.orderId === order.orderId))
       if (!isOwn && gone.length) toast.warning(gone.length === 1 ? `${gone[0].orderNumber} is not at the final check any more. Somebody else has moved it.` : `${gone.length} orders are not at the final check any more. Somebody else has moved them.`)
       shown.current = next
@@ -128,9 +128,18 @@ function PartCheck({ order, part, isOnly, onChanged, beforeReady, onReady }: Par
     toldHere.current = toldHere.current
       .then(() => apiFetch(`/shop/parts/${part.id}/here`, { method: 'POST', body: { arrived: fresh, ready: false } }))
       .catch(() => {
-        // Without an answer the tap stays on this phone, and is saved with "Not ready" or "Ready"
+        // Without an answer the tap stays on this phone. It goes out when the list can be loaded again
       })
   }
+
+  // The list was loaded, so there is internet again, and what was ticked without it is told to the shop now
+  useEffect(() => {
+    const waiting = all.filter((piece) => tapped[tapOf(piece)] && !piece.arrived).map((piece) => piece.id)
+    if (!waiting.length) return
+    toldHere.current = toldHere.current.then(() => apiFetch(`/shop/parts/${part.id}/here`, { method: 'POST', body: { arrived: waiting, ready: false } })).catch(() => {})
+    // Only with a new list. A single tap goes out by itself
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [part])
 
   async function save(ready: boolean) {
     if (ready) beforeReady()

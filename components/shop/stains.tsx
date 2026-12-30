@@ -82,14 +82,16 @@ export function Stains() {
       {place.before === 'top' ? justDone : null}
       {groups.length === 0 ? <p className="card p-5 font-bold">Nothing to look at now.</p> : null}
       {groups.map((group) => (
-        <section key={group.title} aria-label={group.title}>
+        <Fragment key={group.title}>
+        {place.before === group.rows[0].part.id ? justDone : null}
+        <section aria-label={group.title}>
           <h2 className="heading mb-3">
             {group.title}, {group.rows.length === 1 ? '1 order' : `${group.rows.length} orders`}
           </h2>
           <ul className="space-y-5">
-            {group.rows.map(({ order, part }) => (
+            {group.rows.map(({ order, part }, index) => (
               <Fragment key={part.id}>
-                {place.before === part.id ? <li>{justDone}</li> : null}
+                {index > 0 && place.before === part.id ? <li>{justDone}</li> : null}
                 <li data-order={order.orderId} data-card={part.id} className="card p-5">
                   <OrderHeading order={order}>
                     <PartBadge step={part.step} />
@@ -111,6 +113,7 @@ export function Stains() {
                     )}
                   </div>
                   <StopNote order={order} />
+                  {part.kind === 'dry_cleaning' && part.step === 'sorted' && part.next && !order.stopped ? <p className="mt-4 font-bold">Waits for the shift lead, who starts the dry cleaning on the board.</p> : null}
                   {isToClean(part) && !order.stopped ? (
                     <button type="button" disabled={busy} aria-label={`${cleanedText(part)}: ${order.orderNumber}`} onClick={() => cleaned(order, part)} className={`${bigMain} mt-4`}>
                       {cleanedText(part)}
@@ -121,6 +124,7 @@ export function Stains() {
             ))}
           </ul>
         </section>
+        </Fragment>
       ))}
       {place.before === 'end' ? justDone : null}
       {open ? <PieceDialog key={open.pieceId} order={open.order} pieceId={open.pieceId} onChanged={() => void load()} onClose={() => setOpen(null)} /> : null}

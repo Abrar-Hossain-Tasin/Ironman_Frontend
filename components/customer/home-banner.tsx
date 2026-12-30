@@ -14,15 +14,16 @@ import type { Announcement, HeroSlide, LandingResponse } from '@/types'
 /**
  * In the app, on the customer's first page: the offers and the hero of the landing page, small and side by side.
  * The office writes them once, for website and app. A finger moves them, nothing moves by itself.
+ * @param isOneOfMany For the preview of the office: there are others that are not shown here
  */
-export function HomeBanner({ landing }: { landing: LandingResponse }) {
+export function HomeBanner({ landing, isOneOfMany = false }: { landing: LandingResponse; isOneOfMany?: boolean }) {
   const [open, setOpen] = useState<Announcement | null>(null)
   const { offers, slides } = bannersOf(landing)
   const count = offers.length + slides.length
   if (!count) return null
 
   // The next one looks in from the side, so everybody sees that there is more
-  const place = cn('flex flex-none snap-center', count > 1 ? 'w-[88%]' : 'w-full')
+  const place = cn('flex flex-none snap-center', count > 1 || isOneOfMany ? 'w-[88%]' : 'w-full')
   return (
     <section aria-label="News and offers">
       <ul className="-mx-[min(1rem,5vw)] flex snap-x snap-mandatory gap-3 overflow-x-auto overscroll-x-contain px-[min(1rem,5vw)] [scrollbar-width:none] sm:-mx-6 sm:px-6 lg:mx-0 lg:px-0">
@@ -40,6 +41,7 @@ export function HomeBanner({ landing }: { landing: LandingResponse }) {
             </Link>
           </li>
         ))}
+        {isOneOfMany ? <li className={cn(place, 'rounded-xl bg-line')} aria-hidden /> : null}
       </ul>
       {open ? <NewsBox news={[open]} onClose={() => setOpen(null)} /> : null}
     </section>

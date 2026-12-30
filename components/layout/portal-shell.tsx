@@ -4,7 +4,6 @@ import Link from 'next/link'
 import { usePathname, useRouter } from 'next/navigation'
 import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { ArrowLeft, ChevronDown, Menu, X } from 'lucide-react'
-import { OfficeOnWebsite } from '@/components/account/office-on-website'
 import { OwnPasswordBar } from '@/components/account/own-password-bar'
 import { LogoutButton } from '@/components/auth/logout-button'
 import { RequireAuth } from '@/components/auth/require-auth'
@@ -115,7 +114,7 @@ export function PortalShell({ title, right, back, ownBar = false, children }: Po
           <div className="min-w-0 flex-1">
             <h1 tabIndex={-1} className="outline-none text-[clamp(1.125rem,7vw,1.5rem)] font-bold leading-tight sm:text-2xl">{title}</h1>
             {user ? (
-              <p className="truncate text-sm text-white/80 lg:hidden">
+              <p className="line-clamp-3 text-sm text-white/80 lg:hidden">
                 {user.fullName}, <RoleNames person={user} />
               </p>
             ) : null}
@@ -129,12 +128,10 @@ export function PortalShell({ title, right, back, ownBar = false, children }: Po
         </div>
       </header>
 
-      <main className={cn('container-page outline-none pb-10 pt-5 lg:pt-8', hasDock && 'pb-28 lg:pb-10')}>
+      <main id="content" className={cn('container-page outline-none pb-10 pt-5 lg:pt-8', hasDock && 'pb-28 lg:pb-10')}>
         <OwnPasswordBar />
         {user && does(user, 'DELIVER') ? <WaitingBar userId={user.id} /> : null}
         {user && user.role !== 'owner' && does(user, 'DELIVER') ? <Follow userId={user.id} /> : null}
-        {/* On the first page and with the account. An owner opens the app every day and knows it, so only with the account */}
-        {active && (active === '/account' || (active === menu[0]?.href && user?.role !== 'owner')) ? <OfficeOnWebsite /> : null}
         <RequireAuth right={right}>{children}</RequireAuth>
         {user?.rights?.includes('BOOK') ? <ShopHelp /> : null}
       </main>

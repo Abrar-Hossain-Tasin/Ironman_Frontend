@@ -1,7 +1,7 @@
 'use client'
 
 import Link from 'next/link'
-import { useCallback, useEffect, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import { useLocale } from 'next-intl'
 import { AskAboutEnvelope } from '@/components/claims/ask-about-envelope'
 import { EnvelopeCard } from '@/components/money/envelope-card'
@@ -12,7 +12,7 @@ import { DetailSkeleton } from '@/components/ui/skeleton'
 import { Badge } from '@/components/ui/status-badge'
 import { apiFetch } from '@/lib/api'
 import { addDays, dayText, today } from '@/lib/days'
-import { isApp } from '@/lib/phone'
+import { isPeriod } from '@/lib/money'
 import { inLanguage } from '@/lib/shop'
 import { useRefresh } from '@/lib/use-refresh'
 import { cn, formatBdt, personName } from '@/lib/utils'
@@ -28,11 +28,17 @@ export function MoneyDay() {
   const [money, setMoney] = useState<MoneyDayResponse | null>(null)
   const [error, setError] = useState<string | null>(null)
 
+  const wanted = useRef(day)
   const load = useCallback(async () => {
+    wanted.current = day
     try {
-      setMoney(await apiFetch<MoneyDayResponse>(`/admin/money?day=${day}`))
+      const next = await apiFetch<MoneyDayResponse>(`/admin/money?day=${day}`)
+      // Two quick taps: the answer for the day before the last one can come later
+      if (wanted.current !== day) return
+      setMoney(next)
       setError(null)
     } catch (err) {
+      if (wanted.current !== day) return
       setError(err instanceof Error ? err.message : 'The money could not be loaded.')
     }
   }, [day])
@@ -43,24 +49,29 @@ export function MoneyDay() {
 
   if (!money) return error ? <LoadError text={error} onRetry={load} /> : <DetailSkeleton />
 
+  /** Without a taka there is nothing to close. */
+  const isEmpty = !money.closed && !money.cash && !money.bkash && !money.spent && !money.refunds && !money.wages && !money.envelopes.length
   const red = money.envelopes.filter((envelope) => envelope.red)
+  const lost = money.men.reduce((all, man) => all + Math.max(0, man.before), 0)
   const due = money.due.reduce((all, one) => all + one.amount, 0)
   return (
     <div className="space-y-5">
       <div className="grid grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-3 sm:flex sm:flex-wrap">
-        <button type="button" className={plainButton} onClick={() => setDay(addDays(day, -1))}>
+        <button type="button" className={plainButton} onClick={() => setDay(addDays(money.day, -1))}>
           Day before
         </button>
         <p className="heading text-center sm:min-w-28">{dayText(money.day)}</p>
-        <button type="button" className={plainButton} disabled={day >= today()} onClick={() => setDay(addDays(day, 1))}>
+        <button type="button" className={plainButton} disabled={money.day >= today()} onClick={() => setDay(addDays(money.day, 1))}>
           Day after
         </button>
         <span className="col-span-3">
-          <Badge label={money.closed ? 'Closed and verified' : 'Day not closed yet'} tone={money.closed ? 'green' : 'yellow'} />
+          <Badge label={money.closed ? 'Closed and verified' : isEmpty ? 'Nothing to close on this day' : 'Day not closed yet'} tone={money.closed ? 'green' : isEmpty ? 'gray' : 'yellow'} />
         </span>
       </div>
-      {error ? <p className="note-bad font-bold">You are offline. These figures may be out of date.</p> : null}
+      {error && day !== money.day ? <LoadError text={`${dayText(day)} could not be loaded. These are still the figures of ${dayText(money.day)}.`} onRetry={load} /> : error ? <p className="note-bad font-bold">You are offline. These figures may be out of date.</p> : null}
 
+      {/* First of all: the sums below still contain it */}
+      {lost > 0 ? <p className="note-bad font-bold">{`${formatBdt(lost)} in cash did not come with the envelopes and is not cleared yet. It is still in the sums of its day.`}</p> : null}
       {red.length ? (
         <section aria-label="Differences">
           <ul className="space-y-3">
@@ -76,11 +87,9 @@ export function MoneyDay() {
       {money.openDays.length ? (
         <p className="note-warn font-bold">
           Not closed yet: {money.openDays.map((one) => dayText(one, false)).join(', ')}.{' '}
-          {isApp ? null : (
-            <Link href="/admin/cash" className="link">
-              Open the cash page
-            </Link>
-          )}
+          <Link href="/admin/cash" className="link">
+            Open the cash page
+          </Link>
         </p>
       ) : null}
 
@@ -110,7 +119,7 @@ export function MoneyDay() {
               {money.expenses.map((one) => (
                 <li key={one.id} className={cn('flex flex-wrap justify-between gap-x-3 py-2', one.struck && 'line-through')}>
                   <span>
-                    <span translate="no">{inLanguage(language, one.kindName, one.kindNameBn)}</span>: <span translate="no">{one.description}, {one.takenBy}</span>
+                    <span translate="no">{inLanguage(language, one.kindName, one.kindNameBn)}</span>: {isPeriod(one.description) ? <span>{one.description}</span> : <span translate="no">{one.description}</span>}, <span translate="no">{one.takenBy}</span>
                   </span>
                   <strong className="whitespace-nowrap">{formatBdt(one.amount)}</strong>
                 </li>

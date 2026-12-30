@@ -3,8 +3,10 @@
 import { useCallback, useEffect, useState } from 'react'
 import { ArrowDown, ArrowUp, ExternalLink, Eye, Pencil, Plus } from 'lucide-react'
 import { AnnouncementForm, newsOf, SlideForm } from '@/components/admin/landing-forms'
+import { NewsPreview, SlidePreview } from '@/components/admin/office-preview'
+import { useShopNumbers } from '@/components/layout/shop-facts'
 import { HeroDrawing } from '@/components/public/drawings'
-import { NewsBox, newsKinds } from '@/components/public/news'
+import { newsKinds } from '@/components/public/news'
 import { mainButton, plainButton } from '@/components/ui/form'
 import { LoadError } from '@/components/ui/load-error'
 import { TableSkeleton } from '@/components/ui/skeleton'
@@ -14,6 +16,7 @@ import { apiFetch } from '@/lib/api'
 import { dayText, momentText } from '@/lib/days'
 import { pictureUrl } from '@/lib/landing'
 import type { Tone } from '@/lib/orders'
+import { isApp } from '@/lib/phone'
 import { useAction } from '@/lib/use-action'
 import { cn } from '@/lib/utils'
 import type { OfficeAnnouncement, OfficeLanding, OfficeSlide } from '@/types'
@@ -28,11 +31,15 @@ const states: Record<OfficeAnnouncement['state'], { label: string; tone: Tone }>
 
 /** What stands at the top of the landing page, and what opens as soon as somebody comes to the website. */
 export function AdminLanding() {
+  const numbers = useShopNumbers()
+  /** In the app "/" is the app itself. */
+  const website = isApp ? numbers?.website : '/'
   const [all, setAll] = useState<OfficeLanding | null>(null)
   const [error, setError] = useState<string | null>(null)
   const [news, setNews] = useState<OfficeAnnouncement | 'new' | null>(null)
   const [slide, setSlide] = useState<OfficeSlide | 'new' | null>(null)
   const [preview, setPreview] = useState<OfficeAnnouncement | null>(null)
+  const [slidePreview, setSlidePreview] = useState<OfficeSlide | null>(null)
   const [showsOld, setShowsOld] = useState(false)
   const { busy, run } = useAction()
 
@@ -99,7 +106,7 @@ export function AdminLanding() {
                 <Changed one={one} />
               </div>
               <div className="flex flex-wrap items-center gap-3">
-                <button type="button" onClick={() => setPreview(one)} className={plainButton}>
+                <button type="button" onClick={() => setPreview(one)} aria-label={`Preview: ${nameOf(one)}`} className={plainButton}>
                   <Eye className="h-4 w-4" aria-hidden />
                   Preview
                 </button>
@@ -160,6 +167,10 @@ export function AdminLanding() {
                 <button type="button" disabled={busy || index === all.slides.length - 1} onClick={() => move(index, 1)} aria-label={`Move down: ${nameOf(one)}`} className="btn-round">
                   <ArrowDown className="h-5 w-5" aria-hidden />
                 </button>
+                <button type="button" onClick={() => setSlidePreview(one)} aria-label={`Preview: ${nameOf(one)}`} className={plainButton}>
+                  <Eye className="h-4 w-4" aria-hidden />
+                  Preview
+                </button>
                 <button type="button" onClick={() => setSlide(one)} aria-label={`Edit: ${nameOf(one)}`} className={plainButton}>
                   <Pencil className="h-4 w-4" aria-hidden />
                   Edit
@@ -169,15 +180,18 @@ export function AdminLanding() {
             </li>
           ))}
         </ul>
-        <a href="/" target="_blank" className="btn-text mt-2">
-          <ExternalLink className="h-4 w-4" aria-hidden />
-          Open the website
-        </a>
+        {website ? (
+          <a href={website} target="_blank" rel="noreferrer" className="btn-text mt-2">
+            <ExternalLink className="h-4 w-4" aria-hidden />
+            Open the website
+          </a>
+        ) : null}
       </section>
 
-      {news ? <AnnouncementForm news={news === 'new' ? null : news} coupons={all.coupons} onSaved={(next) => (setAll(next), setNews(null))} onClose={() => setNews(null)} /> : null}
-      {slide ? <SlideForm slide={slide === 'new' ? null : slide} onSaved={(next) => (setAll(next), setSlide(null))} onClose={() => setSlide(null)} /> : null}
-      {preview ? <NewsBox news={[newsOf(preview, all.coupons)]} onClose={() => setPreview(null)} /> : null}
+      {news ? <AnnouncementForm news={news === 'new' ? null : news} all={all} onSaved={(next) => (setAll(next), setNews(null))} onClose={() => setNews(null)} /> : null}
+      {slide ? <SlideForm slide={slide === 'new' ? null : slide} all={all} onSaved={(next) => (setAll(next), setSlide(null))} onClose={() => setSlide(null)} /> : null}
+      {preview ? <NewsPreview news={newsOf(preview, all.coupons)} dates={preview} all={all} onClose={() => setPreview(null)} /> : null}
+      {slidePreview ? <SlidePreview slide={slidePreview} all={all} onClose={() => setSlidePreview(null)} /> : null}
     </div>
   )
 }

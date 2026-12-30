@@ -6,9 +6,11 @@ import { SendBack } from '@/components/shop/send-back'
 import { WrongTaps } from '@/components/shop/wrong-taps'
 import { Dialog, mainButton, plainButton } from '@/components/ui/form'
 import { LoadError } from '@/components/ui/load-error'
+import { Sure } from '@/components/ui/sure'
 import { TableSkeleton } from '@/components/ui/skeleton'
 import { Badge } from '@/components/ui/status-badge'
 import { apiFetch } from '@/lib/api'
+import { dayText, today } from '@/lib/days'
 import { pieces, visitText } from '@/lib/orders'
 import { useAction } from '@/lib/use-action'
 import { useRefresh } from '@/lib/use-refresh'
@@ -45,6 +47,8 @@ export function Parcels() {
   // Somebody sees a crease in the packed parcel
   const open = (parcel: ParcelResponse) => void run(async () => setOpened(await apiFetch<ShopOrder>(`/shop/orders/${parcel.orderId}`)))
   const canLeave = parcels.filter((parcel) => !parcel.out && !parcel.needsNewTime && parcel.deliveryMan)
+  // Packed early. Given out today it would lie on a bike for days
+  const isLater = (parcel: ParcelResponse) => parcel.day > today()
   const waiting = parcels.filter((parcel) => !parcel.out && !canLeave.includes(parcel))
   const out = parcels.filter((parcel) => parcel.out)
 
@@ -53,9 +57,10 @@ export function Parcels() {
       <WrongTaps kind="sentBack" fresh={parcels} onDone={load} />
       {parcels.length === 0 ? <p className="card p-5 font-bold">No parcel is ready.</p> : null}
       {/* What was given stays at its place, so the next tap does not meet another parcel */}
-      {byMan([...canLeave, ...out]).map(([man, his]) => (
+      {byMan([...canLeave.filter((parcel) => !isLater(parcel)), ...out]).map(([man, his]) => (
         <Group key={man} title={`${man}: ${his.length === 1 ? '1 parcel' : `${his.length} parcels`}`} parcels={his} onChoose={setChosen} onBad={open} />
       ))}
+      {canLeave.some(isLater) ? <Group title="For another day" parcels={canLeave.filter(isLater).sort((one, other) => `${one.day} ${one.startsAt}`.localeCompare(`${other.day} ${other.startsAt}`))} onChoose={setChosen} onBad={open} /> : null}
       {waiting.length ? <Group title="Stay here for now" parcels={waiting} onBad={open} /> : null}
       {opened ? <SendBack order={opened} onDone={load} onClose={() => setOpened(null)} /> : null}
       {now ? <ChangeHands parcel={now} onDone={load} onClose={() => setChosen(null)} /> : null}
@@ -99,7 +104,7 @@ function Group({ title, parcels, onChoose, onBad }: GroupProps) {
       <h2 className="heading">{title}</h2>
       <ul className="lines mt-1">
         {parcels.map((parcel) => (
-          <li key={parcel.orderId} className="flex items-center justify-between gap-3 py-3">
+          <li key={parcel.orderId} className="flex flex-wrap items-center justify-between gap-3 py-3">
             <div>
               <p aria-label={parcel.orderNumber}>
                 <span className="text-sm">{parcel.orderNumber.slice(0, -4)}</span>
@@ -120,8 +125,8 @@ function Group({ title, parcels, onChoose, onBad }: GroupProps) {
               ) : null}
               {parcel.out && parcel.needsNewTime ? <Badge label="Has to come back" tone="red" className="mt-1" /> : null}
               {onBad && !parcel.out ? (
-                <button type="button" className="btn-text" aria-label={`One is not good: ${parcel.orderNumber}`} onClick={() => onBad(parcel)}>
-                  One is not good
+                <button type="button" className={`${plainButton} mt-2`} aria-label={`Send one piece back: ${parcel.orderNumber}`} onClick={() => onBad(parcel)}>
+                  Send one piece back
                 </button>
               ) : null}
             </div>
@@ -129,10 +134,10 @@ function Group({ title, parcels, onChoose, onBad }: GroupProps) {
               <button
                 type="button"
                 className={`${parcel.out ? plainButton : mainButton} flex-none`}
-                aria-label={`${parcel.out ? 'Is back' : 'Give'}: ${parcel.orderNumber}`}
+                aria-label={`${parcel.out ? 'Take the bags back' : 'Hand it out'}: ${parcel.orderNumber}`}
                 onClick={() => onChoose(parcel)}
               >
-                {parcel.out ? 'Is back' : 'Give'}
+                {parcel.out ? 'Take the bags back' : 'Hand it out'}
               </button>
             ) : null}
           </li>
@@ -193,6 +198,8 @@ function ChangeHands({ parcel, onDone, onClose }: { parcel: ParcelResponse; onDo
         <p className="text-5xl font-bold">{parcel.orderNumber.slice(-4)}</p>
         {parcel.out ? null : <p className="mt-3 text-4xl font-bold">{parcel.due > 0 ? formatBdt(parcel.due) : 'Paid'}</p>}
         <p className="mt-2 text-lg">{pieces(parcel.pieces)}</p>
+        {parcel.out ? null : <p className="text-lg font-bold">{visitText(parcel)}</p>}
+        {!parcel.out && parcel.day > today() ? <p className="note-bad mt-2 font-bold">{`This one is not for today. It goes out on ${dayText(parcel.day)}.`}</p> : null}
         {parcel.out ? null : <MissingFrom parcel={parcel} className="note-bad mt-2" />}
       </div>
       {parcel.out ? null : <p>Read the number and the amount to each other. {parcel.due > 0 ? 'This is what the customer has to pay at the door.' : ''}</p>}
@@ -232,6 +239,7 @@ function ChangeHands({ parcel, onDone, onClose }: { parcel: ParcelResponse; onDo
           </p>
         ) : null}
       </fieldset>
+      {!parcel.out && parcel.day > today() ? <Sure>Yes, it goes out today already.</Sure> : null}
       {isFewer && isSure ? (
         <p role="alert" className="note-bad font-bold">
           {bagCount} of {wentOut} bags. Please ask {name} where the rest is. If you go on, the office and the owner get a message at once.

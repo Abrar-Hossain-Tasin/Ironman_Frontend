@@ -5,9 +5,14 @@ export type Worth = { price: string; years: string; months: string }
 
 export const noWorth: Worth = { price: '', years: '', months: '' }
 
-/** Null, if one of the two is empty. */
+/** What the customer has typed of it. One of the two alone counts too, and the other one can follow. */
 export function worthOf({ price, years, months }: Worth) {
-  return price && (years || months) ? { customerPrice: Number(price), ageMonths: Number(years || 0) * 12 + Number(months || 0) } : null
+  return { customerPrice: price ? Number(price) : null, ageMonths: years || months ? Number(years || 0) * 12 + Number(months || 0) : null }
+}
+
+export function isWhole(worth: Worth) {
+  const { customerPrice, ageMonths } = worthOf(worth)
+  return customerPrice !== null && ageMonths !== null
 }
 
 /** What the customer paid for the piece once, and how old it is. */
@@ -18,10 +23,10 @@ export function WorthFields({ worth, onChange, required = false }: { worth: Wort
         <AmountInput min={1} whole required={required} className={inputStyle} value={worth.price} onChange={(event) => onChange({ ...worth, price: event.target.value })} />
       </Field>
       <Field label="Age in years">
-        <input type="number" inputMode="numeric" min={0} max={90} step={1} required={required} className={inputStyle} value={worth.years} onChange={(event) => onChange({ ...worth, years: event.target.value })} />
+        <AmountInput min={0} max={90} whole pieces required={required && !worth.months} className={inputStyle} value={worth.years} onChange={(event) => onChange({ ...worth, years: event.target.value })} />
       </Field>
       <Field label="and months">
-        <input type="number" inputMode="numeric" min={0} max={11} step={1} className={inputStyle} value={worth.months} onChange={(event) => onChange({ ...worth, months: event.target.value })} />
+        <AmountInput min={0} max={11} whole pieces required={false} className={inputStyle} value={worth.months} onChange={(event) => onChange({ ...worth, months: event.target.value })} />
       </Field>
     </div>
   )

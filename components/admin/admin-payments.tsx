@@ -3,6 +3,7 @@
 import Link from 'next/link'
 import { useCallback, useEffect, useMemo, useState, type FormEvent } from 'react'
 import { Download } from 'lucide-react'
+import { useLocale } from 'next-intl'
 import { CorrectPayment, SureAboutOther } from '@/components/money/correct-payment'
 import { DateInput } from '@/components/ui/date-input'
 import { Dialog, Field, inputStyle, mainButton, plainButton } from '@/components/ui/form'
@@ -12,11 +13,13 @@ import { ShownOrder } from '@/components/ui/shown-order'
 import { TableSkeleton } from '@/components/ui/skeleton'
 import { PaymentBadge, paymentState } from '@/components/ui/status-badge'
 import { apiFetch } from '@/lib/api'
-import { momentText, today } from '@/lib/days'
+import { dayAndClock, momentText, today } from '@/lib/days'
+import { officeOrderPage } from '@/lib/menu'
 import { saveFile } from '@/lib/phone'
 import { useAction } from '@/lib/use-action'
 import { useRefresh } from '@/lib/use-refresh'
 import { formatBdt, localPhone } from '@/lib/utils'
+import { say } from '@/lib/words/words'
 import type { PaymentResponse, PaymentsResponse } from '@/types'
 
 /** First the bKash numbers that wait, then everything that came in. */
@@ -26,6 +29,7 @@ export function AdminPayments() {
   const [data, setData] = useState<PaymentsResponse | null>(null)
   const [error, setError] = useState<string | null>(null)
   const [search, setSearch] = useState('')
+  const language = useLocale()
 
   const load = useCallback(async () => {
     try {
@@ -76,7 +80,7 @@ export function AdminPayments() {
             Cash <strong>{formatBdt(sum('cash'))}</strong>, bKash <strong>{formatBdt(sum('bkash'))}</strong>
             <span className="text-sm text-muted"> (verified transactions only)</span>
           </p>
-          <button type="button" className={plainButton} disabled={shown.length === 0} onClick={() => saveFile(asCsv(shown), `ironman-payments-${from}-${to}.csv`)}>
+          <button type="button" className={plainButton} disabled={shown.length === 0} onClick={() => saveFile(asCsv(shown, language), `ironman-payments-${from}-${to}.csv`)}>
             <Download className="h-4 w-4" aria-hidden />
             Save as CSV
           </button>
@@ -95,6 +99,7 @@ export function AdminPayments() {
                   {payment.cashIsWith ? `. Now ${payment.cashIsWith}` : ''}
                 </p>
                 {payment.note ? <p>“{payment.note}”</p> : null}
+                {payment.struckBy && payment.struckAt ? <p>{`Struck out by ${payment.struckBy}, ${momentText(payment.struckAt)}`}</p> : null}
               </div>
               <div className="flex flex-wrap items-center gap-3">
                 <PaymentBadge payment={payment} />
@@ -110,7 +115,7 @@ export function AdminPayments() {
 
 function OrderLink({ payment }: { payment: PaymentResponse }) {
   return (
-    <Link href={`/admin/orders/${payment.orderId}`} className="link">
+    <Link href={officeOrderPage(payment.orderId)} className="link">
       {payment.orderNumber}
     </Link>
   )
@@ -220,13 +225,13 @@ function ToCheck({ payments, refused, onChecked }: { payments: PaymentResponse[]
 }
 
 /** For Excel. A text that begins like a formula gets a quote in front, so that nothing a customer typed is calculated. */
-function asCsv(payments: PaymentResponse[]) {
+function asCsv(payments: PaymentResponse[], language: string) {
   const cell = (value: string | number | null) => {
     const text = String(value ?? '')
     return `"${(typeof value === 'string' && /^[=+\-@\t]/.test(text) ? `'${text}` : text).replace(/"/g, '""')}"`
   }
   // Only what counts stands in "Counts", so that its sum is the sum of the page
-  const head = ['Time', 'Order', 'Customer', 'How', 'Amount', 'Counts', 'State', 'TrxID', 'Paid by', 'Taken by', 'Checked by', 'Note']
-  const rows = payments.map((one) => [momentText(one.collectedAt), one.orderNumber, one.customer, one.method === 'cash' ? 'Cash' : 'bKash', one.amount, one.state === 'received' ? one.amount : 0, paymentState(one).label, one.transactionId, one.paidBy, one.collectedBy === one.paidBy ? '' : one.collectedBy, one.checkedBy, one.note])
+  const head = ['Time', 'Order', 'Customer', 'How', 'Amount', 'Counts', 'State', 'TrxID', 'Paid by', 'Taken by', 'Checked by', 'Where the cash is now', 'Note'].map((word) => say(word, language))
+  const rows = payments.map((one) => [dayAndClock(one.collectedAt), one.orderNumber, one.customer, say(one.method === 'cash' ? 'Cash' : 'bKash', language), one.amount, one.state === 'received' ? one.amount : 0, say(paymentState(one).label, language), one.transactionId, one.paidBy, one.collectedBy === one.paidBy ? '' : one.collectedBy, one.checkedBy, one.cashIsWith ? say(one.cashIsWith, language) : '', one.note])
   return new Blob(['\ufeff' + [head, ...rows].map((row) => row.map(cell).join(',')).join('\r\n')], { type: 'text/csv;charset=utf-8' })
 }

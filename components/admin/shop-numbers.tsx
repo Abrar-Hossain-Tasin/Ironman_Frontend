@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useState, type FormEvent } from 'react'
 import { ChangeList } from '@/components/ui/change-list'
-import { Dialog, Field, inputStyle, mainButton, ReasonField } from '@/components/ui/form'
+import { Dialog, Field, inputStyle, mainButton, plainButton, ReasonField } from '@/components/ui/form'
 import { AmountInput } from '@/components/ui/amount-input'
 import { LoadError } from '@/components/ui/load-error'
 import { TableSkeleton } from '@/components/ui/skeleton'
@@ -140,7 +140,8 @@ const optionsOf = (key: string) =>
 type Change = { key: string; label: string; from: string; to: string; unusual: boolean }
 
 /** Old and new side by side, before anything counts. A number that looks like a slip needs a tick of its own. */
-function BeforeSaving({ changes, busy, onSave, onClose }: { changes: Change[]; busy: boolean; onSave: () => void; onClose: () => void }) {
+function BeforeSaving({ changes, busy, onSave, onClose }: { changes: Change[]; busy: boolean; onSave: (reason: string) => void; onClose: () => void }) {
+  const [reason, setReason] = useState('')
   return (
     <Dialog
       title="Save these numbers?"
@@ -148,7 +149,7 @@ function BeforeSaving({ changes, busy, onSave, onClose }: { changes: Change[]; b
       busy={busy}
       onSubmit={(event) => {
         event.preventDefault()
-        onSave()
+        onSave(reason.trim())
       }}
       onClose={onClose}
     >
@@ -163,6 +164,7 @@ function BeforeSaving({ changes, busy, onSave, onClose }: { changes: Change[]; b
           </li>
         ))}
       </ul>
+      <ReasonField value={reason} onChange={setReason} often={['Costs have increased', 'New number', 'Offer for new customers']} />
       {changes.some((change) => change.unusual) ? <Sure>I have checked it. The unusual number is right</Sure> : null}
     </Dialog>
   )
@@ -194,7 +196,6 @@ function NumbersForm({ numbers, onSaved }: { numbers: NumbersResponse; onSaved: 
   }))
   const [draft, setDraft] = useState(first)
   const [asked, setAsked] = useState<Change[] | null>(null)
-  const [reason, setReason] = useState('')
   const { busy, run } = useAction()
 
   function ask(event: FormEvent) {
@@ -217,12 +218,12 @@ function NumbersForm({ numbers, onSaved }: { numbers: NumbersResponse; onSaved: 
     else toast.warning('No number was changed.')
   }
 
-  function save() {
+  function save(reason: string) {
     void run(async () => {
       const { sameDayType, bkashNumber, bkashKind, shopPhone, shopEmail, payCuts, phoneOrderCopy, ...rest } = draft
       const { deliveryChargeOn, sameDayOn } = numbers
       const amounts = Object.fromEntries(Object.entries(rest).map(([key, value]) => [key, Number(value)]))
-      onSaved(await apiFetch<NumbersResponse>('/admin/numbers', { method: 'PUT', body: { ...amounts, deliveryChargeOn, sameDayOn, sameDayType, bkashNumber, bkashKind, shopPhone, shopEmail, payCutsAllowed: payCuts === 'on', phoneOrderCopy, reason: reason.trim() } }))
+      onSaved(await apiFetch<NumbersResponse>('/admin/numbers', { method: 'PUT', body: { ...amounts, deliveryChargeOn, sameDayOn, sameDayType, bkashNumber, bkashKind, shopPhone, shopEmail, payCutsAllowed: payCuts === 'on', phoneOrderCopy, reason } }))
       setAsked(null)
     }, 'Saved. This applies to new orders')
   }
@@ -310,12 +311,20 @@ function NumbersForm({ numbers, onSaved }: { numbers: NumbersResponse; onSaved: 
           {number('refundDays', !isOwner, true)}
         </div>
       </section>
-      <section className={card} aria-label="Save">
-        <ReasonField value={reason} onChange={setReason} often={['Costs have increased', 'New number', 'Offer for new customers']} />
-        <button type="submit" className={`${mainButton} mt-4`} disabled={busy}>
-          Save
-        </button>
-      </section>
+      {/* In sight as soon as something was changed, wherever on the page that was */}
+      {(Object.keys(first) as (keyof typeof first)[]).some((key) => draft[key] !== first[key]) ? (
+        <div className="sticky bottom-3 z-20 flex flex-wrap items-center justify-between gap-3 rounded-xl bg-surface py-2.5 pl-5 pr-2.5 shadow-dock">
+          <p className="font-bold">Not saved yet</p>
+          <div className="flex flex-wrap gap-3">
+            <button type="button" className={plainButton} disabled={busy} onClick={() => setDraft(first)}>
+              Undo
+            </button>
+            <button type="submit" className={mainButton} disabled={busy}>
+              Save
+            </button>
+          </div>
+        </div>
+      ) : null}
     </form>
     {/* Beside the form: a form in a form does not work */}
     {asked ? <BeforeSaving changes={asked} busy={busy} onSave={save} onClose={() => setAsked(null)} /> : null}

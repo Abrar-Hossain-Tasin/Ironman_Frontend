@@ -1,7 +1,7 @@
 import { useSyncExternalStore } from 'react'
 
 /** Long enough for "did it go?" and a second tap, short enough for somebody with forty orders. */
-const REST = 2000
+export const REST = 2000
 
 let isResting = false
 let timer: ReturnType<typeof setTimeout> | undefined

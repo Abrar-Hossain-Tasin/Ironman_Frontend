@@ -33,18 +33,18 @@ export function MoneyToday() {
   useRefresh(load, 60)
 
   const envelopes = cash?.days.flatMap((one) => one.envelopes)
-  // Only what is less than it should be. Too much in one envelope does not make good for another
-  const missing = envelopes && sum(envelopes.filter((one) => one.red).map((one) => Math.max(0, -(one.difference ?? 0))))
+  // The same sum as on the pages of the cash and of the money. Too much from one man does not make good for another
+  const missing = day && sum(day.men.map((man) => Math.max(0, man.before)))
   const toCount = envelopes?.filter((one) => one.counted === null).length
   const toPay = back && [...back.toGiveBack, ...back.toPay]
   return (
     <section aria-label="Money today">
       <h2 className="mb-3 text-xl font-bold">Money today</h2>
-      <div className="grid grid-cols-2 gap-4 lg:grid-cols-3 2xl:grid-cols-5">
-        <MetricCard label={day ? `Came in today: ${formatBdt(day.cash)} in cash, ${formatBdt(day.bkash)} by bKash` : 'Came in today'} value={day ? formatBdt(day.cash + day.bkash) : '–'} icon="Wallet" href="/money" />
+      <div className="grid grid-cols-[repeat(auto-fill,minmax(min(100%,9rem),1fr))] gap-4 sm:grid-cols-2 lg:grid-cols-3 2xl:grid-cols-5">
+        <MetricCard label={day ? `Came in today: ${formatBdt(day.cash)} in cash, ${formatBdt(day.bkash)} by bKash` : 'Came in today'} warn={day?.notChecked ? `${formatBdt(day.notChecked)} of it are not verified yet` : undefined} value={day ? formatBdt(day.cash + day.bkash) : '–'} icon="Wallet" href="/money" />
         {counts ? (
           <>
-            <MetricCard label="Missing in the envelopes, without an explanation" value={missing === undefined ? '–' : formatBdt(missing)} icon="TriangleAlert" href="/admin/cash" />
+            <MetricCard label="Missing in the envelopes, not cleared yet" value={missing === null ? '–' : formatBdt(missing)} icon="TriangleAlert" href="/admin/cash" />
             <MetricCard label="Envelopes to count" value={String(toCount ?? '–')} icon="Banknote" href="/admin/cash" />
           </>
         ) : null}

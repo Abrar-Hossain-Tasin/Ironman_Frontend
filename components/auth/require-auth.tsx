@@ -35,8 +35,8 @@ export function RequireAuth({ right, children }: RequireAuthProps) {
       return
     }
     if (!allowed && user) {
-      // Once, however often this runs until the other page is there
-      toast.warning('This page does not belong to your work. Here is your first page.', { id: 'not-your-page' })
+      // Once, however often this runs until the other page is there. Below, because the title above says where he is now
+      toast.warning('This page does not belong to your work. Here is your first page.', { id: 'not-your-page', position: 'bottom-center' })
       router.replace(homeOf(user))
     }
   }, [accessToken, allowed, hasHydrated, pathname, router, user])

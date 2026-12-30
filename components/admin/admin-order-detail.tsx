@@ -2,6 +2,7 @@
 
 import Link from 'next/link'
 import { useCallback, useEffect, useState } from 'react'
+import { customerPage } from '@/lib/menu'
 import { toast } from '@/lib/toast'
 import { GiveVisits } from '@/components/admin/give-visits'
 import { OfficePayment } from '@/components/admin/office-payment'
@@ -35,7 +36,7 @@ import { apiFetch } from '@/lib/api'
 import { isNotThere } from '@/lib/api-base'
 import { useRight } from '@/lib/auth-store'
 import { dayText } from '@/lib/days'
-import { inWork, isOnTheRoad, needsNewTime, partNames, pieces } from '@/lib/orders'
+import { canChangeClothes, isOnTheRoad, needsNewTime, partNames, pieces } from '@/lib/orders'
 import { isForSameDay } from '@/lib/same-day'
 import { useOrderLiveLocation } from '@/lib/use-live-location'
 import { useRefresh } from '@/lib/use-refresh'
@@ -98,7 +99,7 @@ export function AdminOrderDetail({ id }: { id: string }) {
               <h2 className="text-xl font-bold">{order.orderNumber}</h2>
               <p>
                 {seesCustomers ? (
-                  <Link href={`/admin/customers/${customer.id}`} className="link py-2">
+                  <Link href={customerPage(customer.id)} className="link py-2">
                     {personName(customer.fullName)}
                   </Link>
                 ) : (
@@ -124,6 +125,7 @@ export function AdminOrderDetail({ id }: { id: string }) {
               <OrderBadge order={order} />
             </div>
           </div>
+          {order.withWhoLeft ? <p className="note-bad mt-3 font-bold">{`The clothes are with ${order.withWhoLeft}, who does not work here any more. Please get them back.`}</p> : null}
           {order.parts.length > 1 ? (
             <ul className="mt-3 flex flex-wrap gap-x-6 gap-y-2 text-sm font-bold">
               {order.parts.map((part) => (
@@ -172,7 +174,7 @@ export function AdminOrderDetail({ id }: { id: string }) {
           <CountLine order={order} forOffice />
           <MissingPieces order={order} />
           {plansWork && order.missingPieces.length > 0 ? <NeverCame order={order} onChanged={() => void load()} /> : null}
-          {plansWork && inWork.includes(order.status) && !order.stopped ? <ChangeCount order={order} onChanged={() => void load()} /> : null}
+          {plansWork && canChangeClothes(order) ? <ChangeCount order={order} onChanged={() => void load()} /> : null}
           <PieceNotes order={order} forOffice onChanged={plansWork ? setOrder : undefined} />
           {plansWork && order.waitingPieces > 0 ? <ExtraPieces order={order} onAnswered={() => void load()} /> : null}
           {order.specialInstructions ? <p className="well mt-3 px-4 py-3 text-sm">“{order.specialInstructions}”</p> : null}
@@ -205,7 +207,7 @@ export function AdminOrderDetail({ id }: { id: string }) {
           <TrackingTimeline events={tracking} />
         </section>
         <OrderHistory orderId={order.id} />
-        <OrderMessages orderId={order.id} customer={customer.fullName} />
+        <OrderMessages orderId={order.id} customer={customer.fullName} state={`${order.status} ${order.totalAmount} ${order.pickup.day} ${order.delivery.day}`} />
       </div>
 
       {moving ? <MoveVisits order={order} forOffice onMoved={() => void load()} onClose={() => setMoving(false)} /> : null}

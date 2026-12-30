@@ -1,7 +1,7 @@
 'use client'
 
 import { useState } from 'react'
-import { dayText, momentText } from '@/lib/days'
+import { dayText, hourText, momentText } from '@/lib/days'
 import { bkashKinds } from '@/lib/orders'
 import type { BkashKind, ChangeResponse } from '@/types'
 
@@ -63,6 +63,8 @@ const weekdays = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Frida
 
 function valueText(what: string, value: string | null) {
   if (value === null) return what === 'same_day_hours' ? 'never' : 'none'
+  // "09:00 to 22:00", as the rest of the page writes it
+  if (what === 'follow_hours') return value.split(' to ').map(hourText).join(' to ')
   if (what === 'bkash_kind') return bkashKinds[value as BkashKind] ?? value
   if (what === 'phone_order_copy') return copies[value] ?? value
   if (what === 'weekly_day_off') return weekdays[Number(value)]

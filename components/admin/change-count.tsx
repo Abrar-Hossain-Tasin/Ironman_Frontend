@@ -12,7 +12,7 @@ import type { CountChange, OrderResponse, PricingCell } from '@/types'
 
 type Total = { pieces: number; total: number }
 
-/** The count was wrong, and the customer says the same on the phone. Possible from the pickup until the work begins. */
+/** The customer wants other clothes or another service, or the count was wrong. Possible until the work begins, and always after a call. */
 export function ChangeCount({ order, onChanged }: { order: OrderResponse; onChanged: () => void }) {
   const [now, setNow] = useState<CountChange | null>(null)
   const { busy, run } = useAction()
@@ -20,7 +20,7 @@ export function ChangeCount({ order, onChanged }: { order: OrderResponse; onChan
   return (
     <>
       <button type="button" disabled={busy} className={`${plainButton} mt-3`} onClick={() => void run(async () => setNow(await apiFetch<CountChange>(path)))}>
-        Correct the number of clothes
+        Change the clothes
       </button>
       {now ? <CountBox order={order} path={path} now={now} onChanged={onChanged} onClose={() => setNow(null)} /> : null}
     </>
@@ -75,24 +75,25 @@ function CountBox({ order, path, now, onChanged, onClose }: CountBoxProps) {
       await apiFetch(path, { method: 'POST', body: { lines, more: cells, agreedName: name.trim(), total: next.total!.total, reason: reason.trim() } })
       onClose()
       onChanged()
-    }, 'The count is corrected. The customer gets a message')
+    }, 'The clothes are changed. The customer gets a message')
   }
 
   if (now.whyNot) {
     return (
-      <Dialog title="Correct the number of clothes" save="OK" no="Close" onSubmit={(event) => (event.preventDefault(), onClose())} onClose={onClose}>
+      <Dialog title="Change the clothes" save="OK" no="Close" onSubmit={(event) => (event.preventDefault(), onClose())} onClose={onClose}>
         <p className="note-warn font-bold">{now.whyNot}</p>
       </Dialog>
     )
   }
   return (
-    <Dialog title="Correct the number of clothes" save={busy ? 'Saving…' : 'The customer agrees'} busy={busy || !next?.total} onSubmit={save} onClose={onClose}>
+    <Dialog title="Change the clothes" save={busy ? 'Saving…' : 'The customer agrees'} busy={busy || !next?.total} onSubmit={save} onClose={onClose}>
       <p>
         Only after a call with the customer:{' '}
         <a href={`tel:${order.customer.phone}`} className="link">
           {localPhone(order.customer.phone)}
         </a>
       </p>
+      <p className="text-sm text-muted">For another service, set the old line to 0 and add the new one below.</p>
       {now.lines.map((line) => (
         <div key={line.itemId}>
           <Field label={`${line.clothing}, ${line.service}`} wrong={counts[line.itemId] ? amountProblem(counts[line.itemId], limits(line)) : 'Please enter a number.'}>
@@ -106,7 +107,7 @@ function CountBox({ order, path, now, onChanged, onClose }: CountBoxProps) {
       ))}
       {more.map((one, index) => (
         <div key={index} className="grid grid-cols-[minmax(0,1fr)_6rem] items-end gap-3">
-          <Field label="More clothes">
+          <Field label="Clothes and service">
             <select className={inputStyle} required value={one.cell} onChange={(event) => setMore(more.map((other, at) => (at === index ? { ...other, cell: event.target.value } : other)))}>
               <option value="">Please choose</option>
               {pricing.map((cell) => (
@@ -123,7 +124,7 @@ function CountBox({ order, path, now, onChanged, onClose }: CountBoxProps) {
       ))}
       {now.canAdd ? (
         <button type="button" className={plainButton} onClick={() => setMore([...more, { cell: '', quantity: '1' }])}>
-          Another kind of clothes
+          Add other clothes or another service
         </button>
       ) : null}
       <div aria-live="polite">
@@ -139,7 +140,7 @@ function CountBox({ order, path, now, onChanged, onClose }: CountBoxProps) {
       <Field label="Who agreed in the call?">
         <input className={inputStyle} value={name} maxLength={120} required onChange={(event) => setName(event.target.value)} />
       </Field>
-      <ReasonField label="Reason (kept in the history)" value={reason} onChange={setReason} often={['Counted wrong at the door', 'The customer called']} />
+      <ReasonField label="Reason (kept in the history)" value={reason} onChange={setReason} often={['The customer called', 'Counted wrong at the door']} />
     </Dialog>
   )
 }

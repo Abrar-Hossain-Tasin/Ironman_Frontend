@@ -4,6 +4,7 @@ import { Fragment, useCallback, useEffect, useState } from 'react'
 import { PieceButtons } from '@/components/shop/piece-buttons'
 import { OrderHeading, ShopLines } from '@/components/shop/shop-order'
 import { MissingDialog, missesOf } from '@/components/shop/missing-dialog'
+import { StillNotSent } from '@/components/shop/not-sent'
 import { StopNote } from '@/components/shop/stop-note'
 import { SinglePieces } from '@/components/shop/single-pieces'
 import { TakeBack, useBoxPlace } from '@/components/shop/take-back'
@@ -14,9 +15,10 @@ import { ShownOrder } from '@/components/ui/shown-order'
 import { TableSkeleton } from '@/components/ui/skeleton'
 import { apiFetch } from '@/lib/api'
 import { pieces } from '@/lib/orders'
-import { here, toDo } from '@/lib/pieces'
+import { here, notSentIn, toDo } from '@/lib/pieces'
 import { rest, useRest } from '@/lib/rest'
 import { useAction } from '@/lib/use-action'
+import { useUnsentList } from '@/lib/use-unsent'
 import { useRefresh } from '@/lib/use-refresh'
 import type { ShopOrder, ShopPart } from '@/types'
 
@@ -29,9 +31,12 @@ export function MyIroning() {
   const [looking, setLooking] = useState<string | null>(null)
   const [missing, setMissing] = useState<{ order: ShopOrder; part: ShopPart } | null>(null)
 
+  /** Done, although a mark is chosen on this phone and not sent */
+  const [unsent, setUnsent] = useState<{ order: ShopOrder; part: ShopPart } | null>(null)
+  const notSent = useUnsentList().map((one) => one.pieceId)
   // An order of a message can be on the list above, with one single piece
-  const [hasSingles, setHasSingles] = useState(false)
-  const loadedSingles = useCallback(() => setHasSingles(true), [])
+  /** Null: not loaded yet. */
+  const [singles, setSingles] = useState<number | null>(null)
   const { busy: isWorking, run } = useAction()
   const busy = useRest(isWorking)
 
@@ -47,7 +52,7 @@ export function MyIroning() {
   useEffect(() => {
     void load()
   }, [load])
-  useRefresh(load, 20, !looking && !missing)
+  useRefresh(load, 20, !looking && !missing && !unsent)
 
   const parts = (orders ?? []).flatMap((order) => order.parts.filter((part) => part.step === 'ironing' && part.lines.flatMap(here).length > 0).map((part) => ({ order, part })))
   const place = useBoxPlace(parts.map(({ part }) => part.id))
@@ -55,7 +60,10 @@ export function MyIroning() {
   const total = parts.filter(({ order }) => !order.stopped).reduce((sum, { part }) => sum + toIron(part), 0)
   const looked = parts.find(({ part }) => part.id === looking)
 
-  function done(partId: string, number: string) {
+  function done(order: ShopOrder, part: ShopPart) {
+    if (notSentIn(part, notSent).length && !unsent) return setUnsent({ order, part })
+    setUnsent(null)
+    const [partId, number] = [part.id, order.orderNumber]
     place.measure(partId)
     void run(async () => {
       try {
@@ -73,10 +81,11 @@ export function MyIroning() {
 
   return (
     <section aria-label="My ironing">
-      {hasSingles ? <ShownOrder list={orders} /> : null}
-      <SinglePieces only="ironing" title="First these single pieces" onLoaded={loadedSingles} />
+      {singles !== null ? <ShownOrder list={orders} /> : null}
+      <SinglePieces only="ironing" title="First these single pieces" onLoaded={setSingles} />
       {place.before === 'top' ? justDone : null}
-      <p className="heading mb-3">{parts.length === 0 ? 'No orders to iron now.' : `${pieces(total)} to iron`}</p>
+      {/* Not under a single piece that has to be ironed */}
+      {parts.length || !singles ? <p className="heading mb-3">{parts.length === 0 ? 'No orders to iron now.' : `${pieces(total)} to iron`}</p> : null}
       <ul className="space-y-5">
         {parts.map(({ order, part }) => {
           const ironed = toIron(part) ? `Done, all ${toIron(part)}` : 'Done'
@@ -97,7 +106,7 @@ export function MyIroning() {
                 type="button"
                 disabled={busy}
                 aria-label={`${ironed}: ${order.orderNumber}`}
-                onClick={() => done(part.id, order.orderNumber)}
+                onClick={() => done(order, part)}
                 className={`${bigMain} mt-4`}
               >
                 {ironed}
@@ -115,6 +124,7 @@ export function MyIroning() {
         })}
         {place.before === 'end' ? <li>{justDone}</li> : null}
       </ul>
+      {unsent ? <StillNotSent pieces={notSentIn(unsent.part, notSent)} go="Done all the same" busy={busy} onLook={() => (setLooking(unsent.part.id), setUnsent(null))} onGo={() => done(unsent.order, unsent.part)} onClose={() => setUnsent(null)} /> : null}
       {missing ? <MissingDialog orderNumber={missing.order.orderNumber} pieces={missesOf(missing.part)} onDone={load} onClose={() => setMissing(null)} /> : null}
       {looked ? (
         <Modal title="Which piece is it?" onClose={() => setLooking(null)}>

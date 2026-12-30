@@ -14,12 +14,15 @@ import { homeOf } from '@/lib/menu'
 import { isApp } from '@/lib/phone'
 import { cn } from '@/lib/utils'
 
-/** The bar of the pages that everybody can see. */
-export function SiteHeader() {
+/** The bar of the pages that everybody can see. @param asVisitor The landing page as somebody without an account sees it, for the preview of the office */
+export function SiteHeader({ asVisitor = false }: { asVisitor?: boolean }) {
   const t = useTranslations('common')
   // In the app every address ends with a slash
-  const pathname = usePathname()?.replace(/(?<=.)\/$/, '')
-  const user = useAuthStore((state) => state.user)
+  const here = usePathname()?.replace(/(?<=.)\/$/, '')
+  const inApp = isApp && !asVisitor
+  const pathname = asVisitor ? '/' : here
+  const signedIn = useAuthStore((state) => state.user)
+  const user = asVisitor ? null : signedIn
   const router = useRouter()
   const [isOpen, setIsOpen] = useState(false)
   const pages = [
@@ -45,7 +48,7 @@ export function SiteHeader() {
       <SkipLink />
       <div className="container-page">
         <div className="flex min-h-16 items-center gap-3 lg:min-h-[4.75rem]">
-          {isApp ? (
+          {inApp ? (
             <button type="button" onClick={() => router.back()} aria-label="Back" className="btn-round">
               <ArrowLeft className="h-5 w-5" aria-hidden />
             </button>
@@ -62,7 +65,7 @@ export function SiteHeader() {
               <UserRound className="hidden h-4 w-4 sm:block" aria-hidden />
               My dashboard
             </Link>
-          ) : isApp ? null : (
+          ) : inApp ? null : (
             <>
               <Link href="/login" className={`${plainButton} min-w-0 px-[min(0.75rem,3vw)] leading-tight sm:px-5`}>
                 {t('login')}
@@ -73,7 +76,7 @@ export function SiteHeader() {
             </>
           )}
           {/* In the app the way goes back, and its own menu has everything */}
-          {isApp ? null : (
+          {inApp ? null : (
             <button type="button" onClick={() => setIsOpen(!isOpen)} aria-label="Menu" aria-expanded={isOpen} aria-controls="pages" className="btn-round flex-none lg:hidden">
               {isOpen ? <X className="h-5 w-5" aria-hidden /> : <Menu className="h-5 w-5" aria-hidden />}
             </button>

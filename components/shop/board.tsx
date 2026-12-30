@@ -8,6 +8,7 @@ import { StopNote } from '@/components/shop/stop-note'
 import { OpenBag } from '@/components/shop/open-bag'
 import { PieceButtons } from '@/components/shop/piece-buttons'
 import { OrderHeading, ShopLines } from '@/components/shop/shop-order'
+import { WrongTaps } from '@/components/shop/wrong-taps'
 import { inputStyle, mainButton, plainButton } from '@/components/ui/form'
 import { LoadError } from '@/components/ui/load-error'
 import { Modal } from '@/components/ui/modal'
@@ -17,7 +18,7 @@ import { PartBadge } from '@/components/ui/status-badge'
 import { apiFetch } from '@/lib/api'
 import { momentText } from '@/lib/days'
 import { partNames, partSteps, pieces } from '@/lib/orders'
-import { here, withoutPhoto } from '@/lib/pieces'
+import { here, pieceName, withoutPhoto } from '@/lib/pieces'
 import { rest, useRest } from '@/lib/rest'
 import { useAction } from '@/lib/use-action'
 import { useKeptFilter } from '@/lib/use-kept-filter'
@@ -68,6 +69,8 @@ export function Board() {
   const rows: Row[] = board.orders.flatMap((order) =>
     order.status === 'in_shop' ? [{ order, part: { ...order.parts[0], lines: order.parts.flatMap((part) => part.lines) } }] : order.parts.filter((part) => part.step !== 'ready').map((part) => ({ order, part }))
   )
+  // With one ironer there is nobody to change to
+  const others = (row: Row) => board.ironers.some((ironer) => ironer.id !== row.part.ironerId)
   const shown = rows.filter((row) => !only || (only === 'late' ? row.order.late : row.part.step === only))
   const late = rows.filter((row) => row.order.late).length
   const landed = moved && rows.find((row) => row.part.id === moved.partId)
@@ -124,6 +127,7 @@ export function Board() {
         ))}
       </div>
       <ShownOrder list={board} />
+      <WrongTaps kind="opened" fresh={board} onDone={load} />
       {moved && landed ? (
         // In sight wherever the card was, because the order jumps to another place or leaves the list
         <div role="status" className="note-good sticky top-[calc(env(safe-area-inset-top)+0.75rem)] z-20 mb-5 flex flex-wrap items-center justify-between gap-x-3 gap-y-1 shadow-over">
@@ -152,7 +156,7 @@ export function Board() {
       <ul className="grid items-start gap-5 lg:grid-cols-2 2xl:grid-cols-3">
         {shown.map((row) => (
           <li key={row.part.id} className="min-w-0">
-            <PartCard row={row} busy={busy} onOpen={() => setOpening(row.order)} onCount={() => setCounting(row.order)} onNext={() => goOn(row)} onBack={() => setBacking(row)} onIroner={() => setChoosing(row)} onPieces={() => setLooking(row.part.id)} />
+            <PartCard row={row} busy={busy} hasOthers={others(row)} onOpen={() => setOpening(row.order)} onCount={() => setCounting(row.order)} onNext={() => goOn(row)} onBack={() => setBacking(row)} onIroner={() => setChoosing(row)} onPieces={() => setLooking(row.part.id)} />
           </li>
         ))}
       </ul>
@@ -198,12 +202,14 @@ function Chip({ label, active, onClick }: { label: string; active: boolean; onCl
   )
 }
 
-type PartCardProps = { row: Row; busy: boolean; onOpen: () => void; onCount: () => void; onNext: () => void; onBack: () => void; onIroner: () => void; onPieces: () => void }
+type PartCardProps = { row: Row; busy: boolean; hasOthers: boolean; onOpen: () => void; onCount: () => void; onNext: () => void; onBack: () => void; onIroner: () => void; onPieces: () => void }
 
-function PartCard({ row: { order, part }, busy, onOpen, onCount, onNext, onBack, onIroner, onPieces }: PartCardProps) {
+function PartCard({ row: { order, part }, busy, hasOthers, onOpen, onCount, onNext, onBack, onIroner, onPieces }: PartCardProps) {
   const isClosed = part.step === 'waiting'
   const isHeld = order.stopped === 'count' || order.stopped === 'wait'
   const all = part.lines.flatMap(here).filter((piece) => !piece.later)
+  const next = part.next === 'cleaning' && part.kind === 'dry_cleaning' ? 'Start dry cleaning' : part.next && nextWords[part.next]
+  const cameBack = part.lines.flatMap((line) => here(line).map((piece, index) => ({ piece, name: `${pieceName(piece, index)}, ${line.clothing}` }))).filter(({ piece }) => piece.sentBack && !piece.arrived)
   const noPhoto = part.step === 'sorted' ? withoutPhoto(part).length : 0
   const name = `${order.orderNumber}${order.parts.length > 1 && !isClosed ? `, ${partNames[part.kind]}` : ''}`
   return (
@@ -222,6 +228,14 @@ function PartCard({ row: { order, part }, busy, onOpen, onCount, onNext, onBack,
         {momentText(part.since)}
         {part.step === 'final_check' ? `. ${all.filter((piece) => piece.arrived).length} of ${pieces(all.length)} are at the packer` : ''}
       </p>
+      {cameBack.map(({ piece, name: which }) => (
+        <p key={piece.id} className="note-bad mt-2 font-bold">
+          <span className="block">{which}: came back from the final check</span>
+          <span className="block">“{piece.sentBack?.reason}”</span>
+          <span className="block text-sm">{`${piece.sentBack?.by}, ${momentText(piece.sentBack?.at ?? part.since)}`}</span>
+          <span className="block">{piece.mark === 'again_ironing' && piece.ironer ? `Now with ${piece.ironer}` : piece.mark === 'again_cleaning' ? 'Now in the cleaning' : piece.mark === 'waiting' ? 'Waits for the customer' : 'Now with the packer'}</span>
+        </p>
+      ))}
       {part.washedAt ? <p className="mt-2 font-bold text-good">{part.kind === 'laundry' ? 'Washed' : 'Cleaned'} {momentText(part.washedAt)}. Now choose who irons it.</p> : null}
       {part.waiting && !part.next && part.step !== 'final_check' ? <p className="mt-2 font-bold text-warn">Nothing to do until the customer has answered.</p> : null}
       {noPhoto ? <p className="mt-2 font-bold text-warn">{pieces(noPhoto)} without a photo. After the work begins it is too late for one.</p> : null}
@@ -236,9 +250,9 @@ function PartCard({ row: { order, part }, busy, onOpen, onCount, onNext, onBack,
             Open bag {order.bagNumber}
           </button>
         ) : null}
-        {part.next && nextWords[part.next] && !isHeld ? (
-          <button type="button" className={mainButton} disabled={busy} aria-label={`${nextWords[part.next]}: ${name}`} onClick={onNext}>
-            {nextWords[part.next]}
+        {next && !isHeld ? (
+          <button type="button" className={mainButton} disabled={busy} aria-label={`${next}: ${name}`} onClick={onNext}>
+            {next}
           </button>
         ) : null}
         {isClosed ? null : (
@@ -246,7 +260,7 @@ function PartCard({ row: { order, part }, busy, onOpen, onCount, onNext, onBack,
             Pieces
           </button>
         )}
-        {part.step === 'ironing' && !isHeld ? (
+        {part.step === 'ironing' && !isHeld && hasOthers ? (
           <button type="button" className={plainButton} disabled={busy} aria-label={`Another ironer: ${name}`} onClick={onIroner}>
             Another ironer
           </button>

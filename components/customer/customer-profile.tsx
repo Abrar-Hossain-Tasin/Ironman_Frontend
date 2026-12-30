@@ -3,7 +3,7 @@
 import { useEffect, useState } from 'react'
 import { Pencil, Plus, Star, Trash2 } from 'lucide-react'
 import { ProfileCard, SignInCards } from '@/components/account/account-panel'
-import { AddressEditor, addressBody, addressText } from '@/components/customer/address-editor'
+import { AddressEditor, addressBody, AddressWords } from '@/components/customer/address-editor'
 import { plainButton } from '@/components/ui/form'
 import { LoadError } from '@/components/ui/load-error'
 import { Modal } from '@/components/ui/modal'
@@ -91,19 +91,19 @@ function Addresses() {
               {address.label}
               {address.defaultAddress ? <span className="pill bg-good-soft text-good">Default address</span> : null}
             </p>
-            <p className="mt-0.5 text-sm text-muted">{addressText(address)}</p>
+            <p className="mt-0.5 text-sm text-muted"><AddressWords address={address} /></p>
             <div className="mt-1 flex flex-wrap gap-x-5">
-              <button type="button" onClick={() => setEditing(address)} className="btn-text">
+              <button type="button" aria-label={`Edit: ${address.label}`} onClick={() => setEditing(address)} className="btn-text">
                 <Pencil className="h-4 w-4" aria-hidden />
                 Edit
               </button>
               {address.defaultAddress ? null : (
-                <button type="button" disabled={busy} onClick={() => makeDefault(address)} className="btn-text">
+                <button type="button" disabled={busy} aria-label={`Set as default: ${address.label}`} onClick={() => makeDefault(address)} className="btn-text">
                   <Star className="h-4 w-4" aria-hidden />
                   Set as default
                 </button>
               )}
-              <button type="button" onClick={() => setDeleting(address)} className="btn-text">
+              <button type="button" aria-label={`Delete: ${address.label}`} onClick={() => setDeleting(address)} className="btn-text">
                 <Trash2 className="h-4 w-4" aria-hidden />
                 Delete
               </button>
@@ -116,7 +116,7 @@ function Addresses() {
       {deleting ? (
         <Modal title="Delete this address?" onClose={() => setDeleting(null)}>
           <p>
-            <strong>{deleting.label}</strong>: {addressText(deleting)}
+            <strong>{deleting.label}</strong>: <AddressWords address={deleting} />
           </p>
           <div className="mt-5 flex gap-3 sm:justify-end">
             <button type="button" onClick={() => setDeleting(null)} className={`${plainButton} flex-1 sm:flex-none`}>

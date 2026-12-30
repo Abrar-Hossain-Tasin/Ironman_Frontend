@@ -1,7 +1,7 @@
 'use client'
 
 import { Plus } from 'lucide-react'
-import { addressText } from '@/components/customer/address-editor'
+import { AddressWords } from '@/components/customer/address-editor'
 import type { AddressResponse } from '@/types'
 
 type AddressChoiceProps = {
@@ -21,7 +21,7 @@ export function AddressChoice({ title, addresses, selectedId, onSelect, onAdd }:
         {addresses.map((address) => (
           <button key={address.id} type="button" aria-pressed={selectedId === address.id} onClick={() => onSelect(address.id)} className="option">
             <span className="block font-bold">{address.label}</span>
-            <span className="mt-1 block text-sm text-muted">{addressText(address)}</span>
+            <span className="mt-1 block text-sm text-muted"><AddressWords address={address} /></span>
           </button>
         ))}
         {onAdd ? (

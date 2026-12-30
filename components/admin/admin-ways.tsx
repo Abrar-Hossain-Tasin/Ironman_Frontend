@@ -12,6 +12,7 @@ import { Switch } from '@/components/ui/switch'
 import { apiFetch } from '@/lib/api'
 import { useRight } from '@/lib/auth-store'
 import { clockText, dayText, hourText, today } from '@/lib/days'
+import { officeOrderPage } from '@/lib/menu'
 import { useAction } from '@/lib/use-action'
 import { useRefresh } from '@/lib/use-refresh'
 import { cn } from '@/lib/utils'
@@ -44,7 +45,9 @@ export function AdminWays() {
   const [day, setDay] = useState(today())
   const [chosen, setChosen] = useState<string | null>(null)
 
+  const isFuture = day > today()
   const load = useCallback(async () => {
+    if (day > today()) return
     try {
       setData(await apiFetch<WaysResponse>(`/admin/ways?day=${day}`))
       setError(null)
@@ -68,8 +71,9 @@ export function AdminWays() {
         <Field label="Day" className="max-w-xs">
           <DateInput value={day} min={data.firstDay} max={today()} required onChange={(event) => event.target.value && setDay(event.target.value)} />
         </Field>
-        {error ? <p className="note-bad">{error}</p> : null}
-        {data.men.length ? (
+        {/* The field does not stop somebody who types the day */}
+        {isFuture ? <p className="note-warn font-bold">This day has not come yet. Please choose today or an earlier day.</p> : error ? <p className="note-bad">{error}</p> : null}
+        {isFuture ? null : data.men.length ? (
           <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3" role="group" aria-label="Delivery man">
             {data.men.map((man) => (
               <button key={man.id} type="button" aria-pressed={man.id === shown?.id} onClick={() => setChosen(man.id)} className={cn('rounded-xl border p-4 text-left', man.id === shown?.id ? 'border-ironman-navy ring-1 ring-ironman-navy' : 'border-line')}>
@@ -89,7 +93,7 @@ export function AdminWays() {
         ) : (
           <p className="text-muted">There is no delivery man yet.</p>
         )}
-        {shown ? <Way key={shown.id + data.day} man={shown.id} day={data.day} minutes={data.rule.standingMinutes} /> : null}
+        {shown && !isFuture ? <Way key={shown.id + data.day} man={shown.id} day={data.day} minutes={data.rule.standingMinutes} /> : null}
       </section>
 
       <ChangeList changes={data.changes} />
@@ -126,7 +130,10 @@ function Way({ man, day, minutes }: { man: string; day: string; minutes: number 
   return (
     <div className="space-y-4">
       <WayMap points={way.points} stays={way.stays} gaps={way.gaps} chosen={stay} onChoose={setStay} />
-      <p className="text-sm text-muted">{`The list shows where he stood for ${minutes} minutes or longer. Green is at a customer, red is without a visit.`}</p>
+      <p className="text-sm text-muted">
+        {way.points.length ? <span>The small dark blue dot is where he was last.</span> : null}{' '}
+        {way.stays.length ? <span>{`The list shows where he stood for ${minutes} minutes or longer. Green is at a customer, red is without a visit.`}</span> : null}
+      </p>
       {rows.length ? (
         <ol className="lines">
           {rows.map((row) =>
@@ -141,7 +148,7 @@ function Way({ man, day, minutes }: { man: string; day: string; minutes: number 
                   {row.stay.visit ? (
                     <span className="block text-sm">
                       <span>{row.stay.visit.kind === 'pickup' ? 'At a pickup:' : 'At a return:'}</span>{' '}
-                      <Link className="link" href={`/admin/orders/${row.stay.visit.orderId}`}>{row.stay.visit.orderNumber}</Link>, <span>{row.stay.visit.area}</span>
+                      <Link className="link" href={officeOrderPage(row.stay.visit.orderId)}>{row.stay.visit.orderNumber}</Link>, <span>{row.stay.visit.area}</span>
                     </span>
                   ) : (
                     <span className="block text-sm text-bad">No visit there</span>

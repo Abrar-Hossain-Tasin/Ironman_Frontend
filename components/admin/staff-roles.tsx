@@ -97,10 +97,10 @@ function RoleForm({ role, like, roles, onSaved, onClose }: RoleFormProps) {
   }
 
   return (
-    <Dialog wide title={title} save={busy ? 'Saving…' : role ? 'Save' : 'Create the role'} busy={busy || !work.length} onSubmit={save} onClose={onClose}>
+    <Dialog wide title={title} save={busy ? 'Saving…' : role ? 'Save' : 'Create the role'} busy={busy || !work.length} whyNot={work.length ? undefined : 'Tick at least one kind of work.'} onSubmit={save} onClose={onClose}>
       {isOwn ? (
-        <Field label="Name of the role">
-          <input className={inputStyle} value={name} maxLength={40} placeholder="Iron man" onChange={(event) => setName(event.target.value)} required />
+        <Field label="Name of the role, for example “Night guard”">
+          <input className={inputStyle} value={name} maxLength={40} onChange={(event) => setName(event.target.value)} required />
         </Field>
       ) : (
         <p className="text-lg font-bold">{statusLabel(role!.key)}</p>

@@ -4,6 +4,7 @@ import { useCallback, useEffect, useState } from 'react'
 import { FoundPiece } from '@/components/shop/found-piece'
 import { plainButton } from '@/components/ui/form'
 import { apiFetch } from '@/lib/api'
+import { lastPlaceText } from '@/lib/last-place'
 import type { ShopOrder, SinglePiece } from '@/types'
 
 /** What nobody finds. It can turn up weeks later, long after the parcel has left. */
@@ -54,6 +55,7 @@ function List({ missing, onFound }: { missing: SinglePiece[]; onFound: (piece: S
                   {service}, {order.orderNumber}
                 </span>
                 {piece.tag ? <span className="block">Tag {piece.tag}</span> : null}
+                {one.lastPlace && one.lastPerson ? <span className="block text-sm">{lastPlaceText(one.lastPlace, one.lastPerson)}</span> : null}
                 {piece.mark === 'lost' ? <span className="block text-sm font-bold text-bad">Missing for too long. It counts as lost</span> : null}
               </p>
               <button type="button" className={plainButton} aria-label={`I have found it: ${clothing}, ${order.orderNumber}`} onClick={() => onFound(one)}>

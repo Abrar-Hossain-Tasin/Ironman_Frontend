@@ -1,7 +1,6 @@
 'use client'
 
 import { useSearchParams } from 'next/navigation'
-import { useState } from 'react'
 import { AllPlaces } from '@/components/shop/all-places'
 import { BagsIn } from '@/components/shop/bags-in'
 import { Board } from '@/components/shop/board'
@@ -32,16 +31,12 @@ export function ShopFloor() {
   const seesPlaces = useRight('SEE_PLACES')
   const seesIroning = useRight('SEE_IRONING')
   const setsLimits = useRight('LIMITS')
-  const [chosen, setChosen] = useState<string | null>(null)
+  // In the address, so "Back" leads to the first page of the shop and not out of it
   // A message about an order opens the first list, which is the one with the work
   const asks = useSearchParams()
   const order = asks.get('order') ?? asks.get('piece')
+  const chosen = asks.get('page')
   const opensPieces = useSeesEveryPiece()
-  const [asked, setAsked] = useState(order)
-  if (order !== asked) {
-    setAsked(order)
-    setChosen(null)
-  }
   const menu = menuOf(user).map((item) => item.href)
 
   const pages = [
@@ -56,23 +51,36 @@ export function ShopFloor() {
     ...(setsLimits ? [{ name: 'Limits', page: <Limits /> }] : [])
   ]
   const shown = pages.find((one) => one.name === chosen) ?? pages[0]
-  // The board has a lot of small cards, and every other page is one list to read
+  // The board has a lot of small cards, and the lists of words are easier to read when they are narrow
   const isWide = shown?.name === 'Board'
 
+  function open(name: string) {
+    if (name === shown.name) return
+    const isFirst = name === pages[0].name
+    if (isFirst && window.history.state?.shopPage) return window.history.back()
+    const address = new URLSearchParams(window.location.search)
+    if (isFirst) address.delete('page')
+    else address.set('page', name)
+    const next = `${window.location.pathname}?${address.toString()}`
+    // One step back is always the first page, however many were opened in between
+    if (chosen || isFirst) window.history.replaceState(window.history.state, '', next)
+    else window.history.pushState({ shopPage: true }, '', next)
+  }
+
   return (
-    <div className={isWide ? undefined : 'max-w-3xl'}>
+    <div className={isWide ? undefined : 'max-w-5xl'}>
       {pages.length > 1 ? (
         // On a phone one row that a finger pushes to the side, so that the work is on the first screen
         <div className="mb-5 flex gap-2.5 max-sm:-mx-4 max-sm:-mt-1 max-sm:mb-4 max-sm:overflow-x-auto max-sm:px-4 max-sm:py-1 max-sm:[scrollbar-width:none] sm:flex-wrap" role="group" aria-label="Pages of the shop">
           {pages.map(({ name }) => (
-            <button key={name} type="button" aria-pressed={name === shown.name} onClick={() => setChosen(name)} className={`${plainButton} max-sm:flex-none`}>
+            <button key={name} type="button" aria-pressed={name === shown.name} onClick={() => open(name)} className={`${plainButton} max-sm:flex-none`}>
               {name}
             </button>
           ))}
         </div>
       ) : null}
       <div className="max-w-3xl">
-        <FindTag isFolded={leads} />
+        <FindTag key={shown?.name} isFolded={leads} />
         <NotSent />
         {opensPieces ? <ShownPiece key={order} /> : null}
       </div>

@@ -25,7 +25,7 @@ export default function LocationMap({ locations, path = [], heightClassName = 'h
   if (!center) return null
 
   return (
-    <div className={`${heightClassName} well overflow-hidden`}>
+    <div className={`${heightClassName} well isolate overflow-hidden`}>
       <MapContainer
         center={[Number(center.latitude), Number(center.longitude)]}
         zoom={15}
@@ -50,6 +50,7 @@ export default function LocationMap({ locations, path = [], heightClassName = 'h
             key={`${location.deliveryManId}-${location.orderId ?? 'idle'}`}
             position={[Number(location.latitude), Number(location.longitude)]}
             icon={mapPin}
+            title={location.deliveryManName}
           >
             <Popup>
               <div className="space-y-1 text-sm">

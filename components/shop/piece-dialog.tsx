@@ -9,7 +9,7 @@ import { Field, inputStyle, mainButton, plainButton, ReasonField } from '@/compo
 import { Modal } from '@/components/ui/modal'
 import { apiFetch } from '@/lib/api'
 import { useAuthStore, useRight } from '@/lib/auth-store'
-import { clockText, deadlineText } from '@/lib/days'
+import { clockText, deadlineText, momentText } from '@/lib/days'
 import { asideText, careNames, isAside, isBeforeWork, pieceName, signsOf } from '@/lib/pieces'
 import { markName, marksToChoose } from '@/lib/shop'
 import { useAction } from '@/lib/use-action'
@@ -44,12 +44,15 @@ export function PieceDialog({ order, pieceId, place, onChanged, onClose }: Piece
 type OpenPieceProps = Pick<PieceDialogProps, 'pieceId' | 'place' | 'onClose'> & { now: ShopOrder; part: ShopPart; line: ShopLine; looksAtStains: boolean; leads: boolean; onNow: (next: ShopOrder) => void }
 
 function OpenPiece({ now, part, line, pieceId, place, looksAtStains, leads, onNow, onClose }: OpenPieceProps) {
+  const packs = useRight('PACK')
   const index = line.pieces.findIndex((piece) => piece.id === pieceId)
   const piece = line.pieces[index]
   const before = isBeforeWork(piece, part.step)
   const name = `${pieceName(piece, index)}: ${line.clothing}`
   const { kept, keep } = useUnsent(pieceId, `${name}, ${now.orderNumber}`, now)
   // What is not sent yet is open again at once
+  /** From the last time. What is being chosen just now needs no warning */
+  const [wasKept] = useState(Boolean(kept))
   const [form, setForm] = useState<Form | null>(kept?.see ? 'see' : kept?.ask ? 'ask' : kept?.refuse ? 'refuse' : null)
   // The customer reads the words and wants to see what is meant
   const hasPhoto = piece.photos.length > 0
@@ -74,6 +77,8 @@ function OpenPiece({ now, part, line, pieceId, place, looksAtStains, leads, onNo
           {isAside(piece) || piece.mark === 'refused' ? <p className="mt-2 font-bold text-warn">This piece {asideText(piece)}.</p> : null}
         </div>
         <PieceSigns piece={piece} />
+        <SeenBy piece={piece} />
+        {piece.mark === 'missing' || piece.mark === 'lost' ? <p className="note-bad font-bold">{leads || packs ? 'Nobody has found it yet. When it turns up, tap “I have found it” in the list of the missing pieces at the final check.' : 'Nobody has found it yet. When you find it, give it to the packer or the shift lead.'}</p> : null}
         <PhotoRow photos={piece.photos} of={name} />
         {piece.question ? <QuestionText piece={piece} /> : null}
 
@@ -102,7 +107,7 @@ function OpenPiece({ now, part, line, pieceId, place, looksAtStains, leads, onNo
         ) : null}
         {piece.needsPhoto && canChange && looksAtStains ? <p className="text-sm font-bold text-warn">This piece needs a photo before the work. It proves how it came to us.</p> : null}
 
-        {kept ? <p role="status" className="note-warn font-bold">Not sent yet. It stays on this device until you send it.</p> : null}
+        {kept && (wasKept || !form) ? <p role="status" className="note-warn font-bold">Not sent yet. It stays on this device until you send it.</p> : null}
 
         <Fresh piece={piece} onTakenBack={(next) => changed(next)} />
 
@@ -155,6 +160,24 @@ function FormButton({ name, form, onOpen, children }: { name: Form; form: Form |
   )
 }
 
+/** Who has written it down and when, for a question about it. */
+function SeenBy({ piece }: { piece: ShopPiece }) {
+  if (!piece.seen.length) return null
+  return (
+    <ul className="text-sm text-muted" aria-label="Written down by">
+      {piece.seen.map((one) => (
+        <li key={one.at}>
+          {[...one.marks.map(markName), one.care && one.care !== 'normal' ? careNames[one.care] : null].filter(Boolean).map((word) => (
+            <span key={word}>{word}, </span>
+          ))}
+          {one.note ? <span className="typed">“{one.note}”, </span> : null}
+          <span>{`${one.by}, ${momentText(one.at)}`}</span>
+        </li>
+      ))}
+    </ul>
+  )
+}
+
 /** What was seen on a piece, and how the ironer has to treat it. */
 export function PieceSigns({ piece, big = false }: { piece: ShopPiece; big?: boolean }) {
   const signs = signsOf(piece)
@@ -188,6 +211,8 @@ type SeeFormProps = { piece: ShopPiece; before: boolean; seen: Seen | undefined;
 
 function SeeForm({ piece, before, seen = { marks: [], care: null, note: '' }, onSee, onSaved }: SeeFormProps) {
   const { marks, care, note } = seen
+  /** The customer would read "Recorded before the work:" and nothing behind it */
+  const isOther = marks.includes('other')
   const { busy, run } = useAction()
 
   function save(event: FormEvent) {
@@ -199,8 +224,8 @@ function SeeForm({ piece, before, seen = { marks: [], care: null, note: '' }, on
     <form onSubmit={save} className="space-y-4 border-t border-line pt-4">
       <Choice label={before ? 'What was there before the work?' : 'What have you found?'} options={marksToChoose()} chosen={marks} onChoose={(mark) => onSee({ ...seen, marks: marks.includes(mark) ? marks.filter((one) => one !== mark) : [...marks, mark] })} />
       <Choice label="For the ironer" options={(Object.entries(careNames) as [Care, string][]).filter(([one]) => one !== 'normal' || piece.care)} chosen={care ? [care] : []} onChoose={(one) => onSee({ ...seen, care: care === one ? null : one })} />
-      <Field label="In words, if you want">
-        <input className={inputStyle} value={note} maxLength={300} placeholder="Left sleeve" onChange={(event) => onSee({ ...seen, note: event.target.value })} />
+      <Field label={isOther ? 'What is it? In a few words' : 'In words, if you want. For example: left sleeve'}>
+        <input className={inputStyle} value={note} maxLength={300} required={isOther} onChange={(event) => onSee({ ...seen, note: event.target.value })} />
       </Field>
       <p className="text-sm font-bold">{before ? 'The customer will read this and see it with the order.' : 'The office reads this first and talks to the customer.'}</p>
       <button type="submit" className={mainButton} disabled={busy || (marks.length === 0 && !care && !note.trim())}>
@@ -249,6 +274,7 @@ function TextForm({ path, label, often, save, done, hint, ask, text, onText, onS
       }}
     >
       <ReasonField
+        long
         label={label}
         value={text}
         onChange={(next) => {

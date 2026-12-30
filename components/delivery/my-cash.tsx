@@ -227,8 +227,8 @@ function CloseEnvelope({ mine, pocket, waiting, onRefused, onClose }: { mine: My
           That is {formatBdt(Math.abs(difference))} {difference < 0 ? 'less' : 'more'}. Please count once more. If it stays like that, close it anyway and write what you know.
         </p>
       ) : null}
-      {/* A closed envelope cannot be changed any more, and one digit too many makes a big sum */}
-      {Math.abs(difference) >= 100 ? <Sure key={amount}>{`Yes, I have counted twice: ${formatBdt(Number(amount))} are in it.`}</Sure> : null}
+      {/* A closed envelope cannot be changed any more, and small differences count too */}
+      {difference !== 0 ? <Sure key={amount}>{`Yes, I have counted twice: ${formatBdt(Number(amount))} are in it.`}</Sure> : null}
       <Choice
         label="Where does it go?"
         options={[

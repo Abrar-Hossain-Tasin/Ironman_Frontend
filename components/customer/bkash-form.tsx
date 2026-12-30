@@ -36,7 +36,7 @@ export function BkashForm({ order, onPaid }: { order: OrderResponse; onPaid: (or
   if (!open) {
     return (
       <div className="mt-3">
-        <p className="text-sm text-muted">Pay the delivery man in cash or by bKash when your clothes are returned, or pay by bKash now.</p>
+        <p className="text-sm text-muted">{order.paymentMethod === 'bkash' ? 'You want to pay by bKash. You can do it now, or at the door when your clothes are returned.' : 'Pay the delivery man in cash or by bKash when your clothes are returned, or pay by bKash now.'}</p>
         <button type="button" className={`${plainButton} mt-3`} onClick={() => setOpen(true)}>
           Pay by bKash now
         </button>

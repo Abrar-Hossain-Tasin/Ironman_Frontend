@@ -48,7 +48,8 @@ test('who has one role keeps the short menu', () => {
   assert.equal(website.homeOf(withRole('operations_admin')), '/admin/dashboard')
   assert.ok(!labels(withRole('operations_admin')).includes('Shop'))
   assert.ok(labels(withRole('accounts_admin')).includes('Cash'))
-  assert.deepEqual(labels(withRole('operations_admin'), app), ['My account'])
+  // The app has the pages of the office too, so nobody is sent to the browser
+  for (const user of [withRole('operations_admin'), withRole('accounts_admin'), owner()]) assert.deepEqual(app.menuOf(user), website.menuOf(user))
 })
 
 test('several roles bring their pages together, each with a name that says which one', () => {
@@ -90,7 +91,7 @@ test('a message leads to the list of the work that it is about', () => {
   assert.equal(website.messagePage({ kind: 'visits', order: null }, office), '/admin/assignments')
   assert.equal(website.messagePage({ kind: 'cancelled', order }, office), '/admin/orders/5b7c')
   assert.equal(website.messagePage({ kind: 'cash', order: null }, person('DELIVER', 'CASH')), '/admin/cash')
-  assert.equal(app.messagePage({ kind: 'cash', order: null }, person('DELIVER', 'CASH')), '/delivery/cash')
+  assert.equal(app.messagePage({ kind: 'cash', order: null }, person('DELIVER', 'CASH')), '/admin/cash')
   assert.equal(website.messagePage({ kind: 'to_check', order }, person('CHECK_PAYMENTS')), '/admin/payments?order=5b7c')
 })
 

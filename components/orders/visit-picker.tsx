@@ -40,6 +40,11 @@ function hasRoom(day: DayResponse, forPieces: number) {
   return day.open && day.piecesLeft >= forPieces && day.windows.some((window) => window.left > 0)
 }
 
+/** There is room, but not for so many pieces. */
+function isTooSmall(day: DayResponse, forPieces: number) {
+  return day.open && day.piecesLeft > 0 && day.piecesLeft < forPieces && day.windows.some((window) => window.left > 0)
+}
+
 /** The first time that still has room. If the usual one is free on that day, it is that one. */
 export function firstVisit(days: DayResponse[], from: string, forPieces = 0, usual?: number): VisitTime | null {
   const day = days.find((one) => one.day >= from && hasRoom(one, forPieces))
@@ -96,6 +101,10 @@ export function VisitPicker({ title, days, value, onChange, from, forPieces = 0,
   return (
     <fieldset className="min-w-0">
       <legend className="heading">{title}</legend>
+      {/* Above the days, or somebody looks for one that is not there */}
+      {forPieces > 0 && shown.length > 0 && !shown.some((day) => hasRoom(day, forPieces)) ? (
+        <p className="note-warn mt-3 text-sm font-bold">{later ? `No day in this list has room for ${pieces(forPieces)}. Please check later dates or call us.` : `No day that can be booked has room for ${pieces(forPieces)}. Please make two orders on different days, or call us.`}</p>
+      ) : null}
       {/* A finger pushes the days to the side, on a big screen all of them are there */}
       <div ref={strip} className="-mx-4 flex gap-3 overflow-x-auto px-4 py-4 [scrollbar-width:none] sm:mx-0 sm:flex-wrap sm:overflow-visible sm:px-0">
         {shown.map((day) => {
@@ -104,7 +113,7 @@ export function VisitPicker({ title, days, value, onChange, from, forPieces = 0,
           return (
             <button key={day.day} type="button" aria-pressed={active} disabled={!free} onClick={() => choose(day)} className="btn-plain flex-none flex-col gap-0.5 px-4">
               {dayText(day.day)}
-              {free ? null : <span className="block text-xs font-normal">{!day.open ? (day.note ?? 'Closed') : day.windows.length ? 'Fully booked' : 'Too late today'}</span>}
+              {free ? null : <span className="block text-xs font-normal">{!day.open ? (day.note ?? 'Closed') : !day.windows.length ? 'Too late today' : isTooSmall(day, forPieces) ? 'Not enough room' : 'Fully booked'}</span>}
             </button>
           )
         })}
@@ -130,9 +139,6 @@ export function VisitPicker({ title, days, value, onChange, from, forPieces = 0,
         </div>
       ) : null}
       {chosen && !chosen.windows.length ? <p className="text-sm text-muted">No time is left on this day. Please choose another one.</p> : null}
-      {forPieces > 0 && shown.length > 0 && !shown.some((day) => hasRoom(day, forPieces)) ? (
-        <p className="note-warn mt-3 text-sm font-bold">{later ? `No day in this list has room for ${pieces(forPieces)}. Please check later dates or call us.` : `No day that can be booked has room for ${pieces(forPieces)}. Please make two orders on different days, or call us.`}</p>
-      ) : null}
     </fieldset>
   )
 }
